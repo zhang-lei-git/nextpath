@@ -4,6 +4,15 @@
   <view class="eyebrow">升学报告</view>
   <view class="report-title">{{report.content.title}}</view>
   <view class="report-copy">{{report.content.description}}</view>
+  <view class="card" wx:if="{{report.content.change_summary}}">
+    <view>相比 {{report.content.change_summary.previous_exam_name}}</view>
+    <view>{{report.content.change_summary.summary}}</view>
+    <view>{{report.content.change_summary.reference_change}}</view>
+  </view>
+  <view class="card" wx:if="{{report.content.revisions.length}}">
+    <view>历史修订</view>
+    <view wx:for="{{report.content.revisions}}" wx:key="id" data-id="{{item.id}}" bindtap="openRevision">{{item.title}} · {{item.at}} ›</view>
+  </view>
 
   <view class="hero card">
     <view class="hero-label">一页结论</view>

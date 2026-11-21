@@ -1,0 +1,19 @@
+<view class="page">
+  <view class="heading">可关注高中</view>
+  <view class="range-bar"><view>{{rankLow && rankHigh ? '预估排名第' + rankLow + '—' + rankHigh + '名' : rank ? '全区第' + rank + '名附近' : '全部学校'}}</view><text bindtap="toggleFilters">{{filtersOpen ? '收起筛选' : '修改筛选'}} ›</text></view>
+  <view class="filters" wx:if="{{filtersOpen}}">
+    <text>想了解的全区排名</text><input type="number" value="{{rank}}" data-field="rank" bindinput="input" placeholder="输入想了解的排名" />
+    <text>学校名称</text><input value="{{query}}" data-field="query" bindinput="input" placeholder="全部学校，或输入名称" />
+    <view class="switch-row"><text>不限附近层次，查看全部</text><switch checked="{{band === 'all'}}" bindchange="changeBand" color="#09836d" /></view>
+    <button class="primary-button" bindtap="search" loading="{{loading}}">查找学校</button>
+  </view>
+  <view class="note">{{region === '西安' ? '西安城六区' : region}} · {{year}}年</view>
+  <view class="note" wx:if="{{loading}}">正在查找学校…</view>
+  <view class="school" wx:for="{{schools}}" wx:if="{{!loading}}" wx:key="name" data-name="{{item.name}}" bindtap="open">
+    <view class="name">{{item.name}} <text>›</text></view>
+    <view class="position">参考录取位置：第{{item.rank_range[0]}}—{{item.rank_range[1]}}名</view>
+  </view>
+  <view class="note" wx:if="{{!loading}}">{{message}}</view>
+  <button wx:if="{{failed && !loading}}" bindtap="search">重新加载</button>
+  <view class="note" wx:if="{{schools.length}}">学校范围依据历史录取位置推算，不代表一定录取；实际还受招生政策和志愿顺序影响。</view>
+</view>

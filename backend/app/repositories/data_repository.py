@@ -54,6 +54,10 @@ class DataRepository:
         await self.session.refresh(fact)
         return fact
 
+    async def open_gap_by_key(self, gap_type: str, key: str) -> DataGap | None:
+        rows = list(await self.session.scalars(select(DataGap).where(DataGap.gap_type==gap_type, DataGap.status=='open')))
+        return next((row for row in rows if row.details.get('occurrence_key') == key), None)
+
     async def get_fact(self, fact_id: str) -> DataFact | None:
         return await self.session.get(DataFact, fact_id)
 
@@ -196,6 +200,35 @@ class DataRepository:
 
     async def list_releases(self) -> list[DataRelease]:
         return list(await self.session.scalars(select(DataRelease).order_by(desc(DataRelease.published_at))))
+
+    async def published_school_facts(self, region: str, year: int, entity_name: str | None = None) -> list[DataFact]:
+        """School descriptions persist across cohorts, independently of curves."""
+        now = datetime.now(timezone.utc)
+        statement = (select(DataFact,DataRelease).join(DataReleaseItem, DataReleaseItem.fact_id == DataFact.id)
+            .join(DataRelease, DataRelease.id == DataReleaseItem.release_id)
+            .where(DataFact.fact_type == 'school', DataRelease.region == region,
+                   DataRelease.reference_year <= year, DataRelease.environment == 'production',
+                   ((DataRelease.data_purpose == 'school_directory') |
+                    ((DataRelease.data_purpose == 'forecast') & DataRelease.usable_for_prediction.is_(True))),
+                   DataRelease.published_at <= now,
+                   DataRelease.valid_from.is_(None) | (DataRelease.valid_from <= now),
+                   DataRelease.valid_until.is_(None) | (DataRelease.valid_until > now))
+            .order_by(desc(DataRelease.reference_year), desc(DataRelease.published_at),desc(DataRelease.id)))
+        if entity_name:
+            statement = statement.where(DataFact.entity_name == entity_name)
+        pairs = list(await self.session.execute(statement))
+        versions={}
+        rows=[]
+        for fact,release in pairs:
+            key=(release.reference_year,release.data_purpose)
+            versions.setdefault(key,release.id)
+            if versions[key]==release.id:rows.append(fact)
+        superseded={f.scope.get('supersedes_fact_id') for f in rows if f.scope.get('supersedes_fact_id')}
+        latest = {}
+        for fact in rows:
+            if fact.id in superseded:continue
+            latest.setdefault((fact.entity_name, fact.field, fact.scope.get('campus'), fact.scope.get('school_code')), fact)
+        return list(latest.values())
 
     async def release_fact_count(self, release_id: str) -> int:
         return len(list(await self.session.scalars(

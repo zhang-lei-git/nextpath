@@ -30,6 +30,8 @@ async def wechat_login(
     payload: WeChatLoginRequest,
     session: AsyncSession = Depends(get_session),
 ) -> LoginResponse:
+    if not settings.allow_demo_identity and (not payload.guardian_consent or not payload.privacy_version):
+        raise HTTPException(status_code=422, detail='请先阅读隐私说明并确认监护授权')
     if not settings.wechat_app_id or not settings.wechat_app_secret or not settings.auth_signing_secret:
         raise HTTPException(status_code=503, detail="微信登录尚未完成服务端配置")
     async with httpx.AsyncClient(timeout=10) as client:

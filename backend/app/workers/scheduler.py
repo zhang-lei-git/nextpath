@@ -1,11 +1,26 @@
 import argparse
 import asyncio
+import logging
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
 
 from app.core.database import SessionLocal
 from app.services.data_service import DataService
+logger = logging.getLogger(__name__)
+
+async def recover_analysis_jobs():
+    from sqlalchemy import select, or_
+    from app.domain.models import Exam, StudentProfile
+    from app.services.student_service import StudentService
+    async with SessionLocal() as session:
+        stale = datetime.now(timezone.utc) - timedelta(minutes=5)
+        rows = list(await session.execute(select(Exam.id, StudentProfile.owner_id).join(StudentProfile, Exam.profile_id == StudentProfile.id)
+            .where(or_(Exam.analysis_status == 'pending', (Exam.analysis_status == 'running') & (Exam.updated_at < stale)))
+            .limit(10)))
+    for exam_id, owner_id in rows:
+        async with SessionLocal() as session:
+            await StudentService(session).process_exam(owner_id, exam_id)
 
 
 async def run_due_jobs() -> int:
@@ -13,6 +28,7 @@ async def run_due_jobs() -> int:
     async with SessionLocal() as session:
         service = DataService(session)
         jobs = await service.repository.list_collection_jobs()
+        due_ids = []
         now = datetime.now(timezone.utc)
         for job in jobs:
             if not job.is_active:
@@ -22,17 +38,31 @@ async def run_due_jobs() -> int:
                 last_run_at = last_run_at.replace(tzinfo=timezone.utc)
             if last_run_at and last_run_at + timedelta(minutes=job.interval_minutes) > now:
                 continue
+            due_ids.append(job.id)
+    for job_id in due_ids:
+        async with SessionLocal() as session:
             try:
-                await service.run_collection_job(job.id, "data-scheduler", trigger_type="scheduled")
-            except HTTPException:
-                pass
+                await DataService(session).run_collection_job(job_id, "data-scheduler", trigger_type="scheduled")
+            except Exception:
+                await session.rollback()
+                logger.exception('Scheduled collection failed for job %s',job_id)
             executed += 1
     return executed
 
 
 async def serve(poll_seconds: int) -> None:
     while True:
-        await run_due_jobs()
+        from app.core.config import settings
+        settings.upload_dir.mkdir(parents=True,exist_ok=True)
+        (settings.upload_dir / '.scheduler-heartbeat').write_text(datetime.now(timezone.utc).isoformat())
+        try:
+            await recover_analysis_jobs()
+        except Exception:
+            logger.exception('Analysis recovery pass failed; retrying next poll')
+        try:
+            await run_due_jobs()
+        except Exception:
+            logger.exception('Collection scheduling pass failed; retrying next poll')
         await asyncio.sleep(poll_seconds)
 
 

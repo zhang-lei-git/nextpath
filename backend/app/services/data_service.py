@@ -56,6 +56,7 @@ from app.domain.schemas import (
     CollectionRunDetail,
     CollectionRunRead,
     DataIngestionRead,
+    AdmissionImportCreate,
     ProcessingStepRead,
     SourceSnapshotRead,
 )
@@ -143,6 +144,10 @@ class DataService:
     async def create_or_increment_gap(
         self, payload: DataGapCreate, *, commit: bool = True
     ) -> DataGapRead:
+        target_school = payload.details.get("target_school")
+        occurrence_key = payload.details.get("occurrence_key") or hashlib.sha256(
+            json.dumps(payload.model_dump(), sort_keys=True, ensure_ascii=False).encode()
+        ).hexdigest()[:16]
         matches = await self.repository.matching_open_gaps(
             region=payload.region,
             junior_school=payload.junior_school,
@@ -150,8 +155,6 @@ class DataService:
             assessment_stage=payload.assessment_stage,
             gap_type=payload.gap_type,
         )
-        target_school = payload.details.get("target_school")
-        occurrence_key = payload.details.get("occurrence_key")
         gap = next(
             (
                 item for item in matches
@@ -162,8 +165,8 @@ class DataService:
         if gap:
             current_details = gap.details or {}
             occurrence_keys = list(current_details.get("occurrence_keys", []))
-            is_new_occurrence = not occurrence_key or occurrence_key not in occurrence_keys
-            if occurrence_key and is_new_occurrence:
+            is_new_occurrence = occurrence_key not in occurrence_keys
+            if is_new_occurrence:
                 occurrence_keys.append(occurrence_key)
             if is_new_occurrence:
                 gap.affected_users += payload.affected_users
@@ -178,15 +181,10 @@ class DataService:
             await self.session.flush()
             await self.session.refresh(gap)
         else:
-            details = dict(payload.details)
-            if occurrence_key:
-                details["occurrence_keys"] = [occurrence_key]
+            details = {**payload.details, "occurrence_key": occurrence_key, "occurrence_keys": [occurrence_key]}
             gap = await self.repository.add_gap(DataGap(
-                **payload.model_dump(exclude={"details"}),
-                details=details,
-                priority_score=self._gap_priority(
-                    payload.gap_type, payload.affected_users, details
-                ),
+                **payload.model_dump(exclude={"details"}), details=details,
+                priority_score=self._gap_priority(payload.gap_type, payload.affected_users, details),
             ))
         if commit:
             await self.session.commit()
@@ -245,16 +243,57 @@ class DataService:
         if source_id and not await self.repository.get_source(source_id):
             raise HTTPException(status_code=404, detail="未找到数据来源")
         suffix = Path(file.filename or "").suffix.lower()
-        if suffix not in {".txt", ".md", ".csv", ".json", ".docx", ".pdf"}:
-            raise HTTPException(status_code=415, detail="支持 TXT、MD、CSV、JSON、DOCX 和 PDF 文件")
+        if suffix not in {".xlsx", ".txt", ".md", ".csv", ".json", ".docx", ".pdf", ".png", ".jpg", ".jpeg", ".webp"}:
+            raise HTTPException(status_code=415, detail="支持图片、TXT、MD、CSV、JSON、DOCX 和 PDF 文件")
         content = await file.read(settings.max_upload_size + 1)
         if len(content) > settings.max_upload_size:
             raise HTTPException(status_code=413, detail="文件不能超过 10MB")
-        stored_name = f"data-evidence/{uuid4()}{suffix}"
+        digest = hashlib.sha256(content).hexdigest()
+        prior = next((item for item in await self.repository.list_ingestions()
+            if item.file_path and Path(item.file_path).name == digest + suffix and item.source_id == source_id), None)
+        if prior and prior.extraction_text:
+            return self._ingestion_read(prior)
+        stored_name = f"data-evidence/{digest}{suffix}"
         destination = settings.upload_dir / stored_name
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_bytes(content)
-        extracted_text, extraction_error = self._extract_document_text(content, suffix)
+        if suffix in {".png", ".jpg", ".jpeg", ".webp"}:
+            import asyncio
+            from app.services.ocr_service import recognize_image
+            try:
+                from app.services.usage_service import measured_ocr
+                result = await measured_ocr(self.session,content,operation='material_ocr',recognize=recognize_image,
+                    metadata={'content_hash':hashlib.sha256(content).hexdigest(),'cost_scope':'shared_operations'})
+                extracted_text, extraction_error = result.text, None
+            except Exception:
+                extracted_text, extraction_error = None, "图片已保存，文字识别未完成。可粘贴文字或人工整理后提交，不必重复上传。"
+        else:
+            extracted_text, extraction_error = self._extract_document_text(content, suffix)
+            if suffix == '.pdf' and not (extracted_text or '').strip():
+                import asyncio
+                from app.services.ocr_service import recognize_image
+                try:
+                    import pypdfium2 as pdfium
+                    from io import BytesIO
+                    document = pdfium.PdfDocument(content)
+                    if len(document) > 20:
+                        raise ValueError('扫描PDF超过20页，请拆分后上传')
+                    pages = []
+                    for index in range(len(document)):
+                        page = document[index]
+                        image = page.render(scale=1.5).to_pil()
+                        buffer = BytesIO(); image.save(buffer, format='PNG')
+                        try:
+                            from app.services.usage_service import measured_ocr
+                            result = await measured_ocr(self.session,buffer.getvalue(),operation='material_pdf_ocr',recognize=recognize_image,
+                                metadata={'content_hash':hashlib.sha256(content).hexdigest(),'page':index+1,'cost_scope':'shared_operations'})
+                            pages.append(result.text)
+                        except Exception:
+                            raise
+                    document.close()
+                    extracted_text, extraction_error = '\n'.join(pages), None
+                except Exception:
+                    extraction_error = '扫描PDF原件已保存，文字识别未完成；可粘贴正文或拆分页后重试。'
         evidence = await self.repository.add_evidence(DataEvidence(
             source_id=source_id,
             title=title,
@@ -275,6 +314,13 @@ class DataService:
             error_message=extraction_error,
             created_by=actor,
         ))
+        if extracted_text:
+            job = CollectionJob(id=f'upload-{ingestion.id}', name=title, region='西安', extraction_hint=None,
+                                governance_rule_version=None, source_id=source_id)
+            candidates = await self._create_automatic_candidates(job, evidence, extracted_text,
+                self._suggest_facts(extracted_text), actor, governance_seed=hashlib.sha256(content).hexdigest())
+            if candidates:
+                ingestion.status = 'pending_review'
         await self.session.commit()
         return self._ingestion_read(ingestion)
 
@@ -329,6 +375,9 @@ class DataService:
         if not job.is_active and trigger_type == "scheduled":
             raise HTTPException(status_code=409, detail="采集任务已停用")
         now = datetime.now(timezone.utc)
+        recent = await self.repository.recent_runs_for_job(job.id)
+        if any(item.status == 'running' and item.started_at and (now - (item.started_at.replace(tzinfo=timezone.utc) if item.started_at.tzinfo is None else item.started_at)).total_seconds() < job.timeout_seconds + 60 for item in recent):
+            raise HTTPException(status_code=409, detail='该任务正在运行，请查看运行记录')
         run = await self.repository.add_collection_run(CollectionRun(
             job_id=job.id,
             trigger_type=trigger_type,
@@ -357,7 +406,10 @@ class DataService:
             content = response.content
             if len(content) > settings.max_upload_size:
                 raise RuntimeError("采集页面超过 10MB")
-            content_hash = hashlib.sha256(content).hexdigest()
+            # Ignore scripts and decorative markup when deciding whether
+            # business content changed; raw response is still preserved.
+            semantic_content = self._html_to_text(response.text).encode() if 'html' in content_type else content
+            content_hash = hashlib.sha256(semantic_content).hexdigest()
             attachment_hashes = sorted(
                 item["content_hash"] for item in attachments if item.get("content_hash")
             )
@@ -508,6 +560,27 @@ class DataService:
             job.last_message = f"已保存证据、治理材料和 {len(candidates)} 条候选事实：{ingestion.id}"
             await self._resolve_collection_failure_alerts(job.id)
             await self.session.commit()
+            if job.collection_type == 'web_list':
+                # Discover relevant detail pages on the same approved host.
+                # Each child remains a normal traceable, independently retryable job.
+                links = []
+                for href, label in re.findall(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', response.text, flags=re.I | re.S):
+                    title = self._html_to_text(label)
+                    url = urljoin(job.target_url, href)
+                    if urlparse(url).hostname == urlparse(job.target_url).hostname and re.search('中考|中招|招生|录取|初中学业', title):
+                        if url != job.target_url and url not in [u for u, _ in links]:
+                            links.append((url, title))
+                known = {j.target_url for j in await self.repository.list_collection_jobs()}
+                for url, title in links[:10]:
+                    if url in known:
+                        continue
+                    child = await self.create_collection_job(CollectionJobCreate(name=title[:160], target_url=url,
+                        source_id=job.source_id, region=job.region, is_active=False,
+                        governance_rule_version=job.governance_rule_version))
+                    try:
+                        await self.run_collection_job(child.id, actor)
+                    except HTTPException:
+                        pass
             return self._ingestion_read(ingestion)
         except (httpx.HTTPError, RuntimeError, ValueError, OSError, socket.gaierror) as error:
             finished_at = datetime.now(timezone.utc)
@@ -767,16 +840,17 @@ class DataService:
         candidates = []
         seen = set()
         for suggestion in suggestions:
+            entity_name = entity_aliases.get(suggestion.get('entity_name', job.name), suggestion.get('entity_name', job.name))
             fact_type = suggestion.get("fact_type")
             field = field_aliases.get(suggestion.get("field"), suggestion.get("field"))
-            key = (fact_type, field)
+            key = (entity_name, fact_type, field)
             if fact_type not in {"school", "admission", "policy"} or not field or key in seen:
                 continue
             if allowed_fact_types and fact_type not in allowed_fact_types:
                 continue
             seen.add(key)
             governance_key = hashlib.sha256(
-                f"{job.id}:{governance_seed}:{rule_version}:{fact_type}:{field}".encode()
+                f"{governance_seed}:{rule_version}:{entity_name}:{fact_type}:{field}".encode()
             ).hexdigest()
             existing = await self.repository.find_automatic_fact(
                 fact_type=fact_type,
@@ -788,7 +862,7 @@ class DataService:
             )
             if existing:
                 continue
-            candidate_value = {
+            candidate_value = suggestion.get('value') or {
                 "summary": self._excerpt(extracted_text),
                 "extraction_reason": suggestion.get("reason"),
             }
@@ -810,6 +884,7 @@ class DataService:
                 region=job.region,
                 reference_year=reference_year,
                 scope={
+                    **suggestion.get('scope', {}),
                     "auto_extracted": True,
                     "needs_entity_review": True,
                     "collection_job_id": job.id,
@@ -850,6 +925,52 @@ class DataService:
         await self.session.commit()
         return DataFactRead.model_validate(fact)
 
+    async def import_admissions(self, payload: AdmissionImportCreate, actor: str) -> list[DataFactRead]:
+        """Atomic, evidence-linked intake. Existing published facts are never overwritten."""
+        if payload.source_id and not await self.repository.get_source(payload.source_id):
+            raise HTTPException(status_code=404, detail="未找到数据来源")
+        keys = [(r.school.strip(), r.campus.strip(), r.batch.strip(), r.admission_type) for r in payload.rows]
+        if len(await self.repository.get_evidence(payload.evidence_ids)) != len(set(payload.evidence_ids)):
+            raise HTTPException(status_code=422, detail="关联的原始资料不存在，请重新选择")
+        if len(set(keys)) != len(keys):
+            raise HTTPException(status_code=422, detail="同一表格包含学校、校区、批次和招生方式均相同的重复行，请先核对")
+        if any(r.score > r.full_mark or not r.school.strip() or not r.campus.strip() or not r.batch.strip() for r in payload.rows):
+            raise HTTPException(status_code=422, detail="学校、校区、批次不能为空，录取分数不能超过满分")
+        existing = await self.repository.list_facts(None)
+        import_key = hashlib.sha256(payload.model_dump_json().encode()).hexdigest()
+        previous = [f for f in existing if f.scope.get('import_key') == import_key]
+        if previous:
+            return [DataFactRead.model_validate(f) for f in previous]
+        evidence = await self.repository.add_evidence(DataEvidence(
+            source_id=payload.source_id, title=payload.title, url=payload.source_url,
+            excerpt=payload.excerpt or None, created_by=actor,
+        ))
+        facts = []
+        for row in payload.rows:
+            scope = dict(campus=row.campus.strip(), batch=row.batch.strip(), admission_type=row.admission_type)
+            scope['import_key'] = import_key
+            if row.school_code:
+                scope['school_code'] = row.school_code
+            value = dict(score=row.score, full_mark=row.full_mark, source=payload.title,
+                         published_on=payload.published_on.isoformat(), evidence_kind='reported_admission')
+            if row.rank:
+                value.update(rank=row.rank, rank_kind='reported_unverified')
+            conflicts = [f.id for f in existing if f.entity_name == row.school.strip()
+                         and f.reference_year == payload.reference_year and f.region == payload.region
+                         and f.field == '录取参考线' and all(f.scope.get(k) in (None, scope.get(k)) for k in ('campus', 'batch', 'admission_type'))]
+            if conflicts:
+                scope['conflict_fact_ids'] = conflicts
+            fact = await self.repository.add_fact(DataFact(
+                fact_type='admission', entity_name=row.school.strip(), field='录取参考线',
+                region=payload.region, reference_year=payload.reference_year, scope=scope, value=value,
+                evidence_ids=list(dict.fromkeys([evidence.id, *payload.evidence_ids])), confidence='observation', status='pending_review',
+                review_note=f"已有同口径记录，需核对差异：{', '.join(conflicts)}" if conflicts else None,
+                created_by=actor,
+            ))
+            facts.append(fact)
+        await self.session.commit()
+        return [DataFactRead.model_validate(f) for f in facts]
+
     async def list_facts(self, status: str | None = None) -> list[DataFactRead]:
         return [DataFactRead.model_validate(fact) for fact in await self.repository.list_facts(status)]
 
@@ -857,6 +978,17 @@ class DataService:
         fact = await self.repository.get_fact(fact_id)
         if not fact:
             raise HTTPException(status_code=404, detail="未找到候选事实")
+        if payload.corrected:
+            if fact.status != 'pending_review':
+                raise HTTPException(status_code=409, detail="已审核事实不可原地修改，请新建修正候选")
+            previous = dict(entity_name=fact.entity_name, field=fact.field, value=fact.value, scope=fact.scope)
+            changes = payload.corrected.model_dump()
+            if len(await self.repository.get_evidence(payload.corrected.evidence_ids)) != len(set(payload.corrected.evidence_ids)):
+                raise HTTPException(status_code=422, detail='修改引用的证据不存在')
+            changes['scope'] = {**changes['scope'], 'correction_history': [*(fact.scope.get('correction_history') or []),
+                {'before': previous, 'actor': actor, 'at': datetime.now(timezone.utc).isoformat()}]}
+            for key, value in changes.items():
+                setattr(fact, key, value)
         reviewed = await self.repository.review_fact(fact, payload.decision, payload.note, actor)
         await self.session.commit()
         return DataFactRead.model_validate(reviewed)
@@ -873,11 +1005,36 @@ class DataService:
         invalid_facts = [fact for fact in facts if fact.status != "approved"]
         if invalid_facts:
             raise HTTPException(status_code=422, detail="只能发布已审核通过的事实")
+        if payload.data_purpose == 'school_directory' and any(f.fact_type != 'school' for f in facts):
+            raise HTTPException(status_code=422, detail="学校资料版本只能包含学校资料")
+        for fact in facts:
+            if fact.scope.get('missing_fields') or fact.scope.get('needs_entity_review'):
+                raise HTTPException(status_code=422, detail=f"{fact.entity_name}仍有待核对字段，请先核对修改再发布")
+            if fact.field == '一分一段参考点':
+                from app.services.curve_calibration import validate_curve
+                warnings=validate_curve(tuple(tuple(p) for p in fact.value.get('points',[])),fact.value.get('max_score',0),fact.value.get('candidate_count'))
+                if warnings:
+                    raise HTTPException(status_code=422,detail='；'.join(warnings))
         mismatched_facts = [
             fact for fact in facts if fact.region != payload.region or fact.reference_year != payload.reference_year
         ]
         if mismatched_facts:
             raise HTTPException(status_code=422, detail="发布版本的地区和年度必须与事实一致")
+
+        if payload.base_release_id:
+            base = await self.session.get(DataRelease, payload.base_release_id)
+            if not base or base.region != payload.region or base.reference_year != payload.reference_year or base.environment != payload.environment:
+                raise HTTPException(status_code=422, detail='基础版本的地区、年度及环境必须相同')
+            if base.data_purpose != payload.data_purpose:
+                raise HTTPException(status_code=422, detail='基础版本的发布用途必须相同')
+            previous = []
+            for kind in ('school','admission','policy'):
+                previous.extend(await self.repository.facts_in_release(base.id, kind))
+            def key(fact):
+                return (fact.fact_type, fact.entity_name, fact.field,
+                        *(fact.scope.get(k) for k in ('campus','batch','admission_type','school_code')))
+            replacements = {key(f) for f in facts}
+            facts = [f for f in previous if f.id not in payload.remove_fact_ids and key(f) not in replacements] + facts
 
         release = await self.repository.add_release(
             DataRelease(
@@ -890,6 +1047,7 @@ class DataService:
                 valid_from=payload.valid_from,
                 valid_until=payload.valid_until,
                 notes=payload.notes,
+                published_at=datetime.now(timezone.utc),
                 published_by=actor,
             ),
             facts,
@@ -935,6 +1093,18 @@ class DataService:
         reference_year: int,
         entity_name: str | None = None,
     ) -> ConsumerDataResponse:
+        if fact_type == 'school':
+            facts = await self.repository.published_school_facts(region, reference_year, entity_name)
+            releases = await self.repository.latest_releases_before(region, reference_year + 1)
+            seen = set()
+            for release in releases:
+                for fact in await self.repository.facts_in_release(release.id, 'admission', entity_name):
+                    if entity_name and fact.field in {'录取参考线', '招生计划'}:
+                        key = (fact.reference_year, fact.field, str(fact.scope))
+                        if key not in seen:
+                            facts.append(fact)
+                            seen.add(key)
+            return ConsumerDataResponse(release=None, facts=[await self._consumer_fact(f) for f in facts])
         release = await self.repository.latest_release(region, reference_year)
         if not release:
             return ConsumerDataResponse(release=None, facts=[])
@@ -955,19 +1125,16 @@ class DataService:
         release = await self.repository.latest_release(region, reference_year)
         normalized_query = self._normalize_school_name(query)
         # School profiles can be published once and remain useful across a cohort.
-        # Fall back to approved facts when the current cohort release has not yet
-        # been published; this keeps school selection usable during data updates.
-        facts = (
-            await self.repository.facts_in_release(release.id, "school")
-            if release
-            else await self.repository.approved_facts_for_region(region, "school")
-        )
+        # Only published production facts may be used, including for search.
+        if not release:
+            release = await self.repository.latest_release_before(region, reference_year + 1)
+        facts = await self.repository.published_school_facts(region, reference_year)
         candidates = []
         for fact in facts:
             fact_stage = fact.value.get("school_stage")
             if fact_stage != school_stage:
                 continue
-            names = [fact.entity_name, fact.value.get("short_name", "")]
+            names = [fact.entity_name, fact.value.get("short_name", ""),*fact.value.get('aliases',[])]
             normalized_names = [self._normalize_school_name(name) for name in names if name]
             if not any(normalized_query in name for name in normalized_names):
                 continue
@@ -981,6 +1148,51 @@ class DataService:
             release=self._release_read(release, len(matched)) if release else None,
             facts=[await self._consumer_fact(fact) for fact in matched],
         )
+
+    async def school_options(self, region, reference_year, rank, query="", band="nearby", rank_low=None, rank_high=None):
+        from app.services.published_reference_data import PublishedReferenceDataService
+        from app.services.school_boundary import SchoolBoundaryModel, SchoolAdmissionObservation
+        data = await PublishedReferenceDataService(self.session).load_historical_bundle(region, reference_year)
+        if not data or not data.candidate_count or not data.rank_points:
+            return {"schools": [], "message": "该招生单元的录取位置数据尚未补齐", "rank": rank}
+        from app.services.scoring_scheme import scoring_scheme_for_region
+        scheme = scoring_scheme_for_region('西安城六区' if region == '西安' else region, reference_year)
+        if not scheme:
+            return {"schools": [], "message": "该招生单元尚未配置计分方案", "rank": rank}
+        # Read the same active parameters used by prediction, not arbitrary new defaults.
+        from app.repositories.analysis_repository import AnalysisRepository
+        repo = AnalysisRepository(self.session)
+        annual = await repo.active_model(region, 'annual_distribution')
+        boundary_version = await repo.active_model(region, 'school_boundary')
+        from app.services.prediction import BaselinePredictionEngine, PredictionInput
+        curve = BaselinePredictionEngine(data, annual_distribution_parameters=annual.parameters if annual else None)._annual_curve(
+            PredictionInput(total_score=0, class_rank=None, target_school=None, analysis_year=reference_year,
+                            admission_region='西安城六区' if region == '西安' else region))
+        if not curve:
+            return {"schools": [], "message": "暂缺有效位次曲线", "rank": rank}
+        grouped = {}
+        for school in data.school_references:
+            if school.rank and school.candidate_count and self._normalize_school_name(query) in self._normalize_school_name(school.name):
+                grouped.setdefault(school.name, []).append(SchoolAdmissionObservation(
+                    school.name, school.reference_year, school.rank, school.candidate_count,
+                    school.plan, school.previous_year_plan, school.batch, school.anomaly))
+        rows = []
+        for name, observations in grouped.items():
+            boundary = SchoolBoundaryModel(boundary_version.parameters if boundary_version else None).estimate(name, tuple(observations), curve.candidate_count)
+            if not boundary:
+                continue
+            center = round(sum(boundary.rank_range)/2)
+            center_rank = (rank_low + rank_high) / 2 if rank_low is not None else rank
+            distance = abs(center-center_rank) if center_rank else 0
+            if rank_low is not None and band == 'nearby':
+                if boundary.rank_range[1] < rank_low or boundary.rank_range[0] > rank_high:
+                    continue
+            elif rank and band == 'nearby' and distance > curve.candidate_count * .08:
+                continue
+            rows.append(dict(name=name, rank_range=boundary.rank_range, reference_year=data.reference_year,
+                             distance=distance, note='历年录取位置推算，供择校参考，不代表录取承诺'))
+        return {"schools": sorted(rows, key=lambda r:(r['distance'],r['name'])), "rank": rank,
+                "message": "没有符合条件的学校，可扩大位次或查看全部" if not rows else ""}
 
     async def _consumer_fact(self, fact: DataFact) -> ConsumerFact:
         evidence = [await self._evidence_read(record) for record in await self.repository.get_evidence(fact.evidence_ids)]
@@ -1167,6 +1379,36 @@ class DataService:
         try:
             if suffix in {".txt", ".md", ".csv", ".json"}:
                 return content.decode("utf-8", errors="replace"), None
+            if suffix == ".xlsx":
+                from xml.etree import ElementTree as ET
+                from io import BytesIO, StringIO
+                import csv
+                ns = {'s': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
+                output = StringIO()
+                writer = csv.writer(output)
+                with ZipFile(BytesIO(content)) as archive:
+                    if sum(i.file_size for i in archive.infolist()) > 50 * 1024 * 1024:
+                        return None, '解压后的文件过大，请拆分表格'
+                    strings = []
+                    if 'xl/sharedStrings.xml' in archive.namelist():
+                        strings = [''.join(si.itertext()) for si in ET.fromstring(archive.read('xl/sharedStrings.xml'))]
+                    for sheet in sorted(n for n in archive.namelist() if re.fullmatch(r'xl/worksheets/sheet\d+\.xml', n)):
+                        root = ET.fromstring(archive.read(sheet))
+                        for row in root.findall('.//s:row', ns):
+                            cells = {}
+                            for cell in row:
+                                address = re.match(r'[A-Z]+', cell.get('r', 'A')).group()
+                                index = 0
+                                for char in address:
+                                    index = index * 26 + ord(char) - 64
+                                value = cell.find('s:v', ns)
+                                text = value.text if value is not None else ''.join(cell.itertext())
+                                if cell.get('t') == 's' and text:
+                                    text = strings[int(text)]
+                                cells[index - 1] = text or ''
+                            if cells and max(cells) < 500:
+                                writer.writerow([cells.get(i, '') for i in range(max(cells) + 1)])
+                return output.getvalue(), None
             if suffix == ".docx":
                 with ZipFile(__import__("io").BytesIO(content)) as archive:
                     xml = archive.read("word/document.xml").decode("utf-8", errors="replace")
@@ -1185,7 +1427,8 @@ class DataService:
     @staticmethod
     def _html_to_text(value: str) -> str:
         no_script = re.sub(r"<(script|style)[^>]*>[\s\S]*?</\1>", " ", value, flags=re.I)
-        return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", no_script)).strip()
+        no_script = re.sub(r'</(?:tr|p|div|li|h[1-6])\s*>|<br\s*/?>', '\n', no_script, flags=re.I)
+        return '\n'.join(re.sub(r'\s+',' ',line).strip() for line in re.sub(r"<[^>]+>", " ", no_script).splitlines() if line.strip())
 
     @staticmethod
     def _excerpt(value: str | None) -> str | None:
@@ -1196,6 +1439,22 @@ class DataService:
         if not text:
             return []
         hints = []
+        # Extract explicit counts only. Unit/cohort interpretation remains an
+        # operator review, never inferred from a city-wide article title.
+        for match in re.finditer(r'(九年级|八年级)(?:考生|学生)?\s*([0-9]{3,7})\s*人',text):
+            grade=9 if match.group(1)=='九年级' else 8
+            hints.append({'fact_type':'admission','field':f'{match.group(1)}人数',
+                'value':{'count':int(match.group(2)),'kind':'reported_count','source':'原文明确人数，待核对统计范围'},
+                'scope':{'grade':grade,'missing_fields':['admission_unit','metric','cohort_year']},
+                'reason':'原文明确列出年级和人数，需核对报名/实考、届别与招生单元'})
+        for match in re.finditer(r'([\u4e00-\u9fffA-Za-z][\u4e00-\u9fffA-Za-z（）()·\d]{2,60}(?:中学|高中|学校))\s*[,，\t :：]\s*(\d{2,3}(?:\.\d+)?)\s*(?:分|[,，\t\n]|$)', text):
+            name, score = match.group(1), float(match.group(2))
+            hints.append({'fact_type':'admission', 'field':'录取参考线', 'entity_name':name,
+                          'value':{'score':score, 'source':'原始资料自动抽取，待核验'},
+                          'scope':{'missing_fields':['campus','batch','admission_type','full_mark']},
+                          'reason':'原文明确列出学校与分数，请核对口径'})
+        if hints:
+            return hints[:200]
         for marker, fact_type, field in (
             ("一分一段", "admission", "一分一段参考点"),
             ("招生计划", "admission", "招生计划"),

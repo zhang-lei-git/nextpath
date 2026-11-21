@@ -9,6 +9,8 @@
       <view class="school-item-meta" wx:else>学校信息正在补充</view>
     </view>
   </view>
-  <view class="empty card" wx:if="{{!loading && !schools.length && !facts.length}}">学校信息正在持续补充</view>
-  <view class="fact card" wx:for="{{facts}}" wx:key="id"><view class="fact-title">{{item.field}}</view><view class="fact-value">{{item.value.summary || item.value.level || item.value.district || '已收录'}}</view><view class="muted">{{item.reference_year}} 年 · {{item.confidence}}</view></view>
+  <view class="empty card" wx:if="{{loading}}">正在加载学校资料…</view>
+  <view class="empty card" wx:elif="{{failed}}">学校资料未加载成功<button bindtap="retry">重新加载</button></view>
+  <view class="empty card" wx:elif="{{!schools.length && !facts.length}}">暂未收录这所学校的资料</view>
+  <view class="fact card" wx:for="{{facts}}" wx:key="id"><view class="fact-title">{{item.field}}</view><view class="fact-value" style="white-space:pre-wrap">{{item.display || item.value.summary || item.value.level || item.value.district || '已收录'}}</view><view class="muted">{{item.reference_year}} 年资料 · {{item.evidence[0].source_name || item.value.source || '历史整理资料'}}</view></view>
 </view>

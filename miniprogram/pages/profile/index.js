@@ -2,10 +2,10 @@ const { request } = require('../../utils/request')
 
 Page({
   data: {
-    form: { student_name: '', junior_school: '', grade: '初三', cohort_year: 2026, class_type_raw: '', class_type_standard: '未知', target_school: '' },
+    form: { student_name: '', junior_school: '', grade: '初三', cohort_year: 2027, class_type_raw: '', class_type_standard: '未知', target_school: '' },
     grades: ['初一', '初二', '初三'], gradeIndex: 2, saving: false,
     regions: ['西安城六区', '西咸新区', '周边县区'], regionIndex: 0,
-    cohorts: [2026, 2027, 2028], cohortIndex: 0,
+    cohorts: [2027, 2028, 2029], cohortIndex: 0,
     classTypes: ['未知', '创新', '重点', '平行'], classTypeIndex: 0,
     juniorMatches: [], targetMatches: []
   },
@@ -15,7 +15,7 @@ Page({
       const form = {
         student_name: profile.student_name || '',
         junior_school: profile.junior_school || '',
-        grade: profile.grade || '初三', cohort_year: profile.cohort_year || 2026, admission_region: profile.admission_region || '西安城六区',
+        grade: profile.grade || '初三', cohort_year: profile.cohort_year || 2027, admission_region: profile.admission_region || '西安城六区',
         class_type_raw: profile.class_type_raw || '',
         class_type_standard: profile.class_type_standard || '未知',
         target_school: profile.target_school || ''
@@ -46,7 +46,7 @@ Page({
       try {
         const result = await request({
           path: '/data/consumer/school-search',
-          data: { region: '西安', reference_year: 2026, query: query.trim(), school_stage: schoolStage }
+          data: { region: '西安', reference_year: this.data.form.cohort_year || 2027, query: query.trim(), school_stage: schoolStage }
         })
         if (this.data.form[schoolStage === 'junior' ? 'junior_school' : 'target_school'] === query) {
           this.setData({ [resultKey]: result.facts || [] })
@@ -102,6 +102,15 @@ Page({
         } catch (error) { wx.showToast({ title: error.message, icon: 'none' }) }
       }
     })
+  },
+  async exportData() {
+    try {
+      const data=await request({path:'/profile/export'})
+      const filePath=wx.env.USER_DATA_PATH+'/nextpath-data.json'
+      wx.getFileSystemManager().writeFile({filePath,data:JSON.stringify(data,null,2),encoding:'utf8',
+        success:()=>wx.shareFileMessage({filePath,fileName:'孩子的升学记录.json',fail:()=>wx.showToast({title:'文件已保存，可稍后重试分享',icon:'none'})}),
+        fail:()=>wx.showToast({title:'导出失败，请重试',icon:'none'})})
+    } catch(error){wx.showToast({title:error.message,icon:'none'})}
   },
   showPrivacy() { wx.navigateTo({ url: '/pages/privacy/index' }) }
 })

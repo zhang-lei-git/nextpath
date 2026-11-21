@@ -1,0 +1,20 @@
+{
+  "release": "school-library-1.0.0",
+  "date": "2026-11-21",
+  "miniprogram_version": "0.2.6",
+  "server_files": {
+    "backend/app/domain/schemas.py": "b51cd08a9680d0214e7b14cbe79e41c3a0165e51dde405b321dec382743e6251",
+    "backend/app/api/routes/data.py": "d5518f944856c2ec9bd05c14dd79580ce439b9e5ba2b9c2859ffe5f201df49f4",
+    "backend/app/services/data_service.py": "149844f82679effa2d5b575ba942e9b79bb4be8d604bb418b056cd69aa4d0964",
+    "backend/app/services/school_library_service.py": "85e7fb5116422acf8a7506e0ea63f0f8900cc6ec332e22a1eb906b84f8f33b11",
+    "backend/app/repositories/data_repository.py": "9a9d31760c7750645813bbd1ba72cae44a0ee6fc8df4d6b09622f06534219468",
+    "backend/admin_portal/main.py": "2e85d4a19a8acc85c6fd9b600beb8051d9c5fc8cef1c3ca9fda4abfffc07698c",
+    "backend/admin_portal/static/app.js": "400db79b3b9735e8fe08af5dc6c35fc7f57f745bb01b44c76f676b9af6ada9e3",
+    "backend/admin_portal/static/index.html": "8cbabb652c37b2cd247aa0961498c821ece497110298c640dff7634a5d3295f6",
+    "backend/admin_portal/static/school-library.js": "fb9dba952811034e936dd24109e337a622434f55880173757badf95689cbe3fb",
+    "backend/scripts/import_school_enrichment.py": "a3eb37df4fc4791cb67b814cc1741a499b7ae0c067e73af8c88e68d1f28d31b8"
+  },
+  "miniprogram_files": {
+    "miniprogram/pages/school-detail/index.js": "278e207debf6331095dbaf9938191dbcec95b21956184254b6688f49bbd1b997"
+  }
+}

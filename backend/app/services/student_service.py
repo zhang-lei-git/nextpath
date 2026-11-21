@@ -1,15 +1,15 @@
 import hashlib
-import asyncio
-from datetime import datetime, time, timezone
+from datetime import datetime, time, timezone, timedelta
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update, or_, and_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.domain.models import AnalysisRun, ConsentRecord, Exam, OutcomeSample, ScoreImport, StudentProfile, StudentReport
+from app.domain.models import AnalysisRun, ConsentRecord, Exam, OutcomeSample, ScoreImport, StudentProfile, StudentReport, UsageEvent
 from app.domain.schemas import (
     ActionItem, DashboardResponse, DataGapCreate, ExamCreate, ExamRead, HomeFirstScreen, ImportResponse, ScoreChangeSummary, StudentProfileRead, StudentProfileUpdate, StudentReportDetail, TrendPoint, TrendResponse,
 )
@@ -22,9 +22,17 @@ from app.services.data_service import DataService
 from app.services.position_engine import CalibrationPoint
 from app.services.report_service import ReportContext, StudentReportService
 from app.services.ocr_service import is_configured as ocr_is_configured, parse_score_text, recognize_image
+from app.services.scoring_scheme import scoring_scheme_for_region
 
 
 class StudentService:
+    @staticmethod
+    def _scheme_snapshot(profile):
+        from app.services.scoring_scheme import scoring_scheme_for_region
+        scheme = scoring_scheme_for_region(profile.admission_region, profile.cohort_year)
+        return dict(year=scheme.year, total_full_mark=scheme.total_full_mark, counted_subjects=scheme.counted_subjects,
+            published_on=scheme.published_on.isoformat(), source_url=scheme.source_url) if scheme else None
+
     def __init__(self, session: AsyncSession, predictor: PredictionEngine | None = None) -> None:
         self.session = session
         self.profiles = ProfileRepository(session)
@@ -40,7 +48,7 @@ class StudentService:
         profile_complete = bool(profile.student_name and profile.junior_school and profile.grade)
         report = None
         change_summary = None
-        if latest and profile_complete:
+        if latest and profile_complete and latest.analysis_status == 'completed':
             forecast, report = await self._analyze_exam(profile, latest, exams, publish_report=False)
             change_summary = await self._change_summary(profile, latest, exams, forecast)
             if not latest.grade_rank or not latest.grade_size:
@@ -74,6 +82,8 @@ class StudentService:
         first_screen = self._build_first_screen(profile.student_name, latest, forecast) if latest and forecast else None
         return DashboardResponse(
             student_name=profile.student_name,
+            cohort_year=profile.cohort_year,
+            admission_region=profile.admission_region,
             profile_complete=profile_complete,
             junior_school=profile.junior_school,
             grade=profile.grade,
@@ -96,12 +106,27 @@ class StudentService:
         latest_rate = self._inclusive_total(latest) / latest.total_full_mark if latest.total_full_mark else None
         previous_rate = self._inclusive_total(previous) / previous.total_full_mark if previous.total_full_mark else None
         previous_forecast, _ = await self._analyze_exam(profile, previous, exams, publish_report=False)
+        prior_run = await self.session.scalar(select(AnalysisRun).where(AnalysisRun.exam_id == previous.id).order_by(AnalysisRun.created_at.asc()).limit(1))
+        latest_run = await self.session.scalar(select(AnalysisRun).where(AnalysisRun.exam_id == latest.id).order_by(AnalysisRun.created_at.desc()).limit(1))
+        reference_change = None
+        if prior_run and latest_run and (prior_run.model_versions != latest_run.model_versions
+            or prior_run.input_snapshot.get('reference_release_ids') != latest_run.input_snapshot.get('reference_release_ids')
+            or prior_run.input_snapshot.get('algorithm_artifacts') != latest_run.input_snapshot.get('algorithm_artifacts')):
+            reference_change = "参考资料或估算方法已更新。这里按当前同一依据比较两次考试；历史报告保留当时结论，范围调整不等于孩子进退。"
         latest_range = forecast.current_snapshot.estimated_rank_range if forecast.current_snapshot else (0, 0)
         previous_range = previous_forecast.current_snapshot.estimated_rank_range if previous_forecast.current_snapshot else (0, 0)
         city_delta = None
         if latest_range != (0, 0) and previous_range != (0, 0):
-            city_delta = (previous_range[0] - latest_range[0], previous_range[1] - latest_range[1])
+            city_delta = (previous_range[0] - latest_range[1], previous_range[1] - latest_range[0])
+        summary = "本次得分变化，暂未见区域位置明确前移。"
+        if city_delta and city_delta[0] > 0:
+            summary = "近期预估位置有前移，继续观察是否稳定。"
+        elif city_delta and city_delta[1] < 0:
+            summary = "近期预估位置有所后移，可结合后续同类考试观察。"
+        if not comparable:
+            summary = "本次考试口径不同，主要比较得分率与校内位置；得分率未消除试卷难度差异。"
         return ScoreChangeSummary(
+            previous_exam_name=previous.name, previous_exam_date=previous.exam_date, summary=summary, reference_change=reference_change,
             comparable=comparable,
             total_delta=round(self._inclusive_total(latest) - self._inclusive_total(previous), 1) if comparable else None,
             score_rate_delta=round((latest_rate - previous_rate) * 100, 1) if latest_rate is not None and previous_rate is not None else None,
@@ -120,25 +145,36 @@ class StudentService:
         publish_report: bool,
     ):
             run_at = datetime.now(timezone.utc)
+            from app.services.scoring_scheme import bind_published_scheme
+            await bind_published_scheme(self.session, profile.admission_region, profile.cohort_year)
             trend_delta = self._trend_delta(exam, exams)
             reference_data = await PublishedReferenceDataService(self.session).load_historical_bundle(
-                profile.city, exam.exam_date.year, as_of=run_at
+                profile.city, profile.cohort_year, as_of=run_at
             )
             analysis_models = AnalysisModelService(self.session)
             position_model = await analysis_models.active_position_model(profile.city)
             annual_distribution_model = await analysis_models.active_annual_distribution_model(profile.city)
             school_boundary_model = await analysis_models.active_school_boundary_model(profile.city)
+            current_model = await analysis_models.active_component_model(profile.city, 'current_level', '当前水平综合模型', {'current_history_decay': .7})
+            mapping_model = await analysis_models.active_component_model(profile.city, 'school_mapping', '校内位置映射模型', {'rank_channel_min_samples':15,'rank_channel_calibrated_uncertainty_pp':5})
+            scenario_model = await analysis_models.active_component_model(profile.city, 'exam_scenarios', '中考三情景模型', {
+                'score_projection_trend_weight':.6,'score_projection_max_trend_points':24,'score_projection_range_points':10,
+                'score_projection_reference_days':90,'score_projection_min_time_factor':.15})
+            combined_parameters = {**position_model.parameters, **current_model.parameters, **mapping_model.parameters, **scenario_model.parameters}
             assessment_stage = analysis_models.assessment_stage(exam.name)
             samples, calibration_level = await analysis_models.calibration_samples_for_prediction(
                 region=profile.city,
                 junior_school=profile.junior_school,
                 class_type_standard=profile.class_type_standard,
                 assessment_stage=assessment_stage,
-                minimum_samples=int(position_model.parameters.get("rank_channel_min_samples", 15)),
+                minimum_samples=int(mapping_model.parameters.get("rank_channel_min_samples", 15)),
             ) if assessment_stage else ([], "insufficient_prior")
+            if calibration_level == 'insufficient_prior':
+                samples = []
+            samples = [s for s in samples if s.cohort_year < profile.cohort_year]
             predictor = self.predictor or BaselinePredictionEngine(
                 reference_data,
-                position_parameters=position_model.parameters,
+                position_parameters=combined_parameters,
                 model_version=position_model.version,
                 annual_distribution_parameters=annual_distribution_model.parameters,
                 annual_distribution_version=annual_distribution_model.version,
@@ -180,6 +216,38 @@ class StudentService:
             )
             forecast = predictor.predict(prediction_input)
             report = predictor.build_report(prediction_input)
+            if not scoring_scheme_for_region(profile.admission_region, profile.cohort_year):
+                forecast.prediction_level = 'unavailable'
+                forecast.exam_outcomes = []
+                forecast.estimated_rank_range = (0,0)
+                for scenario in (forecast.current_snapshot, forecast.reasonable_projection):
+                    if scenario:
+                        scenario.range_usable=False
+                        scenario.position_available=False
+                        scenario.estimated_rank_range=(0,0)
+                        scenario.school_scope='计分方案待确认，成绩已保存'
+            if not reference_data or not reference_data.rank_points or not reference_data.candidate_count:
+                forecast.prediction_level='unavailable'
+                forecast.exam_outcomes=[]
+                forecast.estimated_rank_range=(0,0)
+                forecast.position_note='成绩已保存，区域参考资料正在核验，暂未完成中考范围估算。'
+                for scenario in (forecast.current_snapshot,forecast.reasonable_projection):
+                    if scenario:
+                        scenario.estimated_rank_range=(0,0);scenario.range_usable=False;scenario.position_available=False
+                        scenario.school_scope='区域参考资料待核验'
+            if forecast.prediction_level == 'unavailable':
+                forecast.current_rank=None; forecast.current_percentile=None
+                forecast.target_rank_gap=None; forecast.target_percentile_gap=None
+                forecast.target_comparison=None
+                forecast.school_tiers={'reach':[],'match':[],'safe':[]}
+                report = report.model_copy(update={'current_position':'成绩已保存，参考资料尚待核验。',
+                    'target_summary':'目标已保留，暂缺可靠依据计算差距。', 'headline':'成绩已保存，升学预估待完成'})
+                for scenario in (forecast.current_snapshot,forecast.reasonable_projection):
+                    if scenario:
+                        scenario.representative_schools=[]
+                        scenario.school_tiers={'reach':[],'match':[],'safe':[]}
+                        scenario.target_rank_gap=None;scenario.target_percentile_gap=None
+            change = await self._change_summary(profile, exam, exams, forecast) if publish_report else None
             await self._record_analysis_gaps(
                 profile=profile,
                 exam=exam,
@@ -200,8 +268,30 @@ class StudentService:
                     "student_forecast": position_model.version,
                     "annual_distribution": annual_distribution_model.version,
                     "school_boundary": school_boundary_model.version,
+                    "current_level": current_model.version,
+                    "school_mapping": mapping_model.version,
+                    "exam_scenarios": scenario_model.version,
+                    "algorithm": "phase-one-continuity-artifacts-v6",
                 },
                 input_snapshot={
+                    **self._replay_snapshot(reference_data, prediction_input, predictor, samples),
+                    "population_basis": dict(kind=reference_data.candidate_count_confidence,
+                        rank_normalizer=reference_data.candidate_count,
+                        target_count=reference_data.target_candidate_count,
+                        target_range=reference_data.candidate_count_range,
+                        evidence_ids=list(reference_data.population_evidence_ids)) if reference_data else None,
+                    "algorithm_artifacts": {name: hashlib.sha256((Path(__file__).parent / name).read_bytes()).hexdigest()
+                        for name in ('prediction.py','position_fusion.py','annual_distribution.py','school_boundary.py','scoring_scheme.py')},
+                    "scoring_scheme": self._scheme_snapshot(profile),
+                    "cohort_year": profile.cohort_year,
+                    "reference_release_ids": list(reference_data.release_ids) if reference_data else [],
+                    "admission_region": profile.admission_region,
+                    "exam_date": exam.exam_date.isoformat(),
+                    "scores": exam.scores,
+                    "history": [dict(id=item.id, date=item.exam_date.isoformat(), total=item.total_score,
+                                     full_mark=item.total_full_mark, rank=item.grade_rank, size=item.grade_size,
+                                     physical_score=item.physical_score, score_includes_pe=item.score_includes_pe)
+                                for item in exams if item.exam_date <= exam.exam_date],
                     "total_score": exam.total_score,
                     "total_full_mark": exam.total_full_mark,
                     "physical_score": exam.physical_score,
@@ -218,7 +308,8 @@ class StudentService:
                     "class_type_standard": profile.class_type_standard,
                     "target_school": profile.target_school,
                     "model_version": position_model.version,
-                    "model_parameters": position_model.parameters,
+                    "model_parameters": combined_parameters,
+                    "component_parameters": {m.analysis_type: m.parameters for m in (current_model, mapping_model, scenario_model)},
                     "annual_distribution_version": annual_distribution_model.version,
                     "annual_distribution_parameters": annual_distribution_model.parameters,
                     "school_boundary_version": school_boundary_model.version,
@@ -229,6 +320,7 @@ class StudentService:
                 result={
                     "forecast": forecast.model_dump(),
                     "report": report.model_dump(),
+                    "change_summary": change.model_dump(mode='json') if change else None,
                     "internal_diagnostics": {
                         "position_channels": forecast.position_channels,
                         "position_conflict_pp": forecast.position_conflict_pp,
@@ -250,8 +342,17 @@ class StudentService:
                     admission_report=report,
                     reference_data=reference_data,
                     analysis_run_id=analysis_run.id,
+                    change_summary=change.model_dump(mode='json') if change else None,
                 ))
             return forecast, report
+
+    @staticmethod
+    def _replay_snapshot(reference, inputs, predictor, samples):
+        if not isinstance(predictor, BaselinePredictionEngine):
+            return {}
+        from app.services.model_artifacts import capture_artifact, replay_context
+        points = tuple(CalibrationPoint(s.grade_rank,s.grade_size,s.final_city_rank,s.final_candidate_count) for s in samples)
+        return {'artifact_id':capture_artifact(),'replay_context':replay_context(reference,inputs,predictor,points)}
 
     async def _record_analysis_gaps(
         self,
@@ -271,10 +372,16 @@ class StudentService:
             "affected_users": 1,
         }
         gaps: list[tuple[str, dict]] = []
-        if not reference_data or not reference_data.rank_points:
+        if not reference_data or not reference_data.rank_points or not reference_data.candidate_count:
             gaps.append(("annual_distribution", {
-                "reference_year": exam.exam_date.year,
-                "reason": "缺少截止本次分析时可用的历史分数位次曲线",
+                "reference_year": profile.cohort_year,
+                "reason": "缺少历史分数位次曲线或目标年度规模估计",
+            }))
+        elif getattr(reference_data, 'candidate_count_confidence', '') in {'lower_bound_estimate','rank_coordinate_only'}:
+            gaps.append(("annual_distribution", {
+                "reference_year": profile.cohort_year,
+                "reason": "历史累计位次可用；全体人数及跨届规模变化待核验，不得用曲线末位乘固定系数推算",
+                "estimate_range": reference_data.candidate_count_range,
             }))
         if exam.grade_rank and exam.grade_size and "rank" not in forecast.position_channels:
             gaps.append(("junior_school_mapping", {
@@ -330,6 +437,7 @@ class StudentService:
         if consent_ids:
             await self.session.execute(delete(OutcomeSample).where(OutcomeSample.consent_id.in_(consent_ids)))
         await self.session.execute(delete(ConsentRecord).where(ConsentRecord.owner_id == owner_id))
+        await self.session.execute(update(UsageEvent).where(UsageEvent.owner_id == owner_id).values(owner_id=None))
         await self.session.execute(delete(Exam).where(Exam.profile_id == profile.id))
         await self.session.execute(delete(ScoreImport).where(ScoreImport.profile_id == profile.id))
         await self.session.execute(delete(StudentProfile).where(StudentProfile.id == profile.id))
@@ -337,31 +445,113 @@ class StudentService:
         for item in imports:
             (settings.upload_dir / item.file_path).unlink(missing_ok=True)
 
+    async def export_account_data(self, owner_id: str):
+        profile=await self.profiles.get_or_create_demo(owner_id)
+        exams=await self.exams.list(profile.id)
+        reports=list(await self.session.scalars(select(StudentReport).where(StudentReport.profile_id==profile.id)))
+        return dict(profile=StudentProfileRead.model_validate(profile).model_dump(mode='json'),
+            exams=[ExamRead.model_validate(exam).model_dump(mode='json') for exam in exams],
+            reports=[dict(id=report.id,title=report.title,created_at=report.created_at.isoformat(),
+                content=report.report_json,html=report.html_content) for report in reports])
+
     async def update_profile(self, owner_id: str, payload: StudentProfileUpdate) -> StudentProfileRead:
         profile = await self.profiles.get_or_create_demo(owner_id)
+        changed = any(getattr(profile, key) != value for key, value in payload.model_dump().items())
         profile = await self.profiles.update(profile, payload)
+        exams = await self.exams.list(profile.id)
+        if exams and changed:
+            exams[0].analysis_status = 'pending'
+            exams[0].updated_at = datetime.now(timezone.utc)
         await self.session.commit()
         return StudentProfileRead.model_validate(profile)
 
+    async def _invalidate_following_exams(self, profile_id: str, from_date, exclude_id: str) -> None:
+        await self.session.execute(update(Exam).where(Exam.profile_id == profile_id,
+            Exam.id != exclude_id, Exam.exam_date >= from_date).values(
+                analysis_status='pending', analysis_error=None, updated_at=datetime.now(timezone.utc)))
+
+    async def process_pending_exams(self, owner_id: str) -> None:
+        profile = await self.profiles.get_or_create_demo(owner_id)
+        exams = await self.exams.list(profile.id)
+        for exam in reversed(exams):
+            if exam.analysis_status == 'pending':
+                await self.process_exam(owner_id, exam.id)
+
     async def create_exam(self, owner_id: str, payload: ExamCreate) -> ExamRead:
         profile = await self.profiles.get_or_create_demo(owner_id)
-        exam = await self.exams.add(Exam(profile_id=profile.id, **payload.model_dump()))
-        await self.session.commit()
-        if profile.student_name and profile.junior_school and profile.grade:
-            exams = await self.exams.list(profile.id)
-            await self._analyze_exam(profile, exam, exams, publish_report=True)
+        values = payload.model_dump()
+        if payload.submission_key:
+            values['submission_key'] = hashlib.sha256(f"{profile.id}:{payload.submission_key}".encode()).hexdigest()
+            existing = await self.session.scalar(select(Exam).where(Exam.submission_key == values['submission_key']))
+            if existing:
+                return ExamRead.model_validate(existing)
+        exam = Exam(profile_id=profile.id, **values)
+        try:
+            await self.exams.add(exam)
+            await self._invalidate_following_exams(profile.id, exam.exam_date, exam.id)
+            await self.session.commit()
+        except IntegrityError:
+            await self.session.rollback()
+            existing = await self.session.scalar(select(Exam).where(Exam.submission_key == values.get('submission_key')))
+            if not existing:
+                raise
+            return ExamRead.model_validate(existing)
         return ExamRead.model_validate(exam)
+
+    async def process_exam(self, owner_id: str, exam_id: str) -> None:
+        profile = await self.profiles.get_or_create_demo(owner_id)
+        exam = await self.exams.get(profile.id, exam_id)
+        if not exam or exam.analysis_status == "completed":
+            return
+        profile_id = profile.id
+        # Persist analysis input before releasing the request transaction.
+        now = datetime.now(timezone.utc)
+        claimed = await self.session.execute(update(Exam).where(Exam.id == exam_id,
+            or_(Exam.analysis_status.in_(['pending','failed']),
+                and_(Exam.analysis_status=='running', Exam.updated_at < now-timedelta(minutes=5))))
+            .values(analysis_status='running',analysis_attempts=Exam.analysis_attempts+1,updated_at=now))
+        await self.session.commit()
+        if claimed.rowcount != 1:
+            return
+        await self.session.refresh(exam)
+        try:
+            if not profile.student_name or not profile.junior_school:
+                raise ValueError("请先补充孩子称呼和所在初中，再重试分析")
+            exams = await self.exams.list(profile.id)
+            revision = exam.revision
+            await self._analyze_exam(profile, exam, exams, publish_report=True)
+            await self.session.refresh(exam)
+            if exam.revision != revision:
+                exam.analysis_status = 'pending'
+                await self.session.commit()
+                return
+            exam.analysis_status = "completed"
+            exam.analysis_error = None
+        except Exception:
+            await self.session.rollback()
+            exam = await self.exams.get(profile_id, exam_id)
+            exam.analysis_status = "failed"
+            exam.analysis_error = "成绩已保存，分析暂未完成，请重试"
+        exam.updated_at = datetime.now(timezone.utc)
+        await self.session.commit()
+        from app.services.usage_service import record_usage
+        await record_usage(self.session,provider='internal',operation='analysis_complete' if exam.analysis_status=='completed' else 'analysis_failure',
+            owner_id=owner_id,metadata={'exam_id':exam_id,'revision':exam.revision})
+        await self.session.commit()
 
     async def update_exam(self, owner_id: str, exam_id: str, payload: ExamCreate) -> ExamRead:
         profile = await self.profiles.get_or_create_demo(owner_id)
         exam = await self.exams.get(profile.id, exam_id)
         if not exam:
             raise HTTPException(status_code=404, detail="未找到这次成绩")
-        exam = await self.exams.update(exam, payload.model_dump())
+        values = payload.model_dump(exclude={'submission_key'})
+        if all(getattr(exam, key) == value for key, value in values.items()):
+            return ExamRead.model_validate(exam)
+        from_date = min(exam.exam_date, payload.exam_date)
+        exam = await self.exams.update(exam, {**values, 'analysis_status': 'pending', 'analysis_error': None,
+                                               'revision': exam.revision + 1, 'updated_at': datetime.now(timezone.utc)})
+        await self._invalidate_following_exams(profile.id, from_date, exam.id)
         await self.session.commit()
-        if profile.student_name and profile.junior_school and profile.grade:
-            exams = await self.exams.list(profile.id)
-            await self._analyze_exam(profile, exam, exams, publish_report=True)
         return ExamRead.model_validate(exam)
 
     async def list_exams(self, owner_id: str) -> list[ExamRead]:
@@ -401,6 +591,12 @@ class StudentService:
         if len(content) > settings.max_upload_size:
             raise HTTPException(status_code=413, detail="图片不能超过 10MB")
         profile = await self.profiles.get_or_create_demo(owner_id)
+        content_hash = hashlib.sha256(content).hexdigest()
+        previous_imports = list(await self.session.scalars(select(ScoreImport).where(ScoreImport.profile_id == profile.id)))
+        cached = next((item for item in previous_imports if item.extracted_payload.get('_content_hash') == content_hash and item.extracted_payload.get('_ocr_completed')), None)
+        if cached:
+            return ImportResponse(import_id=cached.id, status=cached.status,
+                extraction=ExamCreate.model_validate(cached.extracted_payload), message='已读取同一截图的识别结果，请核对后保存',recognition_status='reused')
         suffix = Path(file.filename or "score.png").suffix.lower() or ".png"
         stored_name = f"{uuid4()}{suffix}"
         settings.upload_dir.mkdir(parents=True, exist_ok=True)
@@ -410,8 +606,14 @@ class StudentService:
         ocr_message = "图片已收到，请核对并补全本次成绩后保存。"
         if ocr_is_configured():
             try:
-                result = await asyncio.wait_for(asyncio.to_thread(recognize_image, content), timeout=30)
+                from app.services.usage_service import measured_ocr
+                result = await measured_ocr(self.session, content, operation='score_image_ocr',
+                    recognize=recognize_image, owner_id=owner_id,metadata={'content_hash':content_hash,'cost_scope':'family'})
                 candidate_data = parse_score_text(result.text)
+                # Supplier text is untrusted. Impossible ranks/scores must fall
+                # back to manual confirmation while keeping the original file.
+                ExamCreate.model_validate({**candidate_data,'name':candidate_data.get('name') or '待确认成绩',
+                    'exam_date':candidate_data.get('exam_date') or datetime.now(timezone.utc).date()})
                 ocr_message = "已完成文字识别，请核对识别结果后保存。"
             except Exception:
                 # OCR is an enhancement; a provider outage must not block manual entry.
@@ -427,6 +629,7 @@ class StudentService:
             name=candidate_data.get("name") or "待确认成绩",
             exam_date=candidate_data.get("exam_date") or __import__("datetime").date.today(),
             total_score=float(candidate_data.get("total_score") or 0),
+            score_includes_pe=candidate_data.get('score_includes_pe', True),
             scores=candidate_data.get("scores") or {},
             physical_score=candidate_data.get("physical_score", 60),
             class_rank=candidate_data.get("class_rank"),
@@ -437,7 +640,7 @@ class StudentService:
             profile_id=profile.id,
             file_path=stored_name,
             status="awaiting_confirmation",
-            extracted_payload=candidate.model_dump(mode="json"),
+            extracted_payload={**candidate.model_dump(mode="json"), '_content_hash':content_hash, '_ocr_completed': bool(candidate_data and ocr_message.startswith('已完成'))},
         )
         self.session.add(score_import)
         await self.session.commit()
@@ -446,14 +649,15 @@ class StudentService:
             status=score_import.status,
             extraction=candidate,
             message=ocr_message,
+            recognition_status='recognized' if ocr_message.startswith('已完成') else 'manual_required',
         )
 
     def _build_first_screen(self, student_name: str, latest: Exam, forecast) -> HomeFirstScreen:
         """Create the compact, parent-facing status summary shown on the homepage."""
         current = forecast.current_snapshot
         projected = forecast.reasonable_projection
-        source = current if current and current.range_usable else projected
-        total_range = current.total_range if current and current.total_range else None
+        source = current if current and current.position_available else projected
+        total_range = (self._inclusive_total(latest), self._inclusive_total(latest))
         if total_range:
             score = str(total_range[0]) if total_range[0] == total_range[1] else f"{total_range[0]}–{total_range[1]}"
         else:
@@ -465,8 +669,12 @@ class StudentService:
         )
         score_rate = f"{self._inclusive_total(latest) / full_mark * 100:.1f}%" if full_mark else "—"
         grade_text = f"年级第 {latest.grade_rank} / {latest.grade_size} 名" if latest.grade_rank and latest.grade_size else "年级排名待补充"
-        rank_range = source.estimated_rank_range if source and source.range_usable else (0, 0)
+        rank_range = source.estimated_rank_range if source and source.position_available else (0, 0)
         rank_text = f"预计全区第 {rank_range[0]:,}–{rank_range[1]:,} 名" if rank_range != (0, 0) else "学校范围仍需继续观察"
+        if current and source is current and rank_range[0] == rank_range[1] and rank_range[0] > 0:
+            rank_text = f"按本次分数换算：全区约第 {round(rank_range[0]/100)*100:,} 名"
+        if rank_range != (0, 0):
+            rank_text = f"预估全区排名：约第 {rank_range[0]:,}–{rank_range[1]:,} 名"
         tiers = source.school_tiers if source else {}
         school_tiers = [
             {"label": "冲刺", "schools": (tiers.get("reach") or [])[:2]},
@@ -484,6 +692,7 @@ class StudentService:
             school_scope=(source.school_scope if source else None) or "学校范围仍需继续观察",
             clarity=source.clarity if source else "初步估算",
             school_tiers=[item for item in school_tiers if item["schools"]],
+            rank_basis_note="结合已录入成绩和往年中考情况估算，后续随模考成绩和招生信息更新。" if rank_range != (0, 0) else None,
         )
 
     async def trend_data(self, owner_id: str) -> TrendResponse:
@@ -496,9 +705,11 @@ class StudentService:
             return TrendResponse(points=[])
         scheme = scoring_scheme_for_region(profile.admission_region, profile.cohort_year)
         points = []
-        for exam in sorted(exams, key=lambda item: item.exam_date)[-20:]:
+        for exam in sorted(exams, key=lambda item: item.exam_date):
             inclusive_total = self._inclusive_total(exam)
             full_mark = exam.total_full_mark or (scheme.total_full_mark if scheme else 640)
+            run = await self.session.scalar(select(AnalysisRun).where(AnalysisRun.exam_id == exam.id).order_by(AnalysisRun.created_at.desc()).limit(1))
+            rank_range = (run.result.get('forecast',{}).get('current_snapshot') or {}).get('estimated_rank_range') if run else None
             points.append(TrendPoint(
                 exam_id=exam.id,
                 exam_name=exam.name,
@@ -507,7 +718,8 @@ class StudentService:
                 full_mark=full_mark,
                 score_rate=round(inclusive_total / full_mark * 100, 1) if full_mark else 0,
                 grade_percentile=round(exam.grade_rank / exam.grade_size * 100, 1) if exam.grade_rank and exam.grade_size else None,
-                class_rank=exam.class_rank,
+                class_rank=exam.class_rank, grade_rank=exam.grade_rank,
                 comparison_mode=exam.comparison_mode,
+                estimated_rank_range=rank_range if rank_range and rank_range[0] > 0 else None,
             ))
         return TrendResponse(points=points, full_mark_label=f"{scheme.total_full_mark:g}" if scheme else "")

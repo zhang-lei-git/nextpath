@@ -16,7 +16,7 @@ class StudentProfile(Base):
     owner_id: Mapped[str] = mapped_column(String(64), index=True, unique=True)
     student_name: Mapped[str] = mapped_column(String(64))
     grade: Mapped[str] = mapped_column(String(16), default="初三")
-    cohort_year: Mapped[int] = mapped_column(Integer, default=2026, server_default="2026")
+    cohort_year: Mapped[int] = mapped_column(Integer, default=2027, server_default="2027")
     city: Mapped[str] = mapped_column(String(64), default="西安")
     admission_region: Mapped[str] = mapped_column(String(64), default="西安城六区", server_default="西安城六区")
     junior_school: Mapped[str | None] = mapped_column(String(128), nullable=True)
@@ -46,6 +46,12 @@ class Exam(Base):
     paper_version: Mapped[str | None] = mapped_column(String(80), nullable=True)
     comparison_mode: Mapped[str] = mapped_column(String(24), default="standard", server_default="standard")
     scores: Mapped[dict] = mapped_column(JSON, default=dict)
+    submission_key: Mapped[str | None] = mapped_column(String(80), nullable=True, unique=True)
+    analysis_status: Mapped[str] = mapped_column(String(24), default="pending", server_default="pending")
+    analysis_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    analysis_attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    revision: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -58,6 +64,24 @@ class ScoreImport(Base):
     status: Mapped[str] = mapped_column(String(24), default="pending")
     extracted_payload: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class UsageEvent(Base):
+    __tablename__ = "usage_events"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    owner_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    operation: Mapped[str] = mapped_column(String(64), index=True)
+    provider: Mapped[str] = mapped_column(String(64), index=True)
+    request_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    input_units: Mapped[int] = mapped_column(Integer, default=0)
+    output_units: Mapped[int] = mapped_column(Integer, default=0)
+    unit_type: Mapped[str] = mapped_column(String(32), default="unit")
+    estimated_cost: Mapped[float] = mapped_column(Float, default=0)
+    price_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status: Mapped[str] = mapped_column(String(24), default="succeeded", index=True)
+    metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 
 
 class StudentReport(Base):

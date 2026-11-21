@@ -16,5 +16,6 @@ Page({
       wx.showToast({ title: error.message, icon: 'none' })
     } finally { this.setData({ loading: false }) }
   },
-  retry() { this.loadReport() }
+  retry() { this.loadReport() },
+  openRevision(event) { wx.navigateTo({url: `/pages/report-web/index?id=${event.currentTarget.dataset.id}`}) }
 })

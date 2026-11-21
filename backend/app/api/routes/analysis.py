@@ -8,8 +8,73 @@ from app.domain.schemas import (
     PositionCalibrationSampleCreate, PositionCalibrationSampleRead, PositionCalibrationSampleReview,
 )
 from app.services.analysis_model_service import AnalysisModelService
+from pydantic import BaseModel, Field
+
+class EvaluationCase(BaseModel):
+    score: float = Field(ge=0, le=1000)
+    actual_rank: int = Field(ge=1)
+
+class CurveEvaluation(BaseModel):
+    training_year: int
+    validation_year: int
+    training_full_mark: float = Field(gt=0)
+    validation_full_mark: float = Field(gt=0)
+    training_candidates: int = Field(gt=0)
+    validation_candidates: int = Field(gt=0)
+    training_points: list[tuple[float,int]] = Field(min_length=2,max_length=1000)
+    cases: list[EvaluationCase] = Field(min_length=1,max_length=1000)
+    evidence: str = Field(min_length=1,max_length=1000)
 
 router = APIRouter(prefix="/analysis", tags=["analysis models"])
+
+class ShadowComparison(BaseModel):
+    analysis_run_id: str
+
+@router.get('/runs')
+async def recent_runs(_: str = Depends(current_data_admin),session: AsyncSession = Depends(get_session)):
+    from app.services.model_evaluation_service import ModelEvaluationService
+    return await ModelEvaluationService(session).recent_runs()
+
+@router.post('/models/{model_id}/shadow-compare')
+async def shadow_compare(model_id: str,payload:ShadowComparison,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.model_evaluation_service import ModelEvaluationService
+    return await ModelEvaluationService(session).compare(model_id,payload.analysis_run_id)
+
+@router.post('/initialize-baselines')
+async def initialize_baselines(_: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)):
+    service = AnalysisModelService(session)
+    await service.initialize_baselines()
+    return await service.list_models()
+
+@router.post('/models/{model_id}/evaluate-curve')
+async def evaluate_curve(model_id: str, payload: CurveEvaluation, _: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)):
+    from fastapi import HTTPException
+    from app.services.annual_distribution import AnnualDistributionModel
+    from app.services.curve_calibration import validate_curve
+    service=AnalysisModelService(session)
+    model=await service.repository.model_by_id(model_id)
+    if not model or model.analysis_type != 'annual_distribution':
+        raise HTTPException(status_code=422,detail='请选择年度分布模型')
+    if payload.training_year >= payload.validation_year:
+        raise HTTPException(status_code=422,detail='训练年度必须早于验证年度，禁止同年插值冒充预测验证')
+    warnings=validate_curve(tuple(payload.training_points),payload.training_full_mark,payload.training_candidates)
+    if warnings:
+        raise HTTPException(status_code=422,detail='；'.join(warnings))
+    result=AnnualDistributionModel(model.parameters).backtest(region=model.region,
+        training_year=payload.training_year,training_points=tuple(payload.training_points),training_full_mark=payload.training_full_mark,
+        training_candidate_count=payload.training_candidates,validation_year=payload.validation_year,
+        validation_points=tuple((c.score,c.actual_rank) for c in payload.cases),validation_full_mark=payload.validation_full_mark,
+        validation_candidate_count=payload.validation_candidates)
+    from dataclasses import asdict
+    metrics=asdict(result)
+    metrics['submitted_samples']=len(payload.cases)
+    metrics['unscored_samples']=len(payload.cases)-result.sample_size
+    metrics['evidence']=payload.evidence
+    record=await service.add_validation(model_id,AnalysisValidationCreate(validation_year=payload.validation_year,
+        sample_size=result.sample_size,median_absolute_rank_error=result.median_absolute_rank_error,
+        interval_coverage=result.interval_coverage,evaluation_kind='historical_holdout',passed=False,
+        notes=__import__('json').dumps(metrics,ensure_ascii=False)))
+    return {'metrics':metrics,'validation_id':record.id,'release_decision':'待人工审核，不自动启用'}
 
 
 @router.get("/models", response_model=list[AnalysisModelRead])
@@ -25,6 +90,10 @@ async def update_model(
     session: AsyncSession = Depends(get_session),
 ) -> AnalysisModelRead:
     return await AnalysisModelService(session).update_model(model_id, payload)
+
+@router.post("/models/{model_id}/activate", response_model=AnalysisModelRead)
+async def activate_model(model_id: str, _: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)) -> AnalysisModelRead:
+    return await AnalysisModelService(session).activate_model(model_id)
 
 
 @router.get("/models/{model_id}/validations", response_model=list[AnalysisValidationRead])

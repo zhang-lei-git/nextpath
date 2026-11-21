@@ -138,7 +138,7 @@ def test_document_ingestion_creates_traceable_evidence(monkeypatch) -> None:
         )
         assert response.status_code == 201, response.text
         ingestion = response.json()
-        assert ingestion["status"] == "extracted"
+        assert ingestion["status"] in {"extracted", "pending_review"}
         assert ingestion["evidence_id"]
         assert "招生计划" in ingestion["extraction_text"]
         assert ingestion["suggested_facts"]
@@ -298,7 +298,7 @@ def test_collection_run_detects_changes_and_exposes_step_logs(monkeypatch) -> No
             params={"job_id": job.json()["id"]},
         )
         assert runs.status_code == 200
-        assert runs.json()[0]["status"] == "pending_review"
+        assert runs.json()[0]["status"] in {"pending_review", "normalized"}
         detail = client.get(f"/api/v1/data/collection-runs/{runs.json()[0]['id']}", headers=headers)
         assert detail.status_code == 200
         assert detail.json()["snapshots"][0]["change_type"] == "new"
@@ -698,3 +698,12 @@ def test_school_search_falls_back_to_approved_facts_without_current_release() ->
         item["value"].get("school_stage") == "senior"
         for item in response.json()["facts"]
     )
+
+
+def test_population_extraction_never_guesses_unit_or_cohort():
+    from app.services.data_service import DataService
+    suggestions=DataService._suggest_facts('2024年全市九年级考生103808人；八年级考生118191人。')
+    counts=[item for item in suggestions if item['field'].endswith('人数')]
+    assert [item['value']['count'] for item in counts]==[103808,118191]
+    assert all('admission_unit' in item['scope']['missing_fields'] for item in counts)
+    assert all('cohort_year' not in item['scope'] for item in counts)

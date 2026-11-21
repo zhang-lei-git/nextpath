@@ -15,6 +15,10 @@ from app.core.migrations import upgrade_database
 async def lifespan(_: FastAPI):
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     await asyncio.to_thread(upgrade_database)
+    from app.core.database import SessionLocal
+    from app.services.analysis_model_service import AnalysisModelService
+    async with SessionLocal() as session:
+        await AnalysisModelService(session).initialize_baselines()
     yield
     await engine.dispose()
 
@@ -24,7 +28,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[origin for origin in settings.allowed_origins if origin],
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Authorization", "Content-Type", "X-Demo-User"],
 )
 app.include_router(health_router, prefix="/api")

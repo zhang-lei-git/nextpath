@@ -13,6 +13,7 @@ class AnnualDistributionProjection:
     candidate_count: int
     points: tuple[tuple[float, int], ...]
     source_release_id: str | None = None
+    candidate_count_range: tuple[int, int] | None = None
 
     def estimate(self, score: float, parameters: dict | None = None) -> PositionEstimate:
         return PositionEngine(self.points, parameters).estimate(score)
@@ -72,6 +73,7 @@ class AnnualDistributionModel:
         historical_candidate_count: int,
         target_full_mark: float,
         target_candidate_count: int | None = None,
+        target_candidate_range: tuple[int, int] | None = None,
         source_release_id: str | None = None,
     ) -> AnnualDistributionProjection | None:
         if len(historical_points) < 2 or historical_full_mark <= 0 or target_full_mark <= 0:
@@ -80,6 +82,12 @@ class AnnualDistributionModel:
             historical_candidate_count * float(self.parameters.get("candidate_count_multiplier", 1.0))
         )
         target_candidates = max(1, target_candidates)
+        if target_candidate_range:
+            low, high = target_candidate_range
+            target_candidate_range = (max(1, int(low)), max(int(low), int(high)))
+            target_candidates = min(target_candidate_range[1], max(target_candidate_range[0], target_candidates))
+        else:
+            target_candidate_range = (target_candidates, target_candidates)
         score_shift = float(self.parameters.get("target_score_shift", 0.0))
         projected: list[tuple[float, int]] = []
         for score, rank in historical_points:
@@ -98,6 +106,7 @@ class AnnualDistributionModel:
             candidate_count=target_candidates,
             points=points,
             source_release_id=source_release_id,
+            candidate_count_range=target_candidate_range,
         )
 
     def backtest(

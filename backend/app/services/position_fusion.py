@@ -97,6 +97,7 @@ class PositionFusionEngine:
         low, high = percentile_range
         center = (low + high) / 2
         uncertainty = float(self.parameters["score_channel_base_uncertainty_pp"])
+        uncertainty = max(uncertainty, (high - low) / 2)
         uncertainty += self._stage_uncertainty(assessment_stage) if apply_difficulty else 0
         profile = self._difficulty_profile(junior_school, assessment_stage) if apply_difficulty else None
         applied = profile is not None

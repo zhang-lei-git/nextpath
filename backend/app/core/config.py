@@ -26,6 +26,9 @@ class Settings:
     aliyun_ocr_access_key_secret = os.getenv("ALIYUN_OCR_ACCESS_KEY_SECRET")
     aliyun_ocr_endpoint = os.getenv("ALIYUN_OCR_ENDPOINT", "ocr-api.cn-hangzhou.aliyuncs.com")
     aliyun_ocr_instance_id = os.getenv("ALIYUN_OCR_INSTANCE_ID")
+    ocr_price_per_image = float(os.environ['OCR_PRICE_PER_IMAGE']) if os.getenv('OCR_PRICE_PER_IMAGE') else None
+    ocr_price_version = os.getenv('OCR_PRICE_VERSION', 'unconfigured')
+    ocr_daily_call_limit = int(os.getenv('OCR_DAILY_CALL_LIMIT', '200'))
 
 
 settings = Settings()

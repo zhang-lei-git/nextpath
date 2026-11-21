@@ -1,0 +1,31 @@
+{
+  "schools": 116,
+  "outcomes": 16,
+  "classes": 20,
+  "groups": [
+    "SOURCE_LINKS",
+    "CONTROL_LINES",
+    "TARGET_YEAR_PRESETS",
+    "PUBLIC_2026_ESTIMATE_BASE_CONTROL",
+    "OFFICIAL_2026_ADMISSION_UPDATE",
+    "PUBLIC_2026_ESTIMATE_SOURCE",
+    "PUBLIC_2026_ESTIMATES",
+    "COMPREHENSIVE_HIGH_DATA",
+    "RANK_REFERENCE_DATA",
+    "LEGACY_RANK_REFERENCE_DATA",
+    "TARGET_QUOTA_DATA",
+    "TARGET_QUOTA_SCHOOL_CODE_OVERRIDES",
+    "SCHOOL_ADMISSION_PLAN_DATA",
+    "SCHOOL_ADMISSION_PLAN_COMPARISON_DATA",
+    "SCHOOL_OUTCOME_DATA",
+    "SCHOOL_CLASS_TYPE_DATA",
+    "SCHOOL_DATA"
+  ],
+  "source": "/Users/zhanglei/Documents/New project 2/schools-data.js",
+  "sha256": "87c64072fd93e313f9b4260b8058aacfb873bd6dcf05066334468abebbadf7c3",
+  "policy": "旧库内容作为候选，待字段核验后发布；不修改原始文件",
+  "groups_include_metadata_and_defaults": true,
+  "school_specific_outcomes": 14,
+  "school_specific_classes": 19,
+  "correction": "此前16/20为对象键数，包含minYear/default；实际学校资料为14/19。默认占位不导入。"
+}

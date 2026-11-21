@@ -1,0 +1,353 @@
+{
+  "status": "diagnostic_only_not_approved",
+  "baseline_sha256": "9049c5c3587ba1174bd2f5f9f0ec6d61411d5f5ab268695811617b272ede09fc",
+  "baseline_input_quality": [
+    "声明人数小于曲线最大累计位次"
+  ],
+  "formal_verified_score_samples": 0,
+  "formal_observed_rank_samples": 0,
+  "matched_candidates": 13,
+  "unmatched_candidates": 0,
+  "candidate_source_count": 1,
+  "candidate_score_differences": {
+    "samples": 13,
+    "mae": 11.438,
+    "bias": -11.438,
+    "rmse": 11.494
+  },
+  "screened_candidate_score_differences": {
+    "samples": 11,
+    "mae": 11.318,
+    "bias": -11.318,
+    "rmse": 11.369
+  },
+  "candidate_interval_coverage": {
+    "covered": 1,
+    "samples": 13
+  },
+  "same_year_offset_diagnostic": {
+    "grid": [
+      {
+        "target_score_shift": 0,
+        "samples": 13,
+        "mae": 11.438,
+        "bias": -11.438,
+        "rmse": 11.494
+      },
+      {
+        "target_score_shift": 5,
+        "samples": 13,
+        "mae": 6.438,
+        "bias": -6.438,
+        "rmse": 6.537
+      },
+      {
+        "target_score_shift": 10,
+        "samples": 13,
+        "mae": 1.438,
+        "bias": -1.438,
+        "rmse": 1.831
+      },
+      {
+        "target_score_shift": 11,
+        "samples": 13,
+        "mae": 0.962,
+        "bias": -0.438,
+        "rmse": 1.215
+      },
+      {
+        "target_score_shift": 12,
+        "samples": 13,
+        "mae": 1.162,
+        "bias": 0.562,
+        "rmse": 1.265
+      },
+      {
+        "target_score_shift": 15,
+        "samples": 13,
+        "mae": 3.562,
+        "bias": 3.562,
+        "rmse": 3.737
+      }
+    ],
+    "fitted_offset": 11.438,
+    "leave_one_school_out": {
+      "samples": 13,
+      "mae": 1.068,
+      "bias": 0,
+      "rmse": 1.228
+    },
+    "warning": "同年、同汇总来源、仅头部分段；留一学校不等于独立年度验证，禁止直接用于发布参数。"
+  },
+  "parameter_identifiability": {
+    "year_decay": "当前每校仅一年输入，无法辨识；改变衰减不改变加权中心。",
+    "plan_elasticity": "冻结输入未传入学校招生计划，系数不产生影响，无法验证。",
+    "candidate_count_multiplier": "需独立核实同招生单元人数；不能用学校摘要排名反推人数。",
+    "target_score_shift": "可诊断分数系统偏差；需分段与跨年验证，不能全分段统一加分。",
+    "minimum_boundary_width_pp": "区间覆盖偏低；先纠正中心及数据口径，再验证区间，不能靠扩大区间掩盖偏差。"
+  },
+  "rows": [
+    {
+      "school": "西北工业大学附属中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 613.2,
+      "candidate_score": 623.3,
+      "score_difference": -10.1,
+      "predicted_score_range": [
+        608.1,
+        625.7
+      ],
+      "candidate_in_score_range": true,
+      "predicted_rank": 1175,
+      "article_approximate_rank": 1250,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "西安市铁一中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 610.7,
+      "candidate_score": 622.4,
+      "score_difference": -11.7,
+      "predicted_score_range": [
+        606.4,
+        617.8
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 1688,
+      "article_approximate_rank": 1450,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "西安交通大学附属中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 609.4,
+      "candidate_score": 620.3,
+      "score_difference": -10.9,
+      "predicted_score_range": [
+        605.5,
+        615.4
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 1978,
+      "article_approximate_rank": 1850,
+      "observed_actual_rank": null,
+      "risks": [
+        "conflicting_score",
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "西安高新第一中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 608.6,
+      "candidate_score": 619.4,
+      "score_difference": -10.8,
+      "predicted_score_range": [
+        604.9,
+        614.3
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 2162,
+      "article_approximate_rank": 2050,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "西安铁一中国际合作学校",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 604.4,
+      "candidate_score": 617.5,
+      "score_difference": -13.1,
+      "predicted_score_range": [
+        600.9,
+        608.2
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 3453,
+      "article_approximate_rank": 2600,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "陕西师范大学附属中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 605.7,
+      "candidate_score": 616.1,
+      "score_difference": -10.4,
+      "predicted_score_range": [
+        602.1,
+        609.7
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 3063,
+      "article_approximate_rank": 3400,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "西安铁一中滨河高级中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 604.9,
+      "candidate_score": 615.1,
+      "score_difference": -10.2,
+      "predicted_score_range": [
+        601.4,
+        608.7
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 3300,
+      "article_approximate_rank": 3700,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "陕西省西安中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 598.1,
+      "candidate_score": 609.4,
+      "score_difference": -11.3,
+      "predicted_score_range": [
+        595.2,
+        601.2
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 5641,
+      "article_approximate_rank": 5900,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "西安市第三中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 597.9,
+      "candidate_score": 609.1,
+      "score_difference": -11.2,
+      "predicted_score_range": [
+        595,
+        601
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 5728,
+      "article_approximate_rank": 6000,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "西安市创新港中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 594.2,
+      "candidate_score": 607.3,
+      "score_difference": -13.1,
+      "predicted_score_range": [
+        591.4,
+        597
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 7196,
+      "article_approximate_rank": 7200,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "西安崇是中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 596.7,
+      "candidate_score": 606.9,
+      "score_difference": -10.2,
+      "predicted_score_range": [
+        593.9,
+        599.7
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 6176,
+      "article_approximate_rank": 7400,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "西安市第一中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 593,
+      "candidate_score": 605.4,
+      "score_difference": -12.4,
+      "predicted_score_range": [
+        590.3,
+        595.8
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 7675,
+      "article_approximate_rank": 8000,
+      "observed_actual_rank": null,
+      "risks": [
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    },
+    {
+      "school": "西安市长安区第一中学",
+      "source_id": "school_summary_1108",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "predicted_score": 591.8,
+      "candidate_score": 605.1,
+      "score_difference": -13.3,
+      "predicted_score_range": [
+        589.1,
+        594.6
+      ],
+      "candidate_in_score_range": false,
+      "predicted_rank": 8163,
+      "article_approximate_rank": 8300,
+      "observed_actual_rank": null,
+      "risks": [
+        "region_scope_unverified",
+        "unverified_search_snippet",
+        "campus_batch_admission_type_unaligned"
+      ]
+    }
+  ]
+}

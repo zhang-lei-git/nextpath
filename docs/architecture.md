@@ -1,5 +1,7 @@
 # NextPath MVP 架构
 
+文档编号DES-ARCH-001；版本1.1.0；更新日期2026-11-21。下图包含目标架构，不能全部视为已部署：当前生产使用SQLite单实例API、FastAPI后台与调度器，采集/治理在同应用服务执行；尚未拆成多个独立worker或PostgreSQL。学校库在基础数据中复用事实与发布，见[DES-SCH-001](design/DES-SCH-001-school-library.md)。真实微信生产身份禁止认领旧演示档案。现行版本与回滚点见[发布索引](releases/README.md)。下文规划与当前事实冲突时，以本段及发布记录为准。
+
 ```text
 微信小程序
   -> Nginx /api/ -> FastAPI API 层

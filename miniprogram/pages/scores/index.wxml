@@ -12,11 +12,13 @@
       <view class="tab {{activeTab === 'score' ? 'active' : ''}}" bindtap="switchTab" data-tab="score">总分</view>
       <view class="tab {{activeTab === 'rate' ? 'active' : ''}}" bindtap="switchTab" data-tab="rate">得分率</view>
       <view class="tab {{activeTab === 'rank' ? 'active' : ''}}" bindtap="switchTab" data-tab="rank">位置变化</view>
+      <view class="tab {{activeTab === 'city' ? 'active' : ''}}" bindtap="switchTab" data-tab="city">全区范围</view>
     </view>
     <view class="rank-scope" wx:if="{{activeTab === 'rank' && hasClassRanks}}"><text>查看</text><text class="rank-scope-option {{rankScope === 'grade' ? 'active' : ''}}" data-scope="grade" bindtap="switchRankScope">年级</text><text class="rank-scope-option {{rankScope === 'class' ? 'active' : ''}}" data-scope="class" bindtap="switchRankScope">班级</text></view>
     <view class="chart-card card">
       <view class="chart-title">{{chartTitle}}</view>
       <trend-chart points="{{points}}" mode="{{activeTab}}" rankScope="{{rankScope}}" fullMark="{{fullMark}}"></trend-chart>
+      <view wx:if="{{activeTab === 'city'}}">名次数值越小，位置越靠前；区间来自各次估算，资料或方法更新也可能改变范围。</view>
       <view class="chart-note" wx:if="{{activeTab === 'rank' && rankScope === 'grade' && hasIncomplete}}">部分考试缺少年级排名，已跳过无数据的点。</view>
     </view>
   </view>

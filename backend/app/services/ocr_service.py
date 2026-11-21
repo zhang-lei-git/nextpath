@@ -12,6 +12,7 @@ from app.core.config import settings
 class OCRResult:
     text: str
     provider: str
+    request_id: str | None = None
 
 
 def is_configured() -> bool:
@@ -49,7 +50,7 @@ def recognize_image(content: bytes) -> OCRResult:
     text = data.get("content") if isinstance(data, dict) else getattr(data, "content", None)
     if not isinstance(text, str) or not text.strip():
         raise RuntimeError("阿里云 OCR 未返回文字")
-    return OCRResult(text=text, provider="aliyun-general")
+    return OCRResult(text=text, provider="aliyun-general", request_id=getattr(body, 'request_id', None))
 
 
 def parse_score_text(text: str) -> dict:
@@ -96,9 +97,13 @@ def parse_score_text(text: str) -> dict:
             exam_date = date(*(int(part) for part in date_match.groups()))
         except ValueError:
             pass
+    # Only a complete academic set can provide a candidate total when the
+    # screenshot does not explicitly name its total.
+    complete = all(key in scores for key in ('chinese','math','english','physics','politics','history'))
     parsed = {
         "name": exam_name,
-        "total_score": float(total_match.group(1)) if total_match else round(sum(academic) + scores["pe"], 1),
+        "total_score": float(total_match.group(1)) if total_match else round(sum(scores[key] for key in ('chinese','math','english','physics','politics','history')) + scores['pe'],1) if complete else 0,
+        "score_includes_pe": not bool(total_match),
         "scores": scores,
         "physical_score": scores["pe"],
         "class_rank": class_rank_value,

@@ -8,6 +8,7 @@
     "pages/reports/index",
     "pages/report-web/index",
     "pages/school-detail/index",
+    "pages/schools/index",
     "pages/profile/index",
     "pages/privacy/index"
   ],

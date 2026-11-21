@@ -32,7 +32,10 @@
       <div id="notice" class="notice hidden"></div>
 
       <section id="overview" class="view active">
+        <details class="panel"><summary>服务运行状态</summary><button id="loadOperationsHealth" class="button secondary">检查任务和磁盘</button><div id="operationsHealth"></div></details>
         <div class="metrics" id="metrics"></div>
+        <details class="panel"><summary>配置服务成本单价</summary><form id="pricingForm" class="form-stack"><label>阿里云OCR每张单价（元）<input name="ocr_price_per_image" type="number" min="0" max="10" step="any" required></label><label>单价依据/套餐及生效说明<textarea name="basis" required></textarea></label><button type="submit" class="button">保存新计价版本</button></form><p>以实际账户套餐和账单为准；历史调用保留当时价格，尚未配置的费用不计为免费。</p></details>
+        <details class="panel"><summary>逐次外部调用账本</summary><label>家庭内部标识（可留空）<input id="usageOwner"></label><button id="loadUsageLedger" class="button secondary">查看最近100条</button><div id="usageLedger" class="list"></div></details>
         <div class="grid-two">
           <section class="panel"><div class="panel-head"><h2>最近发布</h2><span>家长端正在使用</span></div><div id="releaseList" class="list"></div></section>
           <section class="panel"><div class="panel-head"><h2>待审核数据</h2><span>需要核对证据</span></div><div id="pendingPreview" class="list"></div></section>
@@ -40,11 +43,14 @@
       </section>
 
       <section id="data" class="view">
+        <section class="panel" id="schoolLibrary"><div class="panel-head"><h2>学校库</h2><button id="refreshSchoolLibrary" class="button secondary">刷新学校</button></div><div class="data-filter"><input id="schoolLibraryQuery" placeholder="学校名称、别名或代码"><select id="schoolLibraryDistrict"><option value="">全部区域</option></select><select id="schoolLibraryMissing"><option value="">全部资料状态</option><option value="missing">存在资料缺口</option></select></div><p id="schoolLibrarySummary" class="muted"></p><div id="schoolLibraryList" class="list"></div><div id="schoolLibraryDetail"></div></section>
+        <details class="panel"><summary>区域资料与发布版本</summary>
         <section class="panel">
           <div class="panel-head"><div><h2>已发布基础数据</h2><span>仅显示家长端可读取的数据</span></div><select id="releaseSelect" class="release-select"></select></div>
           <div class="data-filter"><input id="dataSearch" placeholder="搜索学校名称、字段或内容"><select id="dataType"><option value="all">全部类别</option><option value="school">学校</option><option value="admission">招生录取</option><option value="policy">中招政策</option></select></div>
           <div id="publishedFactList" class="fact-list"></div>
         </section>
+        </details>
       </section>
 
       <section id="sources" class="view">
@@ -61,6 +67,33 @@
       </section>
 
       <section id="capture" class="view">
+        <section class="panel form-panel">
+          <h2>先把资料交进来</h2>
+          <p class="muted">公众号、社交平台或学校通知：粘贴链接即可尝试提取。无法访问的文章可粘贴正文，或在下方上传截图、PDF和文档。</p>
+          <form id="quickMaterialForm" class="form-stack">
+            <label>资料标题<input name="title" required placeholder="例如：2026年各校实际录取情况"></label>
+            <label>原文链接<input name="url" type="url" placeholder="https://"></label>
+            <label>正文（可选，链接无法读取时直接粘贴）<textarea name="content" rows="5" placeholder="原文内容先保存，之后再整理学校、分数和招生口径"></textarea></label>
+            <button class="button" type="submit">保存并提取资料</button>
+            <p id="quickMaterialStatus" aria-live="polite"></p>
+          </form>
+        </section>
+        <section class="panel form-panel">
+          <h2>批量录入学校录取结果</h2>
+          <p class="muted">把公众号或社交平台的内容粘贴在这里留证，再从 Excel 复制多所学校的数据。提交后先核对审核，不会直接改动线上数据。</p>
+          <form id="admissionImportForm" class="form-stack">
+            <input name="original_evidence_id" type="hidden">
+            <div class="form-row"><label>资料标题<input name="title" required placeholder="例如：2026高中统招实录汇总"></label><label>发布日期<input name="published_on" type="date" required></label></div>
+            <label>原文链接（可选）<input name="source_url" type="url" placeholder="公众号文章或社交平台链接"></label>
+            <label>原文摘录<textarea name="excerpt" maxlength="4000" rows="3" placeholder="保留原文内容，方便审核时核对"></textarea></label>
+            <div class="form-row"><label>招生单元<select name="region"><option value="西安">西安城六区</option><option>西咸新区</option><option>长安区</option><option>高陵区</option><option>阎良区</option><option>临潼区</option><option>鄠邑区</option><option>蓝田县</option><option>周至县</option></select></label><label>中考年度<input name="reference_year" type="number" value="2026" min="2020" max="2100" required></label></div>
+            <div class="form-row"><label>批次<select name="batch"><option>第一批次</option><option>第二批次</option><option>征集志愿</option></select></label><label>招生方式<select name="admission_type"><option>统招</option><option>定向</option><option>补录</option></select></label><label>计分满分<input name="full_mark" type="number" min="1" max="1000" required placeholder="按该年度招生单元填写"></label></div>
+            <label>学校录取表<textarea id="admissionRows" rows="6" required placeholder="从Excel复制（制表符分列），每行：学校名称、分数、排名（可空）、校区（必填）、招生代码（可空）"></textarea></label>
+            <p class="muted">同一批次、招生方式填写一批。主校区也请写“本部”；排名不知道就空着，不会自动捏造。不同年度、招生单元分开提交。</p>
+            <div class="actions"><button class="button secondary" id="previewAdmissions" type="button">预览核对</button><button class="button" id="submitAdmissions" type="submit" disabled>确认并提交审核</button></div>
+            <div id="admissionPreview" aria-live="polite"></div>
+          </form>
+        </section>
         <div class="grid-two">
           <section class="panel form-panel"><h2>登记证据</h2><form id="evidenceForm" class="form-stack">
             <label>数据来源<select name="source_id" id="evidenceSource" required></select></label>
@@ -84,7 +117,7 @@
           <section class="panel form-panel"><h2>上传资料</h2><form id="documentForm" class="form-stack" enctype="multipart/form-data">
             <label>数据来源<select name="source_id" id="documentSource"></select></label>
             <label>资料标题<input name="title" required placeholder="例如：2026 年高中招生计划 PDF"></label>
-            <label>选择文件<input name="file" type="file" accept=".txt,.md,.csv,.json,.docx,.pdf" required></label>
+            <label>选择文件<input name="file" type="file" accept=".xlsx,.txt,.md,.csv,.json,.docx,.pdf,.png,.jpg,.jpeg,.webp" required></label>
             <button class="button secondary" type="submit">上传并提取</button>
           </form></section>
           <section class="panel"><div class="panel-head"><h2>待治理资料</h2><span id="ingestionCount"></span></div><div id="ingestionList" class="list"></div></section>
@@ -98,6 +131,7 @@
             <label>网页地址<input name="target_url" type="url" required placeholder="https://"></label>
             <div class="form-row"><label>地区<input name="region" value="西安" placeholder="例如：西安"></label><label>数据类别<select name="data_type"><option value="">待判断</option><option value="school">学校信息</option><option value="admission">招生录取</option><option value="policy">中招政策</option></select></label></div>
             <label>采集间隔（分钟）<input name="interval_minutes" type="number" min="15" value="1440" required></label>
+            <label>采集类型<select name="collection_type"><option value="web_page">单页/详情</option><option value="web_list">官方列表并发现相关详情</option></select></label>
             <label>治理规则<select name="governance_rule_version" id="collectionRule"><option value="">基础规则</option></select></label>
             <label>治理提示<textarea name="extraction_hint" rows="3" placeholder="例如：重点核验招生计划和志愿规则"></textarea></label>
             <div class="actions"><button id="collectionSubmit" class="button secondary" type="submit">保存任务</button><button id="cancelCollectionEdit" class="button secondary hidden" type="button">取消编辑</button></div>
@@ -113,9 +147,12 @@
         <div class="grid-two wide-left">
           <section class="panel"><div class="panel-head"><h2>候选数据</h2><div class="segmented"><button data-status="pending_review" class="selected">待审核</button><button data-status="approved">已通过</button><button data-status="rejected">已拒绝</button></div></div><div id="factList" class="fact-list"></div></section>
           <section class="panel form-panel"><h2>发布数据版本</h2><p class="muted">仅会发布当前“已通过”列表中勾选的数据。</p><form id="releaseForm" class="form-stack">
-            <label>版本名称<input name="name" required value="2026 西安城六区测试发布"></label>
-            <div class="form-row"><label>地区<input name="region" value="西安" required></label><label>参考年度<input name="reference_year" type="number" value="2026" required></label></div>
+            <label>版本名称<input name="name" required value="2027 西安城六区生产发布"></label>
+            <div class="form-row"><label>地区<input name="region" value="西安" required></label><label>参考年度<input name="reference_year" type="number" value="2027" required></label></div>
             <label>发布说明<textarea name="notes" rows="4" placeholder="说明本次数据覆盖范围和注意事项"></textarea></label>
+            <label>发布环境<select name="environment"><option value="test">测试/回测</option><option value="production">生产预测</option></select></label>
+            <label>发布用途<select name="data_purpose"><option value="forecast">预测参考数据</option><option value="school_directory">学校基础资料（独立于预测）</option></select></label>
+            <label>基础版本<select name="base_release_id" id="baseReleaseSelect"><option value="">新建完整版本（仅所选数据）</option></select><small>选择基础版本后保留其他事实，同业务口径的所选事实替换旧值。</small></label>
             <div id="releaseSelection" class="selection-note">尚未选择可发布的数据。</div>
             <button class="button" type="submit">发布到家长端</button>
           </form></section>
@@ -166,6 +203,7 @@
       </section>
 
       <section id="users" class="view">
+        <details class="panel"><summary>操作审计</summary><button class="button secondary" id="loadAudit">查看最近操作</button><div class="list" id="auditList"></div></details>
         <div class="grid-two wide-left">
           <section class="panel"><div class="panel-head"><h2>运营用户</h2><span>可登录数据运营台</span></div><div id="userList" class="list"></div></section>
           <section class="panel form-panel"><h2>新增用户</h2><form id="userForm" class="form-stack"><label>用户名<input name="username" required pattern="[A-Za-z0-9_-]{3,32}" placeholder="3-32 位字母、数字、下划线或连字符"></label><label>初始密码<input name="password" type="password" minlength="8" required placeholder="至少 8 位"></label><button class="button" type="submit">添加用户</button></form></section>
@@ -173,6 +211,7 @@
       </section>
 
       <section id="models" class="view">
+        <section class="panel"><div class="panel-head"><h2>固定输入模型比较</h2><button id="refreshReplayRuns" class="button secondary">刷新分析记录</button></div><p class="muted">选择下方模型版本，再选择保存了制品的新分析。比较不会启用候选或修改历史报告。</p><select id="replayRunSelect"><option value="">请选择分析记录</option></select><button id="compareReplay" class="button secondary">重放并比较当前所选模型</button><pre id="replayResult" style="white-space:pre-wrap"></pre></section>
         <div class="grid-two wide-left">
           <section class="panel"><div class="panel-head"><h2>位置模型</h2><span>生效版本与验证记录</span></div><div id="modelList" class="list"></div><div id="validationList" class="list"></div></section>
           <section class="panel form-panel"><h2 id="modelFormTitle">模型参数</h2><form id="modelForm" class="form-stack"><input type="hidden" id="modelId"><div id="positionModelFields"><label>位次区间比例<input id="rankIntervalRatio" type="number" min="0" max="1" step="0.01"></label><label>最小位次区间<input id="minimumRankInterval" type="number" min="1" step="1"></label><label>同校映射最少样本数<input id="schoolMappingMinSamples" type="number" min="2" step="1"></label><label>同校映射权重<input id="schoolMappingWeight" type="number" min="0" max="1" step="0.05"></label><label>分数通道基础不确定性（百分点）<input id="scoreChannelUncertainty" type="number" min="0.1" step="0.5"></label><label>年级排名先验不确定性（百分点）<input id="rankPriorUncertainty" type="number" min="0.1" step="0.5"></label><label>校准后排名不确定性（百分点）<input id="rankCalibratedUncertainty" type="number" min="0.1" step="0.5"></label><label>排名通道最少样本数<input id="rankChannelMinSamples" type="number" min="2" step="1"></label><label>通道冲突阈值（百分点）<input id="fusionConflictThreshold" type="number" min="0.1" step="0.5"></label><label>证据相关性放大系数<input id="fusionCorrelationInflation" type="number" min="1" step="0.05"></label><label>历史趋势权重<input id="scoreProjectionTrendWeight" type="number" min="0" max="1" step="0.05"></label><label>趋势最大调整分<input id="scoreProjectionMaxTrendPoints" type="number" min="0" step="1"></label><label>合理预测区间半宽（分）<input id="scoreProjectionRangePoints" type="number" min="0" step="1"></label><label>考试阶段不确定性 JSON<textarea id="difficultyStageUncertainty" rows="4"></textarea></label><label>已审核学校难度档案 JSON<textarea id="schoolDifficultyProfiles" rows="6" placeholder='{"某初中|一模":{"verified":true,"sample_count":24,"percentile_shift_pp":-1.5,"academic_score_shift":8}}'></textarea></label></div><label id="genericModelFields" class="hidden">完整参数 JSON<textarea id="modelParametersJson" rows="14"></textarea></label><button class="button" type="submit">生成新版本</button></form><h2 class="subheading">登记验证结果</h2><form id="validationForm" class="form-stack"><label>验证年度<input name="validation_year" type="number" value="2026" required></label><label>样本量<input name="sample_size" type="number" min="0" value="0" required></label><label>位次中位绝对误差 <input name="median_absolute_rank_error" type="number" min="0" step="1"></label><label>区间覆盖率 <input name="interval_coverage" type="number" min="0" max="1" step="0.01"></label><label>验证说明<textarea name="notes" rows="3"></textarea></label><button class="button secondary" type="submit">保存验证记录</button></form></section>
@@ -184,6 +223,8 @@
       <div class="dialog-head"><div><p class="eyebrow">DATA LINEAGE</p><h2 id="lineageTitle">数据追溯</h2></div><button id="closeLineage" class="icon-button" aria-label="关闭追溯" title="关闭追溯">×</button></div>
       <div id="lineageContent"></div>
     </dialog>
+    <script src="/assets/admission-import.js"></script>
     <script src="/assets/app.js"></script>
+    <script src="/assets/school-library.js"></script>
   </body>
 </html>

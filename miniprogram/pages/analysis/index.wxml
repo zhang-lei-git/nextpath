@@ -2,13 +2,16 @@
   <view class="eyebrow">升学分析</view>
   <view class="page-title">当前位置与中考预估</view>
   <view class="intro">基于当前成绩和历史参考数据，查看孩子当前位置、目标差距和中考预估范围。</view>
+  <view class="school-basis-note">持续录入模考成绩，让预估更准确。</view>
+  <view class="tier-link" bindtap="toggleBasis">{{showBasis ? '收起预测依据' : '查看预测依据'}} ›</view>
+  <view class="card" wx:if="{{showBasis}}"><view class="school-basis-note" wx:if="{{referenceChange}}">{{referenceChange}}</view><view class="school-basis-note" wx:for="{{forecast.basis}}" wx:key="*this">{{item}}</view></view>
 
   <view class="summary card" wx:if="{{targetSchool}}">
     <view class="summary-label">目标高中</view>
-    <view class="summary-title">{{targetSchool}}</view>
+    <view class="summary-title" bindtap="openTarget">{{targetSchool}} ›</view>
     <view class="summary-item" wx:if="{{forecast.target_comparison && forecast.target_comparison.school_rank_range}}">
       <text>近年参考边界</text>
-      <view>全区第 {{forecast.target_comparison.school_rank_range[0]}}–{{forecast.target_comparison.school_rank_range[1]}} 名</view>
+      <view>预估录取位置：第 {{forecast.target_comparison.school_rank_range[0]}}–{{forecast.target_comparison.school_rank_range[1]}} 名</view>
     </view>
     <view class="summary-item" wx:if="{{forecast.target_comparison}}">
       <text>当前关系</text>
@@ -21,9 +24,15 @@
     <view class="scenario card" wx:if="{{forecast.current_snapshot}}">
       <view class="scenario-tag">{{forecast.current_snapshot.school_scope}}</view>
       <view class="scenario-score">{{forecast.current_snapshot.total_range[0]}}<text> / {{forecast.current_snapshot.total_full_mark}} 分</text></view>
-      <view class="scenario-meta" wx:if="{{forecast.current_snapshot.range_usable}}">预计全区第 {{forecast.current_snapshot.estimated_rank_range[0]}}–{{forecast.current_snapshot.estimated_rank_range[1]}} 名</view>
+      <view class="scenario-meta" wx:if="{{forecast.current_snapshot.position_available}}">预估全区排名：约第 {{forecast.current_snapshot.estimated_rank_range[0]}}–{{forecast.current_snapshot.estimated_rank_range[1]}} 名</view>
       <view class="scenario-meta">位置范围：{{forecast.current_snapshot.clarity}}</view>
       <view class="scenario-gap" wx:if="{{forecast.target_comparison && forecast.target_comparison.current_relation}}">与目标相比：{{forecast.target_comparison.current_relation}}</view>
+      <block wx:if="{{!forecast.current_snapshot.school_tiers.match.length && !forecast.current_snapshot.school_tiers.reach.length && !forecast.current_snapshot.school_tiers.safe.length}}">
+        <view class="scenario-meta" wx:if="{{forecast.current_snapshot.representative_schools.length}}">可以先关注这些高中</view>
+        <view class="tier-link" wx:for="{{forecast.current_snapshot.representative_schools}}" wx:key="*this" data-school="{{item}}" bindtap="openSchool">{{item}} ›</view>
+        <view class="school-basis-note">{{forecast.current_snapshot.school_discovery_message}}</view>
+      </block>
+      <view class="tier-link" bindtap="openCurrentSchools">查看更多学校 ›</view>
       <view class="school-tiers" wx:if="{{forecast.current_snapshot.school_tiers.match.length || forecast.current_snapshot.school_tiers.reach.length || forecast.current_snapshot.school_tiers.safe.length}}">
         <view class="tier-row" wx:if="{{forecast.current_snapshot.school_tiers.reach.length}}" bindtap="openTier" data-tier="reach"><text class="tier-name">可冲刺</text><view class="tier-values"><text class="school-name" wx:for="{{forecast.current_snapshot.school_tiers.reach}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" catchtap="openSchool">{{school}}</text></view></view>
         <view class="tier-row" wx:if="{{forecast.current_snapshot.school_tiers.match.length}}" bindtap="openTier" data-tier="match"><text class="tier-name">较匹配</text><view class="tier-values"><text class="school-name" wx:for="{{forecast.current_snapshot.school_tiers.match}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" catchtap="openSchool">{{school}}</text></view></view>
@@ -40,7 +49,10 @@
         <view class="scenario-scope">{{item.school_scope}}</view>
       </view>
       <view class="scenario-score">{{item.total_range[0]}}–{{item.total_range[1]}}<text> / {{item.total_full_mark}} 分</text></view>
-      <view class="scenario-meta">预计全区第 {{item.estimated_rank_range[0]}}–{{item.estimated_rank_range[1]}} 名</view>
+      <view class="scenario-meta">预估全区排名：约第 {{item.estimated_rank_range[0]}}–{{item.estimated_rank_range[1]}} 名</view>
+      <view class="scenario-meta" wx:if="{{item.representative_schools.length}}">可以先关注这些高中</view>
+      <view class="tier-link" wx:for="{{item.representative_schools}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" bindtap="openSchool">{{school}} ›</view>
+      <view class="school-basis-note" wx:if="{{!item.representative_schools.length}}">{{item.school_discovery_message}}</view>
       <view class="scenario-gap" wx:if="{{item.target_relation}}">{{item.target_relation}}</view>
       <view class="tier-link" bindtap="openOutcomeSchools" data-key="{{item.key}}">查看该范围的代表学校 ›</view>
     </view>

@@ -115,7 +115,9 @@ def test_exam_score_uses_a_single_inclusive_total_definition() -> None:
     assert manual.json()["physical_score"] == 60
     assert manual.json()["score_includes_pe"] is True
     assert subjects.status_code == 201
-    assert subjects.json()["total_score"] == 387
+    # Partial subject scores are retained for cross-checking; they do not
+    # silently replace the explicitly supplied total.
+    assert subjects.json()["total_score"] == 999
     assert subjects.json()["physical_score"] == 57
     assert subjects.json()["scores"] == {"chinese": 108, "math": 112, "english": 110, "pe": 57}
     assert subjects.json()["score_includes_pe"] is True
@@ -177,7 +179,7 @@ def test_seven_mock_exams_generate_saved_reports_and_support_correction(monkeypa
         reports = client.get("/api/v1/reports", headers=headers)
         assert reports.status_code == 200
         assert len([item for item in reports.json() if item["report_type"] == "exam"]) == 7
-        assert len([item for item in reports.json() if item["report_type"] == "monthly"]) == 7
+        assert len([item for item in reports.json() if item["report_type"] == "monthly"]) == 0
         corrected = client.put(
             f"/api/v1/exams/{exam_ids[0]}",
             headers=headers,
@@ -190,8 +192,7 @@ def test_seven_mock_exams_generate_saved_reports_and_support_correction(monkeypa
         updated_reports = client.get("/api/v1/reports", headers=headers)
         assert len([item for item in updated_reports.json() if item["report_type"] == "exam"]) == 7
         monthly = [item for item in updated_reports.json() if item["report_type"] == "monthly"]
-        assert len(monthly) == 7
-        assert sum(item["period_key"] == "2025-09" for item in monthly) == 1
+        assert len(monthly) == 0
         report_id = updated_reports.json()[0]["id"]
         unsigned = client.get(f"/api/v1/reports/published/{report_id}")
         assert unsigned.status_code == 422

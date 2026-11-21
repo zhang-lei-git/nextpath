@@ -24,3 +24,7 @@ def test_mobile_score_card_with_values_before_labels() -> None:
     assert result["class_rank"] == 30
     assert result["total_score"] == 490.5
     assert result["grade_rank"] is None
+
+def test_partial_ocr_subjects_do_not_invent_full_total():
+    result=parse_score_text('语文：100 数学：110')
+    assert result['total_score']==0

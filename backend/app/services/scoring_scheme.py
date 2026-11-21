@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import date
+from contextvars import ContextVar
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,45 @@ SCORING_SCHEMES = {
     ),
 }
 
+# The official notice applies from 2026 onwards. Keep an explicit cohort entry
+# so a future policy change can be reviewed without changing existing cohorts.
+SCORING_SCHEMES[2027] = ScoringScheme(
+    year=2027, total_full_mark=640,
+    counted_subjects=dict(SCORING_SCHEMES[2026].counted_subjects),
+    published_on=date(2025, 3, 15),
+    source_title="西安市教育局关于调整中考计分科目的通知（从2026年起适用）",
+    source_url=SCORING_SCHEMES[2026].source_url,
+)
+
+_scheme_overrides = ContextVar('scoring_scheme_overrides', default={})
+
+async def bind_published_scheme(session, region: str, year: int):
+    """Resolve a reviewed policy snapshot for this request; never a global mutation."""
+    from app.repositories.data_repository import DataRepository
+    repository = DataRepository(session)
+    _scheme_overrides.set({key:value for key,value in _scheme_overrides.get().items() if key != (region,year)})
+    release = await repository.latest_release('西安' if region == '西安城六区' else region, year)
+    if not release:
+        return
+    for fact in await repository.facts_in_release(release.id, 'policy'):
+        if fact.field != '中考计分方案':
+            continue
+        value = fact.value
+        subjects = value.get('counted_subjects')
+        if not isinstance(subjects, dict) or not subjects or not value.get('published_on') or not value.get('source_url'):
+            continue
+        if any(not isinstance(v, (int,float)) or v <= 0 for v in subjects.values()):
+            continue
+        if not isinstance(value.get('total_full_mark'), (int,float)) or abs(sum(subjects.values()) - value.get('total_full_mark',0)) > .01:
+            continue
+        try:
+            published_on = date.fromisoformat(value['published_on'])
+        except (ValueError, TypeError):
+            continue
+        scheme = ScoringScheme(year=year,total_full_mark=sum(subjects.values()),counted_subjects=subjects,
+            published_on=published_on,source_title=value.get('source_title', '已发布计分方案'),source_url=value['source_url'])
+        _scheme_overrides.set({**_scheme_overrides.get(), (region,year):scheme})
+
 
 class ScoreBridgeModel:
     """Converts score composition, never rank or admission outcome, across years."""
@@ -63,8 +103,8 @@ class ScoreBridgeModel:
         subject_scores: dict[str, float] | None = None,
         as_of_date: date | None = None,
     ) -> ScoreBridgeResult | None:
-        source = SCORING_SCHEMES.get(source_year)
-        target = SCORING_SCHEMES.get(target_year)
+        source = scoring_scheme(source_year)
+        target = scoring_scheme(target_year)
         if not source or not target:
             return None
         if as_of_date and (source.published_on > as_of_date or target.published_on > as_of_date):
@@ -99,7 +139,7 @@ class ScoreBridgeModel:
 
 
 def scoring_scheme(year: int) -> ScoringScheme | None:
-    return SCORING_SCHEMES.get(year)
+    return _scheme_overrides.get().get(('西安城六区',year)) or SCORING_SCHEMES.get(year)
 
 
 def scoring_scheme_for_cohort(city: str, cohort_year: int) -> ScoringScheme | None:
@@ -114,6 +154,8 @@ def scoring_scheme_for_cohort(city: str, cohort_year: int) -> ScoringScheme | No
 
 
 def scoring_scheme_for_region(region: str, cohort_year: int) -> ScoringScheme | None:
+    if (region,cohort_year) in _scheme_overrides.get():
+        return _scheme_overrides.get()[(region,cohort_year)]
     if region != "西安城六区":
         return None
     return scoring_scheme(cohort_year)

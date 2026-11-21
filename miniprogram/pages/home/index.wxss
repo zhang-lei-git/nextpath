@@ -13,6 +13,15 @@
 .decision-score { margin-top:18rpx; color:#334155; font-size:27rpx; }
 .decision-grade { margin-top:8rpx; color:#64748B; font-size:24rpx; }
 .school-heading { margin-top:22rpx; color:#475569; font-size:24rpx; font-weight:650; }
+.school-module-head { display:flex; align-items:center; justify-content:space-between; gap:16rpx; margin-top:24rpx; padding-top:20rpx; border-top:1rpx solid #E2E8F0; color:#475569; font-size:24rpx; font-weight:600; }
+.school-more { flex:none; color:#0F766E; font-size:24rpx; font-weight:500; padding:8rpx 0 8rpx 16rpx; }
+.scenario-title { margin-top:14rpx; color:#075985; font-size:26rpx; font-weight:600; }
+.other-toggle { margin-top:24rpx; padding:16rpx 0 0; border-top:1rpx solid #D8E8F0; color:#075985; font-size:24rpx; }
+.other-outcome { margin-top:16rpx; padding:16rpx 0; border-top:1rpx solid #D8E8F0; }
+.other-outcome-head { display:flex; justify-content:space-between; gap:12rpx; color:#334155; font-size:25rpx; }
+.change-conclusion { margin-top:14rpx; color:#334155; font-size:27rpx; line-height:1.6; }
+.change-details { margin-top:12rpx; padding-left:0; }
+.forecast-hint { color:#64748B; font-size:23rpx; line-height:1.5; text-align:center; }
 .school-chips { display:flex; flex-wrap:wrap; gap:12rpx; margin-top:12rpx; }
 .school-groups { display:flex; flex-direction:column; gap:10rpx; margin-top:10rpx; }
 .school-group { display:flex; align-items:flex-start; gap:10rpx; }

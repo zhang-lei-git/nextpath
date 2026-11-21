@@ -13,9 +13,10 @@ from pathlib import Path
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from typing import Literal
 
 
 ROOT = Path(__file__).resolve().parent
@@ -25,6 +26,7 @@ INTERNAL_TOOLS = {
     "exam-tracker": "http://127.0.0.1:5001",
     "decision-materials": "http://127.0.0.1:5005",
 }
+LOGIN_FAILURES = {}
 
 
 def admin_db_path() -> Path:
@@ -73,6 +75,12 @@ def initialize_users() -> None:
                 updated_at INTEGER NOT NULL
             )"""
         )
+        columns={row[1] for row in db.execute('pragma table_info(admin_users)')}
+        if 'role' not in columns:
+            db.execute("ALTER TABLE admin_users ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'")
+        db.execute('''CREATE TABLE IF NOT EXISTS operation_audit (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT NOT NULL, method TEXT NOT NULL,
+            path TEXT NOT NULL, status INTEGER NOT NULL, created_at INTEGER NOT NULL)''')
         exists = db.execute("SELECT 1 FROM admin_users LIMIT 1").fetchone()
         if not exists:
             now = int(time.time())
@@ -126,6 +134,7 @@ class LoginPayload(BaseModel):
 class UserCreate(BaseModel):
     username: str = Field(pattern=r"^[A-Za-z0-9_-]{3,32}$")
     password: str = Field(min_length=8, max_length=128)
+    role: Literal['admin','collector','reviewer','publisher','analyst','viewer'] = 'collector'
 
 
 class PasswordReset(BaseModel):
@@ -142,28 +151,64 @@ app = FastAPI(title="NextPath 数据运营台", docs_url=None, redoc_url=None, l
 app.mount("/assets", StaticFiles(directory=ROOT / "static"), name="assets")
 
 
+def operator_role(username):
+    with connection() as db:
+        row=db.execute('select role from admin_users where username=?',(username,)).fetchone()
+    return row['role'] if row else 'viewer'
+
+
+def require_role(username, roles):
+    if operator_role(username) not in {'admin',*roles}:
+        raise HTTPException(status_code=403,detail='此账号没有执行该操作的权限')
+
+
+@app.middleware('http')
+async def audit_operations(request: Request, call_next):
+    if os.getenv('NEXT_PATH_ADMIN_REQUIRE_HTTPS') == 'true' and request.headers.get('x-forwarded-proto') != 'https' and request.url.scheme != 'https':
+        return RedirectResponse('https://nextpath.top/ops'+request.url.path+('?' + request.url.query if request.url.query else ''),status_code=307)
+    response=await call_next(request)
+    if request.method in {'POST','PUT','PATCH','DELETE'}:
+        actor=session_user(request.cookies.get(SESSION_COOKIE)) or 'unauthenticated'
+        with connection() as db:
+            db.execute('insert into operation_audit (actor,method,path,status,created_at) values (?,?,?,?,?)',
+                (actor,request.method,request.url.path[:240],response.status_code,int(time.time())))
+    return response
+
+
 @app.get("/")
 async def index(request: Request):
+    prefix = '/ops' if request.headers.get('x-forwarded-prefix') == '/ops' else ''
     if not session_user(request.cookies.get(SESSION_COOKIE)):
-        return RedirectResponse("/login", status_code=303)
-    return FileResponse(ROOT / "static" / "index.html")
+        return RedirectResponse(prefix + '/login', status_code=303)
+    content=(ROOT / 'static/index.html').read_text().replace('href="/','href="'+prefix+'/').replace('src="/','src="'+prefix+'/')
+    return HTMLResponse(content,headers={'Cache-Control':'private, no-store'})
 
 
-@app.get("/login", response_class=FileResponse)
+@app.get("/login")
 async def login_page(request: Request):
+    prefix = '/ops' if request.headers.get('x-forwarded-prefix') == '/ops' else ''
     if session_user(request.cookies.get(SESSION_COOKIE)):
-        return RedirectResponse("/", status_code=303)
-    return FileResponse(ROOT / "static" / "login.html")
+        return RedirectResponse(prefix+'/', status_code=303)
+    content=(ROOT / 'static/login.html').read_text().replace('href="/','href="'+prefix+'/').replace('src="/','src="'+prefix+'/')
+    return HTMLResponse(content,headers={'Cache-Control':'private, no-store'})
 
 
 @app.post("/api/auth/login")
-async def login(payload: LoginPayload) -> JSONResponse:
+async def login(payload: LoginPayload, request: Request) -> JSONResponse:
+    key=(request.client.host if request.client else 'unknown',payload.username)
+    now=time.time()
+    failures=[stamp for stamp in LOGIN_FAILURES.get(key,[]) if stamp>now-600]
+    if len(failures)>=10:
+        raise HTTPException(status_code=429,detail='登录尝试过多，请稍后再试')
     with connection() as db:
         row = db.execute("SELECT password_hash FROM admin_users WHERE username = ?", (payload.username,)).fetchone()
     if not row or not verify_password(payload.password, row["password_hash"]):
+        LOGIN_FAILURES[key]=[*failures,now]
         raise HTTPException(status_code=401, detail="账号或密码不正确")
+    LOGIN_FAILURES.pop(key,None)
     response = JSONResponse({"username": payload.username})
-    response.set_cookie(SESSION_COOKIE, issue_session(payload.username), max_age=12 * 60 * 60, httponly=True, samesite="lax")
+    response.set_cookie(SESSION_COOKIE, issue_session(payload.username), max_age=12 * 60 * 60, httponly=True, samesite="lax",
+        secure=request.headers.get('x-forwarded-proto') == 'https' or request.url.scheme == 'https')
     return response
 
 
@@ -176,13 +221,14 @@ async def logout() -> JSONResponse:
 
 @app.get("/api/auth/me")
 async def me(username: str = Depends(current_user)) -> dict[str, str]:
-    return {"username": username}
+    return {"username": username, "role":operator_role(username)}
 
 
 @app.api_route("/tools/{tool}/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 @app.api_route("/tools/{tool}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 async def proxy_internal_tool(tool: str, request: Request, path: str = "", _: str = Depends(current_user)) -> Response:
     """Expose internal legacy tools only through the authenticated operations portal."""
+    require_role(_,set())
     upstream = INTERNAL_TOOLS.get(tool)
     if not upstream:
         raise HTTPException(status_code=404, detail="未找到该内部工具")
@@ -209,7 +255,8 @@ async def proxy_internal_tool(tool: str, request: Request, path: str = "", _: st
     content_type = upstream_response.headers.get("content-type", "application/octet-stream")
     if tool == "exam-tracker" and path == "" and "text/html" in content_type:
         # The legacy page uses root-relative APIs. Keep those calls inside this authenticated gateway.
-        body = body.replace(b"const API_BASE = '';", b"const API_BASE = '/tools/exam-tracker';")
+        prefix = b'/ops' if request.headers.get('x-forwarded-prefix') == '/ops' else b''
+        body = body.replace(b"const API_BASE = '';", b"const API_BASE = '"+prefix+b"/tools/exam-tracker';")
 
     response_headers = {}
     if "location" in upstream_response.headers:
@@ -221,18 +268,22 @@ async def proxy_internal_tool(tool: str, request: Request, path: str = "", _: st
 @app.get("/api/users")
 async def list_users(_: str = Depends(current_user)) -> list[dict]:
     with connection() as db:
-        rows = db.execute("SELECT id, username, created_at, updated_at FROM admin_users ORDER BY id").fetchall()
+        if operator_role(_) != 'admin':
+            rows=db.execute('SELECT id,username,role,created_at,updated_at FROM admin_users WHERE username=?',(_,)).fetchall()
+        else:
+            rows = db.execute("SELECT id, username, role, created_at, updated_at FROM admin_users ORDER BY id").fetchall()
     return [dict(row) for row in rows]
 
 
 @app.post("/api/users", status_code=201)
 async def create_user(payload: UserCreate, _: str = Depends(current_user)) -> dict:
+    require_role(_,set())
     try:
         with connection() as db:
             now = int(time.time())
             cursor = db.execute(
-                "INSERT INTO admin_users (username, password_hash, created_at, updated_at) VALUES (?, ?, ?, ?)",
-                (payload.username, password_hash(payload.password), now, now),
+                "INSERT INTO admin_users (username, password_hash, role, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+                (payload.username, password_hash(payload.password),payload.role, now, now),
             )
             return {"id": cursor.lastrowid, "username": payload.username, "created_at": now, "updated_at": now}
     except sqlite3.IntegrityError as error:
@@ -241,6 +292,7 @@ async def create_user(payload: UserCreate, _: str = Depends(current_user)) -> di
 
 @app.post("/api/users/{user_id}/password")
 async def reset_password(user_id: int, payload: PasswordReset, _: str = Depends(current_user)) -> dict[str, bool]:
+    require_role(_,set())
     with connection() as db:
         cursor = db.execute(
             "UPDATE admin_users SET password_hash = ?, updated_at = ? WHERE id = ?",
@@ -253,12 +305,23 @@ async def reset_password(user_id: int, payload: PasswordReset, _: str = Depends(
 
 @app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH"])
 async def proxy_data(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
+    if request.method != 'GET':
+        role='publisher' if path.startswith('releases') or path.endswith('/publish') else 'reviewer' if path.endswith('/review') else 'admin' if path=='service-pricing' else 'collector'
+        require_role(_,{role})
     return await proxy_to_nextpath(os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"), path, request)
 
 
 @app.api_route("/api/analysis/{path:path}", methods=["GET", "POST", "PUT"])
 async def proxy_analysis(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
+    if request.method != 'GET':require_role(_,{'analyst'})
     return await proxy_to_nextpath(os.getenv("NEXT_PATH_ANALYSIS_API_BASE", "http://127.0.0.1:8000/api/v1/analysis"), path, request)
+
+@app.get('/api/audit')
+async def read_audit(_:str=Depends(current_user)):
+    require_role(_,set())
+    with connection() as db:
+        rows=db.execute('select * from operation_audit order by id desc limit 200').fetchall()
+    return [dict(row) for row in rows]
 
 
 async def proxy_to_nextpath(api_base: str, path: str, request: Request) -> JSONResponse:
@@ -268,19 +331,22 @@ async def proxy_to_nextpath(api_base: str, path: str, request: Request) -> JSONR
         raise HTTPException(status_code=503, detail="运营台尚未配置数据管理员密钥")
 
     content = await request.body()
-    async with httpx.AsyncClient(timeout=20) as client:
+    async with httpx.AsyncClient(timeout=40) as client:
         try:
             response = await client.request(
                 request.method,
                 f"{api_base}/{path}",
                 params=request.query_params,
                 content=content or None,
-                headers={"X-Data-Admin-Key": data_key, "Content-Type": request.headers.get("Content-Type", "application/json")},
+                headers={"X-Data-Admin-Key": data_key, "X-Data-Actor": session_user(request.cookies.get(SESSION_COOKIE)) or 'unknown', "Content-Type": request.headers.get("Content-Type", "application/json")},
             )
         except httpx.HTTPError as error:
             raise HTTPException(status_code=502, detail=f"无法连接数据服务：{error}") from error
 
     try:
+        if path.endswith('/file') and response.status_code == 200:
+            return Response(response.content, media_type=response.headers.get('content-type','application/octet-stream'),
+                headers={'Cache-Control':'private, no-store','Content-Disposition':response.headers.get('content-disposition','attachment')})
         payload = response.json()
     except ValueError:
         payload = {"detail": "数据服务返回了无法识别的内容"}

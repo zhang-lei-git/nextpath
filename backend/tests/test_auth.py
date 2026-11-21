@@ -43,6 +43,8 @@ def test_family_api_rejects_missing_identity_when_demo_mode_is_disabled(monkeypa
     with TestClient(app) as client:
         response = client.get("/api/v1/profile")
     assert response.status_code == 401
+    with TestClient(app) as client:
+        assert client.post('/api/v1/auth/wechat',json={'code':'temporary'}).status_code==422
 
 
 def test_production_login_cannot_claim_legacy_profile(monkeypatch) -> None:

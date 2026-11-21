@@ -73,103 +73,68 @@ class AnalysisModelService:
     async def active_position_model(self, region: str) -> AnalysisModelVersion:
         model = await self.repository.active_position_model(region)
         if model:
-            merged_parameters = {**DEFAULT_POSITION_PARAMETERS, **model.parameters}
-            if merged_parameters == model.parameters:
-                return model
-            # An algorithm default is part of the model contract.  Migrate legacy
-            # active configurations by creating a successor instead of silently
-            # changing the meaning of old analysis runs.
-            model.status = "inactive"
-            successor = await self.repository.add_model(AnalysisModelVersion(
-                name=model.name,
-                version=await self._next_revision(model.version),
-                analysis_type=model.analysis_type,
-                region=model.region,
-                status="active",
-                parameters=merged_parameters,
-                quality_metrics={**model.quality_metrics, "parent_version": model.version},
-            ))
-            await self.session.commit()
-            return successor
-        model = await self.repository.add_model(AnalysisModelVersion(
-            name="一分一段位置模型",
-            version=f"position-rank-curve-v1-{region}",
-            region=region,
-            parameters=DEFAULT_POSITION_PARAMETERS,
-            quality_metrics={"method": "rank_curve_interpolation", "validation_status": "awaiting_history"},
-        ))
-        await self.session.commit()
-        return model
+            return model
+        raise HTTPException(status_code=503, detail='位置模型尚未初始化，请在后台初始化基线')
 
     async def active_annual_distribution_model(self, region: str) -> AnalysisModelVersion:
         model = await self.repository.active_model(region, "annual_distribution")
         if model:
-            merged = {**DEFAULT_ANNUAL_DISTRIBUTION_PARAMETERS, **model.parameters}
-            if merged == model.parameters:
-                return model
-            model.status = "inactive"
-            successor = await self.repository.add_model(AnalysisModelVersion(
-                name=model.name,
-                version=await self._next_revision(model.version),
-                analysis_type="annual_distribution",
-                region=region,
-                status="active",
-                parameters=merged,
-                quality_metrics={**model.quality_metrics, "parent_version": model.version},
-            ))
-            await self.session.commit()
-            return successor
-        model = await self.repository.add_model(AnalysisModelVersion(
-            name="目标年度分数位次曲线",
-            version=f"annual-curve-v1-{region}",
-            analysis_type="annual_distribution",
-            region=region,
-            parameters=DEFAULT_ANNUAL_DISTRIBUTION_PARAMETERS,
-            quality_metrics={"method": "historical_percentile_scale", "validation_status": "awaiting_backtest"},
-        ))
-        await self.session.commit()
-        return model
+            return model
+        raise HTTPException(status_code=503, detail='年度分布模型尚未初始化，请在后台初始化基线')
 
     async def active_school_boundary_model(self, region: str) -> AnalysisModelVersion:
         model = await self.repository.active_model(region, "school_boundary")
         if model:
-            merged = {**DEFAULT_SCHOOL_BOUNDARY_PARAMETERS, **model.parameters}
-            if merged == model.parameters:
-                return model
-            model.status = "inactive"
-            successor = await self.repository.add_model(AnalysisModelVersion(
-                name=model.name,
-                version=await self._next_revision(model.version),
-                analysis_type="school_boundary",
-                region=region,
-                status="active",
-                parameters=merged,
-                quality_metrics={**model.quality_metrics, "parent_version": model.version},
-            ))
-            await self.session.commit()
-            return successor
-        model = await self.repository.add_model(AnalysisModelVersion(
-            name="高中录取边界模型",
-            version=f"school-boundary-v1-{region}",
-            analysis_type="school_boundary",
-            region=region,
-            parameters=DEFAULT_SCHOOL_BOUNDARY_PARAMETERS,
-            quality_metrics={"method": "weighted_historical_position", "validation_status": "awaiting_backtest"},
-        ))
-        await self.session.commit()
-        return model
+            return model
+        raise HTTPException(status_code=503, detail='学校边界模型尚未初始化，请在后台初始化基线')
 
     async def list_models(self) -> list[AnalysisModelRead]:
-        await self.active_position_model("西安")
-        await self.active_annual_distribution_model("西安")
-        await self.active_school_boundary_model("西安")
         return [AnalysisModelRead.model_validate(model) for model in await self.repository.list_models()]
+
+    async def initialize_baselines(self, region: str = '西安'):
+        definitions = [
+            ('position','一分一段位置模型',DEFAULT_POSITION_PARAMETERS),
+            ('annual_distribution','目标年度分数位次曲线',DEFAULT_ANNUAL_DISTRIBUTION_PARAMETERS),
+            ('school_boundary','高中录取边界模型',DEFAULT_SCHOOL_BOUNDARY_PARAMETERS),
+        ]
+        for kind, name, parameters in (
+            ('current_level', '当前水平综合模型', {'current_history_decay': .7}),
+            ('school_mapping', '校内位置映射模型', {'rank_channel_min_samples':15,'rank_channel_calibrated_uncertainty_pp':5}),
+            ('exam_scenarios', '中考三情景模型', {'score_projection_trend_weight':.6,'score_projection_max_trend_points':24,
+                'score_projection_range_points':10,'score_projection_reference_days':90,'score_projection_min_time_factor':.15}),
+        ):
+            definitions.append((kind,name,parameters))
+        for kind,name,parameters in definitions:
+            existing = [m for m in await self.repository.list_models() if m.analysis_type == kind and m.region == region]
+            if existing:
+                continue  # never resurrect a deliberately inactive model
+            await self.repository.add_model(AnalysisModelVersion(name=name,version=f'{kind}-baseline-v1-{region}',
+                region=region,analysis_type=kind,status='active',parameters=parameters,
+                quality_metrics={'validation_status':'initial_baseline','limitations':'初始规则估算，尚无独立跨届精度证明'}))
+        await self.session.commit()
+
+    async def active_component_model(self, region, kind, name, parameters):
+        model = await self.repository.active_model(region, kind)
+        if model:
+            return model
+        raise HTTPException(status_code=503, detail=f'{name}尚未初始化，请在后台初始化基线')
 
     async def update_model(self, model_id: str, payload: AnalysisModelUpdate) -> AnalysisModelRead:
         model = await self.repository.model_by_id(model_id)
         if not model:
             raise HTTPException(status_code=404, detail="未找到分析模型")
         merged_parameters = {**model.parameters, **payload.parameters}
+        from math import isfinite
+        for key, value in merged_parameters.items():
+            if isinstance(value, (int,float)) and not isinstance(value,bool) and not isfinite(value):
+                raise HTTPException(status_code=422, detail=f'{key}不是有效数值')
+        generic_bounds = {'current_history_decay':(.01,1),'candidate_count_multiplier':(.1,3),
+            'rank_interval_ratio':(0,1),'minimum_rank_interval':(1,100000),'score_channel_base_uncertainty_pp':(.1,30),
+            'score_projection_trend_weight':(0,1),'score_projection_max_trend_points':(0,100),
+            'score_projection_range_points':(.1,100),'rank_channel_min_samples':(2,10000)}
+        for key,(low,high) in generic_bounds.items():
+            if key in merged_parameters and (isinstance(merged_parameters[key],bool) or not isinstance(merged_parameters[key],(int,float)) or not low <= merged_parameters[key] <= high):
+                raise HTTPException(status_code=422, detail=f'{key}应在{low}至{high}之间')
         if model.analysis_type == 'school_boundary':
             from math import isfinite
             bounds = {
@@ -187,19 +152,32 @@ class AnalysisModelService:
         if merged_parameters == model.parameters and payload.status == model.status:
             return AnalysisModelRead.model_validate(model)
         version = await self._next_revision(model.version)
-        if model.status == "active":
-            model.status = "inactive"
         successor = await self.repository.add_model(AnalysisModelVersion(
             name=model.name,
             version=version,
             analysis_type=model.analysis_type,
             region=model.region,
-            status=payload.status,
+            status="candidate",
             parameters=merged_parameters,
-            quality_metrics={**model.quality_metrics, "parent_version": model.version},
+            quality_metrics={**model.quality_metrics, "parent_version": model.version, "release_validation_passed":False},
         ))
         await self.session.commit()
         return AnalysisModelRead.model_validate(successor)
+
+    async def activate_model(self, model_id: str) -> AnalysisModelRead:
+        model = await self.repository.model_by_id(model_id)
+        if not model:
+            raise HTTPException(status_code=404, detail="未找到分析模型")
+        validations = await self.repository.list_validations(model_id)
+        if not model.quality_metrics.get('release_validation_passed'):
+            raise HTTPException(status_code=422, detail="模型至少需要一条有样本量的验证记录后才能启用")
+        for sibling in await self.repository.list_models():
+            if sibling.analysis_type == model.analysis_type and sibling.region == model.region and sibling.id != model.id and sibling.status == "active":
+                sibling.status = "inactive"
+        model.status = "active"
+        await self.session.commit()
+        await self.session.refresh(model)
+        return AnalysisModelRead.model_validate(model)
 
     async def _next_revision(self, version: str) -> str:
         base_version = version.rsplit(".r", 1)[0]
@@ -217,9 +195,17 @@ class AnalysisModelService:
         return [AnalysisValidationRead.model_validate(item) for item in await self.repository.list_validations(model_id)]
 
     async def add_validation(self, model_id: str, payload: AnalysisValidationCreate) -> AnalysisValidationRead:
-        if not await self.repository.model_by_id(model_id):
+        model = await self.repository.model_by_id(model_id)
+        if not model:
             raise HTTPException(status_code=404, detail="未找到分析模型")
-        record = await self.repository.add_validation(AnalysisValidationRun(model_id=model_id, **payload.model_dump()))
+        if payload.passed and (payload.sample_size < 1 or not payload.notes):
+            raise HTTPException(status_code=422, detail='验证通过需要有效样本量与验证依据说明')
+        values = payload.model_dump(exclude={'passed','evaluation_kind'})
+        values['notes'] = f"[{payload.evaluation_kind}; {'passed' if payload.passed else 'not_passed'}] {payload.notes or ''}"
+        record = await self.repository.add_validation(AnalysisValidationRun(model_id=model_id, **values))
+        model.quality_metrics = {**model.quality_metrics, 'release_validation_passed':payload.passed,
+                                'evaluation_kind':payload.evaluation_kind, 'validation_id':record.id,
+                                'validation_sample_size':payload.sample_size}
         await self.session.commit()
         return AnalysisValidationRead.model_validate(record)
 
@@ -304,7 +290,7 @@ class AnalysisModelService:
         status: str = "completed",
         model_versions: dict | None = None,
     ) -> AnalysisRun:
-        fingerprint_source = {"profile": profile_id, "exam": exam_id, "release": data_release_id, "model": model_id, "input": input_snapshot}
+        fingerprint_source = {"profile": profile_id, "exam": exam_id, "release": data_release_id, "model": model_id, "models":model_versions, "input": input_snapshot}
         fingerprint = hashlib.sha256(json.dumps(fingerprint_source, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         existing = await self.repository.run_by_fingerprint(fingerprint)
         if existing:

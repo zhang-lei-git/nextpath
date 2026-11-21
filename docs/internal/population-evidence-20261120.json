@@ -1,0 +1,248 @@
+{
+  "researched_on": "2026-11-20",
+  "production_rule": "不得将全市、城六区、初中学籍基数、报名人数、实考人数、普高计划及未来预测混用；未解决冲突不进入生产人数参数",
+  "sources": [
+    {
+      "id": "sx-plan-2025",
+      "url": "https://www.shaanxi.gov.cn/xw/ldx/ds/202507/t20250719_3544900_wap.html",
+      "title": "西安市普通高中分学校招生计划出炉",
+      "published_on": "2025-07-19",
+      "publisher": "陕西省人民政府网站转载陕西日报",
+      "verification": "原文已读取",
+      "quality": "government_republished_media",
+      "scope": "各招生单元计划，不是考生人数",
+      "claims": [
+        {
+          "year": 2025,
+          "admission_unit": "西安",
+          "metric": "公办普高计划",
+          "count": 37024
+        },
+        {
+          "year": 2025,
+          "admission_unit": "西安",
+          "metric": "民办普高计划",
+          "count": 10398
+        },
+        {
+          "year": 2025,
+          "admission_unit": "五区二县及西咸新区",
+          "metric": "公办普高计划",
+          "count": 27228
+        },
+        {
+          "year": 2025,
+          "admission_unit": "五区二县及西咸新区",
+          "metric": "民办普高计划",
+          "count": 4180
+        }
+      ],
+      "model_use": "可核验招生供给，不能替代分母"
+    },
+    {
+      "id": "hs-registration-2025",
+      "url": "https://baijiahao.baidu.com/s?id=1835533902066997065",
+      "title": "中考开考！西安11万初三学子赴考",
+      "published_on": "2025-06-21",
+      "publisher": "华商报官方账号",
+      "verification": "原文已读取",
+      "quality": "reported_observation",
+      "scope": "全市报名，非城六区",
+      "claims": [
+        {
+          "year": 2025,
+          "admission_unit": "西安市全市",
+          "grade": 9,
+          "metric": "报名人数",
+          "count": 117351
+        },
+        {
+          "year": 2025,
+          "cohort_year": 2026,
+          "admission_unit": "西安市全市",
+          "grade": 8,
+          "metric": "报名人数",
+          "count": 135017
+        }
+      ],
+      "model_use": "全市历史规模和2026届基数参考，不能直接作为2027届或城六区人数"
+    },
+    {
+      "id": "xa-exam-2026",
+      "url": "https://www.xa.gov.cn/zzzb/xwdt/bmdt/2068951527703203841.html",
+      "title": "西安市2026年初中学业水平考试开考首日平稳",
+      "published_on": "2026-06-20",
+      "publisher": "西安市教育考试中心／西安市人民政府网站",
+      "verification": "官方原文已读取",
+      "quality": "official",
+      "scope": "全市九年级实考人数",
+      "claims": [
+        {
+          "year": 2026,
+          "admission_unit": "西安市全市",
+          "grade": 9,
+          "metric": "参加考试人数",
+          "count": 128105
+        }
+      ],
+      "model_use": "可作为全市跨年实考规模依据，城六区须独立核验"
+    },
+    {
+      "id": "zhihu-district-estimate",
+      "url": "https://zhuanlan.zhihu.com/p/1929591263914620149",
+      "title": "2025年西安市中考分析",
+      "published_on": "2026-03-28",
+      "publisher": "脑袋疼",
+      "verification": "原文已读取，推导冲突已识别",
+      "quality": "unverified_estimate",
+      "claims": [
+        {
+          "year": 2024,
+          "admission_unit": "西安市全市",
+          "count": 103808
+        },
+        {
+          "year": 2025,
+          "admission_unit": "西安",
+          "count": 73783
+        }
+      ],
+      "method": "全市117351减五区二县及西咸43568",
+      "issues": [
+        "高陵及西咸混用上一年八年级数",
+        "阎良2300余人被当作具体项",
+        "西咸原未央划入城六区人数未扣清",
+        "存在修订时间与原始评论日期差异"
+      ],
+      "model_use": "仅作线索，须追溯区县官方数，禁止当作精确分母"
+    },
+    {
+      "id": "future-2027-2031",
+      "url": "https://baijiahao.baidu.com/s?id=1881116502511408952",
+      "title": "西安中考生数量十年连涨！城六区的孩子太难了，背后的原因是什么",
+      "published_on": "2026-11-07",
+      "publisher": "去西安",
+      "verification": "原文已读取，届别错误已识别",
+      "quality": "unverified_forecast",
+      "scope": "主要是全市推演，并非城六区",
+      "claims": [
+        {
+          "year": 2027,
+          "admission_unit": "西安市全市",
+          "range": [
+            135000,
+            140000
+          ],
+          "kind": "forecast"
+        },
+        {
+          "year": 2028,
+          "admission_unit": "西安市全市",
+          "range": [
+            145000,
+            150000
+          ],
+          "kind": "forecast"
+        },
+        {
+          "year": 2029,
+          "admission_unit": "西安市全市",
+          "range": [
+            165000,
+            170000
+          ],
+          "kind": "forecast"
+        }
+      ],
+      "issues": [
+        "将2025年八年级基数作为2027届，正常应对应2026届",
+        "将未来各年级基数向后错位",
+        "未来范围无可复现误差验证"
+      ],
+      "model_use": "保存预测线索及排除原因，不进入生产参数"
+    },
+    {
+      "id": "wenku-75850",
+      "title": "2025西安中考一分一段表最新",
+      "verification": "仅搜索摘要，未取得完整原文",
+      "quality": "search_snippet_only",
+      "claims": [
+        {
+          "year": 2025,
+          "admission_unit": "西安",
+          "count": 75850,
+          "kind": "estimated"
+        }
+      ],
+      "issues": [
+        "摘要称基于计划和录取分析推算",
+        "原始全体人数来源未核实"
+      ],
+      "model_use": "仅线索，不作事实，不用于合成区间"
+    },
+    {
+      "id": "xa-exam-2024",
+      "url": "https://edu.xa.gov.cn/xwzx/jyyw/1805421968794095618.html",
+      "title": "西安市2024年初中学业水平考试顺利结束",
+      "published_on": "2024-06-24",
+      "publisher": "西安市教育局",
+      "verification": "官方原文已读取",
+      "quality": "official",
+      "scope": "全市报名人数，非城六区",
+      "claims": [
+        {
+          "year": 2024,
+          "cohort_year": 2024,
+          "admission_unit": "西安市全市",
+          "grade": 9,
+          "metric": "报名人数",
+          "count": 103808
+        },
+        {
+          "year": 2024,
+          "cohort_year": 2025,
+          "admission_unit": "西安市全市",
+          "grade": 8,
+          "metric": "报名人数",
+          "count": 118191
+        }
+      ],
+      "model_use": "历史总体与八升九基数校验；不可直接套用为城六区分母"
+    },
+    {
+      "id": "baqiao-exam-2026",
+      "url": "https://www.xa.gov.cn/xw/zwzx/qxrd/2069230964608401410.html",
+      "title": "灞桥区2026年初中学业水平考试圆满完成",
+      "published_on": "2026-06-23",
+      "publisher": "灞桥区政府办／西安市人民政府网站",
+      "verification": "官方原文已读取",
+      "quality": "official",
+      "scope": "灞桥区报名，须核对招生地与考区边界",
+      "claims": [
+        {
+          "year": 2026,
+          "cohort_year": 2026,
+          "admission_unit": "灞桥区",
+          "grade": 9,
+          "metric": "报名人数",
+          "count": 12056
+        },
+        {
+          "year": 2026,
+          "cohort_year": 2027,
+          "admission_unit": "灞桥区",
+          "grade": 8,
+          "metric": "报名人数",
+          "count": 16561
+        }
+      ],
+      "model_use": "2027届局部先验基数，须与其他区县及跨区迁移审核后使用，不能直接放大为全市或城六区"
+    }
+  ],
+  "next_verification": [
+    "2025/2026/2027城六区同招生单元人数",
+    "2026八年级人数对应2027届",
+    "区县实考与报名差异及西咸原未央边界",
+    "历史区域分布原始表与高分段累计人数口径"
+  ]
+}

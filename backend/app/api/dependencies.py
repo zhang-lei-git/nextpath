@@ -18,9 +18,9 @@ async def current_owner_id(
     raise HTTPException(status_code=401, detail="请重新进入小程序完成登录")
 
 
-async def current_data_admin(x_data_admin_key: str | None = Header(default=None)) -> str:
+async def current_data_admin(x_data_admin_key: str | None = Header(default=None), x_data_actor: str | None = Header(default=None)) -> str:
     if not settings.data_admin_key:
         raise HTTPException(status_code=503, detail="数据运营接口尚未配置管理员访问密钥")
     if x_data_admin_key != settings.data_admin_key:
         raise HTTPException(status_code=403, detail="无权执行数据运营操作")
-    return "data-admin"
+    return (x_data_actor or "data-admin")[:64]

@@ -5,11 +5,12 @@ from pydantic import BaseModel, Field, model_validator
 
 
 class ExamCreate(BaseModel):
+    submission_key: str | None = Field(default=None, max_length=80)
     name: str = Field(min_length=1, max_length=80)
     exam_date: date
-    total_score: float = Field(ge=0, le=1000)
-    total_full_mark: float | None = Field(default=None, gt=0, le=1000)
-    physical_score: float | None = Field(default=60, ge=0, le=60)
+    total_score: float = Field(ge=0, le=1000, allow_inf_nan=False)
+    total_full_mark: float | None = Field(default=None, gt=0, le=1000, allow_inf_nan=False)
+    physical_score: float | None = Field(default=60, ge=0, le=60,allow_inf_nan=False)
     score_includes_pe: bool = True
     class_rank: int | None = Field(default=None, ge=1)
     grade_rank: int | None = Field(default=None, ge=1)
@@ -23,6 +24,9 @@ class ExamCreate(BaseModel):
 
     @model_validator(mode="after")
     def grade_rank_is_within_grade_size(self) -> "ExamCreate":
+        from math import isfinite
+        if any(not isfinite(value) for value in self.scores.values()):
+            raise ValueError('各科成绩必须是有效数值')
         if self.physical_score is None:
             self.physical_score = 60
         academic_scores = {
@@ -35,8 +39,11 @@ class ExamCreate(BaseModel):
                 raise ValueError("体育成绩应在 0 到 60 分之间")
             self.physical_score = float(physical_score)
             self.scores = {**academic_scores, "pe": self.physical_score}
-            self.total_score = round(sum(self.scores.values()), 1)
-            self.score_includes_pe = True
+        if any(value < 0 for value in self.scores.values()):
+            raise ValueError("各科成绩不能为负数")
+        inclusive = self.total_score + (0 if self.score_includes_pe else self.physical_score)
+        if self.total_full_mark and inclusive > self.total_full_mark:
+            raise ValueError("含体育总分不能超过本次计分满分")
         if self.grade_rank and self.grade_size and self.grade_rank > self.grade_size:
             raise ValueError("年级排名不能大于年级人数")
         if self.participant_count and self.grade_size and self.participant_scope == "年级" and self.participant_count != self.grade_size:
@@ -46,6 +53,9 @@ class ExamCreate(BaseModel):
 
 class ExamRead(ExamCreate):
     id: str
+    analysis_status: str = "pending"
+    analysis_error: str | None = None
+    revision: int = 1
 
     model_config = {"from_attributes": True}
 
@@ -72,6 +82,7 @@ class HomeFirstScreen(BaseModel):
     school_scope: str
     clarity: str
     school_tiers: list[dict] = Field(default_factory=list)
+    rank_basis_note: str | None = None
 
 
 class Forecast(BaseModel):
@@ -104,6 +115,8 @@ class Forecast(BaseModel):
     target_comparison: "TargetComparison | None" = None
     school_tiers: dict[str, list[str]] = Field(default_factory=lambda: {"reach": [], "match": [], "safe": []})
     missing_inputs: list[str] = Field(default_factory=list)
+    candidate_count_range: tuple[int, int] | None = None
+    candidate_count_confidence: str | None = None
 
 
 class ForecastScenario(BaseModel):
@@ -119,10 +132,13 @@ class ForecastScenario(BaseModel):
     summary: str
     confidence: Literal["low", "medium", "high"] = "low"
     range_usable: bool = False
+    position_available: bool = False
     school_scope: str | None = None
     clarity: Literal["初步估算", "逐渐清晰", "相对稳定"] = "初步估算"
     school_tiers: dict[str, list[str]] = Field(default_factory=lambda: {"reach": [], "match": [], "safe": []})
     parent_reasons: list[str] = Field(default_factory=list)
+    representative_schools: list[str] = Field(default_factory=list)
+    school_discovery_message: str = ""
 
 
 class ExamOutcomeScenario(ForecastScenario):
@@ -142,6 +158,8 @@ class TargetComparison(BaseModel):
 
 class DashboardResponse(BaseModel):
     student_name: str
+    cohort_year: int = 2027
+    admission_region: str = "西安城六区"
     profile_complete: bool
     junior_school: str | None
     grade: str | None
@@ -157,6 +175,10 @@ class DashboardResponse(BaseModel):
 
 class ScoreChangeSummary(BaseModel):
     comparable: bool
+    previous_exam_name: str | None = None
+    previous_exam_date: date | None = None
+    summary: str = ""
+    reference_change: str | None = None
     total_delta: float | None = None
     score_rate_delta: float | None = None
     grade_rank_delta: int | None = None
@@ -174,6 +196,8 @@ class TrendPoint(BaseModel):
     score_rate: float
     grade_percentile: float | None = None
     class_rank: int | None = None
+    grade_rank: int | None = None
+    estimated_rank_range: tuple[int, int] | None = None
     comparison_mode: str = "standard"
 
 
@@ -186,7 +210,7 @@ class StudentProfileUpdate(BaseModel):
     student_name: str = Field(min_length=1, max_length=64)
     junior_school: str = Field(min_length=1, max_length=128)
     grade: str = Field(default="初三", pattern="^(初一|初二|初三)$")
-    cohort_year: int = Field(default=2026, ge=2020, le=2100)
+    cohort_year: int = Field(default=2027, ge=2020, le=2100)
     admission_region: Literal["西安城六区", "西咸新区", "周边县区"] = "西安城六区"
     class_type_raw: str | None = Field(default=None, max_length=80)
     class_type_standard: Literal["创新", "重点", "平行", "未知"] = "未知"
@@ -254,6 +278,7 @@ class ImportResponse(BaseModel):
     status: str
     extraction: ExamCreate
     message: str
+    recognition_status: Literal['recognized','manual_required','reused'] = 'manual_required'
 
 
 SourceType = Literal["official", "school_official", "media", "expert", "parent", "manual"]
@@ -497,6 +522,30 @@ class DataFactCreate(BaseModel):
 class DataFactReview(BaseModel):
     decision: Literal["approved", "rejected"]
     note: str | None = Field(default=None, max_length=2000)
+    corrected: DataFactCreate | None = None
+
+
+class AdmissionImportRow(BaseModel):
+    school: str = Field(min_length=1, max_length=160)
+    score: float = Field(ge=0, le=1000, allow_inf_nan=False)
+    full_mark: float = Field(gt=0, le=1000, allow_inf_nan=False)
+    rank: int | None = Field(default=None, ge=1)
+    school_code: str | None = Field(default=None, max_length=40)
+    campus: str = Field(min_length=1, max_length=80)
+    batch: str = Field(min_length=1, max_length=80)
+    admission_type: Literal["统招", "定向", "补录"]
+
+
+class AdmissionImportCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=240)
+    source_id: str | None = None
+    source_url: str | None = Field(default=None, max_length=1024, pattern=r"^https?://")
+    published_on: date
+    region: str = Field(min_length=1, max_length=80)
+    reference_year: int = Field(ge=2020, le=2100)
+    excerpt: str = Field(default="", max_length=4000)
+    rows: list[AdmissionImportRow] = Field(min_length=1, max_length=200)
+    evidence_ids: list[str] = Field(default_factory=list, max_length=20)
 
 
 class DataFactRead(DataFactCreate):
@@ -510,12 +559,14 @@ class DataFactRead(DataFactCreate):
 
 
 class DataReleaseCreate(BaseModel):
+    base_release_id: str | None = None
+    remove_fact_ids: list[str] = Field(default_factory=list)
     name: str = Field(min_length=1, max_length=160)
     region: str = Field(min_length=1, max_length=80)
     reference_year: int = Field(ge=2020, le=2100)
     fact_ids: list[str] = Field(min_length=1)
     environment: Literal["production", "test"] = "production"
-    data_purpose: Literal["forecast", "demo_or_backtest", "backtest_only"] = "forecast"
+    data_purpose: Literal["forecast", "school_directory", "demo_or_backtest", "backtest_only"] = "forecast"
     usable_for_prediction: bool = True
     valid_from: datetime | None = None
     valid_until: datetime | None = None
@@ -528,6 +579,16 @@ class DataReleaseCreate(BaseModel):
         if self.valid_from and self.valid_until and self.valid_until <= self.valid_from:
             raise ValueError("失效时间必须晚于生效时间")
         return self
+
+
+class SchoolRevisionCreate(BaseModel):
+    region: str = Field(default='西安',max_length=80)
+    reference_year: int = Field(default=2026,ge=2020,le=2100)
+    section: Literal['basic','classes','outcomes','conditions']
+    source_fact_id: str | None = None
+    value: dict
+    evidence_ids: list[str] = Field(min_length=1)
+    reason: str = Field(min_length=1,max_length=1000)
 
 
 class DataReleaseRead(BaseModel):
@@ -575,7 +636,7 @@ class ConsumerDataResponse(BaseModel):
 
 class AnalysisModelUpdate(BaseModel):
     parameters: dict = Field(default_factory=dict)
-    status: Literal["active", "inactive"] = "active"
+    status: Literal["candidate", "active", "inactive"] = "candidate"
 
 
 class AnalysisModelRead(BaseModel):
@@ -593,6 +654,8 @@ class AnalysisModelRead(BaseModel):
 
 
 class AnalysisValidationCreate(BaseModel):
+    passed: bool = False
+    evaluation_kind: Literal['historical_holdout', 'contract_regression', 'manual_review'] = 'manual_review'
     data_release_id: str | None = None
     validation_year: int = Field(ge=2020, le=2100)
     sample_size: int = Field(default=0, ge=0)

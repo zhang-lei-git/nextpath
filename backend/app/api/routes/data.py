@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import func, select
+from app.domain.models import UsageEvent
 
 from app.api.dependencies import current_data_admin
 from app.core.database import get_session
@@ -25,14 +27,137 @@ from app.domain.schemas import (
     CollectionRunDetail,
     CollectionRunRead,
     DataIngestionRead,
+    AdmissionImportCreate,
     GovernanceRuleCreate,
     GovernanceRuleRead,
     OperationAlertRead,
     OperationAlertUpdate,
 )
 from app.services.data_service import DataService
+from fastapi import HTTPException
+from fastapi.responses import FileResponse
+from app.domain.models import DataEvidence
+from app.core.config import settings
 
 router = APIRouter(prefix="/data", tags=["data operations"])
+
+@router.get('/school-library')
+async def school_library(region:str='西安',year:int=Query(default=2027,ge=2020,le=2100),query:str=Query(default='',max_length=80),
+    _:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.school_library_service import SchoolLibraryService
+    return await SchoolLibraryService(session).schools(region,year,query)
+
+@router.get('/school-library/{school_id}')
+async def school_library_detail(school_id:str,region:str='西安',year:int=Query(default=2027,ge=2020,le=2100),
+    _:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.school_library_service import SchoolLibraryService
+    return await SchoolLibraryService(session).detail(school_id,region,year)
+
+from app.domain.schemas import SchoolRevisionCreate
+
+@router.post('/school-library/{school_id}/revisions',status_code=201)
+async def school_library_revise(school_id:str,payload:SchoolRevisionCreate,actor:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.school_library_service import SchoolLibraryService
+    return await SchoolLibraryService(session).revise(school_id,payload,actor)
+
+@router.get('/school-revisions/{fact_id}/preview')
+async def school_revision_preview(fact_id:str,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.school_library_service import SchoolLibraryService
+    return await SchoolLibraryService(session).publish(fact_id,_,preview=True)
+
+@router.post('/school-revisions/{fact_id}/publish')
+async def school_revision_publish(fact_id:str,actor:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.school_library_service import SchoolLibraryService
+    return await SchoolLibraryService(session).publish(fact_id,actor)
+
+@router.get('/operations-health')
+async def operations_health(_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    import shutil
+    from datetime import datetime,timezone,timedelta
+    from app.domain.models import Exam,CollectionJob,OperationAlert
+    now=datetime.now(timezone.utc)
+    heartbeat=settings.upload_dir/'.scheduler-heartbeat'
+    age=(now-datetime.fromtimestamp(heartbeat.stat().st_mtime,timezone.utc)).total_seconds() if heartbeat.exists() else None
+    pending=await session.scalar(select(func.count(Exam.id)).where(Exam.analysis_status=='pending'))
+    failed=await session.scalar(select(func.count(Exam.id)).where(Exam.analysis_status=='failed'))
+    stale=await session.scalar(select(func.count(Exam.id)).where(Exam.analysis_status=='running',Exam.updated_at<now-timedelta(minutes=5)))
+    return dict(scheduler_heartbeat_age_seconds=round(age) if age is not None else None,
+        scheduler_status='ok' if age is not None and age<180 else 'stale',
+        analysis_pending=pending,analysis_failed=failed,analysis_stale=stale,
+        disk_free_bytes=shutil.disk_usage(settings.upload_dir).free,
+        open_alerts=await session.scalar(select(func.count(OperationAlert.id)).where(OperationAlert.status=='open')))
+
+@router.post('/service-pricing', status_code=201)
+async def service_pricing(payload: dict, actor: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)):
+    from datetime import datetime, timezone
+    from math import isfinite
+    price = payload.get('ocr_price_per_image')
+    if isinstance(price,bool) or not isinstance(price,(int,float)) or not isfinite(price) or not 0 <= price <= 10 or not payload.get('basis'):
+        raise HTTPException(status_code=422, detail='请填写每张单价（0—10元）及账单/套餐依据')
+    return await DataService(session).create_governance_rule(GovernanceRuleCreate(name='服务计价',
+        version='pricing-'+datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S%f'),
+        rules={'ocr_price_per_image':price,'basis':str(payload['basis'])[:1000]}),actor)
+
+@router.get('/evidence/{evidence_id}/file')
+async def evidence_file(evidence_id: str, _: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)):
+    evidence = await session.get(DataEvidence, evidence_id)
+    if not evidence or not evidence.file_path:
+        raise HTTPException(status_code=404, detail='原始附件不存在')
+    path = (settings.upload_dir / evidence.file_path).resolve()
+    if not path.is_relative_to(settings.upload_dir.resolve()) or not path.is_file():
+        raise HTTPException(status_code=404, detail='原始附件不存在')
+    return FileResponse(path, filename=path.name, headers={'Cache-Control':'private, no-store'})
+
+@router.get("/usage-summary")
+async def usage_summary(_: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)):
+    rows = await session.execute(select(UsageEvent.provider, UsageEvent.operation, func.count(UsageEvent.id),
+        func.sum(UsageEvent.input_units), func.sum(UsageEvent.output_units), func.sum(UsageEvent.estimated_cost))
+        .group_by(UsageEvent.provider, UsageEvent.operation))
+    items = [{"provider": p, "operation": o, "calls": c or 0, "input_units": i or 0, "output_units": out or 0, "estimated_cost": cost or 0}
+             for p, o, c, i, out, cost in rows]
+    unpriced = await session.scalar(select(func.count(UsageEvent.id)).where(UsageEvent.price_version.is_(None),UsageEvent.provider!='internal'))
+    return {"items": items, "total_calls": sum(i["calls"] for i in items if i['provider']!='internal'), "estimated_cost": sum(i["estimated_cost"] for i in items),
+            "unpriced_calls":unpriced or 0, "cost_status":'pending_price' if unpriced else 'estimated'}
+
+@router.get('/usage-ledger')
+async def usage_ledger(owner_id: str | None = None, operation: str | None = None,
+    limit: int = Query(default=100,ge=1,le=500), _:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    statement=select(UsageEvent).where(UsageEvent.provider!='internal')
+    if owner_id:statement=statement.where(UsageEvent.owner_id==owner_id)
+    if operation:statement=statement.where(UsageEvent.operation==operation)
+    rows=list(await session.scalars(statement.order_by(UsageEvent.created_at.desc()).limit(limit)))
+    return {'items':[dict(id=r.id,operation=r.operation,provider=r.provider,request_id=r.request_id,
+        owner_id=r.owner_id,created_at=r.created_at,status=r.status,input_units=r.input_units,unit_type=r.unit_type,
+        estimated_cost=r.estimated_cost if r.price_version else None,price_version=r.price_version,
+        duration_ms=r.metadata_json.get('duration_ms'),billing_status=r.metadata_json.get('billing_status','unknown_pending_reconciliation'),
+        cost_scope=r.metadata_json.get('cost_scope','family' if r.owner_id else 'shared_operations')) for r in rows],
+        'estimated_total':sum(r.estimated_cost for r in rows if r.price_version),
+        'unpriced_calls':sum(r.price_version is None for r in rows),
+        'note':'所选记录的估算，失败调用计费待账单核对；不含云主机等固定成本。'}
+
+
+@router.get("/consumer/school-options")
+async def school_options(
+    region: str = Query(max_length=80), reference_year: int = Query(ge=2020, le=2100),
+    rank: int | None = Query(default=None, ge=1),
+    query: str = Query(default="", max_length=80),
+    band: str = Query(default="nearby", pattern="^(nearby|all)$"),
+    rank_low: int | None = Query(default=None, ge=1),
+    rank_high: int | None = Query(default=None, ge=1),
+    session: AsyncSession = Depends(get_session),
+):
+    if (rank_low is None) != (rank_high is None) or (rank_low is not None and rank_low > rank_high):
+        raise HTTPException(status_code=422, detail="请提供完整且顺序正确的排名范围")
+    return await DataService(session).school_options(region, reference_year, rank, query, band, rank_low, rank_high)
+
+
+@router.post("/admissions/import", response_model=list[DataFactRead], status_code=201)
+async def import_admissions(
+    payload: AdmissionImportCreate,
+    actor: str = Depends(current_data_admin),
+    session: AsyncSession = Depends(get_session),
+) -> list[DataFactRead]:
+    return await DataService(session).import_admissions(payload, actor)
 
 
 @router.post("/governance-rules", response_model=GovernanceRuleRead, status_code=201)
@@ -280,6 +405,19 @@ async def list_releases(
     session: AsyncSession = Depends(get_session),
 ) -> list[DataReleaseRead]:
     return await DataService(session).list_releases()
+
+@router.post('/releases/{release_id}/restore', response_model=DataReleaseRead)
+async def restore_release(release_id: str, actor: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)):
+    from app.domain.models import DataRelease
+    release = await session.get(DataRelease, release_id)
+    if not release:
+        raise HTTPException(status_code=404, detail='发布版本不存在')
+    service = DataService(session)
+    facts = await service.release_facts(release_id)
+    return await service.publish_release(DataReleaseCreate(name=f'{release.name}（恢复）',region=release.region,
+        reference_year=release.reference_year, fact_ids=[f.id for f in facts], environment=release.environment,
+        data_purpose=release.data_purpose, usable_for_prediction=release.usable_for_prediction,
+        notes=f'恢复版本 {release.id}'),actor)
 
 
 @router.get("/releases/{release_id}/facts", response_model=list[DataFactRead])

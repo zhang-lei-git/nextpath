@@ -1,12 +1,32 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, BackgroundTasks
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import current_owner_id
 from app.core.database import get_session
 from app.domain.schemas import ExamCreate, ExamRead, ExamUpdate, TrendResponse
 from app.services.student_service import StudentService
+from pydantic import BaseModel
+from typing import Literal
 
 router = APIRouter(prefix="/exams", tags=["exams"])
+
+class UsageAction(BaseModel):
+    event: Literal['entry_open','method_image','method_manual','recognition_success','recognition_failure',
+        'save_success','save_failure','result_view','repeat_entry']
+
+@router.post('/events', status_code=201)
+async def usage_action(payload: UsageAction, owner_id: str = Depends(current_owner_id), session: AsyncSession = Depends(get_session)):
+    from app.services.usage_service import record_usage
+    await record_usage(session,operation=payload.event,provider='internal',owner_id=owner_id)
+    await session.commit()
+    return {'recorded': True}
+
+async def analyze_saved_exam(owner_id: str, exam_id: str):
+    from app.core.database import SessionLocal
+    async with SessionLocal() as session:
+        service = StudentService(session)
+        await service.process_exam(owner_id, exam_id)
+        await service.process_pending_exams(owner_id)
 
 
 @router.get("", response_model=list[ExamRead])
@@ -20,10 +40,14 @@ async def list_exams(
 @router.post("", response_model=ExamRead, status_code=201)
 async def create_exam(
     payload: ExamCreate,
+    background_tasks: BackgroundTasks,
     owner_id: str = Depends(current_owner_id),
     session: AsyncSession = Depends(get_session),
 ) -> ExamRead:
-    return await StudentService(session).create_exam(owner_id, payload)
+    result = await StudentService(session).create_exam(owner_id, payload)
+    if result.analysis_status != 'completed':
+        background_tasks.add_task(analyze_saved_exam, owner_id, result.id)
+    return result
 
 
 @router.get("/trend", response_model=TrendResponse)
@@ -47,7 +71,20 @@ async def get_exam(
 async def update_exam(
     exam_id: str,
     payload: ExamUpdate,
+    background_tasks: BackgroundTasks,
     owner_id: str = Depends(current_owner_id),
     session: AsyncSession = Depends(get_session),
 ) -> ExamRead:
-    return await StudentService(session).update_exam(owner_id, exam_id, payload)
+    result = await StudentService(session).update_exam(owner_id, exam_id, payload)
+    if result.analysis_status != 'completed':
+        background_tasks.add_task(analyze_saved_exam, owner_id, result.id)
+    return result
+
+@router.post("/{exam_id}/retry", response_model=ExamRead)
+async def retry_analysis(exam_id: str, background_tasks: BackgroundTasks,
+    owner_id: str = Depends(current_owner_id), session: AsyncSession = Depends(get_session)):
+    service = StudentService(session)
+    result = await service.get_exam(owner_id, exam_id)
+    if result.analysis_status != 'completed':
+        background_tasks.add_task(analyze_saved_exam, owner_id, exam_id)
+    return result

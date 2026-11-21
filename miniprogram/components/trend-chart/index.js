@@ -41,6 +41,7 @@ Component({
 
       const values = this.data.points.map((point) => this.getValue(point))
       const validValues = values.filter((value) => value !== null)
+      const rankMode = ['rank','percentile','city'].includes(this.data.mode)
       if (!validValues.length) return
       let minVal
       let maxVal
@@ -50,9 +51,10 @@ Component({
       } else if (this.data.mode === 'percentile') {
         minVal = 0
         maxVal = 100
-      } else if (this.data.mode === 'rank') {
+      } else if (this.data.mode === 'rank' || this.data.mode === 'city') {
         minVal = 0
         maxVal = Math.max(...validValues) * 1.1
+        if (this.data.mode === 'city') maxVal = Math.max(...this.data.points.map(p => p.estimated_rank_range?.[1] || 0)) * 1.1
         if (maxVal < 10) maxVal = 10
       } else {
         minVal = Math.min(...validValues) * 0.9
@@ -74,8 +76,8 @@ Component({
         ctx.fillStyle = '#64748B'
         ctx.font = '10px -apple-system'
         ctx.textAlign = 'right'
-        const axisValue = this.data.mode === 'rank' ? (minVal + (range / 4) * i).toFixed(0) : label
-        ctx.fillText(this.data.mode === 'percentile' ? `${label}%` : axisValue, padding.left - 6, y + 3)
+        const axisValue = rankMode ? (minVal + (range / 4) * index).toFixed(0) : label
+        ctx.fillText(this.data.mode === 'percentile' ? `${axisValue}%` : axisValue, padding.left - 6, y + 3)
       }
 
       ctx.textAlign = 'center'
@@ -95,7 +97,7 @@ Component({
       values.forEach((value, index) => {
         if (value === null) { started = false; return }
         const x = values.length > 1 ? padding.left + index * xStep : padding.left + chartW / 2
-        const y = this.data.mode === 'rank'
+        const y = rankMode
           ? padding.top + chartH * ((value - minVal) / range)
           : padding.top + chartH * (1 - (value - minVal) / range)
         if (!started) { ctx.moveTo(x, y); started = true } else ctx.lineTo(x, y)
@@ -104,7 +106,7 @@ Component({
       values.forEach((value, index) => {
         if (value === null) return
         const x = values.length > 1 ? padding.left + index * xStep : padding.left + chartW / 2
-        const y = this.data.mode === 'rank'
+        const y = rankMode
           ? padding.top + chartH * ((value - minVal) / range)
           : padding.top + chartH * (1 - (value - minVal) / range)
         ctx.fillStyle = '#059669'
@@ -116,11 +118,19 @@ Component({
         ctx.arc(x, y, 2, 0, Math.PI * 2)
         ctx.fill()
       })
+      if (this.data.mode === 'city') this.data.points.forEach((point,index) => {
+        if (!point.estimated_rank_range) return
+        const x = values.length > 1 ? padding.left + index*xStep : padding.left+chartW/2
+        const [low,high]=point.estimated_rank_range
+        ctx.strokeStyle='#38BDF8';ctx.lineWidth=8;ctx.beginPath();
+        ctx.moveTo(x,padding.top+chartH*(low-minVal)/range);ctx.lineTo(x,padding.top+chartH*(high-minVal)/range);ctx.stroke()
+      })
     },
     getValue(point) {
-      if (this.data.mode === 'score') return point.total_score || null
-      if (this.data.mode === 'rate') return point.score_rate || null
-      if (this.data.mode === 'percentile') return point.grade_percentile || null
+      if (this.data.mode === 'city') return point.estimated_rank_range ? (point.estimated_rank_range[0]+point.estimated_rank_range[1])/2 : null
+      if (this.data.mode === 'score') return point.total_score ?? null
+      if (this.data.mode === 'rate') return point.score_rate ?? null
+      if (this.data.mode === 'percentile') return point.grade_percentile ?? null
       if (this.data.mode === 'rank') return this.data.rankScope === 'class' ? point.class_rank || null : point.grade_rank || null
       return null
     }

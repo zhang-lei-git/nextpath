@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +30,12 @@ class PublishedReferenceData:
     policy_summary: str | None = None
     rank_full_mark: float | None = None
     candidate_count: int | None = None
+    release_ids: tuple[str, ...] = ()
+    candidate_count_range: tuple[int, int] | None = None
+    candidate_count_confidence: str = "unknown"
+    curve_reference_years: tuple[int, ...] = ()
+    target_candidate_count: int | None = None
+    population_evidence_ids: tuple[str, ...] = ()
 
     @property
     def has_any_fact(self) -> bool:
@@ -63,16 +69,84 @@ class PublishedReferenceDataService:
         datasets = [item for item in datasets if item]
         if not datasets:
             return None
-        latest = datasets[0]
+        latest = next((item for item in datasets if item.rank_points), datasets[0])
+        curve_source = next((item for item in datasets if item.rank_points and item.candidate_count
+                             and max(rank for _, rank in item.rank_points) <= item.candidate_count), latest)
+        max_rank = max((rank for _, rank in curve_source.rank_points), default=0)
+        declared = curve_source.candidate_count
+        if declared and declared >= max_rank:
+            candidate_count, count_range, confidence = declared, (declared, declared), "declared"
+        else:
+            # This is a numerical rank-axis normalizer, NOT an estimate of the
+            # entire cohort. A truncated curve supplies a lower bound only;
+            # it cannot justify either a total or a percentage uplift.
+            candidate_count, count_range, confidence = max_rank or None, None, "rank_coordinate_only"
+        # Only released, scope-matched observations/estimates may replace the
+        # conditional rank coordinate. City-wide figures cannot stand in for
+        # the independent 城六区 admission unit.
+        population_evidence_ids = []
+        population_release_ids = []
+        target_population = None
+        target_range = None
+        for year in (curve_source.reference_year, before_year):
+            release = await self.repository.latest_release(region, year, as_of=as_of)
+            if not release:
+                continue
+            facts = await self.repository.facts_in_release(release.id, 'admission')
+            facts = [fact for fact in facts if fact.field == '考生规模'
+                     and fact.scope.get('admission_unit') == region
+                     and fact.scope.get('grade') == 9 and fact.scope.get('cohort_year') == year
+                     and fact.scope.get('metric') in {'exam_participants', 'eligible_candidates'}
+                     and fact.value.get('kind') in ({'actual'} if year == curve_source.reference_year else {'actual', 'reviewed_estimate'})]
+            # Conflicting released totals must be reconciled in governance,
+            # never resolved by the ordering of database rows.
+            signatures = {(str(fact.value.get('count')), str(fact.value.get('range'))) for fact in facts}
+            if len(signatures) > 1:
+                continue
+            for fact in facts:
+                if fact.field != '考生规模' or fact.scope.get('admission_unit') != region:
+                    continue
+                if (fact.scope.get('grade') != 9 or fact.scope.get('cohort_year') != year
+                    or fact.scope.get('metric') not in {'exam_participants', 'eligible_candidates'}
+                    or fact.value.get('kind') not in {'actual', 'reviewed_estimate'}):
+                    continue
+                count = fact.value.get('count')
+                if isinstance(count, bool) or not isinstance(count, int) or count <= 0:
+                    continue
+                if year == curve_source.reference_year and fact.value.get('kind') == 'actual' and count >= max_rank:
+                    candidate_count, count_range, confidence = count, (count, count), 'released_actual_history'
+                    population_evidence_ids.extend(fact.evidence_ids)
+                    population_release_ids.append(release.id)
+                elif year == before_year:
+                    bounds = fact.value.get('range', [count,count])
+                    if not isinstance(bounds,list) or len(bounds)!=2 or any(isinstance(v,bool) or not isinstance(v,int) for v in bounds) or not 0 < bounds[0] <= count <= bounds[1]:
+                        continue
+                    target_population, target_range = count, tuple(bounds)
+                    population_evidence_ids.extend(fact.evidence_ids)
+                    population_release_ids.append(release.id)
+        # A target population alone cannot repair an unknown historical
+        # denominator: target / truncated cumulative rank is not a growth ratio.
+        if confidence == 'rank_coordinate_only':
+            target_population, target_range = None, None
+        if target_population is not None:
+            count_range = target_range
         return PublishedReferenceData(
-            reference_year=latest.reference_year,
-            release_id=latest.release_id,
-            rank_source=latest.rank_source,
-            rank_points=latest.rank_points,
-            school_references=tuple(reference for item in datasets for reference in item.school_references),
+            reference_year=curve_source.reference_year,
+            release_id=curve_source.release_id,
+            rank_source=curve_source.rank_source,
+            rank_points=curve_source.rank_points,
+            school_references=tuple(replace(reference, candidate_count=candidate_count)
+                if item.reference_year == curve_source.reference_year else reference
+                for item in datasets for reference in item.school_references),
             policy_summary=latest.policy_summary,
-            rank_full_mark=latest.rank_full_mark,
-            candidate_count=latest.candidate_count,
+            rank_full_mark=curve_source.rank_full_mark,
+            candidate_count=candidate_count,
+            release_ids=tuple(dict.fromkeys([item.release_id for item in datasets if item.release_id] + population_release_ids)),
+            candidate_count_range=count_range,
+            candidate_count_confidence=confidence,
+            curve_reference_years=tuple(item.reference_year for item in datasets if item.rank_points),
+            target_candidate_count=target_population,
+            population_evidence_ids=tuple(dict.fromkeys(population_evidence_ids)),
         )
 
     async def _from_release(self, release, reference_year: int) -> PublishedReferenceData | None:

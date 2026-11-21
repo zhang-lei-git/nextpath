@@ -64,4 +64,5 @@ function uploadScoreImage(filePath) {
   })
 }
 
-module.exports = { request, uploadScoreImage }
+function track(event) { request({path:'/exams/events',method:'POST',data:{event}}).catch(()=>{}) }
+module.exports = { request, uploadScoreImage, track }

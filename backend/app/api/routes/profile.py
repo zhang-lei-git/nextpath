@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import current_owner_id
@@ -8,6 +8,12 @@ from app.services.scoring_scheme import scoring_scheme_for_region
 from app.services.student_service import StudentService
 
 router = APIRouter(prefix="/profile", tags=["profile"])
+
+@router.get('/export')
+async def export_profile_data(owner_id:str=Depends(current_owner_id),session:AsyncSession=Depends(get_session)):
+    from fastapi.responses import JSONResponse
+    data=await StudentService(session).export_account_data(owner_id)
+    return JSONResponse(data,headers={'Cache-Control':'private, no-store','Content-Disposition':'attachment; filename="nextpath-data.json"'})
 
 
 @router.get("", response_model=StudentProfileRead)
@@ -22,6 +28,8 @@ async def get_scoring_scheme(
     owner_id: str = Depends(current_owner_id), session: AsyncSession = Depends(get_session)
 ) -> AdmissionScoringSchemeRead:
     profile = await StudentService(session).get_profile(owner_id)
+    from app.services.scoring_scheme import bind_published_scheme
+    await bind_published_scheme(session, profile.admission_region, profile.cohort_year)
     scheme = scoring_scheme_for_region(profile.admission_region, profile.cohort_year)
     if scheme is None:
         from fastapi import HTTPException
@@ -35,10 +43,16 @@ async def get_scoring_scheme(
 @router.put("", response_model=StudentProfileRead)
 async def update_profile(
     payload: StudentProfileUpdate,
+    background_tasks: BackgroundTasks,
     owner_id: str = Depends(current_owner_id),
     session: AsyncSession = Depends(get_session),
 ) -> StudentProfileRead:
-    return await StudentService(session).update_profile(owner_id, payload)
+    result = await StudentService(session).update_profile(owner_id, payload)
+    from app.api.routes.exams import analyze_saved_exam
+    exams = await StudentService(session).list_exams(owner_id)
+    if exams and exams[0].analysis_status == 'pending':
+        background_tasks.add_task(analyze_saved_exam, owner_id, exams[0].id)
+    return result
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT)

@@ -29,7 +29,7 @@ class ReportRepository:
                 StudentReport.profile_id == profile_id,
                 StudentReport.exam_id == exam_id,
                 StudentReport.report_type == "exam",
-            ).order_by(desc(StudentReport.created_at)).limit(1)
+            ).order_by(desc(StudentReport.created_at), desc(StudentReport.id)).limit(1)
         )
 
     async def list_for_profile(self, profile_id: str) -> list[StudentReport]:

@@ -1,0 +1,40 @@
+{
+  "retrieved_on": "2026-11-08",
+  "year": 2026,
+  "status": "pending_review_not_production",
+  "sources": {
+    "school_summary_1108": {
+      "title": "2026西安中考高中各校分数线 解读",
+      "source_url": "https://mp.weixin.qq.com/s?src=11&timestamp=1794121016&ver=7075&signature=N3a4o5yW39WVdSfw97P-WoJ2LDxj*IcaBmdBXtLcD0IEJpFohijKtGEqR*8qDgTQFMZGc7ZSQMY38Ma6iL5P3wYZsV8sNj8Jft17-6SwgiVlWj7y0FviEzL2T8O2kNSP&new=1",
+      "discovery_url": "https://www.sogou.com/web?query=2026%20%E8%A5%BF%E5%AE%89%20%E4%B8%AD%E8%80%83%20%E5%BD%95%E5%8F%96%20%E5%88%86%E6%95%B0%E7%BA%BF%20%E5%90%84%E6%A0%A1%20%E5%AE%9E%E5%BD%95",
+      "evidence_kind": "organic_search_snippet",
+      "publication_display": "1天前",
+      "published_on": null,
+      "review_status": "pending",
+      "original_access": "微信公众号原文返回环境异常验证，未获取正文；未绕过验证",
+      "rank_kind": "article_approximate_unverified",
+      "note": "记录搜索自然结果，不使用元宝AI总结；同一汇总不能视作13个独立来源。"
+    }
+  },
+  "candidates": [
+    {"school":"西北工业大学附属中学","score":623.3,"article_approximate_rank":1250,"source_id":"school_summary_1108"},
+    {"school":"西安市铁一中学","score":622.4,"article_approximate_rank":1450,"source_id":"school_summary_1108"},
+    {"school":"西安交通大学附属中学","score":620.3,"article_approximate_rank":1850,"source_id":"school_summary_1108","risks":["conflicting_score"],"conflicting_previous_candidate_score":617.9},
+    {"school":"西安高新第一中学","score":619.4,"article_approximate_rank":2050,"source_id":"school_summary_1108"},
+    {"school":"西安铁一中国际合作学校","score":617.5,"article_approximate_rank":2600,"source_id":"school_summary_1108"},
+    {"school":"陕西师范大学附属中学","score":616.1,"article_approximate_rank":3400,"source_id":"school_summary_1108"},
+    {"school":"西安铁一中滨河高级中学","score":615.1,"article_approximate_rank":3700,"source_id":"school_summary_1108"},
+    {"school":"陕西省西安中学","score":609.4,"article_approximate_rank":5900,"source_id":"school_summary_1108"},
+    {"school":"西安市第三中学","score":609.1,"article_approximate_rank":6000,"source_id":"school_summary_1108"},
+    {"school":"西安市创新港中学","score":607.3,"article_approximate_rank":7200,"source_id":"school_summary_1108"},
+    {"school":"西安崇是中学","score":606.9,"article_approximate_rank":7400,"source_id":"school_summary_1108"},
+    {"school":"西安市第一中学","score":605.4,"article_approximate_rank":8000,"source_id":"school_summary_1108"},
+    {"school":"西安市长安区第一中学","score":605.1,"article_approximate_rank":8300,"source_id":"school_summary_1108","risks":["region_scope_unverified"]}
+  ],
+  "excluded_unmatched_aliases": [{"alias":"师大长安","score":612.4,"article_approximate_rank":4800,"reason":"未核实学校代码和校区，不用模糊名称强行匹配"}],
+  "independently_read_primary_pages": [
+    {"title":"西安市2026年城六区普通高中录取控制线492.0分","url":"https://edu.xa.gov.cn/xwzx/tzgg/2077952493749297153.html","published_on":"2026-07-17","fact":"城六区普通高中录取控制线492.0分；不是每所高中的录取分数"},
+    {"title":"2026年西安市城六区省级示范高中录取工作情况通报","url":"https://edu.xa.gov.cn/xwzx/tzgg/2082391280450064386.html","published_on":"2026-07-29","fact":"第一批次录取19262人；不是某所学校的末位排名"}
+  ],
+  "retrieval_limits": ["内置搜索返回HTTP405；使用公开网页检索替代", "搜狗后续查询出现验证页面；必应本次查询未返回结果；360主要为控制线或无关结果"]
+}

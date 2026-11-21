@@ -2,6 +2,7 @@ import json
 import re
 import subprocess
 import tempfile
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,7 +23,7 @@ SUBJECTS = (
     ("english", "英语", 120),
     ("physics", "物理", 80),
     ("history", "历史", 60),
-    ("politics", "道法", 60),
+    ("politics", "道法", 80),
     ("pe", "体育", 60),
 )
 REPORTING_ROOT = Path(__file__).resolve().parents[1] / "reporting"
@@ -38,6 +39,7 @@ class ReportContext:
     admission_report: AdmissionReport
     reference_data: PublishedReferenceData | None
     analysis_run_id: str | None
+    change_summary: dict | None = None
 
 
 class StudentReportService:
@@ -47,28 +49,27 @@ class StudentReportService:
 
     async def publish(self, context: ReportContext) -> StudentReportRead:
         report_json = self._build_input(context)
-        html_content = self._render_html(report_json)
         record = await self.repository.latest_exam_report(context.profile.id, context.exam.id)
+        if record and record.analysis_run_id == context.analysis_run_id:
+            return StudentReportRead.model_validate(record)
         if record:
-            revisions = list(record.report_json.get("revisions", []))
-            revisions.append({"at": str(record.created_at), "title": record.title})
-            record.analysis_run_id = context.analysis_run_id
-            record.title = f"{context.exam.name}升学分析报告"
-            record.report_json = {**report_json, "revisions": revisions[-10:]}
-            record.html_content = html_content
-            record.status = "published"
-            await self.session.flush()
-        else:
-            record = await self.repository.add(StudentReport(
-                profile_id=context.profile.id,
-                exam_id=context.exam.id,
-                analysis_run_id=context.analysis_run_id,
-                report_type="exam",
-                title=f"{context.exam.name}升学分析报告",
-                report_json=report_json,
-                html_content=html_content,
-            ))
-        await self._publish_monthly(context)
+            report_json["revisions"] = [
+                *(record.report_json.get("revisions") or []),
+                {"id": record.id, "at": str(record.created_at), "title": record.title},
+            ]
+        html_content = self._render_html(report_json)
+        record = await self.repository.add(StudentReport(
+            profile_id=context.profile.id,
+            exam_id=context.exam.id,
+            analysis_run_id=context.analysis_run_id,
+            report_type="exam",
+            created_at=datetime.now(timezone.utc),
+            title=f"{context.exam.name}升学分析报告",
+            report_json=report_json,
+            html_content=html_content,
+        ))
+        # Monthly automation is outside the first-stage publication path.
+        # Existing monthly snapshots remain readable and are not rewritten.
         await self.session.commit()
         return StudentReportRead(
             id=record.id,
@@ -113,6 +114,13 @@ class StudentReportService:
 
     async def list_for_profile(self, profile_id: str) -> list[StudentReportRead]:
         reports = await self.repository.list_for_profile(profile_id)
+        seen = set()
+        grouped = []
+        for item in reports:
+            key = (item.report_type, item.exam_id) if item.report_type == "exam" else (item.report_type, item.period_key)
+            if key not in seen:
+                seen.add(key)
+                grouped.append(item)
         return [
             StudentReportRead(
                 id=item.id,
@@ -124,7 +132,7 @@ class StudentReportService:
                 created_at=item.created_at,
                 preview=self._list_preview(item.report_json),
             )
-            for item in reports
+            for item in grouped
         ]
 
     async def get_for_profile(self, profile_id: str, report_id: str) -> StudentReport:
@@ -189,10 +197,10 @@ class StudentReportService:
         history = []
         for item in data.get("exams", []):
             scores = item.get("scores") or {}
-            total = sum(value for value in scores.values() if isinstance(value, (int, float)))
+            total = item.get('total_score', sum(value for value in scores.values() if isinstance(value, (int, float))))
             history.append({
                 "label": item.get("display") or item.get("label") or "一次考试",
-                "total": cls._display_number(total) if scores else "待补充",
+                "total": cls._display_number(total),
                 "rank": f"年级第 {item['rank']} 名" if item.get("rank") else "排名待补充",
                 "is_current": bool(item.get("final")),
             })
@@ -211,6 +219,8 @@ class StudentReportService:
         ]
         return {
             "title": meta.get("title") or "升学分析报告",
+            "revisions": report_json.get("revisions") or [],
+            "change_summary": report_json.get('change_summary'),
             "description": meta.get("description") or "围绕目标，持续记录成绩变化。",
             "target": meta.get("targetLabel") or "尚未设置目标高中",
             "junior_school": meta.get("admissionLabel") or "初中信息待补充",
@@ -325,7 +335,7 @@ class StudentReportService:
 
     def _build_input(self, context: ReportContext) -> dict:
         subjects = self._subjects(context.exam)
-        exams = [self._exam_row(item, context.exam.id) for item in sorted(context.exams, key=lambda item: item.exam_date)]
+        exams = [self._exam_row(item, context.exam.id) for item in sorted(context.exams, key=lambda item: item.exam_date) if item.exam_date <= context.exam.exam_date]
         class_size = self._rank_size(context.exams)
         target = context.profile.target_school or "尚未设置目标高中"
         position = self._position_text(context.forecast)
@@ -355,19 +365,21 @@ class StudentReportService:
                 {
                     "title": item.title,
                     "score": self._scenario_total(item),
-                    "rank": f"全区第 {item.estimated_rank_range[0]:,}–{item.estimated_rank_range[1]:,} 名" if item.estimated_rank_range != (0, 0) else "位置仍需观察",
+                    "rank": f"预估全区排名：约第 {item.estimated_rank_range[0]:,}–{item.estimated_rank_range[1]:,} 名" if item.estimated_rank_range != (0, 0) else "位置仍需观察",
                     "scope": item.school_scope or "学校范围仍需观察",
                     "target": item.target_relation or "",
                 }
                 for item in context.forecast.exam_outcomes
             ],
+            "structured_result": context.forecast.model_dump(mode='json'),
+            "change_summary": context.change_summary,
             "validation": {"allowTotalMismatch": True, "totalTolerance": 0.01},
             "glance": {
                 "verdictHtml": f"<strong>{context.forecast.tier}</strong><br>目标：{target}",
                 "kpis": [
-                    {"label": "当前现状", "value": self._scenario_total(current_scenario), "note": "本次成绩", "tone": "blue"},
+                    {"label": "当前水平", "value": self._scenario_total(current_scenario), "note": "综合历次成绩的初步估算", "tone": "blue"},
                     {"label": "合理预测", "value": self._scenario_total(reasonable_scenario), "note": "预计中考总分", "tone": "teal"},
-                    {"label": "预测位置", "value": self._rank_value(context.forecast), "note": "全区位置", "tone": "teal"},
+                    {"label": "预测位置", "value": self._rank_value(context.forecast), "note": "预估全区排名", "tone": "teal"},
                     {"label": "目标差距", "value": self._gap_value(context.forecast), "note": target, "tone": "green"},
                 ],
                 "conditions": [
@@ -488,6 +500,7 @@ class StudentReportService:
             "label": exam.name,
             "display": f"{exam.exam_date.year}.{exam.exam_date.month:02d} {exam.name}",
             "scores": valid_scores,
+            "total_score": StudentReportService._inclusive_total(exam),
             "rank": exam.grade_rank if exam.grade_rank and exam.grade_size else None,
             "final": exam.id == final_id,
         }
@@ -523,7 +536,10 @@ class StudentReportService:
                 return "已进入目标边界"
             if gap[0] <= 0:
                 return "处于目标边界"
-            return f"还需前移 {gap[0]:,}–{gap[1]:,} 名"
+            from app.services.prediction import BaselinePredictionEngine
+            return BaselinePredictionEngine._gap_relation(gap)
+        if forecast.candidate_count_confidence == 'rank_coordinate_only':
+            return f"预估相差约 {forecast.target_rank_gap:,} 名" if forecast.target_rank_gap is not None else "目标关系仍需观察"
         if forecast.target_percentile_gap is not None:
             return f"{forecast.target_percentile_gap:.1f} 个百分点"
         if forecast.target_rank_gap is not None:
@@ -534,6 +550,8 @@ class StudentReportService:
 
     @staticmethod
     def _position_text(forecast: Forecast) -> str:
+        if forecast.candidate_count_confidence == 'rank_coordinate_only':
+            return forecast.position_note or "结合已录入成绩和往年中考情况预估全区排名，后续随模考成绩和招生信息更新。"
         if forecast.current_percentile is not None and forecast.estimated_percentile_range:
             lower, upper = forecast.estimated_percentile_range
             return f"当前预估处于全区前 {forecast.current_percentile:.1f}%，区间前 {lower:.1f}%–{upper:.1f}%。"
