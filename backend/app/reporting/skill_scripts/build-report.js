@@ -157,7 +157,8 @@ function renderSources(report) {
 }
 
 function renderBody(report) {
-  return `<div class="report">${renderHero(report)}${renderGlance(report)}${renderNav(report)}<main>${renderConclusion(report)}${renderData(report)}${renderSubjects(report)}${renderSchool(report)}${renderPath(report)}${renderAction(report)}${renderDecisions(report)}</main><footer class="footer">${escapeHtml(report.footer)}</footer></div>`;
+  const groups=(report.outcomes || []).map(item=>`<div class="panel"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.score)} · ${escapeHtml(item.rank)}</p>${(item.groups || []).map(group=>`<p><strong>${escapeHtml(group.label)}</strong> ${(group.schools || []).map(escapeHtml).join('、') || '暂无符合条件的学校'}</p>`).join('')}</div>`).join('');
+  return `<div class="report">${renderHero(report)}${renderGlance(report)}${renderNav(report)}<main>${groups?`<section><h2>本次学校建议</h2><div class="two-col">${groups}</div></section>`:''}${renderConclusion(report)}${renderData(report)}${renderSubjects(report)}${renderSchool(report)}${renderPath(report)}${renderAction(report)}${renderDecisions(report)}</main><footer class="footer">${escapeHtml(report.footer)}</footer></div>`;
 }
 
 function buildReport(report) {

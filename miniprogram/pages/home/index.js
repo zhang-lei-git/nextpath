@@ -27,14 +27,14 @@ Page({
     const forecast = dashboard.forecast
     if (!forecast) return null
     const current = forecast.current_snapshot || null
-    const projection = (forecast.exam_outcomes || []).find((item) => item.key === 'steady') || forecast.reasonable_projection || null
+    const projection = forecast.reasonable_projection || null
     const schoolGroups = (tiers) => {
-      const labels = { reach: '可冲刺', match: '较匹配', safe: '相对稳妥' }
-      return ['reach', 'match', 'safe'].map((key) => ({
+      const labels = { reach: '冲', match: '稳', safe: '保' }
+      return ['match', 'reach', 'safe'].map((key) => ({
         key,
         label: labels[key],
         schools: (tiers && tiers[key] || []).slice(0, 2)
-      })).filter((group) => group.schools.length)
+      }))
     }
     return {
       hasTarget: Boolean(dashboard.target_school),
@@ -47,7 +47,7 @@ Page({
           : '排名信息待补充',
       current,
       projection,
-      otherOutcomes: (forecast.exam_outcomes || []).filter(item => item.key !== 'steady'),
+      otherOutcomes: [],
       currentExamples: current && current.representative_schools || [],
       projectionExamples: projection && projection.representative_schools || [],
       currentSchoolMessage: current && current.school_discovery_message || '这个预估范围内暂未找到对应学校，可扩大范围或按学校名称查找。',
@@ -73,6 +73,7 @@ Page({
   },
   goToAnalysis() { wx.navigateTo({ url: '/pages/analysis/index' }) },
   openTarget() { this.openSchool({currentTarget:{dataset:{name:this.data.dashboard.target_school}}}) },
+  async refreshAssessment() { await request({path:'/dashboard/refresh',method:'POST'}); this.loadDashboard() },
   goToBasis() { wx.navigateTo({ url: '/pages/analysis/index?basis=1' }) },
   toggleOutcomes() { this.setData({showOtherOutcomes:!this.data.showOtherOutcomes}) },
   openSchool(event) {
@@ -85,10 +86,12 @@ Page({
     const scenario=key === 'projection' ? this.data.home.projection : key === 'current' ? this.data.home.current
       : (this.data.home.otherOutcomes || []).find(item => item.key === key)
     const range=scenario && scenario.estimated_rank_range
+    const groups=scenario && scenario.school_tiers || {}
+    const names=scenario && scenario.school_tiers ? Object.values(scenario.school_tiers).reduce((all,rows)=>all.concat(rows),[]) : []
     const rank=range && range[0]>0 ? Math.round((range[0]+range[1])/2) : ''
     const dashboard=this.data.dashboard
     const interval = rank ? `&rank_low=${range[0]}&rank_high=${range[1]}` : ''
-    wx.navigateTo({url:`/pages/schools/index?rank=${rank}${interval}&year=${dashboard.cohort_year || 2027}&region=${encodeURIComponent(dashboard.admission_region === '西安城六区' ? '西安' : dashboard.admission_region || '西安')}`})
+    wx.navigateTo({url:`/pages/schools/index?rank=${rank}${interval}${names.length ? `&names=${encodeURIComponent(names.join("|"))}&groups=${encodeURIComponent(JSON.stringify(groups))}` : ""}&year=${dashboard.cohort_year || 2027}&region=${encodeURIComponent(dashboard.admission_region === '西安城六区' ? '西安' : dashboard.admission_region || '西安')}`})
   },
   goToScores() { wx.navigateTo({ url: '/pages/scores/index' }) },
   goToTrend() { wx.navigateTo({ url: '/pages/scores/index' }) },

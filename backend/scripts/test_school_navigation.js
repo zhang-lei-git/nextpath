@@ -41,7 +41,7 @@ function page(name,request) {
   const home=page('home',async()=>({}));home.data.dashboard={target_school:'目标高中',cohort_year:2027,admission_region:'西安城六区'};
   home.openTarget();assert.ok(route.includes('/school-detail/') && route.includes(encodeURIComponent('目标高中'))); checks++;
   const aligned=home.buildHomeView({forecast:{target_comparison:{projected_relation:'综合预测结论'},exam_outcomes:[{key:'steady',target_relation:'正常发挥结论'}]}});
-  assert.equal(aligned.targetRelation,'正常发挥结论');checks++;
+  assert.equal(aligned.targetRelation,'综合预测结论');checks++;
   const analysis=page('analysis',async()=>({forecast:{},target_school:'目标高中',cohort_year:2027,admission_region:'西安城六区'}));
   await analysis.onLoad();analysis.openTarget();assert.ok(route.includes('/school-detail/') && route.includes('2027')); checks++;
   const detail=page('school-detail',async()=>{if(fail)throw Error('offline');return {facts:[{field:'学校档案',value:{district:'碑林区'}}]}});

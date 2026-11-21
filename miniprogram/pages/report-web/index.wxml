@@ -47,6 +47,7 @@
       <view class="outcome-head"><text>{{item.title}}</text><view>{{item.scope}}</view></view>
       <view class="outcome-score">{{item.score}}</view>
       <view class="outcome-rank">{{item.rank}}</view>
+      <view class="tier-row" wx:for="{{item.groups}}" wx:for-item="group" wx:key="key"><text>{{group.label}}</text><view><text wx:for="{{group.schools}}" wx:for-item="school" wx:key="*this">{{school}} </text></view></view>
       <view class="outcome-target" wx:if="{{item.target}}">{{item.target}}</view>
     </view>
   </view>

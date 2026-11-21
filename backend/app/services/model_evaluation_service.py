@@ -30,6 +30,11 @@ class ModelEvaluationService:
                 components=snapshot.get('component_parameters',{})
                 context['position_parameters']={**model.parameters,
                     **components.get('current_level',{}),**components.get('school_mapping',{}),**components.get('exam_scenarios',{})}
+            elif model.analysis_type=='score_forecast':
+                from app.services.forecast_calibration import score_profile
+                context['position_parameters'].pop('paired_score_profile',None)
+                profile=score_profile(snapshot.get('score_calibration_samples',[]),int(model.parameters.get('paired_score_min_samples',15)))
+                if profile:context['position_parameters']['paired_score_profile']=profile
             elif model.analysis_type in {'current_level','school_mapping','exam_scenarios'}:
                 context['position_parameters'].update(model.parameters)
             else:

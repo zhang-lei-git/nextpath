@@ -214,6 +214,7 @@ class StudentReportService:
                 "rank": item.get("rank") or "位置仍需观察",
                 "scope": item.get("scope") or "学校范围仍需观察",
                 "target": item.get("target") or "",
+                "groups": item.get("groups") or [],
             }
             for item in (report_json.get("outcomes") or [])
         ]
@@ -363,13 +364,14 @@ class StudentReportService:
             },
             "outcomes": [
                 {
-                    "title": item.title,
-                    "score": self._scenario_total(item),
+                    "title": "按现在的成绩看" if item is current_scenario else "按中考预估看",
+                    "score": f"{inclusive_total:g} 分" if item is current_scenario else self._scenario_total(item),
                     "rank": f"预估全区排名：约第 {item.estimated_rank_range[0]:,}–{item.estimated_rank_range[1]:,} 名" if item.estimated_rank_range != (0, 0) else "位置仍需观察",
                     "scope": item.school_scope or "学校范围仍需观察",
-                    "target": item.target_relation or "",
+                    "target": "",
+                    "groups": [{"key":key,"label":label,"schools":item.school_tiers.get(key,[])} for key,label in (("match","稳"),("reach","冲"),("safe","保"))],
                 }
-                for item in context.forecast.exam_outcomes
+                for item in (context.forecast.current_snapshot,context.forecast.reasonable_projection) if item
             ],
             "structured_result": context.forecast.model_dump(mode='json'),
             "change_summary": context.change_summary,
@@ -377,7 +379,7 @@ class StudentReportService:
             "glance": {
                 "verdictHtml": f"<strong>{context.forecast.tier}</strong><br>目标：{target}",
                 "kpis": [
-                    {"label": "当前水平", "value": self._scenario_total(current_scenario), "note": "综合历次成绩的初步估算", "tone": "blue"},
+                    {"label": "当前水平", "value": f"{inclusive_total:g}", "note": "本次实考分数", "tone": "blue"},
                     {"label": "合理预测", "value": self._scenario_total(reasonable_scenario), "note": "预计中考总分", "tone": "teal"},
                     {"label": "预测位置", "value": self._rank_value(context.forecast), "note": "预估全区排名", "tone": "teal"},
                     {"label": "目标差距", "value": self._gap_value(context.forecast), "note": target, "tone": "green"},

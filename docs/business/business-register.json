@@ -3,6 +3,15 @@
   "purpose": "业务资料索引，当前事实以后台审核发布为准",
   "documents": [
     {
+      "path": "business/BIZ-SAMPLE-001-mock-final-evidence.md",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "BIZ-SAMPLE-001-mock-final-evidence",
+      "version": "1.0.0",
+      "status": "effective",
+      "sha256": "1e74c2c7453a461475cebb9902811c044635c3c838796facd1143abedccbac38"
+    },
+    {
       "path": "business/OPERATIONS-GUIDE.md",
       "category": "business",
       "information_domain": "business",
@@ -18,7 +27,7 @@
       "document_id": "README",
       "version": "1.0.0",
       "status": "effective",
-      "sha256": "0339ce06d9ddb472cc011f8f6377417d370f92cd47a2c74a7fc907d6cee1c99a"
+      "sha256": "1bb49b9a90946fe900b9e078131446573da16a80a7ae84fdee6dd6fa8c2e115c"
     },
     {
       "path": "design/legacy-school-inventory-20261121.json",

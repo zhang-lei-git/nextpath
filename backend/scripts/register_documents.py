@@ -4,6 +4,8 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from urllib.parse import unquote
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -33,7 +35,7 @@ def register(check=False,snapshot=None):
                 target=target.strip('<>').split('#')[0]
                 if not target or '://' in target or target.startswith('/'):continue
                 if not (path.parent/unquote(target)).exists():errors.append(f'{relative}: {target}')
-    registry={'schema_version':1,'baseline_date':'2026-11-21','documents':rows}
+    registry={'schema_version':1,'baseline_date':datetime.now(ZoneInfo('Asia/Shanghai')).date().isoformat(),'documents':rows}
     folder=DOCS/'governance';folder.mkdir(exist_ok=True)
     (folder/'document-register.json').write_text(json.dumps(registry,ensure_ascii=False,indent=2)+'\n')
     business=DOCS/'business';business.mkdir(exist_ok=True)

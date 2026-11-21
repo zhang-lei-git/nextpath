@@ -20,3 +20,5 @@
 产品需求、后台设计、软件测试和部署记录入口：[产品技术文档中心](../README.md)。边界规范：[信息域](../governance/information-domains.md)。
 
 日常工作流：[业务运营说明](OPERATIONS-GUIDE.md)。本批实现与验证：[测试报告](../testing/operations-workspaces-20261121/TEST-REPORT.md)。
+
+模考—中考历史样本：[业务采集及核验](BIZ-SAMPLE-001-mock-final-evidence.md)。线索、匿名配对、固定数据集分开管理；原始资料可手工获取，禁止把用户示例当真实样本。

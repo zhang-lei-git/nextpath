@@ -1,6 +1,8 @@
 import hashlib
 import json
 from datetime import datetime, timezone
+from types import SimpleNamespace
+from sqlalchemy import select
 
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -98,6 +100,7 @@ class AnalysisModelService:
             ('school_boundary','高中录取边界模型',DEFAULT_SCHOOL_BOUNDARY_PARAMETERS),
         ]
         for kind, name, parameters in (
+            ('score_forecast','中考分数校准模型',{'paired_score_min_samples':15}),
             ('current_level', '当前水平综合模型', {'current_history_decay': .7}),
             ('school_mapping', '校内位置映射模型', {'rank_channel_min_samples':15,'rank_channel_calibrated_uncertainty_pp':5}),
             ('exam_scenarios', '中考三情景模型', {'score_projection_trend_weight':.6,'score_projection_max_trend_points':24,
@@ -131,7 +134,7 @@ class AnalysisModelService:
         generic_bounds = {'current_history_decay':(.01,1),'candidate_count_multiplier':(.1,3),
             'rank_interval_ratio':(0,1),'minimum_rank_interval':(1,100000),'score_channel_base_uncertainty_pp':(.1,30),
             'score_projection_trend_weight':(0,1),'score_projection_max_trend_points':(0,100),
-            'score_projection_range_points':(.1,100),'rank_channel_min_samples':(2,10000)}
+            'score_projection_range_points':(.1,100),'rank_channel_min_samples':(2,10000),'paired_score_min_samples':(2,10000)}
         for key,(low,high) in generic_bounds.items():
             if key in merged_parameters and (isinstance(merged_parameters[key],bool) or not isinstance(merged_parameters[key],(int,float)) or not low <= merged_parameters[key] <= high):
                 raise HTTPException(status_code=422, detail=f'{key}应在{low}至{high}之间')
@@ -233,13 +236,20 @@ class AnalysisModelService:
         class_type_standard: str | None,
         assessment_stage: str | None,
         minimum_samples: int,
+        target_year: int | None = None,
     ) -> tuple[list[PositionCalibrationSampleRead], str]:
-        items = await self.calibration_samples(
-            region=region, assessment_stage=assessment_stage, approved_only=True
-        )
+        from app.domain.models import CalibrationDataset
+        dataset=await self.session.scalar(select(CalibrationDataset).where(CalibrationDataset.region==region,CalibrationDataset.status=='active').order_by(CalibrationDataset.created_at.desc()).limit(1))
+        items=[SimpleNamespace(**row,dataset_id=dataset.id) for row in dataset.samples] if dataset else []
+        items=[item for item in items if (not assessment_stage or item.assessment_stage==assessment_stage)]
+        if target_year: items = [item for item in items if item.cohort_year < target_year]
+        school_levels={getattr(item,'school_level',None) for item in items if item.junior_school==junior_school and getattr(item,'school_level',None)}
+        school_level=next(iter(school_levels)) if len(school_levels)==1 else None
         levels = (
             ("same_school_class_stage", [item for item in items if item.junior_school == junior_school and item.class_type_standard == class_type_standard]),
             ("same_school_stage", [item for item in items if item.junior_school == junior_school]),
+            ("same_level_class_stage", [item for item in items if school_level and getattr(item,'school_level',None)==school_level and item.class_type_standard==class_type_standard]),
+            ("same_level_stage", [item for item in items if school_level and getattr(item,'school_level',None)==school_level]),
             ("region_stage", items),
         )
         for level, matches in levels:
@@ -260,6 +270,8 @@ class AnalysisModelService:
         sample = await self.repository.calibration_sample_by_id(sample_id)
         if not sample:
             raise HTTPException(status_code=404, detail="未找到校准样本")
+        if payload.decision=='approved' and (not payload.note or not payload.note.strip()):
+            raise HTTPException(422,'请填写样本核验依据')
         sample.status = payload.decision
         sample.review_note = payload.note
         sample.reviewed_at = datetime.now(timezone.utc)

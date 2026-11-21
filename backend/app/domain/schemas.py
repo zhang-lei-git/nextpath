@@ -157,6 +157,9 @@ class TargetComparison(BaseModel):
 
 
 class DashboardResponse(BaseModel):
+    analysis_run_id: str | None = None
+    report_id: str | None = None
+    analysis_at: datetime | None = None
     student_name: str
     cohort_year: int = 2027
     admission_region: str = "西安城六区"
@@ -192,8 +195,8 @@ class TrendPoint(BaseModel):
     exam_name: str
     exam_date: date
     total_score: float
-    full_mark: float
-    score_rate: float
+    full_mark: float | None
+    score_rate: float | None
     grade_percentile: float | None = None
     class_rank: int | None = None
     grade_rank: int | None = None
@@ -279,6 +282,7 @@ class ImportResponse(BaseModel):
     extraction: ExamCreate
     message: str
     recognition_status: Literal['recognized','manual_required','reused'] = 'manual_required'
+    pe_confirmation_required: bool = False
 
 
 SourceType = Literal["official", "school_official", "media", "expert", "parent", "manual"]
@@ -683,6 +687,7 @@ CalibrationStatus = Literal["pending_review", "approved", "rejected"]
 class PositionCalibrationSampleCreate(BaseModel):
     region: str = Field(default="西安", min_length=1, max_length=80)
     junior_school: str = Field(min_length=1, max_length=128)
+    school_level: str | None = Field(default=None, max_length=80)
     class_type_raw: str | None = Field(default=None, max_length=80)
     class_type_standard: Literal["创新", "重点", "平行", "未知"] = "未知"
     assessment_stage: str = Field(min_length=1, max_length=32)
@@ -693,6 +698,8 @@ class PositionCalibrationSampleCreate(BaseModel):
     grade_rank: int = Field(ge=1)
     grade_size: int = Field(ge=1)
     final_total_score: float | None = Field(default=None, ge=0, le=1000)
+    final_full_mark: float | None = Field(default=None, gt=0, le=1000)
+    anonymous_group: str | None = Field(default=None, max_length=80)
     final_city_rank: int = Field(ge=1)
     final_candidate_count: int | None = Field(default=None, ge=1)
     evidence_ids: list[str] = Field(default_factory=list)
@@ -702,6 +709,12 @@ class PositionCalibrationSampleCreate(BaseModel):
     def rank_is_within_grade_size(self) -> "PositionCalibrationSampleCreate":
         if self.grade_rank > self.grade_size:
             raise ValueError("年级排名不能大于年级人数")
+        if self.final_candidate_count and self.final_city_rank > self.final_candidate_count:
+            raise ValueError('区域排名不能大于区域人数')
+        if self.mock_total_score is not None and self.mock_full_mark and self.mock_total_score > self.mock_full_mark:
+            raise ValueError('模考总分不能超过满分')
+        if self.final_total_score is not None and self.final_full_mark and self.final_total_score > self.final_full_mark:
+            raise ValueError('中考总分不能超过满分')
         return self
 
 

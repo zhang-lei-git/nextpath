@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "baseline_date": "2026-11-21",
+  "baseline_date": "2026-11-22",
   "documents": [
     {
       "path": "CHANGELOG.md",
@@ -9,16 +9,16 @@
       "document_id": "CHANGELOG",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "22d65fc038c74208efdbfc131e82593217ba4c579e4c8fdabfcab09066b04857"
+      "sha256": "0c9cae6bc824f6b2d2aa160e27b28cc8ecbfe613b3c930cf6d9ec2c447d255b9"
     },
     {
       "path": "README.md",
       "category": "handoff-feedback",
       "information_domain": "product_technical",
       "document_id": "README",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "status": "effective",
-      "sha256": "adc25756e481c507c5bc6c0fbd5ec35a735f2474f3b76ade14e3702fd214f991"
+      "sha256": "45e1fbfee737d2abec525b6f82050d21eeb14600521230532ecfd8cae4fdae75"
     },
     {
       "path": "SESSION-HANDOFF.md",
@@ -36,7 +36,7 @@
       "document_id": "analysis-engine-requirements",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "b57daaf8545d4f58f2167d15582dad721225d76408788ec1cba1b545d49405e4"
+      "sha256": "f1008c31ca567824f28140d9c5a2d7323a6e1a67262c2375218a8fde1b3d201f"
     },
     {
       "path": "architecture.md",
@@ -46,6 +46,15 @@
       "version": "1.1.0",
       "status": "effective",
       "sha256": "8ce3941e7947e4e49aca7efd7f614a05eb4b73baa144e35724f1d37280b60670"
+    },
+    {
+      "path": "business/BIZ-SAMPLE-001-mock-final-evidence.md",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "BIZ-SAMPLE-001-mock-final-evidence",
+      "version": "1.0.0",
+      "status": "effective",
+      "sha256": "1e74c2c7453a461475cebb9902811c044635c3c838796facd1143abedccbac38"
     },
     {
       "path": "business/OPERATIONS-GUIDE.md",
@@ -63,16 +72,16 @@
       "document_id": "README",
       "version": "1.0.0",
       "status": "effective",
-      "sha256": "0339ce06d9ddb472cc011f8f6377417d370f92cd47a2c74a7fc907d6cee1c99a"
+      "sha256": "1bb49b9a90946fe900b9e078131446573da16a80a7ae84fdee6dd6fa8c2e115c"
     },
     {
       "path": "current-stage-product-requirements.md",
       "category": "requirements",
       "information_domain": "product_technical",
       "document_id": "current-stage-product-requirements",
-      "version": "2.0.0",
+      "version": "2.1.0",
       "status": "effective",
-      "sha256": "d10d9d51a5b98afdcbd21c46a7776c3037730703fa3d8064df678adb26a421a3"
+      "sha256": "1d66e143c3b73e0ebd2d11a26377c185eb4b2dd0fa0b2c022068bbe7488f2bd9"
     },
     {
       "path": "data-intake-parent-decisions-20261108.md",
@@ -106,9 +115,9 @@
       "category": "decisions",
       "information_domain": "product_technical",
       "document_id": "ADR-002-two-school-recommendation-groups",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "effective",
-      "sha256": "7ccff488da4f6b848cf70fa690644825d08dcb667ed6ada2def656cd7dd8d44f"
+      "sha256": "d29080b90fc286fa7b156047cbd0146dfce6afee98e61fcbd0a4fd9657bba061"
     },
     {
       "path": "design/DES-OPS-002-workspaces.md",
@@ -142,9 +151,9 @@
       "category": "design",
       "information_domain": "product_technical",
       "document_id": "design-system",
-      "version": "legacy-baseline",
-      "status": "legacy-baseline",
-      "sha256": "3162b421c57da757e25eb807783116ed07686731c8839896f3efe04d7eafd6cc"
+      "version": "2.0.0",
+      "status": "effective",
+      "sha256": "0f1565dec0e81e802ff6d0c849b93fc5dac9c1059c24f5db17bf55660994be06"
     },
     {
       "path": "development-plan.md",
@@ -324,7 +333,7 @@
       "document_id": "README",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "9c89fb436a2dc0b28f3f9f7dbccfb26a39e91517a6539d96ca8cf97bbde1b33a"
+      "sha256": "b57b0a9f180e72f4d17b4e7b74b3a83073428230dc3fde1c0d3643cf29c1d4ef"
     },
     {
       "path": "requirements/REQ-OPS-002-operations-workspaces.md",
@@ -334,6 +343,15 @@
       "version": "1.0.0",
       "status": "effective",
       "sha256": "d716e141cdbed9981086d7318d0ef9ea7248672d4281ab05758a383cee9f1d61"
+    },
+    {
+      "path": "requirements/REQ-PRED-003-score-rank-samples.md",
+      "category": "requirements",
+      "information_domain": "product_technical",
+      "document_id": "REQ-PRED-003-score-rank-samples",
+      "version": "1.0.0",
+      "status": "effective",
+      "sha256": "c80f1d715b84d7ac234d875bce7cc29489d65e580516e59653fb3c3904c4bd06"
     },
     {
       "path": "requirements/REQ-SCH-001-school-library.md",
@@ -505,6 +523,42 @@
       "version": "legacy-baseline",
       "status": "historical",
       "sha256": "cdcb854e7286f6f5c1b644d06bb031ce5f6936678deb351129ee1406dff0d1e6"
+    },
+    {
+      "path": "testing/two-groups-20261122/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "1.0.0",
+      "status": "historical",
+      "sha256": "22ed62334e1f0f544065ce0758f8e9a084184505d05d5d58d16f90dd4f28d95a"
+    },
+    {
+      "path": "testing/two-groups-20261122/preview-info.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "preview-info",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "81b8b1df3b5a1f2138f1f70b283f7413e032051a8ef257d34b3d1cf78e4bac80"
+    },
+    {
+      "path": "testing/two-groups-20261122/release-manifest.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "release-manifest",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "1ec7f9852b518cfe323d4a424b7cc6f9e1d88ae595667364c60f57f0d1bb0ed8"
+    },
+    {
+      "path": "testing/two-groups-20261122/upload-info.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "upload-info",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "dcef57beee4adbc6be5b17d532eed9006db462b6596805b7e8b02e2b77fe8f10"
     }
   ]
 }

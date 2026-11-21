@@ -1,7 +1,10 @@
 page {
   min-height: 100%;
-  background: #F8FAFC;
-  color: #334155;
+  font-size:30rpx; line-height:1.6;
+  --brand-action:#16766D; --brand-strong:#143F43; --text-primary:#1C2828; --text-secondary:#566766;
+  font-variant-numeric:tabular-nums;
+  background: #F5F7F5;
+  color: #1C2828;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 
@@ -20,39 +23,40 @@ button::after { border: none; }
 .page { padding: 28rpx 32rpx 280rpx; }
 
 /* ── Typography ── */
-.eyebrow { color: #059669; font-size: 24rpx; font-weight: 700; letter-spacing: 1rpx; }
+.eyebrow { color: #16766D; font-size:26rpx; font-weight: 700; letter-spacing: 1rpx; }
 
 .page-title {
   margin: 12rpx 0 28rpx;
-  color: #1E293B;
-  font-size: 44rpx;
+  color: #143F43;
+  font-size: 40rpx;
   font-weight: 700;
   line-height: 1.25;
 }
 
 .intro {
   margin-bottom: 28rpx;
-  color: #64748B;
+  color: #566766;
   font-size: 27rpx;
   line-height: 1.7;
 }
 
-.section-title { margin: 36rpx 0 20rpx; color: #1E293B; font-size: 34rpx; font-weight: 700; line-height: 1.35; }
+.section-title { margin: 36rpx 0 20rpx; color: #143F43; font-size: 34rpx; font-weight: 700; line-height: 1.35; }
 
 /* ── Cards ── */
-.card { background: #FFFFFF; border: 1rpx solid #E2E8F0; border-radius: 16rpx; }
+.card { background: #FFFFFF; border: 1rpx solid #D8E1DE; border-radius: 16rpx; }
 
-.muted { color: #94A3B8; font-size: 24rpx; line-height: 1.6; }
+.muted { color: #687574; font-size:26rpx; line-height: 1.6; }
 
 /* ── Buttons ── */
 .primary-button {
   height: 96rpx;
   margin-top: 28rpx;
   border-radius: 16rpx;
-  background: #059669;
+  background: #16766D;
   color: #FFFFFF;
   font-size: 30rpx;
   font-weight: 600;
+  min-height:44px;
   line-height: 96rpx;
   text-align: center;
 }
@@ -61,8 +65,9 @@ button::after { border: none; }
   margin-top: 16rpx;
   border: 1rpx solid #CBD5E1;
   border-radius: 14rpx;
-  color: #1E293B;
+  color: #143F43;
   font-size: 28rpx;
+  min-height:44px;
   line-height: 88rpx;
   text-align: center;
 }
@@ -79,17 +84,17 @@ button::after { border: none; }
   height: 116rpx;
   padding-bottom: env(safe-area-inset-bottom);
   background: rgba(255,255,255,.98);
-  border-top: 1rpx solid #E2E8F0;
+  border-top: 1rpx solid #D8E1DE;
 }
-.nav-item { flex: 1; padding-top: 18rpx; color: #94A3B8; font-size: 24rpx; text-align: center; }
-.nav-item.active { color: #059669; font-weight: 700; }
+.nav-item { flex: 1; padding-top: 18rpx; color: #687574; font-size:26rpx; text-align: center; }
+.nav-item.active { color: #16766D; font-weight: 700; }
 .nav-marker { width: 36rpx; height: 6rpx; margin: 10rpx auto 0; background: transparent; border-radius: 99rpx; }
-.nav-item.active .nav-marker { background: #059669; }
+.nav-item.active .nav-marker { background: #16766D; }
 
 /* ── Loading ── */
 .loading {
   padding-top: 360rpx;
-  color: #64748B;
+  color: #566766;
   font-size: 30rpx;
   text-align: center;
 }

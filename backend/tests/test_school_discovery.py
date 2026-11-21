@@ -33,7 +33,10 @@ def test_discovery_covers_full_interval_and_is_independent_of_precision_gate():
     for scenario in [forecast.current_snapshot,forecast.reasonable_projection,*forecast.exam_outcomes]:
         assert scenario.position_available
         assert not scenario.range_usable
-        assert scenario.school_tiers == {'reach':[],'match':[],'safe':[]}
+        if scenario in [forecast.current_snapshot,forecast.reasonable_projection]:
+            assert all(scenario.school_tiers.values())
+        else:
+            assert scenario.school_tiers == {'reach':[],'match':[],'safe':[]}
         assert '无关高中' not in scenario.representative_schools
     no_schools = BaselinePredictionEngine(replace(reference(),school_references=())).predict(inputs())
     assert forecast.current_snapshot.estimated_rank_range == no_schools.current_snapshot.estimated_rank_range

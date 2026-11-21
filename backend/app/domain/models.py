@@ -272,6 +272,7 @@ class PositionCalibrationSample(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     region: Mapped[str] = mapped_column(String(80), index=True)
     junior_school: Mapped[str] = mapped_column(String(128), index=True)
+    school_level: Mapped[str | None] = mapped_column(String(80), nullable=True)
     class_type_raw: Mapped[str | None] = mapped_column(String(80), nullable=True)
     class_type_standard: Mapped[str] = mapped_column(String(24), default="未知", index=True)
     assessment_stage: Mapped[str] = mapped_column(String(32), index=True)
@@ -282,6 +283,8 @@ class PositionCalibrationSample(Base):
     grade_rank: Mapped[int] = mapped_column(Integer)
     grade_size: Mapped[int] = mapped_column(Integer)
     final_total_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    final_full_mark: Mapped[float | None] = mapped_column(Float, nullable=True)
+    anonymous_group: Mapped[str | None] = mapped_column(String(80), nullable=True)
     final_city_rank: Mapped[int] = mapped_column(Integer)
     final_candidate_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     evidence_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
@@ -425,3 +428,17 @@ class OperationAlert(Base):
     details: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CalibrationDataset(Base):
+    """Frozen reviewed business samples; activation is independent of algorithms."""
+    __tablename__ = 'calibration_datasets'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    name: Mapped[str] = mapped_column(String(160))
+    region: Mapped[str] = mapped_column(String(80), index=True)
+    status: Mapped[str] = mapped_column(String(24), default='candidate')
+    content_hash: Mapped[str] = mapped_column(String(64))
+    samples: Mapped[list] = mapped_column(JSON, default=list)
+    created_by: Mapped[str] = mapped_column(String(64))
+    note: Mapped[str] = mapped_column(String(2000))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

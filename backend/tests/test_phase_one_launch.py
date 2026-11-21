@@ -57,7 +57,7 @@ def test_analysis_failure_preserves_score_and_can_retry(monkeypatch):
         assert len(client.get('/api/v1/exams', headers=headers).json()) == 1
 
 
-def test_scenarios_follow_nonlinear_curve_and_current_uses_history():
+def test_scenarios_follow_nonlinear_curve_and_current_keeps_latest():
     reference = PublishedReferenceData(reference_year=2026, candidate_count=50000, rank_full_mark=640,
         rank_points=((640,1), (600,1000), (550,15000), (500,40000), (450,50000)))
     engine = BaselinePredictionEngine(reference)
@@ -65,7 +65,8 @@ def test_scenarios_follow_nonlinear_curve_and_current_uses_history():
                 target_school=None, analysis_year=2027, analysis_date=date(2027,3,1))
     single = engine.predict(PredictionInput(**args))
     history = engine.predict(PredictionInput(**args, score_history=((500,640,2027,60,True),(550,640,2027,60,True))))
-    assert single.current_snapshot.current_percentile != history.current_snapshot.current_percentile
+    assert single.current_snapshot.current_percentile == history.current_snapshot.current_percentile
+    assert single.reasonable_projection.total_range != history.reasonable_projection.total_range
     curve = engine._annual_curve(PredictionInput(**args))
     assert len(single.exam_outcomes) == 3
     for scenario in single.exam_outcomes:

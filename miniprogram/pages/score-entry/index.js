@@ -12,7 +12,7 @@ Page({
     voiceText: '',
     examId: '',
     warnings: [],
-    profileGradeSize: ''
+    profileGradeSize: '', peNeedsConfirmation:false, showSubjects:false, inclusivePreview:'', specialFullMark:''
   },
   async onLoad(options) {
     track('entry_open')
@@ -35,13 +35,14 @@ Page({
         this.setData({
           examId: exam.id,
           form: { ...exam, total_score: String(total), scores, class_rank: exam.class_rank || '', grade_rank: exam.grade_rank || '', grade_size: exam.grade_size || '' },
-          examFullMark: this.data.examFullMark,
+          examFullMark: exam.total_full_mark || this.data.examFullMark,
           hasSubjectScores
         })
         if (draft) this.setData({form:draft.form})
         wx.setNavigationBarTitle({ title: '修改成绩' })
       } catch (error) { wx.showToast({ title: error.message, icon: 'none' }) }
     }
+    this.refreshPreview()
   },
   onHide() { this.saveDraft() },
   onUnload() { this.saveDraft() },
@@ -51,12 +52,13 @@ Page({
   updateField(event) {
     const key = event.currentTarget.dataset.key
     const value = event.detail.value
-    if (key === 'total_score') this.autoTotal = false
+    if (key === 'total_score') { this.autoTotal = false; if(!this.manualTracked){track('method_manual');this.manualTracked=true} }
     this.setData({ [`form.${key}`]: value, warnings: [] })
+    this.refreshPreview()
   },
-  peModeChange(event) { this.setData({'form.score_includes_pe': event.detail.value}) },
+  peModeChange(event) { this.setData({'form.score_includes_pe': event.detail.value, peNeedsConfirmation:false}); this.refreshPreview() },
   comparisonModeChange(event) {
-    this.setData({ 'form.comparison_mode': event.detail.value ? 'special' : 'standard' })
+    this.setData({ 'form.comparison_mode': event.detail.value ? 'special' : 'standard' }); this.refreshPreview()
   },
   updateSubject(event) {
     const key = event.currentTarget.dataset.key
@@ -66,7 +68,7 @@ Page({
     const auto = complete && (this.data.form.total_score === '' || this.autoTotal)
     const total = auto ? this.subjectTotal(scores) : this.data.form.total_score
     this.autoTotal = auto
-    this.setData({ 'form.scores': scores, 'form.total_score': total, 'form.score_includes_pe': auto ? true : this.data.form.score_includes_pe, hasSubjectScores: false, warnings: [] })
+    this.setData({ 'form.scores': scores, 'form.total_score': total, 'form.score_includes_pe': auto ? true : this.data.form.score_includes_pe, hasSubjectScores: false, warnings: [] }); this.refreshPreview()
   },
   chooseImage() {
     if (this.data.uploading) return
@@ -81,6 +83,7 @@ Page({
           const result = await uploadScoreImage(tempFiles[0].tempFilePath)
           if (!result.extraction) throw new Error('暂时无法识别这张图片，请重试或手动录入')
           this.applyExtractedExam(result.extraction)
+          this.setData({peNeedsConfirmation:result.pe_confirmation_required === true}); this.refreshPreview()
           track(result.recognition_status === 'manual_required' ? 'recognition_failure' : 'recognition_success')
           wx.showToast({ title: '请核对并补全成绩', icon: 'none' })
         } catch (error) { track('recognition_failure'); wx.showToast({ title: error.message, icon: 'none' }) }
@@ -190,13 +193,13 @@ Page({
       const hasSubjectScores = this.hasAcademicScores(form.scores)
       const totalScore = Number(form.total_score)
       const physicalScore = Number(form.scores.pe === '' || form.scores.pe === undefined ? 60 : form.scores.pe)
-      await request({
+      const savedExam = await request({
         path: this.data.examId ? `/exams/${this.data.examId}` : '/exams', method: this.data.examId ? 'PUT' : 'POST',
         data: {
           ...form,
           submission_key: this.submissionKey,
           total_score: totalScore,
-          total_full_mark: this.data.examFullMark,
+          total_full_mark: form.comparison_mode === 'special' ? Number(this.data.specialFullMark || form.total_full_mark) || null : this.data.examFullMark,
           physical_score: physicalScore,
           score_includes_pe: Boolean(form.score_includes_pe),
           class_rank: form.class_rank ? Number(form.class_rank) : null,
@@ -211,13 +214,15 @@ Page({
       this.saved = true
       track('save_success')
       wx.removeStorageSync(this.draftKey)
-      setTimeout(() => wx.reLaunch({ url: '/pages/home/index' }), 300)
+      setTimeout(() => wx.redirectTo({ url: `/pages/analysis/index?exam_id=${savedExam.id}` }), 300)
     } catch (error) { track('save_failure'); wx.showToast({ title: error.message, icon: 'none' }) }
     finally { this.setData({ saving: false }) }
   },
   validateAnomalies() {
     const form = this.data.form
     const warnings = []
+    if (this.data.peNeedsConfirmation) warnings.push('请确认总分是否已含体育')
+    if (form.comparison_mode === 'special' && !Number(this.data.specialFullMark || form.total_full_mark)) warnings.push('请填写本次特殊考试满分')
     const total = Number(form.total_score)
     if (!Number.isFinite(total)) warnings.push('请填写有效总分')
     if (this.isCompleteSubjectSet(form.scores)) {
@@ -226,7 +231,7 @@ Page({
       if (Math.abs(this.subjectTotal(form.scores) - inclusive) > .11) warnings.push('完整分科之和与总分不同，请核对总分及体育计入方式')
     }
     const pe = form.scores.pe === '' || form.scores.pe === undefined ? 60 : Number(form.scores.pe)
-    if (this.data.examFullMark && total + (form.score_includes_pe ? 0 : pe) > this.data.examFullMark) warnings.push(`含体育总分超过满分 ${this.data.examFullMark}`)
+    if ((form.comparison_mode === 'special' ? Number(this.data.specialFullMark || form.total_full_mark) : this.data.examFullMark) && total + (form.score_includes_pe ? 0 : pe) > (form.comparison_mode === 'special' ? Number(this.data.specialFullMark || form.total_full_mark) : this.data.examFullMark)) warnings.push('含体育总分超过本次满分，请核对考试口径')
     if (total < 0) warnings.push('总分不能为负数')
     this.data.subjects.forEach((subject) => {
       const value = Number(form.scores[subject.key])
@@ -241,6 +246,10 @@ Page({
     }
     return warnings
   },
+  toggleSubjects() { this.setData({showSubjects:!this.data.showSubjects}) },
+  confirmPe() { this.setData({peNeedsConfirmation:false}); this.refreshPreview() },
+  updateSpecialFullMark(event) { this.setData({specialFullMark:event.detail.value}) },
+  refreshPreview() { const f=this.data.form; this.setData({inclusivePreview:f.total_score === '' ? '' : (Number(f.total_score)+(f.score_includes_pe ? 0 : Number(f.scores.pe || 60))).toFixed(1)}) },
   dismissWarning() {
     if (this.data.warnings.length) {
       this.setData({ warnings: [] })
@@ -299,6 +308,6 @@ Page({
       },
       examFullMark: this.data.examFullMark,
       hasSubjectScores: false
-    })
+    }); this.refreshPreview()
   }
 })

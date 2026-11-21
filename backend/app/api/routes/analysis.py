@@ -149,3 +149,41 @@ async def review_calibration_sample(
     session: AsyncSession = Depends(get_session),
 ) -> PositionCalibrationSampleRead:
     return await AnalysisModelService(session).review_calibration_sample(sample_id, payload)
+
+
+class DatasetCreate(BaseModel):
+    name: str = Field(min_length=1,max_length=160)
+    region: str = Field(min_length=1,max_length=80)
+    sample_ids: list[str] = Field(min_length=1,max_length=1000)
+    note: str = Field(min_length=1,max_length=1000)
+
+class DatasetActivate(BaseModel):
+    note: str = Field(min_length=1,max_length=1000)
+
+@router.get('/calibration-datasets')
+async def datasets(_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.calibration_dataset_service import CalibrationDatasetService
+    return await CalibrationDatasetService(session).list()
+
+@router.post('/calibration-datasets',status_code=201)
+async def freeze_dataset(payload:DatasetCreate,actor:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.calibration_dataset_service import CalibrationDatasetService
+    return await CalibrationDatasetService(session).create(payload.name,payload.region,payload.sample_ids,payload.note,actor)
+
+@router.post('/calibration-datasets/{identity}/activate')
+async def activate_dataset(identity:str,payload:DatasetActivate,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.calibration_dataset_service import CalibrationDatasetService
+    return await CalibrationDatasetService(session).activate(identity,payload.note)
+
+
+@router.get('/sample-pages')
+async def sample_page(page:int=1,query:str='',_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from sqlalchemy import select,func,or_
+    from app.domain.models import PositionCalibrationSample
+    from fastapi import HTTPException
+    if page<1:raise HTTPException(422,'页码须大于0')
+    statement=select(PositionCalibrationSample)
+    if query:statement=statement.where(or_(PositionCalibrationSample.junior_school.contains(query,autoescape=True),PositionCalibrationSample.source_note.contains(query,autoescape=True)))
+    total=await session.scalar(select(func.count()).select_from(statement.subquery()))
+    items=await session.scalars(statement.order_by(PositionCalibrationSample.created_at.desc(),PositionCalibrationSample.id).offset((page-1)*20).limit(20))
+    return dict(items=[PositionCalibrationSampleRead.model_validate(item) for item in items],total=total,page=page,page_size=20)

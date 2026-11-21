@@ -55,6 +55,7 @@ Page({
   },
   switchRankScope(event) { this.setData({ rankScope: event.currentTarget.dataset.scope, activeTab: 'rank' }); this.updateChartTitle() },
   add() { wx.navigateTo({ url: '/pages/score-entry/index' }) },
+  result(event) { wx.navigateTo({url:`/pages/analysis/index?exam_id=${event.currentTarget.dataset.id}`}) },
   edit(event) { wx.navigateTo({ url: `/pages/score-entry/index?id=${event.currentTarget.dataset.id}` }) },
   goHome() { wx.redirectTo({ url: '/pages/home/index' }) },
   showProfile() { wx.redirectTo({ url: '/pages/profile/index' }) }

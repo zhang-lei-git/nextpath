@@ -97,7 +97,7 @@ def test_reading_missing_models_does_not_create_or_resurrect(monkeypatch,tmp_pat
             with pytest.raises(HTTPException):await service.active_position_model('西安')
             assert await service.list_models()==[]
             await service.initialize_baselines();models=await service.repository.list_models()
-            assert len(models)==6
+            assert len(models)==7
             for model in models:model.status='inactive'
             await session.commit();await service.initialize_baselines()
             assert all(m.status=='inactive' for m in await service.repository.list_models())

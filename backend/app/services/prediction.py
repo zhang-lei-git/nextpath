@@ -95,23 +95,8 @@ class BaselinePredictionEngine:
             apply_difficulty=False,
         )
         from app.services.position_fusion import FusedPosition
-        # Current level uses all dated records with recency weighting. The
-        # latest observed score remains separately available as an exam fact.
-        historical_rates = []
-        for item in input_data.score_history:
-            raw, full, year = item[:3]
-            physical = item[3] if len(item) > 3 and item[3] is not None else 60
-            inclusive = item[4] if len(item) > 4 else False
-            denominator = self._academic_full_mark(full, year)
-            historical_rates.append(max(0, min(1, (raw - physical if inclusive else raw) / denominator)))
-        latest_rate = self._academic_score(input_data) / self._academic_full_mark(input_data.total_full_mark, input_data.analysis_year)
-        if not historical_rates or abs(historical_rates[-1] - latest_rate) > .0001:
-            historical_rates.append(latest_rate)
-        decay = float(self.position_parameters.get('current_history_decay', .7))
-        weights = [decay ** (len(historical_rates) - index - 1) for index in range(len(historical_rates))]
-        stable_rate = sum(rate * weight for rate, weight in zip(historical_rates, weights)) / sum(weights)
-        current_center = stable_rate * self._academic_full_mark(input_data.total_full_mark, input_data.analysis_year) + (input_data.physical_score if input_data.physical_score is not None else 60)
-        level_total = (round(current_center, 1), round(current_center, 1))
+        # The observed examination remains the current group's score fact.
+        level_total = current_total
         level_percentiles = self._score_percentile(self._score_bridge(input_data, level_total), level_total, annual_curve)
         level_score = self.position_fusion.score_channel(level_percentiles, junior_school=input_data.junior_school, assessment_stage=input_data.assessment_stage, apply_difficulty=False)
         level_rank = self.position_fusion.rank_channel(grade_rank=input_data.grade_rank, grade_size=input_data.grade_size,
@@ -121,10 +106,10 @@ class BaselinePredictionEngine:
         if getattr(self.reference_data, 'candidate_count_confidence', '') == 'rank_coordinate_only':
             level_rank = None  # local calibration needs an actual cohort denominator
         current_position = self.position_fusion.fuse(level_score, level_rank)
-        if annual_curve and current_position.percentile_range:
-            level_total = annual_curve.score_range_for_percentiles(current_position.percentile_range) or level_total
+        # Current total is the observed score; its rank interval is estimated separately.
 
         projected_total = self._reasonable_total_range(input_data, current_total)
+        raw_projected_total = projected_total
         bridge = self._score_bridge(input_data, projected_total)
         raw_score_percentile = self._score_percentile(bridge, projected_total, annual_curve)
         score_channel = self.position_fusion.score_channel(
@@ -158,6 +143,11 @@ class BaselinePredictionEngine:
             if joint_total:
                 projected_total = joint_total
                 bridge = self._score_bridge(input_data, projected_total)
+        if rank_channel and len(input_data.rank_history) >= 2:
+            # A stable school percentile anchors regional position even if everyone's scores rise.
+            fused_position = self.position_fusion.fuse(None, rank_channel)
+            joint_total = annual_curve.score_range_for_percentiles(fused_position.percentile_range) if annual_curve else None
+            if joint_total: projected_total = joint_total
         percentile_range, method = fused_position.percentile_range, fused_position.method
         rank_range = self._project_rank_range(percentile_range, target_base)
         current_rank = round(sum(rank_range) / 2) if rank_range != (0, 0) else None
@@ -191,7 +181,7 @@ class BaselinePredictionEngine:
             candidate_count=target_base,
             target_percentile=target_percentile,
             target_rank=target_rank,
-            summary="结合本次及历次成绩观察近期水平，年级位置仅在有可用历史对应依据时参与区域换算。",
+            summary="按本次成绩与可用校内位置形成当前择校参考。",
         )
         reasonable_projection = self._scenario(
             title="合理预测",
@@ -229,15 +219,9 @@ class BaselinePredictionEngine:
             scenario.school_discovery_message = self._school_discovery_message(scenario)
             if scenario.position_available and not scenario.range_usable:
                 scenario.parent_reasons.append("可以先了解这些学校，后续模考成绩和招生信息更新后，再细化匹配关系。")
-        if prediction_level == "complete":
-            if current_snapshot.range_usable:
-                current_snapshot.school_tiers = self._school_tiers(
-                    current_snapshot.estimated_rank_range, target_base
-                )
-            if reasonable_projection.range_usable:
-                reasonable_projection.school_tiers = self._school_tiers(
-                    reasonable_projection.estimated_rank_range, target_base
-                )
+        for scenario in (current_snapshot, reasonable_projection):
+            if scenario.position_available:
+                scenario.school_tiers = self._school_tiers(scenario.estimated_rank_range, target_base)
 
         if current_percentile is None:
             tier = "先补全年级位置，再看升学范围"
@@ -288,6 +272,7 @@ class BaselinePredictionEngine:
             score_bridge_source=bridge.source if bridge else None,
             position_method=method,
             position_channels={
+                "score_forecast": {"raw_total_range":raw_projected_total,"calibration":self.position_parameters.get("paired_score_profile"),"joint_total_range":projected_total},
                 **({"score": score_channel.as_dict()} if score_channel else {}),
                 **({"rank": rank_channel.as_dict()} if rank_channel else {}),
             },
@@ -377,6 +362,11 @@ class BaselinePredictionEngine:
         current_rate = min(1, max(0, self._academic_score(input_data) / academic_full_mark))
         if not rates or abs(rates[-1] - current_rate) > 0.0001:
             rates.append(current_rate)
+        profile=self.position_parameters.get('paired_score_profile')
+        if profile:
+            center=self._academic_score(input_data)+physical_score+float(profile['score_gain'])
+            width=float(profile['residual_points'])
+            return (round(max(physical_score,center-width),1),round(min(academic_full_mark+physical_score,center+width),1))
         if len(rates) < 2:
             return current_total
 
@@ -795,11 +785,23 @@ class BaselinePredictionEngine:
                 bucket = "match"
                 distance = abs(student_center - sum(boundary.rank_range) / 2)
             candidates[bucket].append((distance, name))
-        limit = max(1, int(self.position_parameters.get("school_tier_display_limit", 5)))
-        return {
-            bucket: [name for _, name in sorted(items, key=lambda item: (item[0], item[1]))[:limit]]
-            for bucket, items in candidates.items()
-        }
+        limit = max(1, int(self.position_parameters.get("school_tier_display_limit", 3)))
+        result = {bucket:[name for _,name in sorted(items)[:limit]] for bucket,items in candidates.items()}
+        # If interval overlap swallowed a tier, partition the nearest ordered school
+        # boundaries around the student's center. Never duplicate a school across tiers.
+        if not all(result.values()):
+            ordered = sorted((sum(boundary.rank_range)/2, name)
+                for name in sorted({item.name for item in self.reference_data.school_references})
+                if (boundary := self._school_boundary(name, target_candidate_count)))
+            if len(ordered) >= 3:
+                index = min(range(len(ordered)), key=lambda i:abs(ordered[i][0]-student_center))
+                index = max(1, min(len(ordered)-2, index))
+                result = {
+                    'match':[ordered[index][1]],
+                    'reach':[name for _,name in ordered[max(0,index-limit):index]][::-1],
+                    'safe':[name for _,name in ordered[index+1:index+1+limit]],
+                }
+        return result
 
     def _exam_outcomes(self, projection, candidate_count, prediction_level, target_range, annual_curve=None):
         if not projection.total_range or not projection.position_available:

@@ -69,12 +69,12 @@ def parse_score_text(text: str) -> dict:
     }
     scores: dict[str, float] = {}
     for key, label in labels.items():
-        match = re.search(rf"{label}\s*[：: ]\s*(\d+(?:\.\d+)?)", text)
+        match = re.search(rf"{label}\s*[：:]?\s*(\d+(?:\.\d+)?)", text)
         if match:
             scores[key] = float(match.group(1))
     scores.setdefault("pe", 60.0)
     academic = [value for key, value in scores.items() if key != "pe"]
-    total_match = re.search(r"总分\s*[：: ]\s*(\d+(?:\.\d+)?)", text)
+    total_match = re.search(r"总分\s*[：:]?\s*(\d+(?:\.\d+)?)", text)
     exam_match = re.search(
         r"(?:(?:20\d{2}年)?\d{1,2}月)?(?:初[一二三]|九年级)?(?:第?[一二三四五六七八九十\d]+次)?"
         r"(?:[一二三]模(?:考试)?|模考[一二三四五六七八九十\d]*|月考|期中(?:考试)?|期末(?:考试)?|测验)", text
@@ -100,10 +100,14 @@ def parse_score_text(text: str) -> dict:
     # Only a complete academic set can provide a candidate total when the
     # screenshot does not explicitly name its total.
     complete = all(key in scores for key in ('chinese','math','english','physics','politics','history'))
+    excludes_pe = bool(re.search(r'(?:不含|未含|不包含|未包含|不计|未计入)\s*体育|学科总分|文化(?:课)?总分', text))
+    includes_pe = bool(re.search(r'(?<!不)(?<!未)(?:已含|含|包含|含有|已计入)\s*体育', text)) and not excludes_pe
+    pe_mode = False if excludes_pe else True if includes_pe or (complete and not total_match) else None
     parsed = {
         "name": exam_name,
         "total_score": float(total_match.group(1)) if total_match else round(sum(scores[key] for key in ('chinese','math','english','physics','politics','history')) + scores['pe'],1) if complete else 0,
-        "score_includes_pe": not bool(total_match),
+        "score_includes_pe": pe_mode,
+        "pe_confirmation_required": pe_mode is None,
         "scores": scores,
         "physical_score": scores["pe"],
         "class_rank": class_rank_value,

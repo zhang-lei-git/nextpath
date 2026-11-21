@@ -1,65 +1,30 @@
-<view class="page" wx:if="{{forecast}}">
-  <view class="eyebrow">升学分析</view>
-  <view class="page-title">当前位置与中考预估</view>
-  <view class="intro">基于当前成绩和历史参考数据，查看孩子当前位置、目标差距和中考预估范围。</view>
-  <view class="school-basis-note">持续录入模考成绩，让预估更准确。</view>
-  <view class="tier-link" bindtap="toggleBasis">{{showBasis ? '收起预测依据' : '查看预测依据'}} ›</view>
-  <view class="card" wx:if="{{showBasis}}"><view class="school-basis-note" wx:if="{{referenceChange}}">{{referenceChange}}</view><view class="school-basis-note" wx:for="{{forecast.basis}}" wx:key="*this">{{item}}</view></view>
-
-  <view class="summary card" wx:if="{{targetSchool}}">
-    <view class="summary-label">目标高中</view>
-    <view class="summary-title" bindtap="openTarget">{{targetSchool}} ›</view>
-    <view class="summary-item" wx:if="{{forecast.target_comparison && forecast.target_comparison.school_rank_range}}">
-      <text>近年参考边界</text>
-      <view>预估录取位置：第 {{forecast.target_comparison.school_rank_range[0]}}–{{forecast.target_comparison.school_rank_range[1]}} 名</view>
-    </view>
-    <view class="summary-item" wx:if="{{forecast.target_comparison}}">
-      <text>当前关系</text>
-      <view>{{forecast.target_comparison.risk}}</view>
-    </view>
+<view class="page">
+  <view class="page-title">本次升学分析</view>
+  <view class="intro" wx:if="{{latest}}">{{latest.name}} · {{latest.exam_date}} · {{result.cohort_year}}届 {{result.admission_region}}</view>
+  <view class="card scenario" wx:if="{{loading}}">正在读取本次结果</view>
+  <view class="card scenario" wx:elif="{{latest && latest.analysis_status !== 'completed'}}">
+    <view>成绩已保存，{{latest.analysis_status === 'failed' ? '分析暂未完成' : '正在整理本次结果'}}。</view>
+    <button class="secondary-button" wx:if="{{latest.analysis_status === 'failed'}}" bindtap="retryAnalysis">重试本次分析</button>
   </view>
-
-  <view class="section-block">
-    <view class="section-title">当前现状</view>
-    <view class="scenario card" wx:if="{{forecast.current_snapshot}}">
-      <view class="scenario-tag">{{forecast.current_snapshot.school_scope}}</view>
-      <view class="scenario-score">{{forecast.current_snapshot.total_range[0]}}<text> / {{forecast.current_snapshot.total_full_mark}} 分</text></view>
-      <view class="scenario-meta" wx:if="{{forecast.current_snapshot.position_available}}">预估全区排名：约第 {{forecast.current_snapshot.estimated_rank_range[0]}}–{{forecast.current_snapshot.estimated_rank_range[1]}} 名</view>
-      <view class="scenario-meta">位置范围：{{forecast.current_snapshot.clarity}}</view>
-      <view class="scenario-gap" wx:if="{{forecast.target_comparison && forecast.target_comparison.current_relation}}">与目标相比：{{forecast.target_comparison.current_relation}}</view>
-      <block wx:if="{{!forecast.current_snapshot.school_tiers.match.length && !forecast.current_snapshot.school_tiers.reach.length && !forecast.current_snapshot.school_tiers.safe.length}}">
-        <view class="scenario-meta" wx:if="{{forecast.current_snapshot.representative_schools.length}}">可以先关注这些高中</view>
-        <view class="tier-link" wx:for="{{forecast.current_snapshot.representative_schools}}" wx:key="*this" data-school="{{item}}" bindtap="openSchool">{{item}} ›</view>
-        <view class="school-basis-note">{{forecast.current_snapshot.school_discovery_message}}</view>
-      </block>
-      <view class="tier-link" bindtap="openCurrentSchools">查看更多学校 ›</view>
-      <view class="school-tiers" wx:if="{{forecast.current_snapshot.school_tiers.match.length || forecast.current_snapshot.school_tiers.reach.length || forecast.current_snapshot.school_tiers.safe.length}}">
-        <view class="tier-row" wx:if="{{forecast.current_snapshot.school_tiers.reach.length}}" bindtap="openTier" data-tier="reach"><text class="tier-name">可冲刺</text><view class="tier-values"><text class="school-name" wx:for="{{forecast.current_snapshot.school_tiers.reach}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" catchtap="openSchool">{{school}}</text></view></view>
-        <view class="tier-row" wx:if="{{forecast.current_snapshot.school_tiers.match.length}}" bindtap="openTier" data-tier="match"><text class="tier-name">较匹配</text><view class="tier-values"><text class="school-name" wx:for="{{forecast.current_snapshot.school_tiers.match}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" catchtap="openSchool">{{school}}</text></view></view>
-        <view class="tier-row" wx:if="{{forecast.current_snapshot.school_tiers.safe.length}}" bindtap="openTier" data-tier="safe"><text class="tier-name">相对稳妥</text><view class="tier-values"><text class="school-name" wx:for="{{forecast.current_snapshot.school_tiers.safe}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" catchtap="openSchool">{{school}}</text></view></view>
+  <block wx:if="{{forecast}}">
+    <view class="card scenario" wx:if="{{forecast.prediction_level === 'unavailable'}}"><view>成绩已保存</view><view>{{forecast.position_note}}</view><button class="secondary-button" bindtap="goToEntry">补充或录入常规模考</button></view>
+    <view class="section-block" wx:for="{{groups}}" wx:key="key">
+      <view class="section-title">{{item.title}}</view>
+      <view class="scenario card" wx:if="{{item.scenario && item.scenario.position_available}}">
+        <view class="scenario-score" wx:if="{{item.observed}}">{{item.observed}}<text> / {{item.scenario.total_full_mark}} 分</text></view>
+        <view class="scenario-score" wx:else>{{item.scenario.total_range[0]}}–{{item.scenario.total_range[1]}}<text> 分</text></view>
+        <view class="scenario-meta">预估全区排名：第 {{item.scenario.estimated_rank_range[0]}}–{{item.scenario.estimated_rank_range[1]}} 名</view>
+        <view class="tier-row" wx:for="{{item.groups}}" wx:for-item="group" wx:key="key"><text class="tier-name">{{group.label}}</text><view class="tier-values"><button class="school-name" wx:for="{{group.schools}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" bindtap="openSchool">{{school}} ›</button><view wx:if="{{!group.schools.length}}">暂无符合条件的学校，可扩大查询范围。</view></view></view>
+        <button class="secondary-button" data-key="{{item.key}}" bindtap="openGroupSchools">查看更多学校</button>
       </view>
     </view>
-  </view>
-
-  <view class="section-block">
-    <view class="section-title">中考预估</view>
-    <view class="scenario card projection {{item.key === 'steady' ? 'steady' : ''}}" wx:for="{{forecast.exam_outcomes}}" wx:key="key">
-      <view class="scenario-head">
-        <view class="scenario-label">{{item.title}}</view>
-        <view class="scenario-scope">{{item.school_scope}}</view>
-      </view>
-      <view class="scenario-score">{{item.total_range[0]}}–{{item.total_range[1]}}<text> / {{item.total_full_mark}} 分</text></view>
-      <view class="scenario-meta">预估全区排名：约第 {{item.estimated_rank_range[0]}}–{{item.estimated_rank_range[1]}} 名</view>
-      <view class="scenario-meta" wx:if="{{item.representative_schools.length}}">可以先关注这些高中</view>
-      <view class="tier-link" wx:for="{{item.representative_schools}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" bindtap="openSchool">{{school}} ›</view>
-      <view class="school-basis-note" wx:if="{{!item.representative_schools.length}}">{{item.school_discovery_message}}</view>
-      <view class="scenario-gap" wx:if="{{item.target_relation}}">{{item.target_relation}}</view>
-      <view class="tier-link" bindtap="openOutcomeSchools" data-key="{{item.key}}">查看该范围的代表学校 ›</view>
-    </view>
-  </view>
-
-  <view class="analysis-actions">
-    <button class="primary-button" bindtap="goToEntry">更新成绩后重新分析</button>
-    <button class="secondary-button report-history" bindtap="goToReports">查看历次报告</button>
-  </view>
+    <view class="card scenario" wx:if="{{change}}"><view class="section-title">本次变化</view><view>{{change.summary}}</view><view wx:if="{{change.total_delta !== null}}">较{{change.previous_exam_name}} {{change.total_delta > 0 ? '+' : ''}}{{change.total_delta}} 分</view></view>
+    <view class="card scenario" wx:if="{{targetSchool}}"><view class="section-title" bindtap="openTarget">{{targetSchool}} ›</view><view>按现在的成绩：{{forecast.target_comparison.current_relation || '参考资料待补齐'}}</view><view>按中考预估：{{forecast.target_comparison.projected_relation || '参考资料待补齐'}}</view></view>
+    <button class="secondary-button" bindtap="toggleBasis">{{showBasis ? '收起补充说明' : '查看补充说明'}}</button>
+    <view class="card scenario" wx:if="{{showBasis}}"><view wx:if="{{referenceChange}}">{{referenceChange}}</view><view wx:for="{{forecast.basis}}" wx:key="*this">{{item}}</view><view>分析时间：{{result.analysis_at}}</view></view>
+    <button class="secondary-button" wx:if="{{result.report_id}}" bindtap="openReport">查看当时生成的报告</button>
+  </block>
+  <view wx:if="{{!loading && !latest}}"><view>暂未读取到本次结果，请重试。</view><button class="secondary-button" bindtap="retry">重新加载</button></view>
+  <button class="primary-button" bindtap="goToEntry">录入新成绩</button>
+  <button class="secondary-button" bindtap="goToReports">查看历次报告</button>
 </view>

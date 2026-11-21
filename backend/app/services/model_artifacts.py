@@ -8,7 +8,7 @@ from pathlib import Path
 
 from app.core.config import settings
 
-FILES = ('position_engine.py','published_reference_data.py','annual_distribution.py',
+FILES = ('position_engine.py','published_reference_data.py','annual_distribution.py','forecast_calibration.py',
          'position_fusion.py','school_boundary.py','scoring_scheme.py','prediction.py')
 
 

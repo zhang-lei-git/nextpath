@@ -128,7 +128,7 @@ Component({
     },
     getValue(point) {
       if (this.data.mode === 'city') return point.estimated_rank_range ? (point.estimated_rank_range[0]+point.estimated_rank_range[1])/2 : null
-      if (this.data.mode === 'score') return point.total_score ?? null
+      if (this.data.mode === 'score') return point.comparison_mode === 'special' ? null : point.total_score ?? null
       if (this.data.mode === 'rate') return point.score_rate ?? null
       if (this.data.mode === 'percentile') return point.grade_percentile ?? null
       if (this.data.mode === 'rank') return this.data.rankScope === 'class' ? point.class_rank || null : point.grade_rank || null

@@ -10,7 +10,7 @@
   <view class="note">{{region === '西安' ? '西安城六区' : region}} · {{year}}年</view>
   <view class="note" wx:if="{{loading}}">正在查找学校…</view>
   <view class="school" wx:for="{{schools}}" wx:if="{{!loading}}" wx:key="name" data-name="{{item.name}}" bindtap="open">
-    <view class="name">{{item.name}} <text>›</text></view>
+    <view class="name"><text wx:if="{{item.tierLabel}}">{{item.tierLabel}} · </text>{{item.name}} <text>›</text></view>
     <view class="position">参考录取位置：第{{item.rank_range[0]}}—{{item.rank_range[1]}}名</view>
   </view>
   <view class="note" wx:if="{{!loading}}">{{message}}</view>

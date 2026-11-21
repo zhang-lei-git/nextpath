@@ -135,7 +135,8 @@ def test_rank_validation_moves_score_and_position_through_the_same_curve() -> No
     ))
 
     assert forecast.position_method == "dual_channel_fusion"
-    assert set(forecast.position_channels) == {"score", "rank"}
+    assert {"score", "rank"} <= set(forecast.position_channels)
+    assert forecast.position_channels["score_forecast"]["raw_total_range"]
     assert forecast.position_channels["rank"]["sample_count"] == 2
     assert forecast.position_conflict_pp is not None
     assert forecast.reasonable_projection is not None
@@ -204,7 +205,7 @@ def test_two_parent_facing_scenarios_keep_current_and_projected_results_separate
 
     assert forecast.current_snapshot is not None
     assert forecast.reasonable_projection is not None
-    assert forecast.current_snapshot.total_range[0] < 580
+    assert forecast.current_snapshot.total_range[0] == 580
     assert forecast.current_snapshot.total_full_mark == 640
     assert forecast.reasonable_projection.total_range == (584, 624)
     assert forecast.reasonable_projection.summary.startswith("已结合历次成绩")

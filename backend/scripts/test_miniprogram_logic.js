@@ -33,19 +33,19 @@ assert.ok(navigated.includes('/school-detail/') && navigated.includes('2027')); 
 home.data.home={current:{estimated_rank_range:[33000,42000]}};
 home.goSchools({currentTarget:{dataset:{scenario:'current'}}});
 assert.ok(navigated.includes('rank_low=33000') && navigated.includes('rank_high=42000')); checks++;
-const compactHome = home.buildHomeView({forecast:{exam_outcomes:[
+const compactHome = home.buildHomeView({forecast:{reasonable_projection:{title:"中考预估",estimated_rank_range:[25000,32000]},exam_outcomes:[
   {key:'steady',title:'正常发挥',estimated_rank_range:[25000,32000],representative_schools:['学校A']},
   {key:'strong',title:'发挥较好',estimated_rank_range:[21000,25000]},
   {key:'variable',title:'成绩有波动',estimated_rank_range:[32000,35000]}
 ]}});
-assert.equal(compactHome.projection.key,'steady');
-assert.equal(compactHome.otherOutcomes.length,2); checks++;
+assert.equal(compactHome.projection.title,'中考预估');
+assert.equal(compactHome.otherOutcomes.length,0); checks++;
 assert.equal(home.data.showOtherOutcomes,false);
 home.toggleOutcomes(); assert.equal(home.data.showOtherOutcomes,true);
 home.toggleOutcomes(); assert.equal(home.data.showOtherOutcomes,false); checks++;
 home.data.home=compactHome;
-home.goSchools({currentTarget:{dataset:{scenario:'strong'}}});
-assert.ok(navigated.includes('rank_low=21000') && navigated.includes('rank_high=25000')); checks++;
+home.goSchools({currentTarget:{dataset:{scenario:'projection'}}});
+assert.ok(navigated.includes('rank_low=25000') && navigated.includes('rank_high=32000')); checks++;
 home.goToBasis(); assert.equal(navigated,'/pages/analysis/index?basis=1'); checks++;
 const analysis = page('pages/analysis/index.js',{wx:{navigateTo:({url})=>navigated=url}});
 analysis.data.year=2027; analysis.data.region='西咸新区';
