@@ -306,7 +306,7 @@ async def reset_password(user_id: int, payload: PasswordReset, _: str = Depends(
 @app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH"])
 async def proxy_data(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
     if request.method != 'GET':
-        role='publisher' if path.startswith('releases') or path.endswith('/publish') else 'reviewer' if path.endswith('/review') else 'admin' if path=='service-pricing' else 'collector'
+        role='publisher' if path.startswith('releases') or path.endswith('/publish') or path in {'ops/release-apply','ops/release-preview'} else 'reviewer' if path.endswith('/review') or path=='ops/batch-review' else 'admin' if path=='service-pricing' else 'collector'
         require_role(_,{role})
     return await proxy_to_nextpath(os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"), path, request)
 

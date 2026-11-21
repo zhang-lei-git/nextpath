@@ -1,5 +1,6 @@
 import ipaddress
 import hashlib
+import json
 import difflib
 import re
 import socket
@@ -135,6 +136,8 @@ class DataService:
         alert = await self.repository.get_alert(alert_id)
         if not alert:
             raise HTTPException(status_code=404, detail="未找到运营告警")
+        if payload.resolution_note:
+            alert.details={**alert.details,'resolution_note':payload.resolution_note,'resolved_at':datetime.now(timezone.utc).isoformat()}
         alert.status = payload.status
         alert.resolved_at = datetime.now(timezone.utc) if payload.status == "resolved" else None
         await self.session.commit()
@@ -200,6 +203,12 @@ class DataService:
         gap = await self.repository.get_gap(gap_id)
         if not gap:
             raise HTTPException(status_code=404, detail="未找到数据缺口")
+        if payload.stage=='done':
+            if not payload.release_id or not payload.resolution_note:raise HTTPException(422,'完成补数须关联发布版本和消费验证说明')
+            release=await self.session.get(DataRelease,payload.release_id)
+            if not release or release.environment!='production':raise HTTPException(422,'请选择已发布生产资料版本')
+            if release.region!=gap.region:raise HTTPException(422,'发布资料与缺口地区不一致')
+        gap.details={**gap.details,**{key:value for key,value in payload.model_dump(exclude={'status'},exclude_none=True).items()}}
         gap.status = payload.status
         gap.resolved_at = datetime.now(timezone.utc) if payload.status == "resolved" else None
         await self.session.commit()

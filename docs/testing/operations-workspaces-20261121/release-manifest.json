@@ -1,0 +1,39 @@
+{
+  "release_id": "operations-workspaces-1.0.0-20261121",
+  "date": "2026-11-21",
+  "admin_url": "https://nextpath.top/ops/",
+  "files": {
+    "app/api/routes/data.py": "d00c1017abf73ee6a84887f63ceba0cec9a7a629012f5e4ca1781c18ceaf5ebb",
+    "app/domain/schemas.py": "edfdce366af598cdce5d7d6e2ef6677aa1bab988d2eec8ce270d8eea47632fb4",
+    "app/services/data_service.py": "1c704b5a1c98a2be6d8168229cc7158b6ec7ecbe1da07fec1c981d86ff42ab2a",
+    "app/services/school_library_service.py": "9e9ab0af8d2c1c42bff053272b21c19d3a731b41e220b850f4a6208735a19544",
+    "app/services/operations_service.py": "f406c06fc076a6f31e3d3c436f0c70bff68627b5b89e90ebcaf96c2303a13c4e",
+    "admin_portal/main.py": "0a6d9f79286eebfaf6d9df64031db1a4882f5618b771baef754a1920ba543f1e",
+    "admin_portal/static/app.js": "a9e12fcf2345c2ecab88b55c5d5a5b92941337b4af48c63e85d31b41b76a56f5",
+    "admin_portal/static/index.html": "57e78b854f47be481df4cbd593b3daff435b2f56cd5499f805c4d90fc89125a4",
+    "admin_portal/static/school-library.js": "d3d688f1cf2a50c126ba30397d3258e50e5accaf0fae541316d4fd4ccb1781ee",
+    "admin_portal/static/styles.css": "e44f05362c2e3608c9d1c4916474c558a301be7a55f52c62fa2ebad29bc2d18b",
+    "admin_portal/static/ops-workspace.js": "6f06f98e316b2b5da486e399e13a390a435688af0a6f8cbd43e090d713844daa"
+  },
+  "backend_tests": {
+    "local": "107 passed in 6.80s",
+    "linux": "107 passed in 23.31s"
+  },
+  "mini_checks": {
+    "logic": 18,
+    "navigation": 15,
+    "live_requests": 125,
+    "package_changed": false
+  },
+  "backup": "/root/nextpath-backups/20261121-ops-workspaces",
+  "data_comparison": {
+    "profiles": 1,
+    "exams": 3,
+    "reports": 9,
+    "facts": 1024,
+    "releases": 6,
+    "models": 10,
+    "all_unchanged": true
+  },
+  "git_reference": "See Git commit containing this manifest; hashes identify deployed files."
+}

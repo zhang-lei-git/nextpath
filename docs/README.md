@@ -1,5 +1,7 @@
 # NextPath 产品文档中心
 
+本入口管理产品与技术过程；学校、招生政策、人数统计等业务资料入口为[业务资料目录](business/README.md)。分类边界见[信息域规范](governance/information-domains.md)。业务年度、可信度与审核状态不能用软件版本替代。
+
 文档体系版本：1.0.0；维护日期：2026-11-21。当前服务对象2027届；2026测试包与真实历史资料分别管理。这里是过程文档导航和有效性入口，旧文件不移动、不删除，避免历史链接失效。
 
 ## 分类与有效依据
@@ -16,6 +18,10 @@
 | 调研与证据 | [internal目录](internal)、[旧库盘点](design/legacy-school-inventory-20261121.json) | 候选/诊断不是生产事实；保留来源与用途 |
 | 反馈/交接 | [产品反馈](miniprogram-product-optimization-feedback.md)、[交接](SESSION-HANDOFF.md) | 用于检索上下文，不能代替需求基准或测试证据 |
 | 文档治理 | [分类版本规则](governance/document-control.md)、[文档登记册](governance/document-register.json)、[变更记录](CHANGELOG.md) | 每批基线冻结内容哈希和Git提交 |
+
+## 本批后台运营整理
+
+[后台专项需求](requirements/REQ-OPS-002-operations-workspaces.md) → [设计](design/DES-OPS-002-workspaces.md) → [测试及部署](testing/operations-workspaces-20261121/TEST-REPORT.md)。日常操作见[业务运营说明](business/OPERATIONS-GUIDE.md)。业务资料与技术过程采用独立索引；[信息域边界](governance/information-domains.md)说明运行数据和混合材料如何处理。
 
 ## 当前有效产品决策
 

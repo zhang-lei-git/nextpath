@@ -481,6 +481,7 @@ class OperationAlertRead(BaseModel):
 
 class OperationAlertUpdate(BaseModel):
     status: Literal["open", "resolved"]
+    resolution_note: str | None = Field(default=None,max_length=2000)
 
 
 class DataGapCreate(BaseModel):
@@ -505,6 +506,10 @@ class DataGapRead(DataGapCreate):
 
 class DataGapUpdate(BaseModel):
     status: Literal["open", "resolved"]
+    owner: str | None = Field(default=None,max_length=100)
+    stage: str | None = Field(default=None,max_length=40)
+    resolution_note: str | None = Field(default=None,max_length=2000)
+    release_id: str | None = None
 
 
 class DataFactCreate(BaseModel):

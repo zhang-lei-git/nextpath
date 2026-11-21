@@ -41,11 +41,86 @@ from app.core.config import settings
 
 router = APIRouter(prefix="/data", tags=["data operations"])
 
+from pydantic import BaseModel,Field
+from typing import Literal
+
+class BatchReview(BaseModel):
+    fact_ids:list[str]=Field(min_length=1,max_length=200)
+    decision:Literal['approved','rejected']
+    note:str=Field(min_length=1,max_length=1000)
+
+class PlannedRelease(BaseModel):
+    release:DataReleaseCreate
+    mode:Literal['incremental','replace']='incremental'
+    preview_token:str|None=None
+
+@router.get('/ops/summary')
+async def ops_summary(_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.operations_service import OperationsService
+    return await OperationsService(session).summary()
+
+@router.get('/ops/material/{evidence_id}')
+async def ops_material(evidence_id:str,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.domain.models import DataIngestion,DataFact,DataSource
+    evidence=await session.get(DataEvidence,evidence_id)
+    if not evidence:raise HTTPException(404,'原始资料不存在')
+    source=await session.get(DataSource,evidence.source_id) if evidence.source_id else None
+    materials=list(await session.scalars(select(DataIngestion).where(DataIngestion.evidence_id==evidence_id)))
+    candidates=list(await session.scalars(select(DataFact).where(DataFact.evidence_ids.contains('"'+evidence_id+'"'))))
+    return dict(id=evidence.id,title=evidence.title,url=evidence.url,excerpt=evidence.excerpt,
+        source_name=source.name if source else None,file_available=bool(evidence.file_path),
+        text='\n'.join(m.extraction_text or '' for m in materials),
+        progress=dict(materials=len(materials),candidates=len(candidates),pending=sum(f.status=='pending_review' for f in candidates),approved=sum(f.status=='approved' for f in candidates)),
+        facts=[DataFactRead.model_validate(f) for f in candidates])
+
+@router.get('/ops/governance-summary')
+async def ops_governance_summary(_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.domain.models import CollectionRun,DataFact
+    runs=await session.execute(select(CollectionRun.status,func.count()).group_by(CollectionRun.status))
+    return dict(run_results=dict(runs.all()),
+        pending=await session.scalar(select(func.count()).select_from(DataFact).where(DataFact.status=='pending_review')),
+        pipeline=['原件留存','正文/表格提取','类型与年度识别','学校与口径匹配','必填校验','去重与冲突检测','人工审核'],
+        note='已提取或已治理表示完成处理步骤，不等于业务内容已核实或已发布。')
+
+@router.get('/ops/business-data')
+async def ops_business_data(page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),query:str='',category:str='',region:str='',year:int|None=None,
+    _:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.operations_service import OperationsService
+    return await OperationsService(session).business_data(page,page_size,query,category,region,year)
+
+@router.get('/ops/records/{kind}')
+async def ops_records(kind:Literal['facts','materials','runs','evidence','alerts','gaps'],page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),
+    query:str=Query('',max_length=100),status:str|None=None,category:str|None=None,source:str|None=None,
+    _:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.operations_service import OperationsService
+    return await OperationsService(session).page(kind,page,page_size,query,status,category,source)
+
+@router.post('/ops/batch-review')
+async def ops_batch_review(payload:BatchReview,actor:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.operations_service import OperationsService
+    return await OperationsService(session).batch_review(payload.fact_ids,payload.decision,payload.note,actor)
+
+@router.post('/ops/release-preview')
+async def ops_release_preview(payload:PlannedRelease,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.operations_service import OperationsService
+    return await OperationsService(session).release_preview(payload.release,payload.mode)
+
+@router.post('/ops/release-apply')
+async def ops_release_apply(payload:PlannedRelease,actor:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.operations_service import OperationsService
+    return await OperationsService(session).release_apply(payload.release,payload.mode,payload.preview_token,actor)
+
 @router.get('/school-library')
 async def school_library(region:str='西安',year:int=Query(default=2027,ge=2020,le=2100),query:str=Query(default='',max_length=80),
     _:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
     from app.services.school_library_service import SchoolLibraryService
     return await SchoolLibraryService(session).schools(region,year,query)
+
+@router.get('/ops/schools')
+async def ops_schools(region:str='西安',year:int=2027,query:str='',page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),district:str='',missing:bool=False,
+    _:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    from app.services.school_library_service import SchoolLibraryService
+    return await SchoolLibraryService(session).page(region,year,query,page,page_size,district,missing)
 
 @router.get('/school-library/{school_id}')
 async def school_library_detail(school_id:str,region:str='西安',year:int=Query(default=2027,ge=2020,le=2100),

@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "purpose": "业务资料索引，当前事实以后台审核发布为准",
+  "documents": [
+    {
+      "path": "business/OPERATIONS-GUIDE.md",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "OPERATIONS-GUIDE",
+      "version": "1.0.0",
+      "status": "effective",
+      "sha256": "c1299e35c05f81d93551c8b1731e220ed2992f84e599eede7e4d1c40a0639c15"
+    },
+    {
+      "path": "business/README.md",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "README",
+      "version": "1.0.0",
+      "status": "effective",
+      "sha256": "0339ce06d9ddb472cc011f8f6377417d370f92cd47a2c74a7fc907d6cee1c99a"
+    },
+    {
+      "path": "design/legacy-school-inventory-20261121.json",
+      "category": "design",
+      "information_domain": "business",
+      "document_id": "legacy-school-inventory-20261121",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "e8bee2b6e0978727f2f7a80ad4248eb168b82718b18727d02a55169de4ed6618"
+    },
+    {
+      "path": "internal/2026-school-outcome-candidates.json",
+      "category": "internal",
+      "information_domain": "business",
+      "document_id": "2026-school-outcome-candidates",
+      "version": "legacy-baseline",
+      "status": "research",
+      "sha256": "0372da18f2cebd1d76871fb69e0af400ef9fe3578ad52d5f82b69a4c8b6a4e91"
+    },
+    {
+      "path": "internal/2026-school-search-evidence-20261108.json",
+      "category": "internal",
+      "information_domain": "business",
+      "document_id": "2026-school-search-evidence-20261108",
+      "version": "legacy-baseline",
+      "status": "research",
+      "sha256": "655b4e368bd06e8439ef5ef06e40c1a003025bc569d597af8b5396240c4bc89c"
+    },
+    {
+      "path": "internal/population-evidence-20261120.json",
+      "category": "internal",
+      "information_domain": "business",
+      "document_id": "population-evidence-20261120",
+      "version": "legacy-baseline",
+      "status": "research",
+      "sha256": "6bbad8b8873b6f14daa7c2a1901487bec89eba2a7deb27ee71d1cf6f2a5f77cc"
+    },
+    {
+      "path": "testing/phase-one-20261121/PARENT-PLANNING-ASSESSMENT-v2.0.0.md",
+      "category": "testing",
+      "information_domain": "mixed",
+      "document_id": "PARENT-PLANNING-ASSESSMENT-v2.0.0",
+      "version": "2.0.0",
+      "status": "historical",
+      "sha256": "108548fb5f07a00720a1c56c1a7c550e4daf0c8c4c74210980bbb6d6ed652960"
+    },
+    {
+      "path": "testing/phase-one-20261121/PARENT-PLANNING-ASSESSMENT.md",
+      "category": "testing",
+      "information_domain": "mixed",
+      "document_id": "PARENT-PLANNING-ASSESSMENT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "8a586666fcfdd354798eca3812294b3c4ac51b535777a24e8f95951d5a2a6428"
+    }
+  ]
+}

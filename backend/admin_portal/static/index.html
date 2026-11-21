@@ -10,14 +10,19 @@
     <aside class="sidebar">
       <div class="brand"><strong>NextPath</strong><span>数据运营台</span></div>
       <nav>
+        <span class="sidebar-note">业务运营</span>
         <button class="nav-item active" data-view="overview">总览</button>
         <button class="nav-item" data-view="data">基础数据</button>
         <button class="nav-item" data-view="sources">数据来源</button>
-        <button class="nav-item" data-view="capture">采集录入</button>
+        <button class="nav-item" data-view="capture">资料采集</button>
         <button class="nav-item" data-view="review">审核发布</button>
-        <button class="nav-item" data-view="quality">质量治理</button>
-        <button class="nav-item" data-view="gaps">数据缺口</button>
+        <button class="nav-item" data-view="quality">数据治理</button>
+        <button class="nav-item" data-view="gaps">补数任务</button>
+        <button class="nav-item" data-view="businessDocs">业务资料目录</button>
+        <span class="sidebar-note">技术与系统管理</span>
         <button class="nav-item" data-view="models">分析模型</button>
+        <button class="nav-item" data-view="samples">样本与数据集</button>
+        <button class="nav-item" data-view="technical">发布与技术配置</button>
         <button class="nav-item" data-view="users">用户管理</button>
       </nav>
       <div class="tool-links">
@@ -44,7 +49,8 @@
 
       <section id="data" class="view">
         <section class="panel" id="schoolLibrary"><div class="panel-head"><h2>学校库</h2><button id="refreshSchoolLibrary" class="button secondary">刷新学校</button></div><div class="data-filter"><input id="schoolLibraryQuery" placeholder="学校名称、别名或代码"><select id="schoolLibraryDistrict"><option value="">全部区域</option></select><select id="schoolLibraryMissing"><option value="">全部资料状态</option><option value="missing">存在资料缺口</option></select></div><p id="schoolLibrarySummary" class="muted"></p><div id="schoolLibraryList" class="list"></div><div id="schoolLibraryDetail"></div></section>
-        <details class="panel"><summary>区域资料与发布版本</summary>
+        <section class="panel" id="businessDataPanel"><h2>当前有效业务数据</h2><p class="muted">按学校、政策、人数与分布、招生录取查内容。历史发布批次移至“发布与技术配置”。</p><div id="businessDataWorkspace"></div></section>
+        <details class="panel" id="legacyReleases"><summary>数据发布历史</summary>
         <section class="panel">
           <div class="panel-head"><div><h2>已发布基础数据</h2><span>仅显示家长端可读取的数据</span></div><select id="releaseSelect" class="release-select"></select></div>
           <div class="data-filter"><input id="dataSearch" placeholder="搜索学校名称、字段或内容"><select id="dataType"><option value="all">全部类别</option><option value="school">学校</option><option value="admission">招生录取</option><option value="policy">中招政策</option></select></div>
@@ -144,6 +150,7 @@
       </section>
 
       <section id="review" class="view">
+        <section class="panel"><h2>按资料批次核对</h2><div id="reviewWorkspace"></div></section>
         <div class="grid-two wide-left">
           <section class="panel"><div class="panel-head"><h2>候选数据</h2><div class="segmented"><button data-status="pending_review" class="selected">待审核</button><button data-status="approved">已通过</button><button data-status="rejected">已拒绝</button></div></div><div id="factList" class="fact-list"></div></section>
           <section class="panel form-panel"><h2>发布数据版本</h2><p class="muted">仅会发布当前“已通过”列表中勾选的数据。</p><form id="releaseForm" class="form-stack">
@@ -152,14 +159,16 @@
             <label>发布说明<textarea name="notes" rows="4" placeholder="说明本次数据覆盖范围和注意事项"></textarea></label>
             <label>发布环境<select name="environment"><option value="test">测试/回测</option><option value="production">生产预测</option></select></label>
             <label>发布用途<select name="data_purpose"><option value="forecast">预测参考数据</option><option value="school_directory">学校基础资料（独立于预测）</option></select></label>
-            <label>基础版本<select name="base_release_id" id="baseReleaseSelect"><option value="">新建完整版本（仅所选数据）</option></select><small>选择基础版本后保留其他事实，同业务口径的所选事实替换旧值。</small></label>
+            <label>发布方式<select name="release_mode"><option value="incremental">增量更新（保留其他数据）</option><option value="replace">完整替换（退出未选择旧数据）</option></select></label><input name="base_release_id" type="hidden" id="baseReleaseSelect"><p class="muted">基础版本自动定位；先预览影响，再确认发布。</p>
             <div id="releaseSelection" class="selection-note">尚未选择可发布的数据。</div>
-            <button class="button" type="submit">发布到家长端</button>
+            <button class="button" type="submit">预览发布影响</button>
+            <div id="releasePreviewWorkspace"></div>
           </form></section>
         </div>
       </section>
 
       <section id="quality" class="view">
+        <section class="panel"><h2>自动治理结果与问题处理</h2><div id="qualityWorkspace"></div></section>
         <div class="grid-two wide-left">
           <section class="panel">
             <div class="panel-head"><div><h2>运营待办</h2><span>优先处理数据冲突</span></div><div class="segmented"><button data-alert-status="open" class="selected">待处理</button><button data-alert-status="resolved">已处理</button></div></div>
@@ -182,6 +191,7 @@
       </section>
 
       <section id="gaps" class="view">
+        <section class="panel"><h2>补数工作队列</h2><p>从“缺什么”开始，关联补采资料、审核及发布，完成后验证消费。</p><div id="gapWorkspace"></div></section>
         <div class="grid-two wide-left">
           <section class="panel">
             <div class="panel-head"><div><h2>补数任务</h2><span>优先补齐影响判断的数据</span></div><div class="segmented"><button data-gap-status="open" class="selected">待处理</button><button data-gap-status="resolved">已完成</button></div></div>
@@ -211,6 +221,7 @@
       </section>
 
       <section id="models" class="view">
+        <section class="panel"><h2>选择模型类型</h2><select id="modelTypeSelect"></select><p id="modelPurpose"></p></section>
         <section class="panel"><div class="panel-head"><h2>固定输入模型比较</h2><button id="refreshReplayRuns" class="button secondary">刷新分析记录</button></div><p class="muted">选择下方模型版本，再选择保存了制品的新分析。比较不会启用候选或修改历史报告。</p><select id="replayRunSelect"><option value="">请选择分析记录</option></select><button id="compareReplay" class="button secondary">重放并比较当前所选模型</button><pre id="replayResult" style="white-space:pre-wrap"></pre></section>
         <div class="grid-two wide-left">
           <section class="panel"><div class="panel-head"><h2>位置模型</h2><span>生效版本与验证记录</span></div><div id="modelList" class="list"></div><div id="validationList" class="list"></div></section>
@@ -218,6 +229,9 @@
         </div>
         <div class="grid-two wide-left top-gap"><section class="panel"><div class="panel-head"><h2>初中位置校准样本</h2><span id="calibrationSummary"></span></div><div id="calibrationList" class="list"></div></section><section class="panel form-panel"><h2>新增匿名样本</h2><form id="calibrationForm" class="form-stack"><label>地区<input name="region" value="西安" required></label><label>初中学校<input name="junior_school" required></label><label>考试阶段<select name="assessment_stage"><option>一模</option><option>二模</option><option>三模</option><option>期中</option><option>期末</option><option>月考</option><option>周测</option></select></label><label>中考年度<input name="cohort_year" type="number" value="2026" required></label><label>当时年级排名<input name="grade_rank" type="number" min="1" required></label><label>当时年级人数<input name="grade_size" type="number" min="1" required></label><label>最终中考区域排名<input name="final_city_rank" type="number" min="1" required></label><label>该届区域考生人数（建议填写）<input name="final_candidate_count" type="number" min="1"></label><label>来源备注<textarea name="source_note" rows="3"></textarea></label><button class="button secondary" type="submit">提交审核</button></form></section></div>
       </section>
+      <section id="technical" class="view"><h2>发布与技术配置</h2><p>这里管理技术规则、发布历史和系统状态；业务内容请从基础数据查询。</p><div id="technicalPanels"></div></section>
+      <section id="samples" class="view"><h2>校内位置映射样本</h2><p>用途：校内位置映射证据；样本按地区、初中和考试阶段记录。审核通过的配对样本由支持该证据的分析流程使用，不直接修改模型参数。其他模型的数据集入口后续逐类补齐。</p><div id="samplePanels"></div></section>
+      <section id="businessDocs" class="view"><h2>业务资料目录</h2><p>学校简章、政策通知、历史统计、原始证据和业务核验说明；与产品需求、代码设计、测试和部署文档分开。</p><div id="businessDocsWorkspace"></div></section>
     </main>
     <dialog id="lineageDialog" class="lineage-dialog">
       <div class="dialog-head"><div><p class="eyebrow">DATA LINEAGE</p><h2 id="lineageTitle">数据追溯</h2></div><button id="closeLineage" class="icon-button" aria-label="关闭追溯" title="关闭追溯">×</button></div>
@@ -226,5 +240,6 @@
     <script src="/assets/admission-import.js"></script>
     <script src="/assets/app.js"></script>
     <script src="/assets/school-library.js"></script>
+    <script src="/assets/ops-workspace.js"></script>
   </body>
 </html>

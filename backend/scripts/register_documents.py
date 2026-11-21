@@ -16,12 +16,15 @@ def register(check=False,snapshot=None):
         if not path.is_file() or path.suffix not in {'.md','.json'}:continue
         relative=path.relative_to(DOCS).as_posix()
         if relative.startswith('governance/') and path.suffix=='.json':continue
+        if relative=='business/business-register.json':continue
         category=relative.split('/')[0] if '/' in relative else (
             'requirements' if 'requirements' in path.name or 'worklist' in path.name else
             'design' if path.name in {'architecture.md','design-system.md'} else
             'plans' if 'plan' in path.name else 'handoff-feedback')
         body=path.read_text();version=re.search(r'版本[：: ]*([0-9]+\.[0-9]+\.[0-9]+)',body)
-        rows.append(dict(path=relative,category=category,document_id=path.stem,
+        business_files={'population-evidence-20261120.json','2026-school-outcome-candidates.json','2026-school-search-evidence-20261108.json','legacy-school-inventory-20261121.json'}
+        domain='business' if relative.startswith('business/') or path.name in business_files else 'mixed' if path.name.startswith('PARENT-PLANNING-ASSESSMENT') else 'product_technical'
+        rows.append(dict(path=relative,category=category,information_domain=domain,document_id=path.stem,
             version=version.group(1) if version else 'legacy-baseline',
             status='research' if category=='internal' else 'historical' if category=='testing' else 'effective' if version else 'legacy-baseline',
             sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
@@ -33,6 +36,9 @@ def register(check=False,snapshot=None):
     registry={'schema_version':1,'baseline_date':'2026-11-21','documents':rows}
     folder=DOCS/'governance';folder.mkdir(exist_ok=True)
     (folder/'document-register.json').write_text(json.dumps(registry,ensure_ascii=False,indent=2)+'\n')
+    business=DOCS/'business';business.mkdir(exist_ok=True)
+    (business/'business-register.json').write_text(json.dumps({'schema_version':1,'purpose':'业务资料索引，当前事实以后台审核发布为准',
+        'documents':[row for row in rows if row['information_domain'] in {'business','mixed'}]},ensure_ascii=False,indent=2)+'\n')
     if errors:
         print(json.dumps({'broken_links':errors},ensure_ascii=False));raise SystemExit(1)
     if snapshot:

@@ -48,6 +48,12 @@ class SchoolLibraryService:
                 reference_year=max(f.reference_year for f in items)))
         return sorted(rows,key=lambda r:r['name'])
 
+    async def page(self,region,year,query,page,size,district='',missing=False):
+        rows=await self.schools(region,year,query)
+        districts=sorted({r['district'] for r in rows if r['district']})
+        rows=[r for r in rows if (not district or r['district']==district) and (not missing or r['missing_sections'])]
+        return dict(items=rows[(page-1)*size:page*size],total=len(rows),page=page,page_size=size,districts=districts)
+
     async def detail(self,school_id,region='西安',year=2027):
         school=next((r for r in await self.schools(region,year) if r['id']==school_id),None)
         if not school:raise HTTPException(404,'未找到已发布学校及校区')
