@@ -230,15 +230,19 @@ class StudentService:
                 class_type_standard=profile.class_type_standard,
                 assessment_stage=assessment_stage,
                 minimum_samples=int(mapping_model.parameters.get("rank_channel_min_samples", 15)),
-                target_year=profile.cohort_year,
+                target_year=profile.cohort_year, purpose="rank",
             ) if assessment_stage else ([], "insufficient_prior")
             if calibration_level == 'insufficient_prior':
                 samples = []
             samples = [s for s in samples if s.cohort_year < profile.cohort_year]
-            effective_samples=samples
-            if exam.total_full_mark:
-                score_samples=[s for s in effective_samples if s.mock_full_mark == exam.total_full_mark and s.final_full_mark == exam.total_full_mark]
-            else: score_samples=[]
+            score_samples, score_calibration_level = await analysis_models.calibration_samples_for_prediction(
+                region=profile.city, junior_school=profile.junior_school,
+                class_type_standard=profile.class_type_standard, assessment_stage=assessment_stage,
+                minimum_samples=int(score_model.parameters.get('paired_score_min_samples', 15)),
+                target_year=profile.cohort_year, purpose='score', full_mark=exam.total_full_mark,
+            ) if assessment_stage and exam.total_full_mark else ([], 'insufficient_prior')
+            if score_calibration_level == 'insufficient_prior':
+                score_samples = []
             predictor = self.predictor or BaselinePredictionEngine(
                 reference_data,
                 position_parameters=combined_parameters,
@@ -409,8 +413,9 @@ class StudentService:
                     "school_boundary_version": school_boundary_model.version,
                     "school_boundary_parameters": school_boundary_model.parameters,
                     "calibration_sample_ids": [item.id for item in samples],
-                    "calibration_dataset_ids": sorted({item.dataset_id for item in samples if hasattr(item,"dataset_id")}),
+                    "calibration_dataset_ids": sorted({item.dataset_id for item in [*samples,*score_samples] if hasattr(item,"dataset_id")}),
                     "score_calibration": paired_profile,
+                    "score_calibration_level": score_calibration_level,
                     "score_calibration_samples": [vars(item) for item in score_samples if hasattr(item,"dataset_id")],
                     "calibration_level": calibration_level,
                 },

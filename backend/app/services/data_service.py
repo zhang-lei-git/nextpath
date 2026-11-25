@@ -43,6 +43,7 @@ from app.domain.schemas import (
     DataReleaseRead,
     DataSourceCreate,
     DataSourceRead,
+    DataSourceUpdate,
     EvidenceCreate,
     EvidenceRead,
     FactLineageRead,
@@ -76,6 +77,29 @@ class DataService:
 
     async def list_sources(self) -> list[DataSourceRead]:
         return [DataSourceRead.model_validate(source) for source in await self.repository.list_sources()]
+
+    async def source_references(self, source_id):
+        from sqlalchemy import select, func
+        source = await self.repository.get_source(source_id)
+        if not source:
+            raise HTTPException(404, '未找到数据来源')
+        return {name: await self.session.scalar(select(func.count()).select_from(model).where(model.source_id == source_id))
+                for name,model in [('evidence',DataEvidence),('jobs',CollectionJob),('ingestions',DataIngestion),('alerts',OperationAlert)]}
+
+    async def update_source(self, source_id, payload: DataSourceUpdate):
+        from sqlalchemy import update
+        source=await self.repository.get_source(source_id)
+        if not source:raise HTTPException(404,'未找到数据来源')
+        for key,value in payload.model_dump().items():setattr(source,key,value)
+        if not source.is_active:
+            await self.session.execute(update(CollectionJob).where(CollectionJob.source_id==source_id).values(is_active=False))
+        await self.session.commit();return DataSourceRead.model_validate(source)
+
+    async def remove_source(self, source_id):
+        references=await self.source_references(source_id)
+        if any(references.values()):raise HTTPException(409,'已有业务引用，请停用来源以保留追溯')
+        source=await self.repository.get_source(source_id)
+        await self.session.delete(source);await self.session.commit();return {'deleted':True}
 
     async def create_governance_rule(
         self, payload: GovernanceRuleCreate, actor: str
@@ -339,6 +363,8 @@ class DataService:
         if payload.governance_rule_version:
             await self._require_governance_rule(payload.governance_rule_version)
         self._validate_collect_url(payload.target_url)
+        if payload.source_id and payload.is_active and not (await self.repository.get_source(payload.source_id)).is_active:
+            raise HTTPException(409,"来源已停用")
         job = await self.repository.add_collection_job(CollectionJob(**payload.model_dump()))
         await self.session.commit()
         return CollectionJobRead.model_validate(job)
@@ -353,6 +379,13 @@ class DataService:
         if not job:
             raise HTTPException(status_code=404, detail="未找到采集任务")
         changes = payload.model_dump(exclude_unset=True)
+        if job.archived and changes.get("is_active"):
+            raise HTTPException(409,"归档任务不能重新启用")
+        requires_active=changes.get("is_active",job.is_active)
+        source_id=changes.get("source_id",job.source_id)
+        if requires_active and source_id:
+            source=await self.repository.get_source(source_id)
+            if source and not source.is_active:raise HTTPException(409,"来源已停用")
         required_fields = {
             "name", "target_url", "collection_type", "interval_minutes", "timeout_seconds",
             "max_retries", "rate_limit_per_minute", "parser_key", "priority", "is_active",
@@ -370,6 +403,18 @@ class DataService:
         await self.session.commit()
         return CollectionJobRead.model_validate(updated)
 
+    async def remove_collection_job(self, job_id):
+        from sqlalchemy import select, func
+        job=await self.repository.get_collection_job(job_id)
+        if not job:raise HTTPException(404,'未找到采集任务')
+        running=await self.session.scalar(select(func.count()).select_from(CollectionRun).where(CollectionRun.job_id==job_id,CollectionRun.status=='running'))
+        if running:raise HTTPException(409,'任务正在运行，请稍后处理')
+        history=await self.session.scalar(select(func.count()).select_from(CollectionRun).where(CollectionRun.job_id==job_id))
+        if history:
+            job.is_active=False;job.archived=True
+        else:await self.session.delete(job)
+        await self.session.commit();return {'deleted':not bool(history),'archived':bool(history),'runs':history}
+
     async def run_collection_job(
         self,
         job_id: str,
@@ -381,6 +426,9 @@ class DataService:
         job = await self.repository.get_collection_job(job_id)
         if not job:
             raise HTTPException(status_code=404, detail="未找到采集任务")
+        source=await self.repository.get_source(job.source_id) if job.source_id else None
+        if job.archived or (source and not source.is_active):
+            raise HTTPException(409,"采集任务或来源已停用")
         if not job.is_active and trigger_type == "scheduled":
             raise HTTPException(status_code=409, detail="采集任务已停用")
         now = datetime.now(timezone.utc)
@@ -1026,7 +1074,7 @@ class DataService:
         if payload.data_purpose == 'school_directory' and any(f.fact_type != 'school' for f in facts):
             raise HTTPException(status_code=422, detail="学校资料版本只能包含学校资料")
         for fact in facts:
-            if fact.scope.get('missing_fields') or fact.scope.get('needs_entity_review'):
+            if fact.scope.get('missing_fields') or fact.scope.get('needs_entity_review') or fact.scope.get('conflict_fact_ids'):
                 raise HTTPException(status_code=422, detail=f"{fact.entity_name}仍有待核对字段，请先核对修改再发布")
             if fact.field == '一分一段参考点':
                 from app.services.curve_calibration import validate_curve

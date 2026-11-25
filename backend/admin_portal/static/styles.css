@@ -217,3 +217,13 @@ main select:focus, dialog select:focus { border-color:var(--control-hover); }
 .sample-choices { min-width:0; border:1px solid var(--line); border-radius:8px; max-height:260px; overflow:auto; padding:12px; }
 .form-stack .sample-choice { display:flex; gap:10px; align-items:center; font-weight:400; }
 .sample-choice input { flex:none; }
+
+.short-confirm { width:min(500px,calc(100vw - 32px)); padding:24px; }
+.short-confirm h2 { margin:0 0 12px; font-size:20px; }
+.short-confirm label { margin-top:16px; }
+.dialog-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin-top:24px; }
+#reviewHeaderCheck { width:18px; height:18px; min-height:18px; accent-color:var(--teal); vertical-align:middle; }
+.school-drawer .form-stack { min-width:0; }
+
+.workspace-drawer .school-drawer-body > .form-stack { margin-top:0; }
+.workspace-drawer .dialog-actions { position:sticky; bottom:0; background:white; padding:12px 0 4px; border-top:1px solid var(--line); }

@@ -76,7 +76,7 @@ class AnnualDistributionModel:
         target_candidate_range: tuple[int, int] | None = None,
         source_release_id: str | None = None,
     ) -> AnnualDistributionProjection | None:
-        if len(historical_points) < 2 or historical_full_mark <= 0 or target_full_mark <= 0:
+        if len(historical_points) < 2 or historical_full_mark <= 0 or target_full_mark <= 0 or historical_candidate_count <= 0 or max(rank for _,rank in historical_points) > historical_candidate_count:
             return None
         target_candidates = target_candidate_count or round(
             historical_candidate_count * float(self.parameters.get("candidate_count_multiplier", 1.0))
@@ -162,10 +162,9 @@ class AnnualDistributionModel:
         result: list[tuple[float, int]] = []
         last_rank = 0
         for score, rank in ordered:
-            rank = max(last_rank + (1 if result else 0), rank)
             if result and score == result[-1][0]:
                 result[-1] = (score, max(result[-1][1], rank))
-            else:
+            elif rank > last_rank:
                 result.append((score, rank))
             last_rank = result[-1][1]
         return tuple(result)

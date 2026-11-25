@@ -76,6 +76,8 @@ def initialize_users() -> None:
             )"""
         )
         columns={row[1] for row in db.execute('pragma table_info(admin_users)')}
+        if 'is_active' not in columns:
+            db.execute('ALTER TABLE admin_users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1')
         if 'role' not in columns:
             db.execute("ALTER TABLE admin_users ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'")
         db.execute('''CREATE TABLE IF NOT EXISTS operation_audit (
@@ -116,7 +118,7 @@ def session_user(token: str | None) -> str | None:
     except (ValueError, TypeError):
         return None
     with connection() as db:
-        return username if db.execute("SELECT 1 FROM admin_users WHERE username = ?", (username,)).fetchone() else None
+        return username if db.execute("SELECT 1 FROM admin_users WHERE username = ? AND is_active=1", (username,)).fetchone() else None
 
 
 def current_user(request: Request) -> str:
@@ -201,7 +203,7 @@ async def login(payload: LoginPayload, request: Request) -> JSONResponse:
     if len(failures)>=10:
         raise HTTPException(status_code=429,detail='登录尝试过多，请稍后再试')
     with connection() as db:
-        row = db.execute("SELECT password_hash FROM admin_users WHERE username = ?", (payload.username,)).fetchone()
+        row = db.execute("SELECT password_hash FROM admin_users WHERE username = ? AND is_active=1", (payload.username,)).fetchone()
     if not row or not verify_password(payload.password, row["password_hash"]):
         LOGIN_FAILURES[key]=[*failures,now]
         raise HTTPException(status_code=401, detail="账号或密码不正确")
@@ -269,9 +271,9 @@ async def proxy_internal_tool(tool: str, request: Request, path: str = "", _: st
 async def list_users(_: str = Depends(current_user)) -> list[dict]:
     with connection() as db:
         if operator_role(_) != 'admin':
-            rows=db.execute('SELECT id,username,role,created_at,updated_at FROM admin_users WHERE username=?',(_,)).fetchall()
+            rows=db.execute('SELECT id,username,role,created_at,updated_at,is_active FROM admin_users WHERE username=?',(_,)).fetchall()
         else:
-            rows = db.execute("SELECT id, username, role, created_at, updated_at FROM admin_users ORDER BY id").fetchall()
+            rows = db.execute("SELECT id, username, role, created_at, updated_at,is_active FROM admin_users ORDER BY id").fetchall()
     return [dict(row) for row in rows]
 
 
@@ -290,6 +292,22 @@ async def create_user(payload: UserCreate, _: str = Depends(current_user)) -> di
         raise HTTPException(status_code=409, detail="该用户名已存在") from error
 
 
+class UserUpdate(BaseModel):
+    role: Literal['admin','collector','reviewer','publisher','analyst','viewer']
+    is_active: bool
+
+@app.patch('/api/users/{user_id}')
+async def update_user(user_id: int,payload: UserUpdate,username:str=Depends(current_user)):
+    require_role(username,set())
+    with connection() as db:
+        db.execute('BEGIN IMMEDIATE')
+        row=db.execute('SELECT * FROM admin_users WHERE id=?',(user_id,)).fetchone()
+        if not row:raise HTTPException(404,'用户不存在')
+        if row['username']==username and (not payload.is_active or payload.role!='admin'):
+            raise HTTPException(409,'不能停用或降级当前管理员')
+        db.execute('UPDATE admin_users SET role=?,is_active=?,updated_at=? WHERE id=?',(payload.role,int(payload.is_active),int(time.time()),user_id))
+    return {'ok':True}
+
 @app.post("/api/users/{user_id}/password")
 async def reset_password(user_id: int, payload: PasswordReset, _: str = Depends(current_user)) -> dict[str, bool]:
     require_role(_,set())
@@ -303,7 +321,7 @@ async def reset_password(user_id: int, payload: PasswordReset, _: str = Depends(
     return {"ok": True}
 
 
-@app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH"])
+@app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])
 async def proxy_data(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
     if request.method != 'GET':
         role='publisher' if path.startswith('releases') or path.endswith('/publish') or path in {'ops/release-apply','ops/release-preview'} else 'reviewer' if path.endswith('/review') or path=='ops/batch-review' else 'admin' if path=='service-pricing' else 'collector'

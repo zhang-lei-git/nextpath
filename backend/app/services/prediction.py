@@ -14,7 +14,7 @@ from app.services.school_boundary import SchoolAdmissionObservation, SchoolBound
 
 PHYSICAL_EDUCATION_FULL_MARK = 60
 DEFAULT_ACADEMIC_FULL_MARK = 580
-FORECAST_CONTRACT = 'two-groups-score-rank-v9'
+FORECAST_CONTRACT = 'two-groups-score-rank-v10'
 
 
 @dataclass(frozen=True)
@@ -156,7 +156,7 @@ class BaselinePredictionEngine:
             fused_position = self.position_fusion.fuse(None, rank_channel)
             joint_total = annual_curve.score_range_for_percentiles(fused_position.percentile_range) if annual_curve else None
             if joint_total: projected_total = joint_total
-        if self.position_parameters.get('paired_score_profile'):
+        if self.position_parameters.get('paired_score_profile') and not annual_curve:
             projected_total = raw_projected_total
         percentile_range, method = fused_position.percentile_range, fused_position.method
         rank_range = self._project_rank_range(percentile_range, target_base)
@@ -379,6 +379,7 @@ class BaselinePredictionEngine:
         profile=self.position_parameters.get('paired_score_profile')
         if profile:
             center=self._academic_score(input_data)+physical_score+float(profile['score_gain'])
+            center=min(academic_full_mark+physical_score,max(physical_score,center))
             width=float(profile['residual_points'])
             return (round(max(physical_score,center-width),1),round(min(academic_full_mark+physical_score,center+width),1))
         if input_data.stable_rank_score_anchor is not None:
@@ -784,6 +785,9 @@ class BaselinePredictionEngine:
         verified = [item for item in matches if item.admission_type == '统招' and item.rank and item.candidate_count]
         if verified:
             matches = verified
+        identities={(item.school_code,item.campus) for item in matches if item.school_code and item.campus}
+        if len(identities)>1:
+            return None
         observations = tuple(
             SchoolAdmissionObservation(
                 school=item.name,
@@ -794,6 +798,7 @@ class BaselinePredictionEngine:
                 previous_year_plan=item.previous_year_plan,
                 batch=item.batch,
                 anomaly=item.anomaly,
+                target_plan=item.target_plan, target_plan_base=item.target_plan_base,
             )
             for item in matches
             if item.rank and item.candidate_count

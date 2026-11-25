@@ -1,0 +1,5519 @@
+{
+  "status": "research_pending_review",
+  "source_file": "/Users/zhanglei/Documents/New project 2/schools-data.js",
+  "source_sha256": "87c64072fd93e313f9b4260b8058aacfb873bd6dcf05066334468abebbadf7c3",
+  "notes": "旧志愿系统结构化参考；每条必须核查原始出处、年份、招生单元、校区、批次、招生方式。未标记为真实统招录取，不得把分数通过曲线推算的名次当独立观测。",
+  "school_line_candidates": [
+    {
+      "year": 2023,
+      "school_name": "西北工业大学附属中学",
+      "school_code": "010102",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 672,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西北工业大学附属中学",
+      "school_code": "010102",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 664,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西北工业大学附属中学",
+      "school_code": "010102",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 785.7,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市铁一中学",
+      "school_code": "010118",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 671,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市铁一中学",
+      "school_code": "010118",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 666,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市铁一中学",
+      "school_code": "010118",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 782.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安交通大学附属中学",
+      "school_code": "010103",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 667,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安交通大学附属中学",
+      "school_code": "010103",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 662.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安交通大学附属中学",
+      "school_code": "010103",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 780.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安高新第一中学",
+      "school_code": "010430",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 671,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安高新第一中学",
+      "school_code": "010430",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 655.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安高新第一中学",
+      "school_code": "010430",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 779.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "陕西师范大学附属中学",
+      "school_code": "010407",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 664,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "陕西师范大学附属中学",
+      "school_code": "010407",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 657.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "陕西师范大学附属中学",
+      "school_code": "010407",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 776,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安铁一中滨河高级中学",
+      "school_code": "010618",
+      "campus": "滨河",
+      "batch": "第一批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 663,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安铁一中滨河高级中学",
+      "school_code": "010618",
+      "campus": "滨河",
+      "batch": "第一批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 657.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安铁一中滨河高级中学",
+      "school_code": "010618",
+      "campus": "滨河",
+      "batch": "第一批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 775,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "陕西省西安中学",
+      "school_code": "010527",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 657,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "陕西省西安中学",
+      "school_code": "010527",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 648.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "陕西省西安中学",
+      "school_code": "010527",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 766.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第三中学",
+      "school_code": "010104",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 655,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市第三中学",
+      "school_code": "010104",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 647.7,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第三中学",
+      "school_code": "010104",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 766,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第一中学",
+      "school_code": "010301",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 653,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市第一中学",
+      "school_code": "010301",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 641.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第一中学",
+      "school_code": "010301",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 759.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市长安区第一中学",
+      "school_code": "010901",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 639,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市长安区第一中学",
+      "school_code": "010901",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 630,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市长安区第一中学",
+      "school_code": "010901",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 758.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第八十三中学",
+      "school_code": "010202",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 650,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市第八十三中学",
+      "school_code": "010202",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 638.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第八十三中学",
+      "school_code": "010202",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 756.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第八十五中学",
+      "school_code": "010406",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 650,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市第八十五中学",
+      "school_code": "010406",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 638.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第八十五中学",
+      "school_code": "010406",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 755.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安高新一中沣东中学",
+      "school_code": "010533",
+      "campus": "沣东",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 642,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安高新一中沣东中学",
+      "school_code": "010533",
+      "campus": "沣东",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 753,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市曲江第一中学",
+      "school_code": "010441",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 649,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市曲江第一中学",
+      "school_code": "010441",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 638.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市曲江第一中学",
+      "school_code": "010441",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 750.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第二十六中学",
+      "school_code": "010112",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 646,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市第二十六中学",
+      "school_code": "010112",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 635.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第二十六中学",
+      "school_code": "010112",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 748.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第八十九中学",
+      "school_code": "010205",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 649,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市第八十九中学",
+      "school_code": "010205",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 634.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第八十九中学",
+      "school_code": "010205",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 748.6,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市经开第一中学",
+      "school_code": "010531",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 641,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市经开第一中学",
+      "school_code": "010531",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 629,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市经开第一中学",
+      "school_code": "010531",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 746.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西北大学附属中学",
+      "school_code": "010119",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 645,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西北大学附属中学",
+      "school_code": "010119",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 624.6,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西北大学附属中学",
+      "school_code": "010119",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 739.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西咸新区秦汉中学",
+      "school_code": "010548",
+      "campus": "秦汉",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 630,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西咸新区秦汉中学",
+      "school_code": "010548",
+      "campus": "秦汉",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 621.1,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西咸新区秦汉中学",
+      "school_code": "010548",
+      "campus": "秦汉",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 735.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安高级中学",
+      "school_code": "010530",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 646,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安高级中学",
+      "school_code": "010530",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 623.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安高级中学",
+      "school_code": "010530",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 734.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第六中学",
+      "school_code": "010105",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 635,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市第六中学",
+      "school_code": "010105",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 618.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第六中学",
+      "school_code": "010105",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 728.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市西光中学",
+      "school_code": "010215",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 630,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市西光中学",
+      "school_code": "010215",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 621.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市西光中学",
+      "school_code": "010215",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 728.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安高新第三中学",
+      "school_code": "010440",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 635,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安高新第三中学",
+      "school_code": "010440",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 617.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安高新第三中学",
+      "school_code": "010440",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 728,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第七十五中学",
+      "school_code": "010506",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 632,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市第七十五中学",
+      "school_code": "010506",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 617.6,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第七十五中学",
+      "school_code": "010506",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 727,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安电子科技大学附属中学",
+      "school_code": "010408",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 640,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安电子科技大学附属中学",
+      "school_code": "010408",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 611,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安电子科技大学附属中学",
+      "school_code": "010408",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 724,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市东城第一中学",
+      "school_code": "010609",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 629,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市东城第一中学",
+      "school_code": "010609",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 608.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市东城第一中学",
+      "school_code": "010609",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 722.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安建筑科技大学附属中学",
+      "school_code": "010122",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 630,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安建筑科技大学附属中学",
+      "school_code": "010122",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 608,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安建筑科技大学附属中学",
+      "school_code": "010122",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 720.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市西航一中",
+      "school_code": "010510",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 623,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市西航一中",
+      "school_code": "010510",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 609.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市西航一中",
+      "school_code": "010510",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 719,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市远东第一中学",
+      "school_code": "010312",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 621,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市远东第一中学",
+      "school_code": "010312",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 597.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市远东第一中学",
+      "school_code": "010312",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 712.2,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市庆安高级中学",
+      "school_code": "010313",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 627,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市庆安高级中学",
+      "school_code": "010313",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 597.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市庆安高级中学",
+      "school_code": "010313",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 711.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市远东第二中学",
+      "school_code": "010316",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 616,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市远东第二中学",
+      "school_code": "010316",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 595.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市远东第二中学",
+      "school_code": "010316",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 710.6,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市航天中学",
+      "school_code": "010415",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 621,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市航天中学",
+      "school_code": "010415",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 594.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市航天中学",
+      "school_code": "010415",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 706.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第六十六中学",
+      "school_code": "010505",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 616,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市第六十六中学",
+      "school_code": "010505",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 592,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第六十六中学",
+      "school_code": "010505",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 700.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第七十中学",
+      "school_code": "010320",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 614,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市第七十中学",
+      "school_code": "010320",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 589.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第七十中学",
+      "school_code": "010320",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 696.6,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市育才中学",
+      "school_code": "010405",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 614,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市育才中学",
+      "school_code": "010405",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 586,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市育才中学",
+      "school_code": "010405",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 694.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市车辆中学",
+      "school_code": "010513",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 598,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安市车辆中学",
+      "school_code": "010513",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 575.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市车辆中学",
+      "school_code": "010513",
+      "campus": "本部",
+      "batch": "第一批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 687.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安铁一中国际合作学校",
+      "school_code": "010128",
+      "campus": "国际合作",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 663,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安铁一中国际合作学校",
+      "school_code": "010128",
+      "campus": "国际合作",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 774.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "铁一中陆港高级中学",
+      "school_code": "010617",
+      "campus": "陆港",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 655,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "铁一中陆港高级中学",
+      "school_code": "010617",
+      "campus": "陆港",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 764.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安崇是中学",
+      "school_code": "010436",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 650,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安崇是中学",
+      "school_code": "010436",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 764.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西咸新区铁一中金湾中学",
+      "school_code": "010617",
+      "campus": "金湾",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 648,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西咸新区铁一中金湾中学",
+      "school_code": "010617",
+      "campus": "金湾",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 761.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市创新港中学",
+      "school_code": "010545",
+      "campus": "创新港",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 648,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市创新港中学",
+      "school_code": "010545",
+      "campus": "创新港",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 761.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "高新一中陆港中学",
+      "school_code": "010623",
+      "campus": "陆港",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 752.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安交通大学附属中学航天高级中学",
+      "school_code": "010443",
+      "campus": "航天",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 652,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安交通大学附属中学航天高级中学",
+      "school_code": "010443",
+      "campus": "航天",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 748.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西咸新区空港实验高级中学",
+      "school_code": "010547",
+      "campus": "空港",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 747.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市高新第二高级中学",
+      "school_code": "010448",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 630,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市高新第二高级中学",
+      "school_code": "010448",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 745.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市太乙路中学",
+      "school_code": "010121",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 745.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安高新一中实验中学",
+      "school_code": "010453",
+      "campus": "实验",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 742.7,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第八十九中学分校",
+      "school_code": "010219",
+      "campus": "分校",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 741.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第八中学",
+      "school_code": "010131",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 634,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第八中学",
+      "school_code": "010131",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 741.2,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市航天城第一中学",
+      "school_code": "010449",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 635,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市航天城第一中学",
+      "school_code": "010449",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 739.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市航天城第二中学",
+      "school_code": "010923",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 632,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市航天城第二中学",
+      "school_code": "010923",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 739.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "陕西师范大学陆港高级中学",
+      "school_code": "010624",
+      "campus": "陆港",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 734,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安国际港务区实验中学",
+      "school_code": "010625",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 730,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安高新唐南中学",
+      "school_code": "010434",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 729.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第六中学分校",
+      "school_code": "010145",
+      "campus": "分校",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 627,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第六中学分校",
+      "school_code": "010145",
+      "campus": "分校",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 729.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市曲江第二中学",
+      "school_code": "010444",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 729,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第五十五中学",
+      "school_code": "010603",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 632,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第五十五中学",
+      "school_code": "010603",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 724.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市雁塔区第二中学",
+      "school_code": "010451",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 618,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市雁塔区第二中学",
+      "school_code": "010451",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 720,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第二中学",
+      "school_code": "010108",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 608,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第二中学",
+      "school_code": "010108",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 719,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市含光中学",
+      "school_code": "010106",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 718.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第七十二中学",
+      "school_code": "010209",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 718.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第八十二中学",
+      "school_code": "010114",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 619,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第八十二中学",
+      "school_code": "010114",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 716.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市西大附中浐灞中学",
+      "school_code": "010532",
+      "campus": "浐灞",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 619,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市西大附中浐灞中学",
+      "school_code": "010532",
+      "campus": "浐灞",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 716,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "高新区第四完全中学",
+      "school_code": "011004",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 716,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市阳光中学",
+      "school_code": "010452",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 605,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市阳光中学",
+      "school_code": "010452",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 711,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市经开第三中学",
+      "school_code": "010535",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 615,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市经开第三中学",
+      "school_code": "010535",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 710.1,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市五环中学",
+      "school_code": "010610",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 615,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市五环中学",
+      "school_code": "010610",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 708,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市黄河中学",
+      "school_code": "010214",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 612,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市黄河中学",
+      "school_code": "010214",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 703.2,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第四十八中学",
+      "school_code": "010503",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 592,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第四十八中学",
+      "school_code": "010503",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 701,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市中铁中学",
+      "school_code": "010107",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 602,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市中铁中学",
+      "school_code": "010107",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 697,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安雁南中学",
+      "school_code": "010437",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 597,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安雁南中学",
+      "school_code": "010437",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 696.1,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市浐灞第二中学",
+      "school_code": "010550",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 596,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市浐灞第二中学",
+      "school_code": "010550",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 696,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西咸新区泾河新城第一中学",
+      "school_code": "010546",
+      "campus": "泾河",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 596,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西咸新区泾河新城第一中学",
+      "school_code": "010546",
+      "campus": "泾河",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 690.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第八十六中学",
+      "school_code": "010115",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 605,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第八十六中学",
+      "school_code": "010115",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 688,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市莲湖第一中学",
+      "school_code": "010321",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 687,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市西电中学",
+      "school_code": "010310",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 685.1,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市华山中学",
+      "school_code": "010216",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 595,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市华山中学",
+      "school_code": "010216",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 684,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市庆华中学",
+      "school_code": "010615",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 597,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市庆华中学",
+      "school_code": "010615",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 683.6,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第七十一中学",
+      "school_code": "010113",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 590,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第七十一中学",
+      "school_code": "010113",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 683.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第十一中学",
+      "school_code": "010501",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 605,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第十一中学",
+      "school_code": "010501",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 680.7,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安东仪中学",
+      "school_code": "010409",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 679.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第三十四中学",
+      "school_code": "010602",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 676.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安工业大学附中",
+      "school_code": "010120",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 585,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安工业大学附中",
+      "school_code": "010120",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 676.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安太白学校",
+      "school_code": "010427",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 676.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第三十中学",
+      "school_code": "010208",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 590,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第三十中学",
+      "school_code": "010208",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 675.4,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安锦园中学",
+      "school_code": "010526",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 580,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安锦园中学",
+      "school_code": "010526",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 671,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安藤信高级中学",
+      "school_code": "010424",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 670,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第五十八中学",
+      "school_code": "010512",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 565,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第五十八中学",
+      "school_code": "010512",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 667.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第四十五中学",
+      "school_code": "010401",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 667,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市大明宫中学",
+      "school_code": "010210",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 565,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市大明宫中学",
+      "school_code": "010210",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 666.8,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市昆仑中学",
+      "school_code": "010217",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 595,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市昆仑中学",
+      "school_code": "010217",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 664.6,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第四十四中学",
+      "school_code": "010306",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 662,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市汉都新苑中学",
+      "school_code": "010511",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 569,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市汉都新苑中学",
+      "school_code": "010511",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 661.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第三十八中学",
+      "school_code": "010203",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 555,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第三十八中学",
+      "school_code": "010203",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 660.5,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第四十六中学",
+      "school_code": "010402",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 659.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "长庆二中",
+      "school_code": "010529",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 655.7,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市东方中学",
+      "school_code": "010218",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 655.1,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市宇航中学",
+      "school_code": "010620",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 565,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市宇航中学",
+      "school_code": "010620",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 654.6,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第五十三中学",
+      "school_code": "010403",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 652.7,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第四十三中学",
+      "school_code": "010206",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 652,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第四十二中学",
+      "school_code": "010305",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 585,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第四十二中学",
+      "school_code": "010305",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 651.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安电子科技中学",
+      "school_code": "010413",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 629,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2024,
+      "school_name": "西安电子科技中学",
+      "school_code": "010413",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 611,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/6140.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安电子科技中学",
+      "school_code": "010413",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 649.1,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安西港花园高级中学",
+      "school_code": "010621",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 648.2,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安外国语学校",
+      "school_code": "010318",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 585,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安外国语学校",
+      "school_code": "010318",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 647.1,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第十九中学",
+      "school_code": "010601",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 644.1,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第六十二中学",
+      "school_code": "010604",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 641.9,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安市第二十五中学",
+      "school_code": "010304",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 559,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安市第二十五中学",
+      "school_code": "010304",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 639.3,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安博迪学校",
+      "school_code": "010425",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 631,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安博爱学校",
+      "school_code": "010521",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 628.2,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西咸泾河泾华学校",
+      "school_code": "010544",
+      "campus": "泾河",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 627,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安思源中学",
+      "school_code": "010133",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "民办",
+      "admission_type": null,
+      "score": 623.2,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    },
+    {
+      "year": 2023,
+      "school_name": "西安高新区第五高级中学",
+      "school_code": "011008",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 577,
+      "source_lead": "https://www.xijingtongcheng.com/xian-education/1370.html"
+    },
+    {
+      "year": 2025,
+      "school_name": "西安高新区第五高级中学",
+      "school_code": "011008",
+      "campus": "本部",
+      "batch": "第二批次",
+      "school_ownership": "公办",
+      "admission_type": null,
+      "score": 617.2,
+      "source_lead": "https://www.xinshinet.com/lz/zkfsx/13605.html"
+    }
+  ],
+  "plan_comparison_candidates": [
+    {
+      "name": "西北大学附属中学(省示范)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 135,
+        "featuredQuota": 0,
+        "directional": 135,
+        "quotaToSchool": 50
+      },
+      "plan2026": {
+        "enrollment": 350,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 22
+      }
+    },
+    {
+      "name": "西北工业大学附属中学(省示范)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 1000,
+        "unified": 500,
+        "featuredQuota": 400,
+        "directional": 500,
+        "quotaToSchool": 301
+      },
+      "plan2026": {
+        "enrollment": 1000,
+        "unified": 500,
+        "featuredQuota": 400,
+        "directional": 500,
+        "quotaToSchool": 250
+      }
+    },
+    {
+      "name": "西咸新区沣东第一高级中学(普高)",
+      "district": "西咸新区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 200,
+        "unified": 200,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 150,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西咸新区沣西第一高级中学(普高)",
+      "district": "西咸新区",
+      "ownership": "公办",
+      "plan2025": null,
+      "plan2026": {
+        "enrollment": 60,
+        "unified": 60,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西咸新区泾河新城第一中学(普高)",
+      "district": "西咸新区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 100,
+        "unified": 97,
+        "featuredQuota": 0,
+        "directional": 3,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 100,
+        "unified": 85,
+        "featuredQuota": 0,
+        "directional": 15,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西咸新区空港实验高级中学（西安交通大学附属中学空港高级中学）(普高)",
+      "district": "西咸新区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 275,
+        "unified": 275,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 195,
+        "unified": 187,
+        "featuredQuota": 0,
+        "directional": 8,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西咸新区铁一中金湾中学(普高)",
+      "district": "西咸新区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 220,
+        "unified": 220,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 180,
+        "unified": 174,
+        "featuredQuota": 0,
+        "directional": 6,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西咸新区黄冈泾河中学(省标)",
+      "district": "西咸新区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 635,
+        "unified": 317,
+        "featuredQuota": 0,
+        "directional": 318,
+        "quotaToSchool": 318
+      },
+      "plan2026": {
+        "enrollment": 900,
+        "unified": 450,
+        "featuredQuota": 0,
+        "directional": 450,
+        "quotaToSchool": 438
+      }
+    },
+    {
+      "name": "西咸泾河泾华学校(省标)",
+      "district": "西咸新区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 80,
+        "unified": 40,
+        "featuredQuota": 0,
+        "directional": 40,
+        "quotaToSchool": 24
+      },
+      "plan2026": {
+        "enrollment": 200,
+        "unified": 100,
+        "featuredQuota": 0,
+        "directional": 100,
+        "quotaToSchool": 84
+      }
+    },
+    {
+      "name": "西安东仪中学(省标)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 150
+      },
+      "plan2026": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 138
+      }
+    },
+    {
+      "name": "西安交通大学附属中学(省示范)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 850,
+        "unified": 387,
+        "featuredQuota": 225,
+        "directional": 388,
+        "quotaToSchool": 116
+      },
+      "plan2026": {
+        "enrollment": 870,
+        "unified": 394,
+        "featuredQuota": 225,
+        "directional": 395,
+        "quotaToSchool": 90
+      }
+    },
+    {
+      "name": "西安交通大学附属中学航天高级中学(省标)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 742,
+        "unified": 371,
+        "featuredQuota": 0,
+        "directional": 371,
+        "quotaToSchool": 323
+      },
+      "plan2026": {
+        "enrollment": 700,
+        "unified": 350,
+        "featuredQuota": 0,
+        "directional": 350,
+        "quotaToSchool": 301
+      }
+    },
+    {
+      "name": "西安博爱学校(省标)",
+      "district": "未央区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 616,
+        "unified": 308,
+        "featuredQuota": 0,
+        "directional": 308,
+        "quotaToSchool": 293
+      },
+      "plan2026": {
+        "enrollment": 750,
+        "unified": 375,
+        "featuredQuota": 0,
+        "directional": 375,
+        "quotaToSchool": 356
+      }
+    },
+    {
+      "name": "西安博迪学校(省标)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 1000,
+        "unified": 485,
+        "featuredQuota": 0,
+        "directional": 485,
+        "quotaToSchool": 485
+      },
+      "plan2026": {
+        "enrollment": 1000,
+        "unified": 485,
+        "featuredQuota": 0,
+        "directional": 485,
+        "quotaToSchool": 455
+      }
+    },
+    {
+      "name": "西安国际港务区实验中学(省标)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 315,
+        "unified": 157,
+        "featuredQuota": 0,
+        "directional": 158,
+        "quotaToSchool": 158
+      },
+      "plan2026": {
+        "enrollment": 350,
+        "unified": 175,
+        "featuredQuota": 0,
+        "directional": 175,
+        "quotaToSchool": 175
+      }
+    },
+    {
+      "name": "西安国际港务区铁一中陆港高级中学(普高)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 560,
+        "unified": 514,
+        "featuredQuota": 0,
+        "directional": 46,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 590,
+        "unified": 530,
+        "featuredQuota": 0,
+        "directional": 60,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安国际港务区高新一中陆港中学(普高)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 315,
+        "unified": 305,
+        "featuredQuota": 0,
+        "directional": 10,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 355,
+        "unified": 344,
+        "featuredQuota": 0,
+        "directional": 11,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安外国语学校(省标)",
+      "district": "未央区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 515,
+        "unified": 257,
+        "featuredQuota": 150,
+        "directional": 258,
+        "quotaToSchool": 218
+      },
+      "plan2026": {
+        "enrollment": 560,
+        "unified": 280,
+        "featuredQuota": 150,
+        "directional": 280,
+        "quotaToSchool": 242
+      }
+    },
+    {
+      "name": "西安太白学校(省标)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 310,
+        "unified": 155,
+        "featuredQuota": 0,
+        "directional": 155,
+        "quotaToSchool": 140
+      },
+      "plan2026": {
+        "enrollment": 310,
+        "unified": 155,
+        "featuredQuota": 0,
+        "directional": 155,
+        "quotaToSchool": 128
+      }
+    },
+    {
+      "name": "西安崇是中学(省标)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 220,
+        "unified": 110,
+        "featuredQuota": 0,
+        "directional": 110,
+        "quotaToSchool": 110
+      },
+      "plan2026": {
+        "enrollment": 220,
+        "unified": 110,
+        "featuredQuota": 0,
+        "directional": 110,
+        "quotaToSchool": 110
+      }
+    },
+    {
+      "name": "西安工业大学附中(省标)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 270,
+        "unified": 135,
+        "featuredQuota": 0,
+        "directional": 135,
+        "quotaToSchool": 77
+      },
+      "plan2026": {
+        "enrollment": 270,
+        "unified": 135,
+        "featuredQuota": 0,
+        "directional": 135,
+        "quotaToSchool": 98
+      }
+    },
+    {
+      "name": "西安市东城第一中学(省示范)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 435,
+        "unified": 217,
+        "featuredQuota": 0,
+        "directional": 218,
+        "quotaToSchool": 196
+      },
+      "plan2026": {
+        "enrollment": 510,
+        "unified": 255,
+        "featuredQuota": 0,
+        "directional": 255,
+        "quotaToSchool": 233
+      }
+    },
+    {
+      "name": "西安市东方中学(省标)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 400,
+        "unified": 200,
+        "featuredQuota": 0,
+        "directional": 200,
+        "quotaToSchool": 188
+      },
+      "plan2026": {
+        "enrollment": 400,
+        "unified": 200,
+        "featuredQuota": 0,
+        "directional": 200,
+        "quotaToSchool": 188
+      }
+    },
+    {
+      "name": "西安市中铁中学(省标)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 151
+      },
+      "plan2026": {
+        "enrollment": 350,
+        "unified": 175,
+        "featuredQuota": 0,
+        "directional": 175,
+        "quotaToSchool": 165
+      }
+    },
+    {
+      "name": "西安市五环中学(省标)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 435,
+        "unified": 217,
+        "featuredQuota": 0,
+        "directional": 218,
+        "quotaToSchool": 168
+      },
+      "plan2026": {
+        "enrollment": 510,
+        "unified": 255,
+        "featuredQuota": 0,
+        "directional": 255,
+        "quotaToSchool": 205
+      }
+    },
+    {
+      "name": "西安市交大附中浐灞右岸学校(普高)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": null,
+      "plan2026": {
+        "enrollment": 300,
+        "unified": 300,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市创新港中学（创新港西安交通大学附属中学）(普高)",
+      "district": "西咸新区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 330,
+        "unified": 317,
+        "featuredQuota": 0,
+        "directional": 13,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 225,
+        "unified": 194,
+        "featuredQuota": 0,
+        "directional": 31,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市华山中学(省标)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 450,
+        "unified": 225,
+        "featuredQuota": 0,
+        "directional": 225,
+        "quotaToSchool": 211
+      },
+      "plan2026": {
+        "enrollment": 450,
+        "unified": 225,
+        "featuredQuota": 0,
+        "directional": 225,
+        "quotaToSchool": 211
+      }
+    },
+    {
+      "name": "西安市含光中学(省标)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 430,
+        "unified": 215,
+        "featuredQuota": 0,
+        "directional": 215,
+        "quotaToSchool": 203
+      },
+      "plan2026": {
+        "enrollment": 440,
+        "unified": 220,
+        "featuredQuota": 0,
+        "directional": 220,
+        "quotaToSchool": 208
+      }
+    },
+    {
+      "name": "西安市大明宫中学(省标)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 380,
+        "unified": 190,
+        "featuredQuota": 0,
+        "directional": 190,
+        "quotaToSchool": 176
+      },
+      "plan2026": {
+        "enrollment": 380,
+        "unified": 190,
+        "featuredQuota": 0,
+        "directional": 190,
+        "quotaToSchool": 161
+      }
+    },
+    {
+      "name": "西安市太乙路中学(省标)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 100,
+        "unified": 50,
+        "featuredQuota": 0,
+        "directional": 50,
+        "quotaToSchool": 50
+      },
+      "plan2026": {
+        "enrollment": 200,
+        "unified": 100,
+        "featuredQuota": 0,
+        "directional": 100,
+        "quotaToSchool": 100
+      }
+    },
+    {
+      "name": "西安市宇航中学(省标)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 141
+      },
+      "plan2026": {
+        "enrollment": 330,
+        "unified": 165,
+        "featuredQuota": 0,
+        "directional": 165,
+        "quotaToSchool": 156
+      }
+    },
+    {
+      "name": "西安市庆华中学(省标)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 330,
+        "unified": 165,
+        "featuredQuota": 0,
+        "directional": 165,
+        "quotaToSchool": 148
+      },
+      "plan2026": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 0,
+        "directional": 210,
+        "quotaToSchool": 197
+      }
+    },
+    {
+      "name": "西安市庆安高级中学(省示范)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 510,
+        "unified": 255,
+        "featuredQuota": 0,
+        "directional": 255,
+        "quotaToSchool": 232
+      },
+      "plan2026": {
+        "enrollment": 510,
+        "unified": 255,
+        "featuredQuota": 0,
+        "directional": 255,
+        "quotaToSchool": 232
+      }
+    },
+    {
+      "name": "西安市昆仑中学(省标)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 145
+      },
+      "plan2026": {
+        "enrollment": 340,
+        "unified": 170,
+        "featuredQuota": 0,
+        "directional": 170,
+        "quotaToSchool": 154
+      }
+    },
+    {
+      "name": "西安市曲江第一中学(省示范)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 477,
+        "unified": 238,
+        "featuredQuota": 0,
+        "directional": 239,
+        "quotaToSchool": 218
+      },
+      "plan2026": {
+        "enrollment": 650,
+        "unified": 325,
+        "featuredQuota": 0,
+        "directional": 325,
+        "quotaToSchool": 301
+      }
+    },
+    {
+      "name": "西安市曲江第二中学(省标)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 477,
+        "unified": 238,
+        "featuredQuota": 0,
+        "directional": 239,
+        "quotaToSchool": 224
+      },
+      "plan2026": {
+        "enrollment": 650,
+        "unified": 325,
+        "featuredQuota": 0,
+        "directional": 325,
+        "quotaToSchool": 310
+      }
+    },
+    {
+      "name": "西安市汉都新苑中学(普高)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 330,
+        "unified": 312,
+        "featuredQuota": 0,
+        "directional": 18,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 430,
+        "unified": 390,
+        "featuredQuota": 0,
+        "directional": 40,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市浐灞丝路学校(普高)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": null,
+      "plan2026": {
+        "enrollment": 300,
+        "unified": 300,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市浐灞国际港陕西师范大学陆港中学(普高)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 200,
+        "unified": 200,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 240,
+        "unified": 240,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市浐灞国际港陕西师范大学陆港学校(普高)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": null,
+      "plan2026": {
+        "enrollment": 255,
+        "unified": 255,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市浐灞第二中学(普高)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 440,
+        "unified": 440,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 510,
+        "unified": 501,
+        "featuredQuota": 0,
+        "directional": 9,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市渭北中学(普高)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": null,
+      "plan2026": {
+        "enrollment": 430,
+        "unified": 422,
+        "featuredQuota": 0,
+        "directional": 8,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市第一中学(省示范)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 480,
+        "unified": 240,
+        "featuredQuota": 130,
+        "directional": 240,
+        "quotaToSchool": 216
+      },
+      "plan2026": {
+        "enrollment": 500,
+        "unified": 250,
+        "featuredQuota": 130,
+        "directional": 250,
+        "quotaToSchool": 226
+      }
+    },
+    {
+      "name": "西安市第七十一中学(省标)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 135
+      },
+      "plan2026": {
+        "enrollment": 350,
+        "unified": 175,
+        "featuredQuota": 0,
+        "directional": 175,
+        "quotaToSchool": 160
+      }
+    },
+    {
+      "name": "西安市第七十中学(省示范)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 510,
+        "unified": 255,
+        "featuredQuota": 0,
+        "directional": 255,
+        "quotaToSchool": 230
+      },
+      "plan2026": {
+        "enrollment": 510,
+        "unified": 255,
+        "featuredQuota": 0,
+        "directional": 255,
+        "quotaToSchool": 218
+      }
+    },
+    {
+      "name": "西安市第七十二中学(省标)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 150
+      },
+      "plan2026": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 150
+      }
+    },
+    {
+      "name": "西安市第七十五中学(省示范)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 500,
+        "unified": 250,
+        "featuredQuota": 0,
+        "directional": 250,
+        "quotaToSchool": 230
+      },
+      "plan2026": {
+        "enrollment": 520,
+        "unified": 260,
+        "featuredQuota": 0,
+        "directional": 260,
+        "quotaToSchool": 240
+      }
+    },
+    {
+      "name": "西安市第三中学(省示范)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 45,
+        "directional": 210,
+        "quotaToSchool": 210
+      },
+      "plan2026": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 45,
+        "directional": 210,
+        "quotaToSchool": 210
+      }
+    },
+    {
+      "name": "西安市第三十一中学(普高)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": null,
+      "plan2026": {
+        "enrollment": 300,
+        "unified": 300,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市第三十中学(省标)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 61
+      },
+      "plan2026": {
+        "enrollment": 400,
+        "unified": 200,
+        "featuredQuota": 0,
+        "directional": 200,
+        "quotaToSchool": 110
+      }
+    },
+    {
+      "name": "西安市第三十八中学(省标)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 380,
+        "unified": 190,
+        "featuredQuota": 0,
+        "directional": 190,
+        "quotaToSchool": 142
+      },
+      "plan2026": {
+        "enrollment": 400,
+        "unified": 200,
+        "featuredQuota": 0,
+        "directional": 200,
+        "quotaToSchool": 152
+      }
+    },
+    {
+      "name": "西安市第三十四中学(省标)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 440,
+        "unified": 220,
+        "featuredQuota": 0,
+        "directional": 220,
+        "quotaToSchool": 198
+      },
+      "plan2026": {
+        "enrollment": 480,
+        "unified": 240,
+        "featuredQuota": 0,
+        "directional": 240,
+        "quotaToSchool": 218
+      }
+    },
+    {
+      "name": "西安市第二中学(省标)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 150
+      },
+      "plan2026": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 150
+      }
+    },
+    {
+      "name": "西安市第二十五中学(省标)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 270,
+        "unified": 135,
+        "featuredQuota": 0,
+        "directional": 135,
+        "quotaToSchool": 127
+      },
+      "plan2026": {
+        "enrollment": 270,
+        "unified": 135,
+        "featuredQuota": 0,
+        "directional": 135,
+        "quotaToSchool": 112
+      }
+    },
+    {
+      "name": "西安市第二十六中学(省示范)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 370,
+        "unified": 185,
+        "featuredQuota": 0,
+        "directional": 185,
+        "quotaToSchool": 168
+      },
+      "plan2026": {
+        "enrollment": 400,
+        "unified": 200,
+        "featuredQuota": 0,
+        "directional": 200,
+        "quotaToSchool": 183
+      }
+    },
+    {
+      "name": "西安市第五十三中学(省标)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 160
+      },
+      "plan2026": {
+        "enrollment": 355,
+        "unified": 177,
+        "featuredQuota": 0,
+        "directional": 178,
+        "quotaToSchool": 178
+      }
+    },
+    {
+      "name": "西安市第五十五中学(省标)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 100
+      },
+      "plan2026": {
+        "enrollment": 350,
+        "unified": 175,
+        "featuredQuota": 0,
+        "directional": 175,
+        "quotaToSchool": 121
+      }
+    },
+    {
+      "name": "西安市第五十八中学(普高)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 330,
+        "unified": 315,
+        "featuredQuota": 0,
+        "directional": 15,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 400,
+        "unified": 370,
+        "featuredQuota": 0,
+        "directional": 30,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市第八中学(省标)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 380,
+        "unified": 190,
+        "featuredQuota": 0,
+        "directional": 190,
+        "quotaToSchool": 179
+      },
+      "plan2026": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 0,
+        "directional": 210,
+        "quotaToSchool": 197
+      }
+    },
+    {
+      "name": "西安市第八十三中学(省示范)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 490,
+        "unified": 236,
+        "featuredQuota": 180,
+        "directional": 237,
+        "quotaToSchool": 212
+      },
+      "plan2026": {
+        "enrollment": 500,
+        "unified": 240,
+        "featuredQuota": 180,
+        "directional": 240,
+        "quotaToSchool": 215
+      }
+    },
+    {
+      "name": "西安市第八十九中学(省示范)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 560,
+        "unified": 280,
+        "featuredQuota": 90,
+        "directional": 280,
+        "quotaToSchool": 240
+      },
+      "plan2026": {
+        "enrollment": 560,
+        "unified": 280,
+        "featuredQuota": 90,
+        "directional": 280,
+        "quotaToSchool": 238
+      }
+    },
+    {
+      "name": "西安市第八十九中学分校(普高)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 350,
+        "unified": 350,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 400,
+        "unified": 400,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市第八十二中学(省标)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 330,
+        "unified": 165,
+        "featuredQuota": 0,
+        "directional": 165,
+        "quotaToSchool": 148
+      },
+      "plan2026": {
+        "enrollment": 410,
+        "unified": 205,
+        "featuredQuota": 0,
+        "directional": 205,
+        "quotaToSchool": 172
+      }
+    },
+    {
+      "name": "西安市第八十五中学(省示范)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 120,
+        "directional": 210,
+        "quotaToSchool": 159
+      },
+      "plan2026": {
+        "enrollment": 500,
+        "unified": 247,
+        "featuredQuota": 140,
+        "directional": 247,
+        "quotaToSchool": 191
+      }
+    },
+    {
+      "name": "西安市第八十六中学(省标)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 132
+      },
+      "plan2026": {
+        "enrollment": 400,
+        "unified": 200,
+        "featuredQuota": 0,
+        "directional": 200,
+        "quotaToSchool": 172
+      }
+    },
+    {
+      "name": "西安市第六中学(省示范)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 154
+      },
+      "plan2026": {
+        "enrollment": 330,
+        "unified": 165,
+        "featuredQuota": 0,
+        "directional": 165,
+        "quotaToSchool": 165
+      }
+    },
+    {
+      "name": "西安市第六中学分校(省标)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 270,
+        "unified": 135,
+        "featuredQuota": 0,
+        "directional": 135,
+        "quotaToSchool": 121
+      },
+      "plan2026": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 150
+      }
+    },
+    {
+      "name": "西安市第六十二中学(省标)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 151
+      },
+      "plan2026": {
+        "enrollment": 350,
+        "unified": 175,
+        "featuredQuota": 0,
+        "directional": 175,
+        "quotaToSchool": 165
+      }
+    },
+    {
+      "name": "西安市第六十五中学(普高)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": null,
+      "plan2026": {
+        "enrollment": 240,
+        "unified": 240,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市第六十六中学(省示范)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 450,
+        "unified": 225,
+        "featuredQuota": 0,
+        "directional": 225,
+        "quotaToSchool": 204
+      },
+      "plan2026": {
+        "enrollment": 550,
+        "unified": 275,
+        "featuredQuota": 0,
+        "directional": 275,
+        "quotaToSchool": 254
+      }
+    },
+    {
+      "name": "西安市第十一中学(省标)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 330,
+        "unified": 165,
+        "featuredQuota": 0,
+        "directional": 165,
+        "quotaToSchool": 126
+      },
+      "plan2026": {
+        "enrollment": 330,
+        "unified": 165,
+        "featuredQuota": 0,
+        "directional": 165,
+        "quotaToSchool": 144
+      }
+    },
+    {
+      "name": "西安市第十中学(省标)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 360,
+        "unified": 180,
+        "featuredQuota": 0,
+        "directional": 180,
+        "quotaToSchool": 167
+      },
+      "plan2026": {
+        "enrollment": 360,
+        "unified": 180,
+        "featuredQuota": 0,
+        "directional": 180,
+        "quotaToSchool": 162
+      }
+    },
+    {
+      "name": "西安市第十九中学(省标)",
+      "district": "灞桥区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 141
+      },
+      "plan2026": {
+        "enrollment": 330,
+        "unified": 165,
+        "featuredQuota": 0,
+        "directional": 165,
+        "quotaToSchool": 126
+      }
+    },
+    {
+      "name": "西安市第四十三中学(省标)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 145
+      },
+      "plan2026": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 145
+      }
+    },
+    {
+      "name": "西安市第四十二中学(省标)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 151
+      },
+      "plan2026": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 136
+      }
+    },
+    {
+      "name": "西安市第四十五中学(省标)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 145
+      },
+      "plan2026": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 145
+      }
+    },
+    {
+      "name": "西安市第四十八中学(省标)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 330,
+        "unified": 165,
+        "featuredQuota": 0,
+        "directional": 165,
+        "quotaToSchool": 150
+      },
+      "plan2026": {
+        "enrollment": 425,
+        "unified": 212,
+        "featuredQuota": 0,
+        "directional": 213,
+        "quotaToSchool": 197
+      }
+    },
+    {
+      "name": "西安市第四十六中学(省标)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 151
+      },
+      "plan2026": {
+        "enrollment": 355,
+        "unified": 177,
+        "featuredQuota": 0,
+        "directional": 178,
+        "quotaToSchool": 169
+      }
+    },
+    {
+      "name": "西安市第四十四中学(省标)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 360,
+        "unified": 180,
+        "featuredQuota": 0,
+        "directional": 180,
+        "quotaToSchool": 170
+      },
+      "plan2026": {
+        "enrollment": 360,
+        "unified": 180,
+        "featuredQuota": 0,
+        "directional": 180,
+        "quotaToSchool": 169
+      }
+    },
+    {
+      "name": "西安市经开第一中学(省示范)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 430,
+        "unified": 215,
+        "featuredQuota": 0,
+        "directional": 215,
+        "quotaToSchool": 179
+      },
+      "plan2026": {
+        "enrollment": 525,
+        "unified": 262,
+        "featuredQuota": 0,
+        "directional": 263,
+        "quotaToSchool": 226
+      }
+    },
+    {
+      "name": "西安市经开第三中学(省标)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 430,
+        "unified": 215,
+        "featuredQuota": 0,
+        "directional": 215,
+        "quotaToSchool": 194
+      },
+      "plan2026": {
+        "enrollment": 525,
+        "unified": 262,
+        "featuredQuota": 0,
+        "directional": 263,
+        "quotaToSchool": 235
+      }
+    },
+    {
+      "name": "西安市经开第二中学(省标)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 400,
+        "unified": 200,
+        "featuredQuota": 0,
+        "directional": 200,
+        "quotaToSchool": 180
+      },
+      "plan2026": {
+        "enrollment": 410,
+        "unified": 205,
+        "featuredQuota": 0,
+        "directional": 205,
+        "quotaToSchool": 193
+      }
+    },
+    {
+      "name": "西安市育才中学(省示范)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 0,
+        "directional": 210,
+        "quotaToSchool": 114
+      },
+      "plan2026": {
+        "enrollment": 455,
+        "unified": 225,
+        "featuredQuota": 0,
+        "directional": 226,
+        "quotaToSchool": 115
+      }
+    },
+    {
+      "name": "西安市航天中学(省示范)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 40,
+        "directional": 160,
+        "quotaToSchool": 139
+      },
+      "plan2026": {
+        "enrollment": 355,
+        "unified": 177,
+        "featuredQuota": 40,
+        "directional": 178,
+        "quotaToSchool": 148
+      }
+    },
+    {
+      "name": "西安市航天城第一中学(省标)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 116,
+        "unified": 58,
+        "featuredQuota": 0,
+        "directional": 58,
+        "quotaToSchool": 53
+      },
+      "plan2026": {
+        "enrollment": 103,
+        "unified": 51,
+        "featuredQuota": 0,
+        "directional": 52,
+        "quotaToSchool": 46
+      }
+    },
+    {
+      "name": "西安市航天城第二中学(普高)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 116,
+        "unified": 110,
+        "featuredQuota": 0,
+        "directional": 6,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 103,
+        "unified": 97,
+        "featuredQuota": 0,
+        "directional": 6,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市莲湖第一中学(普高)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 220,
+        "unified": 220,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 260,
+        "unified": 253,
+        "featuredQuota": 0,
+        "directional": 7,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市西光中学(省示范)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 470,
+        "unified": 235,
+        "featuredQuota": 0,
+        "directional": 235,
+        "quotaToSchool": 219
+      },
+      "plan2026": {
+        "enrollment": 500,
+        "unified": 250,
+        "featuredQuota": 0,
+        "directional": 250,
+        "quotaToSchool": 230
+      }
+    },
+    {
+      "name": "西安市西大附中浐灞中学(省标)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 720,
+        "unified": 360,
+        "featuredQuota": 0,
+        "directional": 360,
+        "quotaToSchool": 355
+      },
+      "plan2026": {
+        "enrollment": 720,
+        "unified": 360,
+        "featuredQuota": 0,
+        "directional": 360,
+        "quotaToSchool": 347
+      }
+    },
+    {
+      "name": "西安市西电中学(省标)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 0,
+        "directional": 210,
+        "quotaToSchool": 195
+      },
+      "plan2026": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 0,
+        "directional": 210,
+        "quotaToSchool": 197
+      }
+    },
+    {
+      "name": "西安市西航一中(省示范)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 0,
+        "directional": 210,
+        "quotaToSchool": 200
+      },
+      "plan2026": {
+        "enrollment": 500,
+        "unified": 250,
+        "featuredQuota": 0,
+        "directional": 250,
+        "quotaToSchool": 228
+      }
+    },
+    {
+      "name": "西安市车辆中学(省示范)",
+      "district": "西咸新区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 150,
+        "unified": 75,
+        "featuredQuota": 0,
+        "directional": 75,
+        "quotaToSchool": 65
+      },
+      "plan2026": {
+        "enrollment": 125,
+        "unified": 62,
+        "featuredQuota": 0,
+        "directional": 63,
+        "quotaToSchool": 39
+      }
+    },
+    {
+      "name": "西安市远东第一中学(省示范)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 450,
+        "unified": 225,
+        "featuredQuota": 0,
+        "directional": 225,
+        "quotaToSchool": 203
+      },
+      "plan2026": {
+        "enrollment": 450,
+        "unified": 225,
+        "featuredQuota": 0,
+        "directional": 225,
+        "quotaToSchool": 203
+      }
+    },
+    {
+      "name": "西安市远东第二中学(省示范)",
+      "district": "莲湖区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 530,
+        "unified": 265,
+        "featuredQuota": 0,
+        "directional": 265,
+        "quotaToSchool": 210
+      },
+      "plan2026": {
+        "enrollment": 530,
+        "unified": 265,
+        "featuredQuota": 0,
+        "directional": 265,
+        "quotaToSchool": 211
+      }
+    },
+    {
+      "name": "西安市铁一中学(省示范)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 720,
+        "unified": 310,
+        "featuredQuota": 170,
+        "directional": 310,
+        "quotaToSchool": 213
+      },
+      "plan2026": {
+        "enrollment": 720,
+        "unified": 360,
+        "featuredQuota": 270,
+        "directional": 360,
+        "quotaToSchool": 174
+      }
+    },
+    {
+      "name": "西安市阳光中学(省标)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 315,
+        "unified": 157,
+        "featuredQuota": 0,
+        "directional": 158,
+        "quotaToSchool": 130
+      },
+      "plan2026": {
+        "enrollment": 315,
+        "unified": 157,
+        "featuredQuota": 0,
+        "directional": 158,
+        "quotaToSchool": 130
+      }
+    },
+    {
+      "name": "西安市雁塔区第二中学(普高)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 330,
+        "unified": 300,
+        "featuredQuota": 0,
+        "directional": 30,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 330,
+        "unified": 285,
+        "featuredQuota": 0,
+        "directional": 45,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安市高新第二高级中学(省标)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 500,
+        "unified": 250,
+        "featuredQuota": 0,
+        "directional": 250,
+        "quotaToSchool": 225
+      },
+      "plan2026": {
+        "enrollment": 690,
+        "unified": 345,
+        "featuredQuota": 0,
+        "directional": 345,
+        "quotaToSchool": 320
+      }
+    },
+    {
+      "name": "西安市黄河中学(省标)",
+      "district": "新城区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 450,
+        "unified": 225,
+        "featuredQuota": 40,
+        "directional": 225,
+        "quotaToSchool": 213
+      },
+      "plan2026": {
+        "enrollment": 470,
+        "unified": 235,
+        "featuredQuota": 40,
+        "directional": 235,
+        "quotaToSchool": 223
+      }
+    },
+    {
+      "name": "西安建筑科技大学附属中学(省示范)",
+      "district": "碑林区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 320,
+        "unified": 160,
+        "featuredQuota": 0,
+        "directional": 160,
+        "quotaToSchool": 68
+      },
+      "plan2026": {
+        "enrollment": 340,
+        "unified": 170,
+        "featuredQuota": 0,
+        "directional": 170,
+        "quotaToSchool": 74
+      }
+    },
+    {
+      "name": "西安思源中学(省标)",
+      "district": "灞桥区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 730,
+        "unified": 365,
+        "featuredQuota": 0,
+        "directional": 365,
+        "quotaToSchool": 328
+      },
+      "plan2026": {
+        "enrollment": 750,
+        "unified": 375,
+        "featuredQuota": 0,
+        "directional": 375,
+        "quotaToSchool": 342
+      }
+    },
+    {
+      "name": "西安景泓高级中学(普高，营利性)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 400,
+        "unified": 400,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 450,
+        "unified": 450,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安曲江德闳学校(普高)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": null,
+      "plan2026": {
+        "enrollment": 50,
+        "unified": 50,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安电子科技中学(省标)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 440,
+        "unified": 220,
+        "featuredQuota": 0,
+        "directional": 220,
+        "quotaToSchool": 198
+      },
+      "plan2026": {
+        "enrollment": 440,
+        "unified": 220,
+        "featuredQuota": 0,
+        "directional": 220,
+        "quotaToSchool": 186
+      }
+    },
+    {
+      "name": "西安电子科技大学附属中学(省示范)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 312,
+        "unified": 156,
+        "featuredQuota": 0,
+        "directional": 156,
+        "quotaToSchool": 83
+      },
+      "plan2026": {
+        "enrollment": 312,
+        "unified": 156,
+        "featuredQuota": 0,
+        "directional": 156,
+        "quotaToSchool": 82
+      }
+    },
+    {
+      "name": "西安藤信高级中学(普高)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 400,
+        "unified": 388,
+        "featuredQuota": 0,
+        "directional": 12,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 580,
+        "unified": 562,
+        "featuredQuota": 0,
+        "directional": 18,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安西港花园高级中学(省标)",
+      "district": "灞桥区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 580,
+        "unified": 290,
+        "featuredQuota": 0,
+        "directional": 290,
+        "quotaToSchool": 272
+      },
+      "plan2026": {
+        "enrollment": 700,
+        "unified": 350,
+        "featuredQuota": 0,
+        "directional": 350,
+        "quotaToSchool": 335
+      }
+    },
+    {
+      "name": "西安铁一中国际合作学校(省标)",
+      "district": "碑林区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 660,
+        "unified": 255,
+        "featuredQuota": 180,
+        "directional": 255,
+        "quotaToSchool": 222
+      },
+      "plan2026": {
+        "enrollment": 660,
+        "unified": 255,
+        "featuredQuota": 180,
+        "directional": 255,
+        "quotaToSchool": 222
+      }
+    },
+    {
+      "name": "西安铁一中滨河高级中学(省示范)",
+      "district": "灞桥区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 530,
+        "unified": 265,
+        "featuredQuota": 50,
+        "directional": 265,
+        "quotaToSchool": 223
+      },
+      "plan2026": {
+        "enrollment": 580,
+        "unified": 290,
+        "featuredQuota": 50,
+        "directional": 290,
+        "quotaToSchool": 245
+      }
+    },
+    {
+      "name": "西安锦园中学(省标)",
+      "district": "未央区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 330,
+        "unified": 165,
+        "featuredQuota": 0,
+        "directional": 165,
+        "quotaToSchool": 156
+      },
+      "plan2026": {
+        "enrollment": 350,
+        "unified": 175,
+        "featuredQuota": 0,
+        "directional": 175,
+        "quotaToSchool": 156
+      }
+    },
+    {
+      "name": "西安雁南中学(省标)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 410,
+        "unified": 205,
+        "featuredQuota": 0,
+        "directional": 205,
+        "quotaToSchool": 193
+      },
+      "plan2026": {
+        "enrollment": 410,
+        "unified": 205,
+        "featuredQuota": 0,
+        "directional": 205,
+        "quotaToSchool": 184
+      }
+    },
+    {
+      "name": "西安高新一中实验中学(普高)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 500,
+        "unified": 475,
+        "featuredQuota": 0,
+        "directional": 25,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 700,
+        "unified": 660,
+        "featuredQuota": 0,
+        "directional": 40,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安高新一中沣东中学(省示范)",
+      "district": "西咸新区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 220,
+        "unified": 110,
+        "featuredQuota": 0,
+        "directional": 110,
+        "quotaToSchool": 105
+      },
+      "plan2026": {
+        "enrollment": 230,
+        "unified": 115,
+        "featuredQuota": 0,
+        "directional": 115,
+        "quotaToSchool": 94
+      }
+    },
+    {
+      "name": "西安高新区第五高级中学(普高)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 225,
+        "unified": 215,
+        "featuredQuota": 0,
+        "directional": 10,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 315,
+        "unified": 292,
+        "featuredQuota": 0,
+        "directional": 23,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安高新区第四完全中学(普高)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 200,
+        "unified": 200,
+        "featuredQuota": 0,
+        "directional": 0,
+        "quotaToSchool": 0
+      },
+      "plan2026": {
+        "enrollment": 425,
+        "unified": 419,
+        "featuredQuota": 0,
+        "directional": 6,
+        "quotaToSchool": 0
+      }
+    },
+    {
+      "name": "西安高新唐南中学(省标)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 0,
+        "directional": 210,
+        "quotaToSchool": 192
+      },
+      "plan2026": {
+        "enrollment": 420,
+        "unified": 210,
+        "featuredQuota": 0,
+        "directional": 210,
+        "quotaToSchool": 190
+      }
+    },
+    {
+      "name": "西安高新第一中学(省示范)",
+      "district": "雁塔区",
+      "ownership": "民办",
+      "plan2025": {
+        "enrollment": 1160,
+        "unified": 487,
+        "featuredQuota": 360,
+        "directional": 488,
+        "quotaToSchool": 418
+      },
+      "plan2026": {
+        "enrollment": 1160,
+        "unified": 487,
+        "featuredQuota": 360,
+        "directional": 488,
+        "quotaToSchool": 418
+      }
+    },
+    {
+      "name": "西安高新第三中学(省示范)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 440,
+        "unified": 220,
+        "featuredQuota": 0,
+        "directional": 220,
+        "quotaToSchool": 200
+      },
+      "plan2026": {
+        "enrollment": 500,
+        "unified": 250,
+        "featuredQuota": 0,
+        "directional": 250,
+        "quotaToSchool": 228
+      }
+    },
+    {
+      "name": "西安高级中学(省示范)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 510,
+        "unified": 246,
+        "featuredQuota": 30,
+        "directional": 247,
+        "quotaToSchool": 222
+      },
+      "plan2026": {
+        "enrollment": 735,
+        "unified": 357,
+        "featuredQuota": 30,
+        "directional": 358,
+        "quotaToSchool": 309
+      }
+    },
+    {
+      "name": "长庆二中(省标)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 330,
+        "unified": 165,
+        "featuredQuota": 0,
+        "directional": 165,
+        "quotaToSchool": 160
+      },
+      "plan2026": {
+        "enrollment": 380,
+        "unified": 190,
+        "featuredQuota": 0,
+        "directional": 190,
+        "quotaToSchool": 185
+      }
+    },
+    {
+      "name": "陕西师范大学附属中学(省示范)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 596,
+        "unified": 248,
+        "featuredQuota": 0,
+        "directional": 248,
+        "quotaToSchool": 103
+      },
+      "plan2026": {
+        "enrollment": 596,
+        "unified": 248,
+        "featuredQuota": 0,
+        "directional": 248,
+        "quotaToSchool": 79
+      }
+    },
+    {
+      "name": "陕西师范大学附属中学长安校区(省示范)",
+      "district": "雁塔区",
+      "ownership": "公办",
+      "plan2025": null,
+      "plan2026": {
+        "enrollment": 120,
+        "unified": 60,
+        "featuredQuota": 0,
+        "directional": 60,
+        "quotaToSchool": 60
+      }
+    },
+    {
+      "name": "陕西省西咸新区秦汉中学(省示范)",
+      "district": "西咸新区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 118
+      },
+      "plan2026": {
+        "enrollment": 300,
+        "unified": 150,
+        "featuredQuota": 0,
+        "directional": 150,
+        "quotaToSchool": 119
+      }
+    },
+    {
+      "name": "陕西省西安中学(省示范)",
+      "district": "未央区",
+      "ownership": "公办",
+      "plan2025": {
+        "enrollment": 1245,
+        "unified": 571,
+        "featuredQuota": 200,
+        "directional": 572,
+        "quotaToSchool": 551
+      },
+      "plan2026": {
+        "enrollment": 1245,
+        "unified": 569,
+        "featuredQuota": 200,
+        "directional": 570,
+        "quotaToSchool": 553
+      }
+    }
+  ],
+  "curve_candidates": [
+    {
+      "sourceTitle": "2025年西安市城六区中考一分一段表",
+      "year": 2025,
+      "totalRankBase": 49900,
+      "points": [
+        {
+          "score": 802,
+          "rank": 1
+        },
+        {
+          "score": 801,
+          "rank": 70
+        },
+        {
+          "score": 800,
+          "rank": 110
+        },
+        {
+          "score": 795,
+          "rank": 300
+        },
+        {
+          "score": 790,
+          "rank": 650
+        },
+        {
+          "score": 785,
+          "rank": 1260
+        },
+        {
+          "score": 780,
+          "rank": 2115
+        },
+        {
+          "score": 775,
+          "rank": 3300
+        },
+        {
+          "score": 770,
+          "rank": 4572
+        },
+        {
+          "score": 765,
+          "rank": 6017
+        },
+        {
+          "score": 760,
+          "rank": 7610
+        },
+        {
+          "score": 755,
+          "rank": 9235
+        },
+        {
+          "score": 750,
+          "rank": 10929
+        },
+        {
+          "score": 745,
+          "rank": 12654
+        },
+        {
+          "score": 740,
+          "rank": 14379
+        },
+        {
+          "score": 735,
+          "rank": 15959
+        },
+        {
+          "score": 730,
+          "rank": 17539
+        },
+        {
+          "score": 725,
+          "rank": 19119
+        },
+        {
+          "score": 720,
+          "rank": 20699
+        },
+        {
+          "score": 715,
+          "rank": 22300
+        },
+        {
+          "score": 710,
+          "rank": 24300
+        },
+        {
+          "score": 705,
+          "rank": 25439
+        },
+        {
+          "score": 700,
+          "rank": 27260
+        },
+        {
+          "score": 695,
+          "rank": 28555
+        },
+        {
+          "score": 690,
+          "rank": 29830
+        },
+        {
+          "score": 685,
+          "rank": 31105
+        },
+        {
+          "score": 680,
+          "rank": 32380
+        },
+        {
+          "score": 675,
+          "rank": 33655
+        },
+        {
+          "score": 670,
+          "rank": 34930
+        },
+        {
+          "score": 665,
+          "rank": 36205
+        },
+        {
+          "score": 660,
+          "rank": 37480
+        },
+        {
+          "score": 655,
+          "rank": 38755
+        },
+        {
+          "score": 650,
+          "rank": 40030
+        },
+        {
+          "score": 645,
+          "rank": 41305
+        },
+        {
+          "score": 640,
+          "rank": 42580
+        },
+        {
+          "score": 635,
+          "rank": 43855
+        },
+        {
+          "score": 630,
+          "rank": 45120
+        },
+        {
+          "score": 625,
+          "rank": 46370
+        },
+        {
+          "score": 620,
+          "rank": 47620
+        },
+        {
+          "score": 615,
+          "rank": 48870
+        },
+        {
+          "score": 611,
+          "rank": 49900
+        },
+        {
+          "score": 607,
+          "rank": 50440
+        }
+      ]
+    },
+    {
+      "sourceTitle": "2026年西安市初中学业水平考试一分段表（城六区，网传待核验）",
+      "sourceFile": "用户提供图片：2026-07-15 城六区总分一分段表",
+      "year": 2026,
+      "max": 640,
+      "control": 492,
+      "totalRankBase": 80543,
+      "verification": "unverified",
+      "points": [
+        {
+          "score": 633,
+          "rank": 86
+        },
+        {
+          "score": 632,
+          "rank": 121
+        },
+        {
+          "score": 631,
+          "rank": 184
+        },
+        {
+          "score": 630,
+          "rank": 269
+        },
+        {
+          "score": 629,
+          "rank": 350
+        },
+        {
+          "score": 628,
+          "rank": 462
+        },
+        {
+          "score": 627,
+          "rank": 596
+        },
+        {
+          "score": 626,
+          "rank": 752
+        },
+        {
+          "score": 625,
+          "rank": 916
+        },
+        {
+          "score": 624,
+          "rank": 1125
+        },
+        {
+          "score": 623,
+          "rank": 1343
+        },
+        {
+          "score": 622,
+          "rank": 1591
+        },
+        {
+          "score": 621,
+          "rank": 1845
+        },
+        {
+          "score": 620,
+          "rank": 2109
+        },
+        {
+          "score": 619,
+          "rank": 2407
+        },
+        {
+          "score": 618,
+          "rank": 2714
+        },
+        {
+          "score": 617,
+          "rank": 3007
+        },
+        {
+          "score": 616,
+          "rank": 3341
+        },
+        {
+          "score": 615,
+          "rank": 3690
+        },
+        {
+          "score": 614,
+          "rank": 4072
+        },
+        {
+          "score": 613,
+          "rank": 4455
+        },
+        {
+          "score": 612,
+          "rank": 4852
+        },
+        {
+          "score": 611,
+          "rank": 5267
+        },
+        {
+          "score": 610,
+          "rank": 5666
+        },
+        {
+          "score": 609,
+          "rank": 6062
+        },
+        {
+          "score": 608,
+          "rank": 6510
+        },
+        {
+          "score": 607,
+          "rank": 6947
+        },
+        {
+          "score": 606,
+          "rank": 7396
+        },
+        {
+          "score": 605,
+          "rank": 7859
+        },
+        {
+          "score": 604,
+          "rank": 8337
+        },
+        {
+          "score": 603,
+          "rank": 8827
+        },
+        {
+          "score": 602,
+          "rank": 9322
+        },
+        {
+          "score": 601,
+          "rank": 9838
+        },
+        {
+          "score": 600,
+          "rank": 10307
+        },
+        {
+          "score": 599,
+          "rank": 10768
+        },
+        {
+          "score": 598,
+          "rank": 11311
+        },
+        {
+          "score": 597,
+          "rank": 11779
+        },
+        {
+          "score": 596,
+          "rank": 12289
+        },
+        {
+          "score": 595,
+          "rank": 12795
+        },
+        {
+          "score": 594,
+          "rank": 13313
+        },
+        {
+          "score": 593,
+          "rank": 13845
+        },
+        {
+          "score": 592,
+          "rank": 14359
+        },
+        {
+          "score": 591,
+          "rank": 14893
+        },
+        {
+          "score": 590,
+          "rank": 15419
+        },
+        {
+          "score": 589,
+          "rank": 15915
+        },
+        {
+          "score": 588,
+          "rank": 16446
+        },
+        {
+          "score": 587,
+          "rank": 16954
+        },
+        {
+          "score": 586,
+          "rank": 17525
+        },
+        {
+          "score": 585,
+          "rank": 18064
+        },
+        {
+          "score": 584,
+          "rank": 18589
+        },
+        {
+          "score": 583,
+          "rank": 19147
+        },
+        {
+          "score": 582,
+          "rank": 19696
+        },
+        {
+          "score": 581,
+          "rank": 20197
+        },
+        {
+          "score": 580,
+          "rank": 20707
+        },
+        {
+          "score": 579,
+          "rank": 21229
+        },
+        {
+          "score": 578,
+          "rank": 21775
+        },
+        {
+          "score": 577,
+          "rank": 22334
+        },
+        {
+          "score": 576,
+          "rank": 22895
+        },
+        {
+          "score": 575,
+          "rank": 23469
+        },
+        {
+          "score": 574,
+          "rank": 23966
+        },
+        {
+          "score": 573,
+          "rank": 24522
+        },
+        {
+          "score": 572,
+          "rank": 25004
+        },
+        {
+          "score": 571,
+          "rank": 25541
+        },
+        {
+          "score": 570,
+          "rank": 26025
+        },
+        {
+          "score": 569,
+          "rank": 26551
+        },
+        {
+          "score": 568,
+          "rank": 27048
+        },
+        {
+          "score": 567,
+          "rank": 27556
+        },
+        {
+          "score": 566,
+          "rank": 28066
+        },
+        {
+          "score": 565,
+          "rank": 28539
+        },
+        {
+          "score": 564,
+          "rank": 29041
+        },
+        {
+          "score": 563,
+          "rank": 29538
+        },
+        {
+          "score": 562,
+          "rank": 30037
+        },
+        {
+          "score": 561,
+          "rank": 30509
+        },
+        {
+          "score": 560,
+          "rank": 30996
+        },
+        {
+          "score": 559,
+          "rank": 31496
+        },
+        {
+          "score": 558,
+          "rank": 31961
+        },
+        {
+          "score": 557,
+          "rank": 32418
+        },
+        {
+          "score": 556,
+          "rank": 32901
+        },
+        {
+          "score": 555,
+          "rank": 33389
+        },
+        {
+          "score": 554,
+          "rank": 33882
+        },
+        {
+          "score": 553,
+          "rank": 34367
+        },
+        {
+          "score": 552,
+          "rank": 34843
+        },
+        {
+          "score": 551,
+          "rank": 35314
+        },
+        {
+          "score": 550,
+          "rank": 35740
+        },
+        {
+          "score": 549,
+          "rank": 36178
+        },
+        {
+          "score": 548,
+          "rank": 36631
+        },
+        {
+          "score": 547,
+          "rank": 37069
+        },
+        {
+          "score": 546,
+          "rank": 37522
+        },
+        {
+          "score": 545,
+          "rank": 37939
+        },
+        {
+          "score": 544,
+          "rank": 38389
+        },
+        {
+          "score": 543,
+          "rank": 38842
+        },
+        {
+          "score": 542,
+          "rank": 39264
+        },
+        {
+          "score": 541,
+          "rank": 39669
+        },
+        {
+          "score": 540,
+          "rank": 40097
+        },
+        {
+          "score": 539,
+          "rank": 40518
+        },
+        {
+          "score": 538,
+          "rank": 40927
+        },
+        {
+          "score": 537,
+          "rank": 41312
+        },
+        {
+          "score": 536,
+          "rank": 41752
+        },
+        {
+          "score": 535,
+          "rank": 42167
+        },
+        {
+          "score": 534,
+          "rank": 42619
+        },
+        {
+          "score": 533,
+          "rank": 43009
+        },
+        {
+          "score": 532,
+          "rank": 43395
+        },
+        {
+          "score": 531,
+          "rank": 43756
+        },
+        {
+          "score": 530,
+          "rank": 44152
+        },
+        {
+          "score": 529,
+          "rank": 44536
+        },
+        {
+          "score": 528,
+          "rank": 44899
+        },
+        {
+          "score": 527,
+          "rank": 45284
+        },
+        {
+          "score": 526,
+          "rank": 45625
+        },
+        {
+          "score": 525,
+          "rank": 45984
+        },
+        {
+          "score": 524,
+          "rank": 46333
+        },
+        {
+          "score": 523,
+          "rank": 46703
+        },
+        {
+          "score": 522,
+          "rank": 47051
+        },
+        {
+          "score": 521,
+          "rank": 47394
+        },
+        {
+          "score": 520,
+          "rank": 47715
+        },
+        {
+          "score": 519,
+          "rank": 48023
+        },
+        {
+          "score": 518,
+          "rank": 48354
+        },
+        {
+          "score": 517,
+          "rank": 48679
+        },
+        {
+          "score": 516,
+          "rank": 48981
+        },
+        {
+          "score": 515,
+          "rank": 49304
+        },
+        {
+          "score": 514,
+          "rank": 49632
+        },
+        {
+          "score": 513,
+          "rank": 49914
+        },
+        {
+          "score": 512,
+          "rank": 50232
+        },
+        {
+          "score": 511,
+          "rank": 50541
+        }
+      ]
+    }
+  ]
+}

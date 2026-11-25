@@ -1,0 +1,23 @@
+{
+  "admin_portal/main.py": "7e0360cd47f0b26f24a83f16f35b0109bf746e70af09a13016b761fd03969d1e",
+  "admin_portal/static/app.js": "2724f3108a3b3a70ea76eacbc3e2eb87164dd9e2e17c66ea6d14e094daa57e38",
+  "admin_portal/static/index.html": "9eb4e821c3087d19c8b8817dce504260c38016d801717d9e27a8203220326523",
+  "admin_portal/static/login.html": "c19e8d9141551dcc8090c1e7070a188d035494dcfd36c717385588505e945dcb",
+  "admin_portal/static/ops-workspace.js": "5049b29f26157a97dbc64bad9a901cdb488742ca68b052968fa535d3cf728d63",
+  "admin_portal/static/styles.css": "e791f97352a6e4aee2cb16413b5004bccab373d476883ecd70285467540b692e",
+  "alembic/versions/20261125_12_optional_sample_ranks.py": "de0a3868c4eba480245485d18947c4b04d52cc6e0a47bda38c058bde3f23f931",
+  "alembic/versions/20261125_13_ops_archive.py": "4e53aa116e084464a24e8039c41ff1df11fd869c96752d0e52bf408a381d5c68",
+  "app/api/routes/data.py": "d4cbc764bc7bbe7df6e07a8c81afed2f9b282e25c49f504358ba51cfdcee1935",
+  "app/domain/models.py": "3743c0c6e972b36b393608542b99bbeaeb8c0a13f59778d455ccd1f9c93b96dc",
+  "app/domain/schemas.py": "7e333932b04cd43f19d46b94fc6a92d5caf571e77ce80b465d11a0cd8b93bddd",
+  "app/services/analysis_model_service.py": "ddc72024a197ab4c88b35d68b8d6c77a24dfbd16d2f0062c163f0497776d49d3",
+  "app/services/annual_distribution.py": "fd942f2df907eb669fcfc759279ee1aa750839bbca6cc011ba4a10fedce3ea9a",
+  "app/services/calibration_dataset_service.py": "dae166e4d517c566fb5baabe76090d4865ae513344205fa765bdf5df17a1d4f6",
+  "app/services/data_service.py": "9c7514e0f3614760ec8bf0a6ad57bf6b7ede61f7065a81b6810373351c7b818a",
+  "app/services/forecast_calibration.py": "e2336edeb8ac9d0bfb81ae59497a2ef995555a932719ac96d2d6bed97f5c1838",
+  "app/services/prediction.py": "0b93774570a01fb4dcd0ff505e2efc87ddd55fe7a3a6e0759a4e58256da64eaa",
+  "app/services/published_reference_data.py": "f3f282e6b81627d3f5421413b51654999dc68c56c12e1783021615c135b93ed7",
+  "app/services/school_boundary.py": "eb9ea51d2b4feba22b12d89bbc5d1799bf08a6eba83ab0c45668ed5f491ceb6f",
+  "app/services/student_service.py": "26092d630d405fce16556df318139d2ac66b85c6936190633f35653631e9a1b8",
+  "scripts/stage_phase_two_evidence.py": "10925f8e4d4a632fa677cd107c035286b6b48a3fe88299033557bf59b9f66fe5"
+}

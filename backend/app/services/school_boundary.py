@@ -11,6 +11,8 @@ class SchoolAdmissionObservation:
     previous_year_plan: int | None = None
     batch: str | None = None
     anomaly: bool = False
+    target_plan: int | None = None
+    target_plan_base: int | None = None
 
 
 @dataclass(frozen=True)
@@ -35,7 +37,7 @@ class SchoolBoundaryModel:
         observations: tuple[SchoolAdmissionObservation, ...],
         target_candidate_count: int,
     ) -> SchoolBoundary | None:
-        usable = sorted((item for item in observations if item.rank > 0 and item.candidate_count > 0), key=lambda item: item.reference_year, reverse=True)
+        usable = sorted((item for item in observations if 0 < item.rank <= item.candidate_count), key=lambda item: item.reference_year, reverse=True)
         if not usable or target_candidate_count <= 0:
             return None
         decay = min(1.0, max(0.1, float(self.parameters.get("year_decay", 0.75))))
@@ -51,8 +53,11 @@ class SchoolBoundaryModel:
         center = sum(value * weight for value, weight in weighted) / sum(weight for _, weight in weighted)
         latest = usable[0]
         plan_change = None
-        if latest.plan and latest.previous_year_plan:
+        if latest.target_plan and latest.target_plan_base:
+            plan_change = (latest.target_plan - latest.target_plan_base) / latest.target_plan_base
+        elif latest.plan and latest.previous_year_plan and self.parameters.get("legacy_historical_plan_adjustment", True):
             plan_change = (latest.plan - latest.previous_year_plan) / latest.previous_year_plan
+        if plan_change is not None:
             adjustment = plan_change * float(self.parameters.get("plan_elasticity", 0.7))
             limit = float(self.parameters.get("max_plan_adjustment_ratio", 0.3))
             center *= 1 + max(-limit, min(limit, adjustment))

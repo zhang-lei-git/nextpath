@@ -60,7 +60,7 @@ function factValueHtml(fact) {
       school_stage:'学段',short_name:'简称',level:'类型',ownership:'办学性质',district:'所在区',school_code:'学校代码',campus:'校区',
       classes:'班型',cohort_year:'毕业届别',statistical_scope:'统计对象',sample_size:'统计人数',first_tier_rate:'一本比例',six_hundred_rate:'600分比例',
       high_score_count:'高分人数',double_first_class_rate:'双一流比例',undergraduate_rate:'本科比例',note:'适用说明',address:'地址',boarding:'住宿',tuition:'收费',management:'管理',phone:'电话',website:'官网',
-      plan:'招生计划',previous_year_plan:'上年计划',total_full_mark:'总分满分',counted_subjects:'计分科目',points:'分段点',candidate_count:'参考人数',max_score:'满分',
+      plan:'统招生类计划',enrollment:'招生总计划',total_plan:'招生总计划',unified:'统招生类',featured_within_unified:'其中特色班',featured_quota:'其中特色班',directional_category:'定向生类',directional:'定向生类',previous_year_plan:'上年计划',total_full_mark:'总分满分',counted_subjects:'计分科目',points:'分段点',candidate_count:'参考人数',max_score:'满分',
       supporting_url:'补充来源',policy_status:'政策确认情况',chinese:'语文',math:'数学',english:'英语',physics:'物理',politics:'道德与法治',history:'历史',pe:'体育',score:'分数',rank:'位次'};
     const terms={existing_policy_pending_annual_confirmation:'按现行政策，待年度通知确认',registered:'报名人数',eligible:'具备报考资格人数',actual:'实际参考人数'};
     const display=(value,key)=> typeof value==='number'&&key.endsWith('_rate')?`${(value*100).toFixed(1)}%`:Array.isArray(value)?value.map(v=>display(v,key)).join('、'):value&&typeof value==='object'?Object.entries(value).map(([k,v])=>`${labels[k]||k}：${display(v,k)}`).join('；'):terms[value]||String(value??'');
@@ -76,7 +76,7 @@ function formatDate(value) {
   const utc=typeof value==='string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && !/(Z|[+-]\d\d:\d\d)$/.test(value) ? value+'Z' : value;
   return new Date(typeof utc==='number' ? utc*1000 : utc).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'});
 }
-function badge(status) { return `<span class="badge ${status}">${({pending_review:"待审核",approved:"已通过",rejected:"已拒绝",running:"运行中",normalized:"已治理",unchanged:"无变化",failed:"失败",active:"已启用",inactive:"未启用",candidate:"候选版本",paused:"已暂停",open:"待处理",resolved:"已处理",high:"高",medium:"中",low:"低"})[status] || status}</span>`; }
+function badge(status) { return `<span class="badge ${status}">${({pending_review:"待审核",approved:"已通过",rejected:"已拒绝",running:"运行中",normalized:"已治理",unchanged:"无变化",failed:"失败",active:"已启用",inactive:"未启用",candidate:"候选版本",archived:"已归档",paused:"已暂停",open:"待处理",resolved:"已处理",high:"高",medium:"中",low:"低"})[status] || status}</span>`; }
 function collectionStatus(status) { return ({running:"运行中",pending_review:"待审核",normalized:"已治理",unchanged:"无变化",failed:"失败"})[status] || status; }
 function triggerType(value) { return ({scheduled:"定时",manual:"手动",retry:"重试",reprocess:"重新治理"})[value] || value; }
 function changeType(value) { return ({new:"首次采集",changed:"内容有变化",unchanged:"内容无变化"})[value] || value; }
@@ -105,12 +105,18 @@ function renderOverview() {
   const pendingFacts = state.facts.filter((fact) => fact.status === "pending_review").slice(0,5);
   $("#pendingPreview").innerHTML = pendingFacts.length ? pendingFacts.map((fact) => `<div class="list-item"><strong>${text(fact.entity_name)} · ${text(fact.field)}</strong><p>${text(fact.fact_type)} · ${fact.reference_year} · ${badge(fact.status)}</p></div>`).join("") : '<div class="empty">没有待审核数据</div>';
 }
+let sourcePage=1,sourceQuery='',sourceType='',sourceStatus='';
 function renderSources() {
-  $('#sourceCount').textContent = `${state.sources.length} 个来源`;
   const types={official:'主管部门',school_official:'学校官方',media:'媒体',expert:'专家',parent:'家长',manual:'人工'};
-  $('#sourceList').innerHTML=workspaceTable(['来源名称','类型','可信度','操作'],state.sources.map(source=>[
-    `<strong>${text(source.name)}</strong>`,text(types[source.source_type] || source.source_type),text(source.reliability),source.homepage_url?`<a href="${text(source.homepage_url)}" target="_blank" rel="noreferrer">查看链接 ›</a>`:'—'
-  ]),'请先登记第一个数据来源');
+  const node=$('#sourceList');
+  const rows=state.sources.filter(source=>(!sourceQuery||source.name.includes(sourceQuery))&&(!sourceType||source.source_type===sourceType)&&(!sourceStatus||String(source.is_active)===sourceStatus));
+  sourcePage=Math.min(sourcePage,Math.max(1,Math.ceil(rows.length/20)));
+  $('#sourceCount').textContent=`${state.sources.length} 个来源`;
+  node.innerHTML=`<div class="data-filter"><label>名称<input id="sourceQuery" value="${text(sourceQuery)}"></label><label>类型<select id="sourceType"><option value="">全部</option>${Object.entries(types).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label><label>状态<select id="sourceStatus"><option value="">全部</option><option value="true">启用</option><option value="false">停用</option></select></label><button class="button query" id="sourceSearch">查询</button><button class="button text-action" id="sourceReset">重置</button></div>`+workspaceTable(['来源名称','类型','可信度','状态','操作'],rows.slice((sourcePage-1)*20,sourcePage*20).map(source=>[
+    `<strong>${text(source.name)}</strong>`,text(types[source.source_type]||source.source_type),text(source.reliability),badge(source.is_active?'active':'inactive'),workspaceAction('编辑','data-source-edit',source.id)+(source.homepage_url?`<a class="button text-action" href="${text(source.homepage_url)}" target="_blank" rel="noreferrer">原文</a>`:'')
+  ]),'暂无符合条件的数据来源。');
+  $('#sourceType').value=sourceType;$('#sourceStatus').value=sourceStatus;$('#sourceSearch').onclick=()=>{sourcePage=1;sourceQuery=$('#sourceQuery').value;sourceType=$('#sourceType').value;sourceStatus=$('#sourceStatus').value;renderSources()};$('#sourceReset').onclick=()=>{sourcePage=1;sourceQuery=sourceType=sourceStatus='';renderSources()};pager(node,{page:sourcePage,total:rows.length,page_size:20},page=>{sourcePage=page;renderSources()});
+  node.querySelectorAll('[data-source-edit]').forEach(button=>button.onclick=async()=>{const source=state.sources.find(s=>s.id===button.dataset.sourceEdit);try{const refs=await dataApi('sources/'+source.id+'/references'),dialog=document.createElement('dialog');dialog.innerHTML=`<p class="selection-note">关联原件 ${refs.evidence} 份、采集任务 ${refs.jobs} 个、导入记录 ${refs.ingestions} 条</p><form class="form-stack"><label>名称<input name="name" value="${text(source.name)}" required></label><label>类型<select name="source_type">${Object.entries(types).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label><label>可信等级<select name="reliability"><option value="official">官方</option><option value="verified">已核验</option><option value="observation">待核验</option></select></label><label>主页或原文<input name="homepage_url" type="url" value="${text(source.homepage_url||'')}"></label><label>状态<select name="is_active"><option value="true">启用</option><option value="false">停用（暂停关联任务）</option></select></label><div class="dialog-actions"><button type="button" class="button secondary" data-close>取消</button>${Object.values(refs).some(Boolean)?'':'<button type="button" class="button danger" data-delete>删除空来源</button>'}<button class="button" type="submit">保存</button></div></form>`;workspaceDrawer(dialog,'维护数据来源',button);const form=dialog.querySelector('form');for(const key of ['source_type','reliability','is_active'])form.elements[key].value=String(source[key]);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.querySelector('[data-delete]')?.addEventListener('click',()=>{if(!window.confirm('确认删除该无引用来源？'))return;dataApi('sources/'+source.id,{method:'DELETE'}).then(()=>{dialog.close();load()}).catch(error=>dialogError(dialog,error.message))});form.onsubmit=async event=>{event.preventDefault();const body=formData(form);body.is_active=body.is_active==='true';body.homepage_url=body.homepage_url||null;try{await dataApi('sources/'+source.id,{method:'PATCH',body:JSON.stringify(body)});dialog.close();await load()}catch(error){dialogError(dialog,error.message)}}}catch(error){notice(error.message,true)}});
 }
 function renderSelectors() {
   $("#evidenceSource").innerHTML = `<option value="">请选择</option>${state.sources.map((source) => `<option value="${source.id}">${text(source.name)}</option>`).join("")}`;
@@ -200,14 +206,18 @@ $('#admissionImportForm').addEventListener('submit', async event => {
     notice('已提交审核，线上数据未变更'); await load();
   } catch(error) { notice(error.message,true); $('#submitAdmissions').disabled = false; }
 });
+let jobPage=1,jobQuery='',jobStatus='current';
 function renderCollectionJobs() {
+  const rows=state.collectionJobs.filter(j=>(!jobQuery||j.name.includes(jobQuery))&&(jobStatus==='all'||(jobStatus==='archived'?j.archived:!j.archived&&(jobStatus==='current'||String(j.is_active)===jobStatus))));jobPage=Math.min(jobPage,Math.max(1,Math.ceil(rows.length/20)));
   $("#collectionCount").textContent = `${state.collectionJobs.length} 个`;
-  $('#collectionList').innerHTML=workspaceTable(['采集任务','状态／频率','最近执行','操作'],state.collectionJobs.map(job=>[
+  $('#collectionList').innerHTML=`<div class="data-filter"><label>任务名称<input id="jobQuery" value="${text(jobQuery)}"></label><label>状态<select id="jobStatus"><option value="current">日常任务</option><option value="true">启用</option><option value="false">暂停</option><option value="archived">已归档</option><option value="all">全部</option></select></label><button class="button query" id="jobSearch">查询</button><button class="button text-action" id="jobReset">重置</button></div>`+workspaceTable(['采集任务','状态／频率','最近执行','操作'],rows.slice((jobPage-1)*20,jobPage*20).map(job=>[
     `<strong>${text(job.name)}</strong><p class="muted">${text(job.target_url)}</p><span class="muted">${text(job.governance_rule_version || '基础规则')}</span>`,
-    `${badge(job.is_active?'active':'paused')}<div class="muted">每 ${text(job.interval_minutes)} 分钟</div>`,
+    `${badge(job.archived?'archived':job.is_active?'active':'paused')}<div class="muted">每 ${text(job.interval_minutes)} 分钟</div>`,
     `${text(job.last_status?collectionStatus(job.last_status):'尚未运行')}<div class="muted">${text(job.last_message || '')}</div>`,
-    `<div class="actions"><button class="button text-action" data-run-collection="${text(job.id)}">立即采集</button><button class="button text-action" data-edit-job="${text(job.id)}">编辑</button><button class="button secondary" data-toggle-job="${text(job.id)}" data-active="${job.is_active}">${job.is_active?'暂停':'启用'}</button></div>`
+    `<div class="actions" ${job.archived?'hidden':''}><button class="button text-action" data-run-collection="${text(job.id)}">立即采集</button><button class="button text-action" data-edit-job="${text(job.id)}">编辑</button><button class="button secondary" data-toggle-job="${text(job.id)}" data-active="${job.is_active}">${job.is_active?'暂停':'启用'}</button><button class="button danger" data-remove-job="${text(job.id)}">删除/归档</button></div>`
   ]),'还没有采集任务');
+  $('#jobStatus').value=jobStatus;$('#jobSearch').onclick=()=>{jobQuery=$('#jobQuery').value;jobStatus=$('#jobStatus').value;jobPage=1;renderCollectionJobs()};$('#jobReset').onclick=()=>{jobQuery='';jobStatus='current';jobPage=1;renderCollectionJobs()};pager($('#collectionList'),{page:jobPage,total:rows.length,page_size:20},page=>{jobPage=page;renderCollectionJobs()});
+  $$('[data-remove-job]').forEach(button=>button.onclick=async()=>{const job=state.collectionJobs.find(j=>j.id===button.dataset.removeJob);if(!window.confirm(`处理 ${job.name}？无运行历史的任务将删除，有历史的任务将归档。`))return;try{const result=await dataApi('collection-jobs/'+job.id,{method:'DELETE'});notice(result.archived?'任务已归档，历史保留':'任务已删除');await load()}catch(error){notice(error.message,true)}});
   $$("[data-run-collection]").forEach((button) => button.addEventListener("click", () => runCollection(button.dataset.runCollection)));
   $$("[data-edit-job]").forEach((button) => button.addEventListener("click", () => editCollectionJob(button.dataset.editJob)));
   $$("[data-toggle-job]").forEach((button) => button.addEventListener("click", () => toggleCollectionJob(button.dataset.toggleJob, button.dataset.active === "true")));
@@ -298,10 +308,11 @@ function renderLegacyGaps() {
 }
 function renderUsers() {
   const roles={admin:'管理员',collector:'采集录入',reviewer:'核对审核',publisher:'版本发布',analyst:'模型维护',viewer:'只读'};
-  $('#userList').innerHTML=workspaceTable(['用户名','角色','创建时间','最近修改','操作'],state.users.map(user=>[
-    `<strong>${text(user.username)}</strong>`,text(roles[user.role]||user.role),formatDate(user.created_at),formatDate(user.updated_at),`<button class="button secondary" data-reset-user="${text(user.id)}" data-name="${text(user.username)}">重置密码</button>`
+  $('#userList').innerHTML=workspaceTable(['用户名','角色','状态','创建时间','最近修改','操作'],state.users.map(user=>[
+    `<strong>${text(user.username)}</strong>`,text(roles[user.role]||user.role),badge(user.is_active?'active':'inactive'),formatDate(user.created_at),formatDate(user.updated_at),workspaceAction('维护','data-user-edit',user.id)+`<button class="button secondary" data-reset-user="${text(user.id)}" data-name="${text(user.username)}">重置密码</button>`
   ]),'还没有运营用户');
   $$('[data-reset-user]').forEach(button=>button.addEventListener('click',()=>resetPassword(button.dataset.resetUser,button.dataset.name)));
+  $$('[data-user-edit]').forEach(button=>button.onclick=()=>{const user=state.users.find(row=>String(row.id)===button.dataset.userEdit),d=document.createElement('dialog');d.className='short-confirm';d.innerHTML=`<h2>维护账号 · ${text(user.username)}</h2><form class="form-stack"><label>角色<select name="role">${Object.entries(roles).map(([key,label])=>`<option value="${key}">${label}</option>`).join('')}</select></label><label>状态<select name="is_active"><option value="true">启用</option><option value="false">停用</option></select></label><div class="dialog-actions"><button type="button" class="button secondary" data-close>取消</button><button class="button">保存</button></div></form>`;document.body.appendChild(d);d.showModal();d.addEventListener('close',()=>d.remove());const form=d.querySelector('form');form.elements.role.value=user.role;form.elements.is_active.value=String(Boolean(user.is_active));d.querySelector('[data-close]').onclick=()=>d.close();form.onsubmit=async e=>{e.preventDefault();const body=formData(form);body.is_active=body.is_active==='true';try{await api('users/'+user.id,{method:'PATCH',body:JSON.stringify(body)});d.close();await load()}catch(error){dialogError(d,error.message)}}});
 }
 function renderModels() {
   const region=$('#modelRegionSelect').value,status=$('#modelStatusSelect').value;
@@ -400,14 +411,15 @@ function editCandidate(fact) {
   }
   const dialog = document.createElement('dialog');
   const admission = fact.field === '录取参考线';
+  const plan = fact.field === '招生计划';
   const fields = admission ? [
     ['entity_name','学校',fact.entity_name], ['year','年度',fact.reference_year], ['region','招生区域',fact.region],
     ['score','分数',fact.value.score ?? ''], ['full_mark','满分',fact.value.full_mark ?? ''],
-    ['campus','校区',fact.scope.campus ?? ''], ['batch','批次',fact.scope.batch ?? ''],
+    ['school_code','招生代码',fact.scope.school_code ?? ''], ['campus','校区',fact.scope.campus ?? ''], ['batch','批次',fact.scope.batch ?? ''],
     ['admission_type','招生方式',fact.scope.admission_type ?? ''], ['published_on','资料发布日期',fact.value.published_on ?? ''],
-  ] : [['entity_name','对象',fact.entity_name],['year','年度',fact.reference_year],['region','招生区域',fact.region],['summary','资料摘要',fact.value.summary ?? '']];
+  ] : plan ? [['entity_name','学校',fact.entity_name],['year','年度',fact.reference_year],['region','招生区域',fact.region],['school_code','招生代码',fact.scope.school_code??''],['campus','校区',fact.scope.campus??''],['plan','统招生类计划',fact.value.plan??''],['enrollment','招生总计划',fact.value.enrollment??fact.value.total_plan??'']] : [['entity_name','对象',fact.entity_name],['year','年度',fact.reference_year],['region','招生区域',fact.region],['summary','资料摘要',fact.value.summary ?? '']];
   dialog.innerHTML = `<form class="form-stack"><h2>核对候选资料</h2><p>请先查看追溯及原始资料。修改保留审计，审核通过后仍须另行发布。</p>${fields.map(([key,label,value])=>`<label>${label}<input name="${key}" value="${text(value)}" required></label>`).join('')}<label>审核说明<textarea name="note" required></textarea></label><div class="actions"><button type="submit" class="button">保存修改并审核通过</button><button type="button" class="button secondary" data-cancel>取消</button></div></form>`;
-  document.body.appendChild(dialog); dialog.showModal();
+  workspaceDrawer(dialog,'核对候选资料');
   dialog.querySelector('[data-cancel]').onclick = () => {dialog.close(); dialog.remove()};
   dialog.querySelector('form').onsubmit = async event => {
     event.preventDefault(); const values = formData(event.currentTarget);
@@ -415,11 +427,14 @@ function editCandidate(fact) {
       reference_year:Number(values.year),region:values.region,scope:{...fact.scope},value:{...fact.value},evidence_ids:fact.evidence_ids,confidence:fact.confidence};
     if (admission) {
       corrected.value = {...corrected.value,score:Number(values.score),full_mark:Number(values.full_mark),published_on:values.published_on};
-      corrected.scope = {...corrected.scope,campus:values.campus,batch:values.batch,admission_type:values.admission_type,missing_fields:[],needs_entity_review:false};
-      if (!Number.isFinite(corrected.value.score) || corrected.value.score < 0 || corrected.value.score > corrected.value.full_mark) return notice('分数应在0和满分之间', true);
+      corrected.scope = {...corrected.scope,school_code:values.school_code,campus:values.campus,batch:values.batch,admission_type:values.admission_type,missing_fields:[],needs_entity_review:false};
+      if (!Number.isFinite(corrected.value.score) || corrected.value.score < 0 || corrected.value.score > corrected.value.full_mark) return dialogError(dialog,'分数应在0和满分之间');
+    } else if(plan){
+      const count=Number(values.plan),total=Number(values.enrollment);if(!Number.isInteger(count)||!Number.isInteger(total)||count<0||count>total)return dialogError(dialog,'请核对统招生类及总计划');
+      corrected.value={...corrected.value,plan:count,unified:count,total_plan:total,enrollment:total};corrected.scope={...corrected.scope,school_code:values.school_code,campus:values.campus,missing_fields:[],needs_entity_review:false};
     } else corrected.value.summary = values.summary;
     try {await dataApi(`facts/${fact.id}/review`,{method:'POST',body:JSON.stringify({decision:'approved',note:values.note,corrected})}); dialog.close(); dialog.remove(); notice('修改与审核已保存，请在已通过列表发布'); await load()}
-    catch(error) {notice(error.message,true)}
+    catch(error) {dialogError(dialog,error.message)}
   };
 }
 async function reviewCalibrationSample(id, decision) { const note = window.prompt(decision === "approved" ? "审核说明（可留空）" : "拒绝原因", ""); if (note === null) return; try { await analysisApi(`calibration-samples/${id}/review`, { method:"POST", body:JSON.stringify({decision,note}) }); notice("校准样本审核结果已保存"); await load(); } catch (error) { notice(error.message, true); } }
@@ -433,7 +448,7 @@ async function reprocessCollectionRun(id) { const version=window.prompt("治理�
 async function updateAlert(id, status) { try { await dataApi(`alerts/${id}`, {method:"PATCH",body:JSON.stringify({status})}); notice(status === "resolved" ? "待办已处理" : "待办已重新打开"); await load(); } catch(error) { notice(error.message,true); } }
 async function updateGap(id, status) { try { await dataApi(`gaps/${id}`, {method:"PATCH",body:JSON.stringify({status})}); notice(status === "resolved" ? "补数任务已完成" : "补数任务已重新打开"); await load(); } catch(error) { notice(error.message,true); } }
 async function showLineage(id) { try { const lineage=await dataApi(`facts/${id}/lineage`); $("#lineageTitle").textContent=`${lineage.fact.entity_name} · ${lineage.fact.field}`; const evidence=lineage.evidence.length ? lineage.evidence.map((item)=>`<div class="lineage-item"><strong>${text(item.title)}</strong><p>${text(item.source_name || "未登记来源")} · ${formatDate(item.captured_at)}</p>${item.url ? `<p><a href="${text(item.url)}" target="_blank" rel="noreferrer">查看原文</a></p>` : ""}${item.excerpt ? `<blockquote>${text(item.excerpt)}</blockquote>` : ""}</div>`).join("") : '<div class="empty compact">没有关联证据</div>'; const snapshots=lineage.snapshots.length ? lineage.snapshots.map((item)=>`<div class="lineage-item"><strong>${changeType(item.change_type)}</strong><p>${formatDate(item.captured_at)} · ${text(item.final_url || item.source_url)}</p><p>内容哈希 <span class="mono">${text(item.content_hash || "-")}</span></p></div>`).join("") : '<div class="empty compact">人工录入数据没有网页快照</div>'; const steps=lineage.steps.length ? lineage.steps.map((item)=>`<div class="lineage-item"><strong>${text(stepName(item.step_name))}</strong><p>${formatDate(item.created_at)} · ${item.status === "succeeded" ? "完成" : text(item.status)}${item.processor_version ? ` · ${text(item.processor_version)}` : ""}</p></div>`).join("") : '<div class="empty compact">没有自动处理步骤</div>'; const releases=lineage.releases.length ? lineage.releases.map((item)=>`<div class="lineage-item"><strong>${text(item.name)}</strong><p>${item.environment === "production" ? "生产" : "测试"} · ${item.reference_year} · ${formatDate(item.published_at)}</p></div>`).join("") : '<div class="empty compact">尚未进入发布版本</div>'; $("#lineageContent").innerHTML=`<div class="lineage-summary"><span>${badge(lineage.fact.status)}</span><span>${text(lineage.fact.region)} · ${lineage.fact.reference_year}</span></div><section><h3>证据来源</h3>${evidence}</section><section><h3>采集快照</h3>${snapshots}</section><section><h3>处理步骤</h3>${steps}</section><section><h3>发布记录</h3>${releases}</section>`; $("#lineageDialog").showModal(); } catch(error) { notice(error.message,true); } }
-async function resetPassword(userId, username) { const password = window.prompt(`为 ${username} 设置新密码（至少 8 位）`); if (!password) return; try { await api(`users/${userId}/password`, { method:"POST", body:JSON.stringify({password}) }); notice("密码已重置"); await load(); } catch (error) { notice(error.message, true); } }
+function resetPassword(userId,username){const d=document.createElement('dialog');d.className='short-confirm';d.innerHTML=`<h2>重置密码 · ${text(username)}</h2><form class="form-stack"><label>新密码<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><div class="dialog-actions"><button type="button" class="button secondary" data-close>取消</button><button class="button">确认重置</button></div></form>`;document.body.appendChild(d);d.showModal();d.addEventListener('close',()=>d.remove());d.querySelector('[data-close]').onclick=()=>d.close();d.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await api(`users/${userId}/password`,{method:'POST',body:JSON.stringify(formData(e.currentTarget))});d.close();notice('密码已重置');await load()}catch(error){dialogError(d,error.message)}}}
 function formData(form) {
   const result = Object.fromEntries(new FormData(form).entries());
   if ('passed' in result) result.passed = result.passed === 'true';

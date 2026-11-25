@@ -1,0 +1,567 @@
+{
+  "captured_at": "2026-11-25T15:41:55.937573+00:00",
+  "tables": {
+    "student_profiles": {
+      "count": 1,
+      "sha256": "2c5090d62c5df447eaa6f5add1e7e2a3716b1bf418aff899dd7259f3ec51e9fb"
+    },
+    "exams": {
+      "count": 3,
+      "sha256": "c230942cd7d448f12e115ffd920c550dee383ab12783fd064048f8bc917aa07e"
+    },
+    "student_reports": {
+      "count": 16,
+      "sha256": "98138ac10f593eecbdf9828bdfe4e6539952f4027e9b3d8f3bef5672aecfe480"
+    },
+    "analysis_runs": {
+      "count": 32,
+      "sha256": "89a3b2778b3ba4ac872247d417240e64abe34c81bfd1c38379ce5c9f0f16e19f"
+    },
+    "data_facts": {
+      "count": 1024,
+      "sha256": "7852dec5de7a80c25361319f8cda5e820a0fddfc80e1c034650ad5a6c39eb039"
+    },
+    "data_releases": {
+      "count": 6,
+      "sha256": "7004c51ba76dfa244e58e1f4e2997c09ce6d0341b7d0f30a9120699082a7f129"
+    },
+    "position_calibration_samples": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "calibration_datasets": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "analysis_validation_runs": {
+      "count": 0,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "models": [
+    {
+      "analysis_type": "annual_distribution",
+      "version": "annual-curve-v1-西安",
+      "region": "西安",
+      "status": "active",
+      "parameters": {
+        "engine_contract": "annual-distribution-target-curve-v1",
+        "candidate_count_multiplier": 1.0,
+        "target_score_shift": 0.0,
+        "rank_interval_ratio": 0.08,
+        "minimum_rank_interval": 600
+      },
+      "quality_metrics": {
+        "method": "historical_percentile_scale",
+        "validation_status": "awaiting_backtest"
+      }
+    },
+    {
+      "analysis_type": "current_level",
+      "version": "current_level-v1-西安",
+      "region": "西安",
+      "status": "active",
+      "parameters": {
+        "current_history_decay": 0.7
+      },
+      "quality_metrics": {
+        "validation_status": "initial_baseline",
+        "limitations": "初始规则估算，尚无独立跨届精度证明"
+      }
+    },
+    {
+      "analysis_type": "exam_scenarios",
+      "version": "exam_scenarios-v1-西安",
+      "region": "西安",
+      "status": "active",
+      "parameters": {
+        "score_projection_trend_weight": 0.6,
+        "score_projection_max_trend_points": 24,
+        "score_projection_range_points": 10,
+        "score_projection_reference_days": 90,
+        "score_projection_min_time_factor": 0.15
+      },
+      "quality_metrics": {
+        "validation_status": "initial_baseline",
+        "limitations": "初始规则估算，尚无独立跨届精度证明"
+      }
+    },
+    {
+      "analysis_type": "position",
+      "version": "position-rank-curve-v1-西安",
+      "region": "西安",
+      "status": "inactive",
+      "parameters": {
+        "rank_interval_ratio": 0.06,
+        "minimum_rank_interval": 400,
+        "grade_rank_weight": 0,
+        "trend_weight": 0
+      },
+      "quality_metrics": {
+        "method": "rank_curve_interpolation",
+        "validation_status": "awaiting_history"
+      }
+    },
+    {
+      "analysis_type": "position",
+      "version": "position-rank-curve-v1-西安.r2",
+      "region": "西安",
+      "status": "inactive",
+      "parameters": {
+        "rank_interval_ratio": 0.06,
+        "minimum_rank_interval": 400,
+        "grade_rank_weight": 0,
+        "trend_weight": 0,
+        "school_mapping_min_samples": 15,
+        "school_mapping_weight": 0.35,
+        "score_channel_base_uncertainty_pp": 8.0,
+        "rank_channel_prior_uncertainty_pp": 12.0,
+        "rank_channel_calibrated_uncertainty_pp": 5.0,
+        "rank_channel_min_samples": 15,
+        "fusion_conflict_threshold_pp": 8.0,
+        "fusion_conflict_uncertainty_multiplier": 1.35,
+        "fusion_correlation_inflation": 1.25,
+        "difficulty_stage_uncertainty_pp": {
+          "一模": 6.0,
+          "二模": 5.0,
+          "三模": 4.0,
+          "月考": 8.0,
+          "期中": 8.0,
+          "期末": 7.0,
+          "周测": 10.0
+        },
+        "school_difficulty_profiles": {},
+        "difficulty_profile_min_samples": 20
+      },
+      "quality_metrics": {
+        "method": "rank_curve_interpolation",
+        "validation_status": "awaiting_history",
+        "parent_version": "position-rank-curve-v1-西安"
+      }
+    },
+    {
+      "analysis_type": "position",
+      "version": "position-rank-curve-v1-西安.r3",
+      "region": "西安",
+      "status": "inactive",
+      "parameters": {
+        "engine_contract": "position-fusion-pe-default-60-v1",
+        "rank_interval_ratio": 0.06,
+        "minimum_rank_interval": 400,
+        "grade_rank_weight": 0,
+        "trend_weight": 0,
+        "school_mapping_min_samples": 15,
+        "school_mapping_weight": 0.35,
+        "score_channel_base_uncertainty_pp": 8.0,
+        "rank_channel_prior_uncertainty_pp": 12.0,
+        "rank_channel_calibrated_uncertainty_pp": 5.0,
+        "rank_channel_min_samples": 15,
+        "fusion_conflict_threshold_pp": 8.0,
+        "fusion_conflict_uncertainty_multiplier": 1.35,
+        "fusion_correlation_inflation": 1.25,
+        "difficulty_stage_uncertainty_pp": {
+          "一模": 6.0,
+          "二模": 5.0,
+          "三模": 4.0,
+          "月考": 8.0,
+          "期中": 8.0,
+          "期末": 7.0,
+          "周测": 10.0
+        },
+        "school_difficulty_profiles": {},
+        "difficulty_profile_min_samples": 20
+      },
+      "quality_metrics": {
+        "method": "rank_curve_interpolation",
+        "validation_status": "awaiting_history",
+        "parent_version": "position-rank-curve-v1-西安.r2"
+      }
+    },
+    {
+      "analysis_type": "position",
+      "version": "position-rank-curve-v1-西安.r4",
+      "region": "西安",
+      "status": "inactive",
+      "parameters": {
+        "engine_contract": "position-fusion-pe-default-60-v1",
+        "rank_interval_ratio": 0.06,
+        "minimum_rank_interval": 400,
+        "grade_rank_weight": 0,
+        "trend_weight": 0,
+        "school_mapping_min_samples": 15,
+        "school_mapping_weight": 0.35,
+        "score_channel_base_uncertainty_pp": 8.0,
+        "rank_channel_prior_uncertainty_pp": 12.0,
+        "rank_channel_calibrated_uncertainty_pp": 5.0,
+        "rank_channel_min_samples": 15,
+        "fusion_conflict_threshold_pp": 8.0,
+        "fusion_conflict_uncertainty_multiplier": 1.35,
+        "fusion_correlation_inflation": 1.25,
+        "difficulty_stage_uncertainty_pp": {
+          "一模": 6.0,
+          "二模": 5.0,
+          "三模": 4.0,
+          "月考": 8.0,
+          "期中": 8.0,
+          "期末": 7.0,
+          "周测": 10.0
+        },
+        "school_difficulty_profiles": {},
+        "difficulty_profile_min_samples": 20,
+        "score_projection_trend_weight": 0.6,
+        "score_projection_max_trend_points": 24.0,
+        "score_projection_range_points": 10.0
+      },
+      "quality_metrics": {
+        "method": "rank_curve_interpolation",
+        "validation_status": "awaiting_history",
+        "parent_version": "position-rank-curve-v1-西安.r3"
+      }
+    },
+    {
+      "analysis_type": "position",
+      "version": "position-rank-curve-v1-西安.r5",
+      "region": "西安",
+      "status": "active",
+      "parameters": {
+        "engine_contract": "position-fusion-pe-default-60-v1",
+        "rank_interval_ratio": 0.06,
+        "minimum_rank_interval": 400,
+        "grade_rank_weight": 0,
+        "trend_weight": 0,
+        "school_mapping_min_samples": 15,
+        "school_mapping_weight": 0.35,
+        "score_channel_base_uncertainty_pp": 8.0,
+        "rank_channel_prior_uncertainty_pp": 12.0,
+        "rank_channel_calibrated_uncertainty_pp": 5.0,
+        "rank_channel_min_samples": 15,
+        "fusion_conflict_threshold_pp": 8.0,
+        "fusion_conflict_uncertainty_multiplier": 1.35,
+        "fusion_correlation_inflation": 1.25,
+        "difficulty_stage_uncertainty_pp": {
+          "一模": 6.0,
+          "二模": 5.0,
+          "三模": 4.0,
+          "月考": 8.0,
+          "期中": 8.0,
+          "期末": 7.0,
+          "周测": 10.0
+        },
+        "school_difficulty_profiles": {},
+        "difficulty_profile_min_samples": 20,
+        "score_projection_trend_weight": 0.6,
+        "score_projection_max_trend_points": 24.0,
+        "score_projection_range_points": 10.0,
+        "score_projection_volatility_weight": 0.5,
+        "score_projection_max_volatility_points": 12.0,
+        "rank_projection_trend_weight": 0.5,
+        "rank_projection_max_shift_pp": 5.0,
+        "score_projection_reference_days": 90,
+        "score_projection_min_time_factor": 0.15,
+        "target_exam_month": 6,
+        "target_exam_day": 21
+      },
+      "quality_metrics": {
+        "method": "rank_curve_interpolation",
+        "validation_status": "awaiting_history",
+        "parent_version": "position-rank-curve-v1-西安.r4"
+      }
+    },
+    {
+      "analysis_type": "school_boundary",
+      "version": "school-boundary-v1-西安",
+      "region": "西安",
+      "status": "active",
+      "parameters": {
+        "engine_contract": "school-boundary-position-range-v1",
+        "year_decay": 0.75,
+        "plan_elasticity": 0.7,
+        "minimum_boundary_width_pp": 0.8,
+        "preferred_observation_count": 3,
+        "sparse_data_extra_width_pp": 1.5,
+        "anomaly_weight": 0.35,
+        "anomaly_extra_width_pp": 0.8
+      },
+      "quality_metrics": {
+        "method": "weighted_historical_position",
+        "validation_status": "awaiting_backtest"
+      }
+    },
+    {
+      "analysis_type": "school_mapping",
+      "version": "school_mapping-v1-西安",
+      "region": "西安",
+      "status": "active",
+      "parameters": {
+        "rank_channel_min_samples": 15,
+        "rank_channel_calibrated_uncertainty_pp": 5
+      },
+      "quality_metrics": {
+        "validation_status": "initial_baseline",
+        "limitations": "初始规则估算，尚无独立跨届精度证明"
+      }
+    },
+    {
+      "analysis_type": "score_forecast",
+      "version": "score_forecast-baseline-v1-西安",
+      "region": "西安",
+      "status": "active",
+      "parameters": {
+        "paired_score_min_samples": 15
+      },
+      "quality_metrics": {
+        "validation_status": "initial_baseline",
+        "limitations": "初始规则估算，尚无独立跨届精度证明"
+      }
+    }
+  ],
+  "releases": [
+    {
+      "name": "2024西安市全市九年级报名统计（官方原文核验）",
+      "reference_year": 2024,
+      "region": "西安市全市",
+      "environment": "production",
+      "data_purpose": "forecast",
+      "usable_for_prediction": 1,
+      "id": "dbd5b203-5e72-4864-b0b0-1924f44f4e92",
+      "published_at": "2026-11-20 16:35:09.859267"
+    },
+    {
+      "name": "2025 西安城六区历史升学参考数据（旧系统迁移 v1）",
+      "reference_year": 2025,
+      "region": "西安",
+      "environment": "production",
+      "data_purpose": "forecast",
+      "usable_for_prediction": 1,
+      "id": "3854a901-840e-4873-a896-dd538d9908f6",
+      "published_at": "2026-08-06 02:32:40"
+    },
+    {
+      "name": "school-directory-descriptions-20261120-v1",
+      "reference_year": 2026,
+      "region": "西安",
+      "environment": "production",
+      "data_purpose": "school_directory",
+      "usable_for_prediction": 0,
+      "id": "5fd0e130-3589-421a-93c3-decf69c94a64",
+      "published_at": "2026-11-20 15:27:29.310597"
+    },
+    {
+      "name": "2026 西安城六区升学参考数据（旧系统迁移测试版）",
+      "reference_year": 2026,
+      "region": "西安",
+      "environment": "test",
+      "data_purpose": "demo_or_backtest",
+      "usable_for_prediction": 0,
+      "id": "b4a9f874-bb63-41ff-947f-82768fcae356",
+      "published_at": "2026-08-05 08:00:05"
+    },
+    {
+      "name": "2026 西安城六区升学参考数据（旧系统迁移测试版 v2）",
+      "reference_year": 2026,
+      "region": "西安",
+      "environment": "test",
+      "data_purpose": "demo_or_backtest",
+      "usable_for_prediction": 0,
+      "id": "ee0e18e5-2bdc-4855-a634-b6a3288ac285",
+      "published_at": "2026-08-05 08:28:48"
+    },
+    {
+      "name": "2027届现行计分政策 v1",
+      "reference_year": 2027,
+      "region": "西安",
+      "environment": "production",
+      "data_purpose": "forecast",
+      "usable_for_prediction": 1,
+      "id": "9e39df3d-d853-4921-bb98-31ea0723ebd3",
+      "published_at": "2026-11-15 13:06:10.244529"
+    }
+  ],
+  "recent_results": [
+    {
+      "case": 1,
+      "model_versions": {
+        "student_forecast": "position-rank-curve-v1-西安.r5",
+        "annual_distribution": "annual-curve-v1-西安",
+        "school_boundary": "school-boundary-v1-西安",
+        "score_forecast": "score_forecast-baseline-v1-西安",
+        "current_level": "current_level-v1-西安",
+        "school_mapping": "school_mapping-v1-西安",
+        "exam_scenarios": "exam_scenarios-v1-西安",
+        "algorithm": "two-groups-score-rank-v9"
+      },
+      "current": {
+        "estimated_rank_range": [
+          41472,
+          49542
+        ],
+        "total_range": [
+          490.5,
+          490.5
+        ],
+        "school_tiers": {
+          "reach": [],
+          "match": [
+            "西安博迪学校",
+            "西安博爱学校",
+            "西咸泾河泾华学校"
+          ],
+          "safe": []
+        }
+      },
+      "projection": {
+        "estimated_rank_range": [
+          41472,
+          49542
+        ],
+        "total_range": [
+          478.0,
+          502.9
+        ],
+        "school_tiers": {
+          "reach": [],
+          "match": [
+            "西安博迪学校",
+            "西安博爱学校",
+            "西咸泾河泾华学校"
+          ],
+          "safe": []
+        }
+      }
+    },
+    {
+      "case": 2,
+      "model_versions": {
+        "student_forecast": "position-rank-curve-v1-西安.r5",
+        "annual_distribution": "annual-curve-v1-西安",
+        "school_boundary": "school-boundary-v1-西安",
+        "score_forecast": "score_forecast-baseline-v1-西安",
+        "current_level": "current_level-v1-西安",
+        "school_mapping": "school_mapping-v1-西安",
+        "exam_scenarios": "exam_scenarios-v1-西安",
+        "algorithm": "two-groups-score-rank-v9"
+      },
+      "current": {
+        "estimated_rank_range": [
+          33482,
+          41552
+        ],
+        "total_range": [
+          515.0,
+          515.0
+        ],
+        "school_tiers": {
+          "reach": [
+            "西安市大明宫中学",
+            "西安市第四十五中学",
+            "西安市第五十八中学"
+          ],
+          "match": [
+            "西安市昆仑中学",
+            "西安市第四十四中学",
+            "西安市汉都新苑中学"
+          ],
+          "safe": [
+            "西安博迪学校",
+            "西安博爱学校",
+            "西咸泾河泾华学校"
+          ]
+        }
+      },
+      "projection": {
+        "estimated_rank_range": [
+          27439,
+          37976
+        ],
+        "total_range": [
+          513.6,
+          545.8
+        ],
+        "school_tiers": {
+          "reach": [
+            "西安市华山中学",
+            "西安市西电中学",
+            "西安市莲湖第一中学"
+          ],
+          "match": [
+            "西安市庆华中学",
+            "西安市第七十一中学",
+            "西安市第十一中学"
+          ],
+          "safe": [
+            "西安市第四十三中学",
+            "西安市第四十二中学",
+            "西安电子科技中学"
+          ]
+        }
+      }
+    },
+    {
+      "case": 3,
+      "model_versions": {
+        "student_forecast": "position-rank-curve-v1-西安.r5",
+        "annual_distribution": "annual-curve-v1-西安",
+        "school_boundary": "school-boundary-v1-西安",
+        "score_forecast": "score_forecast-baseline-v1-西安",
+        "current_level": "current_level-v1-西安",
+        "school_mapping": "school_mapping-v1-西安",
+        "exam_scenarios": "exam_scenarios-v1-西安",
+        "algorithm": "two-groups-score-rank-v9"
+      },
+      "current": {
+        "estimated_rank_range": [
+          28746,
+          36816
+        ],
+        "total_range": [
+          529.5,
+          529.5
+        ],
+        "school_tiers": {
+          "reach": [
+            "西安市第七十一中学",
+            "西安市庆华中学",
+            "西安市华山中学"
+          ],
+          "match": [
+            "西安市第十一中学",
+            "西安东仪中学",
+            "西安市第三十四中学"
+          ],
+          "safe": [
+            "长庆二中",
+            "西安市东方中学",
+            "西安市宇航中学"
+          ]
+        }
+      },
+      "projection": {
+        "estimated_rank_range": [
+          21830,
+          34844
+        ],
+        "total_range": [
+          523.2,
+          559.2
+        ],
+        "school_tiers": {
+          "reach": [
+            "西安市第四十八中学",
+            "西安市黄河中学",
+            "西安市航天中学"
+          ],
+          "match": [
+            "西安市第六十六中学",
+            "西安市中铁中学",
+            "西安市第七十中学"
+          ],
+          "safe": [
+            "西安市昆仑中学",
+            "西安市第四十四中学",
+            "西安市汉都新苑中学"
+          ]
+        }
+      }
+    }
+  ]
+}

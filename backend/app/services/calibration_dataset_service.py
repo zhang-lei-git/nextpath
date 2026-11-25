@@ -14,6 +14,9 @@ class CalibrationDatasetService:
             item=await self.session.get(PositionCalibrationSample,identity)
             if not item or item.status!='approved' or item.region!=region:raise HTTPException(422,'样本须已审核且地区一致')
             if not item.evidence_ids or not item.source_note:raise HTTPException(422,'样本缺原始证据或来源说明')
+            score_usable = item.mock_total_score is not None and item.final_total_score is not None and bool(item.mock_full_mark) and item.mock_full_mark == item.final_full_mark
+            rank_usable = all(getattr(item,k) for k in ('grade_rank','grade_size','final_city_rank','final_candidate_count'))
+            if not (score_usable or rank_usable):raise HTTPException(422,'样本尚无可比的分数配对或完整位次映射，请补齐后冻结')
             for evidence in item.evidence_ids:
                 if not await self.session.get(DataEvidence,evidence):raise HTTPException(422,'样本关联的证据不存在')
             key=(item.anonymous_group or tuple(sorted(item.evidence_ids)),item.cohort_year,item.assessment_stage)
@@ -26,7 +29,9 @@ class CalibrationDatasetService:
 
     @staticmethod
     def read(row):return dict(id=row.id,name=row.name,region=row.region,status=row.status,content_hash=row.content_hash,
-        sample_count=len(row.samples),created_at=row.created_at,note=row.note)
+        sample_count=len(row.samples), independent_students=len({(s.get('cohort_year'),s.get('anonymous_group') or s.get('id')) for s in row.samples}),
+        score_sample_count=sum(s.get('mock_total_score') is not None and s.get('final_total_score') is not None and bool(s.get('mock_full_mark')) and s.get('mock_full_mark')==s.get('final_full_mark') for s in row.samples),
+        rank_sample_count=sum(all(s.get(k) for k in ('grade_rank','grade_size','final_city_rank','final_candidate_count')) for s in row.samples),created_at=row.created_at,note=row.note)
 
     async def list(self):return [self.read(r) for r in await self.session.scalars(select(CalibrationDataset).order_by(CalibrationDataset.created_at.desc()))]
 

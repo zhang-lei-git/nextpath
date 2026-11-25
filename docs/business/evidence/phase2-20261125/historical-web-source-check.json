@@ -1,0 +1,1817 @@
+[
+  {
+    "year": 2023,
+    "url": "https://www.xijingtongcheng.com/xian-education/1370.html",
+    "status": "third_party_pending_review",
+    "text_sha256": "f24db0ba0c724f5dad837dd974a2eb0e5fbe62a2c1b78ddaa3f8894f7be712c2",
+    "rows": [
+      {
+        "school_name_raw": "西工大附中",
+        "school_code_raw": "010102",
+        "reported_score": 672.0,
+        "admission_type": null,
+        "raw_score_cell": "672 （定转统669）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "铁一中",
+        "school_code_raw": "010118",
+        "reported_score": 671.0,
+        "admission_type": null,
+        "raw_score_cell": "671 （定转统670）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "高新一中",
+        "school_code_raw": "010430",
+        "reported_score": 671.0,
+        "admission_type": null,
+        "raw_score_cell": "671〈南区664）",
+        "ownership": "民办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "交大附中",
+        "school_code_raw": "010103",
+        "reported_score": 667.0,
+        "admission_type": null,
+        "raw_score_cell": "667 （定转统666）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "铁一金湾",
+        "school_code_raw": "/",
+        "reported_score": 648.0,
+        "admission_type": null,
+        "raw_score_cell": "648",
+        "ownership": "/",
+        "level": "/"
+      },
+      {
+        "school_name_raw": "铁一湖滨",
+        "school_code_raw": "/",
+        "reported_score": 630.0,
+        "admission_type": null,
+        "raw_score_cell": "630 （长安区）\r\n                \r\n                \r\n                    640 （城六区）",
+        "ownership": "/",
+        "level": "/"
+      },
+      {
+        "school_name_raw": "西安中学",
+        "school_code_raw": "010527",
+        "reported_score": 657.0,
+        "admission_type": null,
+        "raw_score_cell": "657 （定转统656）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "铁一国际合作学校",
+        "school_code_raw": "010128",
+        "reported_score": 663.0,
+        "admission_type": null,
+        "raw_score_cell": "663 （定转统662）",
+        "ownership": "民办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "市一中",
+        "school_code_raw": "010301",
+        "reported_score": 653.0,
+        "admission_type": null,
+        "raw_score_cell": "653",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "崇是中学 （原师大分校）",
+        "school_code_raw": "010436",
+        "reported_score": 650.0,
+        "admission_type": null,
+        "raw_score_cell": "650 （定转统645）",
+        "ownership": "民办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "交大航天学校",
+        "school_code_raw": "010443",
+        "reported_score": 652.0,
+        "admission_type": null,
+        "raw_score_cell": "652 （定转统650）",
+        "ownership": "民办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "83中",
+        "school_code_raw": "010202",
+        "reported_score": 650.0,
+        "admission_type": null,
+        "raw_score_cell": "650 （定转统649）（对等639）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "曲江一中",
+        "school_code_raw": "010441",
+        "reported_score": 649.0,
+        "admission_type": null,
+        "raw_score_cell": "649 （定转统648）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "85中",
+        "school_code_raw": "010406",
+        "reported_score": 650.0,
+        "admission_type": null,
+        "raw_score_cell": "650",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "创新港中学",
+        "school_code_raw": "010545",
+        "reported_score": 648.0,
+        "admission_type": null,
+        "raw_score_cell": "648",
+        "ownership": "公办",
+        "level": "普高"
+      },
+      {
+        "school_name_raw": "铁一陆港",
+        "school_code_raw": "010617",
+        "reported_score": 655.0,
+        "admission_type": null,
+        "raw_score_cell": "655",
+        "ownership": "公办",
+        "level": "普高"
+      },
+      {
+        "school_name_raw": "西北大学附中",
+        "school_code_raw": "010119",
+        "reported_score": 645.0,
+        "admission_type": null,
+        "raw_score_cell": "645 （641定转统）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "89中",
+        "school_code_raw": "010205",
+        "reported_score": 649.0,
+        "admission_type": null,
+        "raw_score_cell": "649 （定转统647）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "26中",
+        "school_code_raw": "010112",
+        "reported_score": 646.0,
+        "admission_type": null,
+        "raw_score_cell": "646 （定转统645）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "64中",
+        "school_code_raw": "010605",
+        "reported_score": 645.0,
+        "admission_type": null,
+        "raw_score_cell": "645",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "经开一中",
+        "school_code_raw": "010531",
+        "reported_score": 641.0,
+        "admission_type": null,
+        "raw_score_cell": "641 （639定转统）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "高新一中沣东中学",
+        "school_code_raw": "010533",
+        "reported_score": 642.0,
+        "admission_type": null,
+        "raw_score_cell": "642",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "西安高级中学",
+        "school_code_raw": "010530",
+        "reported_score": 646.0,
+        "admission_type": null,
+        "raw_score_cell": "646",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "8中",
+        "school_code_raw": "010131",
+        "reported_score": 634.0,
+        "admission_type": null,
+        "raw_score_cell": "634 （定转统626）",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "西电附中",
+        "school_code_raw": "010408",
+        "reported_score": 640.0,
+        "admission_type": null,
+        "raw_score_cell": "640 （定转统629）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "西安电子科技中学",
+        "school_code_raw": "010413",
+        "reported_score": 629.0,
+        "admission_type": null,
+        "raw_score_cell": "629",
+        "ownership": "民办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "第六中学",
+        "school_code_raw": "010105",
+        "reported_score": 635.0,
+        "admission_type": null,
+        "raw_score_cell": "635",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "高新第三中学",
+        "school_code_raw": "010440",
+        "reported_score": 635.0,
+        "admission_type": null,
+        "raw_score_cell": "635 （定转统632）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "西咸新区秦汉中学",
+        "school_code_raw": "010548",
+        "reported_score": 630.0,
+        "admission_type": null,
+        "raw_score_cell": "630",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "75中",
+        "school_code_raw": "010506",
+        "reported_score": 632.0,
+        "admission_type": null,
+        "raw_score_cell": "632",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "建筑科技大学附中",
+        "school_code_raw": "010122",
+        "reported_score": 630.0,
+        "admission_type": null,
+        "raw_score_cell": "630",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "东城一中",
+        "school_code_raw": "010609",
+        "reported_score": 629.0,
+        "admission_type": null,
+        "raw_score_cell": "629 （定转统627）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "西大附中浐灞中学",
+        "school_code_raw": "010532",
+        "reported_score": 619.0,
+        "admission_type": null,
+        "raw_score_cell": "619",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "庆安高级中学",
+        "school_code_raw": "010313",
+        "reported_score": 627.0,
+        "admission_type": null,
+        "raw_score_cell": "627 （定转统625）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "6中分校",
+        "school_code_raw": "010145",
+        "reported_score": 627.0,
+        "admission_type": null,
+        "raw_score_cell": "627",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "远东一中",
+        "school_code_raw": "010312",
+        "reported_score": 621.0,
+        "admission_type": null,
+        "raw_score_cell": "621 （定转统619）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "70中",
+        "school_code_raw": "010320",
+        "reported_score": 614.0,
+        "admission_type": null,
+        "raw_score_cell": "614",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "雁塔区第二中学",
+        "school_code_raw": "010451",
+        "reported_score": 618.0,
+        "admission_type": null,
+        "raw_score_cell": "618",
+        "ownership": "公办",
+        "level": "普高"
+      },
+      {
+        "school_name_raw": "航天中学",
+        "school_code_raw": "010415",
+        "reported_score": 621.0,
+        "admission_type": null,
+        "raw_score_cell": "621 （定转统618）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "82中",
+        "school_code_raw": "010114",
+        "reported_score": 619.0,
+        "admission_type": null,
+        "raw_score_cell": "619 （定转统617）",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "远东二中",
+        "school_code_raw": "010316",
+        "reported_score": 616.0,
+        "admission_type": null,
+        "raw_score_cell": "616",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "西航一中",
+        "school_code_raw": "010510",
+        "reported_score": 623.0,
+        "admission_type": null,
+        "raw_score_cell": "623 （定转统622）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "育才中学",
+        "school_code_raw": "010405",
+        "reported_score": 614.0,
+        "admission_type": null,
+        "raw_score_cell": "614 （定转统612）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "66中",
+        "school_code_raw": "010505",
+        "reported_score": 616.0,
+        "admission_type": null,
+        "raw_score_cell": "616 （定转统612）",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "黄河中学",
+        "school_code_raw": "010214",
+        "reported_score": 612.0,
+        "admission_type": null,
+        "raw_score_cell": "612 （定转统612）",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "中铁中学",
+        "school_code_raw": "010107",
+        "reported_score": 602.0,
+        "admission_type": null,
+        "raw_score_cell": "602",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "经开三中",
+        "school_code_raw": "010535",
+        "reported_score": 615.0,
+        "admission_type": null,
+        "raw_score_cell": "615",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "浐灞第二中学",
+        "school_code_raw": "010550",
+        "reported_score": 596.0,
+        "admission_type": null,
+        "raw_score_cell": "596",
+        "ownership": "公办",
+        "level": "普高"
+      },
+      {
+        "school_name_raw": "55中",
+        "school_code_raw": "010603",
+        "reported_score": 632.0,
+        "admission_type": null,
+        "raw_score_cell": "632",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "86中",
+        "school_code_raw": "010115",
+        "reported_score": 605.0,
+        "admission_type": null,
+        "raw_score_cell": "605",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "10中",
+        "school_code_raw": "010302",
+        "reported_score": 604.0,
+        "admission_type": null,
+        "raw_score_cell": "604",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "雁南中学",
+        "school_code_raw": "010437",
+        "reported_score": 597.0,
+        "admission_type": null,
+        "raw_score_cell": "597 （定转统596）",
+        "ownership": "民办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "西安阳光中学 （原交大阳光）",
+        "school_code_raw": "010452",
+        "reported_score": 605.0,
+        "admission_type": null,
+        "raw_score_cell": "605",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "车辆中学",
+        "school_code_raw": "010513",
+        "reported_score": 598.0,
+        "admission_type": null,
+        "raw_score_cell": "598",
+        "ownership": "公办",
+        "level": "省示范"
+      },
+      {
+        "school_name_raw": "泾河新城一中",
+        "school_code_raw": "010546",
+        "reported_score": 596.0,
+        "admission_type": null,
+        "raw_score_cell": "596",
+        "ownership": "公办",
+        "level": "普高"
+      },
+      {
+        "school_name_raw": "第二中学",
+        "school_code_raw": "010108",
+        "reported_score": 608.0,
+        "admission_type": null,
+        "raw_score_cell": "608",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "48中",
+        "school_code_raw": "010503",
+        "reported_score": 592.0,
+        "admission_type": null,
+        "raw_score_cell": "592",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "华山中学",
+        "school_code_raw": "010216",
+        "reported_score": 595.0,
+        "admission_type": null,
+        "raw_score_cell": "595+",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "71中",
+        "school_code_raw": "010113",
+        "reported_score": 590.0,
+        "admission_type": null,
+        "raw_score_cell": "590",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "11中",
+        "school_code_raw": "010501",
+        "reported_score": 605.0,
+        "admission_type": null,
+        "raw_score_cell": "605",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "西外附中",
+        "school_code_raw": "010318",
+        "reported_score": 585.0,
+        "admission_type": null,
+        "raw_score_cell": "585",
+        "ownership": "民办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "西安工业大学附中",
+        "school_code_raw": "010120",
+        "reported_score": 585.0,
+        "admission_type": null,
+        "raw_score_cell": "585",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "高新区第五高级中学",
+        "school_code_raw": "011008",
+        "reported_score": 577.0,
+        "admission_type": null,
+        "raw_score_cell": "577",
+        "ownership": "公办",
+        "level": "普高"
+      },
+      {
+        "school_name_raw": "锦园中学",
+        "school_code_raw": "010526",
+        "reported_score": 580.0,
+        "admission_type": null,
+        "raw_score_cell": "580",
+        "ownership": "民办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "30中",
+        "school_code_raw": "010208",
+        "reported_score": 590.0,
+        "admission_type": null,
+        "raw_score_cell": "590",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "42中",
+        "school_code_raw": "010305",
+        "reported_score": 585.0,
+        "admission_type": null,
+        "raw_score_cell": "585左右",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "昆仑中学",
+        "school_code_raw": "010217",
+        "reported_score": 595.0,
+        "admission_type": null,
+        "raw_score_cell": "595+",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "经开第二中学",
+        "school_code_raw": "010528",
+        "reported_score": 598.0,
+        "admission_type": null,
+        "raw_score_cell": "598 （定转统585）",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "25中",
+        "school_code_raw": "010304",
+        "reported_score": 559.0,
+        "admission_type": null,
+        "raw_score_cell": "559",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "大明宫中学",
+        "school_code_raw": "010210",
+        "reported_score": 565.0,
+        "admission_type": null,
+        "raw_score_cell": "565 （定转统560）",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "38中",
+        "school_code_raw": "010203",
+        "reported_score": 555.0,
+        "admission_type": null,
+        "raw_score_cell": "555+",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "五环中学",
+        "school_code_raw": "010610",
+        "reported_score": 615.0,
+        "admission_type": null,
+        "raw_score_cell": "615 （612定转统）",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "庆华中学",
+        "school_code_raw": "010615",
+        "reported_score": 597.0,
+        "admission_type": null,
+        "raw_score_cell": "597 （定转统594）",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "西安宇航中学",
+        "school_code_raw": "010620",
+        "reported_score": 565.0,
+        "admission_type": null,
+        "raw_score_cell": "565",
+        "ownership": "公办",
+        "level": "省标"
+      },
+      {
+        "school_name_raw": "西航二中汉都新苑中学",
+        "school_code_raw": "/",
+        "reported_score": 569.0,
+        "admission_type": null,
+        "raw_score_cell": "569",
+        "ownership": "/",
+        "level": "普高"
+      },
+      {
+        "school_name_raw": "58中",
+        "school_code_raw": "/",
+        "reported_score": 565.0,
+        "admission_type": null,
+        "raw_score_cell": "565",
+        "ownership": "/",
+        "level": "普高"
+      }
+    ],
+    "note": "网页表格120条；仅提取首个数字且保留原单元格，不将定转统、预估或空值假作统招。",
+    "unparsed_rows": [
+      [
+        "5",
+        "师大附中",
+        "省示范",
+        "公办",
+        "010407",
+        "（定转统664）"
+      ],
+      [
+        "8",
+        "铁一滨河",
+        "省示范",
+        "民办",
+        "010618",
+        "（定转统663）"
+      ],
+      [
+        "12",
+        "市三中",
+        "省示范",
+        "公办",
+        "010104",
+        "（定转统655）\r\n                \r\n                \r\n                     （爱心657）"
+      ],
+      [
+        "15",
+        "长安一中",
+        "省示范",
+        "公办",
+        "010901",
+        "长安区639"
+      ],
+      [
+        "27",
+        "高新唐南中学",
+        "省标",
+        "民办",
+        "010434",
+        "补录153人"
+      ],
+      [
+        "28",
+        "交大附中空港高级中学",
+        "普高",
+        "公办",
+        "010547",
+        "补录44人"
+      ],
+      [
+        "30",
+        "高新一中实验中学",
+        "普高",
+        "公办",
+        "010453",
+        "补录46人"
+      ],
+      [
+        "31",
+        "89中分校",
+        "昔高",
+        "公办",
+        "010219",
+        "补录83人"
+      ],
+      [
+        "32",
+        "西光中学",
+        "省示范",
+        "公办",
+        "010215",
+        "（定转统630）"
+      ],
+      [
+        "38",
+        "航天城一中",
+        "省标",
+        "公办",
+        "城六区 010449 长安区  010921",
+        "城六区635\r\n                \r\n                \r\n                    长安区631"
+      ],
+      [
+        "39",
+        "曲江第二中学",
+        "省标",
+        "公办",
+        "010444",
+        "补录23人"
+      ],
+      [
+        "42",
+        "航天城二中",
+        "普高",
+        "公办",
+        "010923",
+        "长安区628\r\n                \r\n                \r\n                    城六区632"
+      ],
+      [
+        "48",
+        "72中 （西光中学分校）",
+        "省标",
+        "公办",
+        "010209",
+        "补录11人"
+      ],
+      [
+        "52",
+        "长安一中一民校区",
+        "省标",
+        "民办",
+        "长安区 010918",
+        "长安区622"
+      ],
+      [
+        "56",
+        "高新第二高级中学",
+        "省标",
+        "公办",
+        "城六区 010448 长安区  010920",
+        "补录13\r\n                \r\n                \r\n                    长安区630"
+      ],
+      [
+        "64",
+        "含光中学",
+        "省标",
+        "公办",
+        "010106",
+        "/"
+      ],
+      [
+        "66",
+        "西安太白学校 （原西电太白）",
+        "省标",
+        "民办",
+        "010427",
+        "补录51人"
+      ],
+      [
+        "67",
+        "西电中学",
+        "省标",
+        "公办",
+        "010310",
+        "补录3人"
+      ],
+      [
+        "74",
+        "黄冈泾河中学",
+        "省标",
+        "民办",
+        "010549",
+        "补录92人"
+      ],
+      [
+        "75",
+        "西安南开高级中学",
+        "普高",
+        "民办",
+        "010922",
+        "长安区608"
+      ],
+      [
+        "80",
+        "44中",
+        "省标",
+        "公办",
+        "010306",
+        "/"
+      ],
+      [
+        "83",
+        "西安东仪中学",
+        "省标",
+        "公办",
+        "010409",
+        "/"
+      ],
+      [
+        "90",
+        "34中",
+        "省标",
+        "公办",
+        "010602",
+        "/"
+      ],
+      [
+        "91",
+        "45中",
+        "省标",
+        "公办",
+        "010401",
+        "/"
+      ],
+      [
+        "92",
+        "46中",
+        "省标",
+        "公办",
+        "010402",
+        "补录8人"
+      ],
+      [
+        "94",
+        "53中",
+        "省标",
+        "公办",
+        "010403",
+        "/"
+      ],
+      [
+        "95",
+        "西港花园高级中学",
+        "省标",
+        "民办",
+        "010621",
+        "补录55人"
+      ],
+      [
+        "96",
+        "东方中学",
+        "省标",
+        "公办",
+        "010218",
+        "/"
+      ],
+      [
+        "98",
+        "长庆二中",
+        "省标",
+        "公办",
+        "010529",
+        "/"
+      ],
+      [
+        "100",
+        "43中",
+        "省标",
+        "公办",
+        "010206",
+        "/"
+      ],
+      [
+        "102",
+        "62中",
+        "省标",
+        "公办",
+        "010604",
+        "补录5人"
+      ],
+      [
+        "103",
+        "西安博爱国际学校",
+        "省标",
+        "民办",
+        "010521",
+        "补录609人"
+      ],
+      [
+        "104",
+        "19中",
+        "省标",
+        "公办",
+        "010601",
+        "/"
+      ],
+      [
+        "105",
+        "西安思源中学",
+        "省标",
+        "民办",
+        "010133",
+        "补录329人"
+      ],
+      [
+        "106",
+        "成阳泾华中学",
+        "省标",
+        "民办",
+        "010544",
+        "补录290人"
+      ],
+      [
+        "107",
+        "西安博迪中学",
+        "省标",
+        "民办",
+        "010425",
+        "补录163人"
+      ],
+      [
+        "108",
+        "陕西实验高级中学",
+        "省标",
+        "民办",
+        "011103",
+        "补录159人"
+      ],
+      [
+        "109",
+        "蓝田工业园高级中学",
+        "省标",
+        "民办",
+        "011310",
+        "补录98人"
+      ],
+      [
+        "110",
+        "长安二中",
+        "省示范",
+        "公办",
+        "010902",
+        "长安区603"
+      ],
+      [
+        "114",
+        "西工大附中分校",
+        "省标",
+        "民办",
+        "010139",
+        "/"
+      ],
+      [
+        "115",
+        "阎良西飞一中",
+        "省示范",
+        "公办",
+        "010705",
+        "/"
+      ],
+      [
+        "116",
+        "长安四中",
+        "省示范",
+        "公办",
+        "/",
+        "长安区590\r\n                \r\n                \r\n                    城六区补录68人"
+      ],
+      [
+        "117",
+        "高新区第六高级中学",
+        "/",
+        "/",
+        "/",
+        "补录61人"
+      ],
+      [
+        "120",
+        "西咸新区空港枫叶学校",
+        "/",
+        "/",
+        "/",
+        "/"
+      ]
+    ]
+  },
+  {
+    "year": 2024,
+    "url": "https://www.xinshinet.com/lz/zkfsx/6140.html",
+    "status": "third_party_pending_review",
+    "text_sha256": "959041cd1340d4d75197cb4a02a6e8a1dffc1a1adf9e193c91405813c1c2c03b",
+    "rows": [
+      {
+        "school_name_raw": "西安市铁一中学",
+        "reported_unified": 666.0,
+        "reported_directional_transfer": 662.8
+      },
+      {
+        "school_name_raw": "西北工业大学附属中学",
+        "reported_unified": 664.0,
+        "reported_directional_transfer": 662.5
+      },
+      {
+        "school_name_raw": "西安交通大学附属中学",
+        "reported_unified": 662.5,
+        "reported_directional_transfer": 661.7
+      },
+      {
+        "school_name_raw": "西安铁一中滨河高级中学",
+        "reported_unified": 657.5,
+        "reported_directional_transfer": 656.5
+      },
+      {
+        "school_name_raw": "陕西师范大学附属中学",
+        "reported_unified": 657.3,
+        "reported_directional_transfer": 657.0
+      },
+      {
+        "school_name_raw": "西安高新第一中学",
+        "reported_unified": 655.9,
+        "reported_directional_transfer": 653.0
+      },
+      {
+        "school_name_raw": "陕西省西安中学",
+        "reported_unified": 648.9,
+        "reported_directional_transfer": 648.3
+      },
+      {
+        "school_name_raw": "西安市第三中学",
+        "reported_unified": 647.7,
+        "reported_directional_transfer": 647.1
+      },
+      {
+        "school_name_raw": "西安市第一中学",
+        "reported_unified": 641.5,
+        "reported_directional_transfer": 640.9
+      },
+      {
+        "school_name_raw": "西安市第八十三中学",
+        "reported_unified": 638.5,
+        "reported_directional_transfer": 637.5
+      },
+      {
+        "school_name_raw": "西安市第八十五中学",
+        "reported_unified": 638.4,
+        "reported_directional_transfer": 636.3
+      },
+      {
+        "school_name_raw": "西安市曲江第一中学",
+        "reported_unified": 638.4,
+        "reported_directional_transfer": 637.3
+      },
+      {
+        "school_name_raw": "西安市第二十六中学",
+        "reported_unified": 635.3,
+        "reported_directional_transfer": 634.1
+      },
+      {
+        "school_name_raw": "西安市第八十九中学",
+        "reported_unified": 634.9,
+        "reported_directional_transfer": 633.7
+      },
+      {
+        "school_name_raw": "长安区第一中学",
+        "reported_unified": 630.0,
+        "reported_directional_transfer": 629.0
+      },
+      {
+        "school_name_raw": "西安市经开第一中学",
+        "reported_unified": 629.0,
+        "reported_directional_transfer": 628.6
+      },
+      {
+        "school_name_raw": "西安高新一中洋东中学",
+        "reported_unified": 624.0,
+        "reported_directional_transfer": 621.0
+      },
+      {
+        "school_name_raw": "西北大学附属中学",
+        "reported_unified": 624.6,
+        "reported_directional_transfer": 620.0
+      },
+      {
+        "school_name_raw": "西安高级中学",
+        "reported_unified": 623.8,
+        "reported_directional_transfer": 621.3
+      },
+      {
+        "school_name_raw": "西安市西光中学",
+        "reported_unified": 621.5,
+        "reported_directional_transfer": 618.7
+      },
+      {
+        "school_name_raw": "西咸新区秦汉中学",
+        "reported_unified": 621.1,
+        "reported_directional_transfer": 620.6
+      },
+      {
+        "school_name_raw": "西安市第六中学",
+        "reported_unified": 618.3,
+        "reported_directional_transfer": 614.7
+      },
+      {
+        "school_name_raw": "西安高新第三中学",
+        "reported_unified": 617.8,
+        "reported_directional_transfer": 615.1
+      },
+      {
+        "school_name_raw": "西安市第七十五中学",
+        "reported_unified": 617.6,
+        "reported_directional_transfer": 616.8
+      },
+      {
+        "school_name_raw": "西安电子科技大学附属中学",
+        "reported_unified": 611.0,
+        "reported_directional_transfer": 611.9
+      },
+      {
+        "school_name_raw": "西安建筑科技大学附属中学",
+        "reported_unified": 608.0,
+        "reported_directional_transfer": 609.3
+      },
+      {
+        "school_name_raw": "西安市西航一中",
+        "reported_unified": 609.3,
+        "reported_directional_transfer": 611.3
+      },
+      {
+        "school_name_raw": "西安市东城第一中学",
+        "reported_unified": 608.4,
+        "reported_directional_transfer": 607.0
+      },
+      {
+        "school_name_raw": "西安市庆安高级中学",
+        "reported_unified": 597.9,
+        "reported_directional_transfer": 597.9
+      },
+      {
+        "school_name_raw": "西安市远东第一中学",
+        "reported_unified": 597.9,
+        "reported_directional_transfer": 597.9
+      },
+      {
+        "school_name_raw": "西安市远东第二中学",
+        "reported_unified": 595.5,
+        "reported_directional_transfer": 594.7
+      },
+      {
+        "school_name_raw": "西安市航天中学",
+        "reported_unified": 594.3,
+        "reported_directional_transfer": 592.0
+      },
+      {
+        "school_name_raw": "西安市第六十六中学",
+        "reported_unified": 592.0,
+        "reported_directional_transfer": 590.0
+      },
+      {
+        "school_name_raw": "长安二中",
+        "reported_unified": 591.3,
+        "reported_directional_transfer": 589.9
+      },
+      {
+        "school_name_raw": "西安市第七十中学",
+        "reported_unified": 589.9,
+        "reported_directional_transfer": 587.7
+      },
+      {
+        "school_name_raw": "西安市育才中学",
+        "reported_unified": 586.0,
+        "reported_directional_transfer": 585.0
+      },
+      {
+        "school_name_raw": "西安市车辆中学",
+        "reported_unified": 575.5,
+        "reported_directional_transfer": 573.0
+      },
+      {
+        "school_name_raw": "临潼中学",
+        "reported_unified": 551.6,
+        "reported_directional_transfer": 547.0
+      }
+    ],
+    "note": "网页实际可读，2023表格待进一步结构化；第三方数据未核验独立实际录取。"
+  },
+  {
+    "year": 2025,
+    "url": "https://www.xinshinet.com/lz/zkfsx/13605.html",
+    "status": "third_party_pending_review",
+    "text_sha256": "974fb500b5a5bf6a2c2acaaa8e89a1aa61a87d68c17c2d06e0b384a23a3a6509",
+    "rows": [
+      {
+        "school_name_raw": "西北工业大学附属中学",
+        "reported_score": 785.7,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市铁一中学",
+        "reported_score": 782.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安交通大学附属中学",
+        "reported_score": 780.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安高新第一中学",
+        "reported_score": 779.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "陕西师范大学附属中学",
+        "reported_score": 776.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安铁一中滨河高级学校",
+        "reported_score": 775.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "陕西省西安中学",
+        "reported_score": 766.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第三中学",
+        "reported_score": 766.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第一中学",
+        "reported_score": 759.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市长安区第一中学",
+        "reported_score": 758.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第八十三中学",
+        "reported_score": 756.4,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第八十五中学",
+        "reported_score": 755.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安高新一中沣东中学",
+        "reported_score": 753.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市曲江第一中学",
+        "reported_score": 750.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第二十六中学",
+        "reported_score": 748.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第八十九中学",
+        "reported_score": 748.6,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市经开第一中学",
+        "reported_score": 746.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西北大学附属中学",
+        "reported_score": 739.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西咸新区秦汉中学",
+        "reported_score": 735.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安高级中学",
+        "reported_score": 734.4,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第六中学",
+        "reported_score": 728.4,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市西光中学",
+        "reported_score": 728.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安高新第三中学",
+        "reported_score": 728.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第七十五中学",
+        "reported_score": 727.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安电子科技大学附属中学",
+        "reported_score": 724.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市东城第一中学",
+        "reported_score": 722.4,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安建筑科技大学附属中学",
+        "reported_score": 720.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市西航一中",
+        "reported_score": 719.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市远东第一中学",
+        "reported_score": 712.2,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市庆安高级中学",
+        "reported_score": 711.4,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市远东第二中学",
+        "reported_score": 710.6,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市航天中学",
+        "reported_score": 706.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第六十六中学",
+        "reported_score": 700.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第七十中学",
+        "reported_score": 696.6,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市育才中学",
+        "reported_score": 694.9,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市车辆中学",
+        "reported_score": 687.9,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安铁一中国际合作学校",
+        "reported_score": 774.4,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "铁一中陆港高级中学",
+        "reported_score": 764.9,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安崇是中学",
+        "reported_score": 764.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西咸新区铁一中金湾中学",
+        "reported_score": 761.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市创新港中学",
+        "reported_score": 761.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "高新一中陆港中学",
+        "reported_score": 752.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安交通大学附属中学航天高级中学",
+        "reported_score": 748.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西咸新区空港实验高级中学",
+        "reported_score": 747.4,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市高新第二高级中学",
+        "reported_score": 745.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市太乙路中学",
+        "reported_score": 745.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安高新一中实验中学",
+        "reported_score": 742.7,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第八十九中学分校",
+        "reported_score": 741.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第八中学",
+        "reported_score": 741.2,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市航天城第一中学",
+        "reported_score": 739.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市航天城第二中学",
+        "reported_score": 739.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "陕西师范大学陆港高级中学",
+        "reported_score": 734.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安国际港务区实验中学",
+        "reported_score": 730.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安高新唐南中学",
+        "reported_score": 729.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第六中学分校",
+        "reported_score": 729.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市曲江第二中学",
+        "reported_score": 729.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第五十五中学",
+        "reported_score": 724.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市雁塔区第二中学",
+        "reported_score": 720.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第二中学",
+        "reported_score": 719.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市含光中学",
+        "reported_score": 718.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第七十二中学",
+        "reported_score": 718.4,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第八十二中学",
+        "reported_score": 716.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市西大附中浐灞中学",
+        "reported_score": 716.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "高新区第四完全中学",
+        "reported_score": 716.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市阳光中学",
+        "reported_score": 711.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市经开第三中学",
+        "reported_score": 710.1,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市五环中学",
+        "reported_score": 708.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市黄河中学",
+        "reported_score": 703.2,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第四十八中学",
+        "reported_score": 701.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市中铁中学",
+        "reported_score": 697.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安雁南中学",
+        "reported_score": 696.1,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市浐灞第二中学",
+        "reported_score": 696.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西咸新区泾河新城第一中学",
+        "reported_score": 690.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第八十六中学",
+        "reported_score": 688.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市莲湖第一中学",
+        "reported_score": 687.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市西电中学",
+        "reported_score": 685.1,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市华山中学",
+        "reported_score": 684.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市庆华中学",
+        "reported_score": 683.6,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第七十一中学",
+        "reported_score": 683.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第十一中学",
+        "reported_score": 680.7,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安东仪中学",
+        "reported_score": 679.9,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第三十四中学",
+        "reported_score": 676.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安工业大学附中",
+        "reported_score": 676.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安太白学校",
+        "reported_score": 676.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第三十中学",
+        "reported_score": 675.4,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安锦园中学",
+        "reported_score": 671.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安藤信高级中学",
+        "reported_score": 670.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第五十八中学",
+        "reported_score": 667.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第四十五中学",
+        "reported_score": 667.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市大明宫中学",
+        "reported_score": 666.8,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市昆仑中学",
+        "reported_score": 664.6,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第四十四中学",
+        "reported_score": 662.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市汉都新苑中学",
+        "reported_score": 661.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第三十八中学",
+        "reported_score": 660.5,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第四十六中学",
+        "reported_score": 659.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "长庆二中",
+        "reported_score": 655.7,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市东方中学",
+        "reported_score": 655.1,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市宇航中学",
+        "reported_score": 654.6,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第五十三中学",
+        "reported_score": 652.7,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第四十三中学",
+        "reported_score": 652.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第四十二中学",
+        "reported_score": 651.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安电子科技中学",
+        "reported_score": 649.1,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安西港花园高级中学",
+        "reported_score": 648.2,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安外国语学校",
+        "reported_score": 647.1,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第十九中学",
+        "reported_score": 644.1,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第六十二中学",
+        "reported_score": 641.9,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安市第二十五中学",
+        "reported_score": 639.3,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安博迪学校",
+        "reported_score": 631.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安博爱学校",
+        "reported_score": 628.2,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西咸泾河泾华学校",
+        "reported_score": 627.0,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安思源中学",
+        "reported_score": 623.2,
+        "admission_type": null
+      },
+      {
+        "school_name_raw": "西安高新区第五高级中学",
+        "reported_score": 617.2,
+        "admission_type": null
+      }
+    ],
+    "note": "网页实际可读，2023表格待进一步结构化；第三方数据未核验独立实际录取。"
+  }
+]

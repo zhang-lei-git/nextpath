@@ -17,6 +17,7 @@ from app.domain.schemas import (
     DataReleaseRead,
     DataSourceCreate,
     DataSourceRead,
+    DataSourceUpdate,
     EvidenceCreate,
     EvidenceRead,
     FactLineageRead,
@@ -334,6 +335,18 @@ async def list_sources(
     return await DataService(session).list_sources()
 
 
+@router.get('/sources/{source_id}/references')
+async def source_references(source_id:str,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    return await DataService(session).source_references(source_id)
+
+@router.patch('/sources/{source_id}',response_model=DataSourceRead)
+async def update_source(source_id:str,payload:DataSourceUpdate,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    return await DataService(session).update_source(source_id,payload)
+
+@router.delete('/sources/{source_id}')
+async def delete_source(source_id:str,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    return await DataService(session).remove_source(source_id)
+
 @router.post("/evidence", response_model=EvidenceRead, status_code=201)
 async def create_evidence(
     payload: EvidenceCreate,
@@ -397,6 +410,10 @@ async def update_collection_job(
 ) -> CollectionJobRead:
     return await DataService(session).update_collection_job(job_id, payload)
 
+
+@router.delete('/collection-jobs/{job_id}')
+async def delete_collection_job(job_id:str,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    return await DataService(session).remove_collection_job(job_id)
 
 @router.post("/collection-jobs/{job_id}/run", response_model=DataIngestionRead)
 async def run_collection_job(

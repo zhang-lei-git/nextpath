@@ -19,6 +19,11 @@ class PublishedSchoolReference:
     batch: str | None = None
     anomaly: bool = False
     admission_type: str | None = None
+    school_code: str | None = None
+    campus: str | None = None
+    rank_kind: str | None = None
+    target_plan: int | None = None
+    target_plan_base: int | None = None
 
 
 @dataclass(frozen=True)
@@ -37,10 +42,11 @@ class PublishedReferenceData:
     curve_reference_years: tuple[int, ...] = ()
     target_candidate_count: int | None = None
     population_evidence_ids: tuple[str, ...] = ()
+    school_plans: tuple[dict, ...] = ()
 
     @property
     def has_any_fact(self) -> bool:
-        return bool(self.rank_points or self.school_references or self.policy_summary)
+        return bool(self.rank_points or self.school_references or self.policy_summary or self.school_plans)
 
 
 class PublishedReferenceDataService:
@@ -131,23 +137,52 @@ class PublishedReferenceDataService:
             target_population, target_range = None, None
         if target_population is not None:
             count_range = target_range
+        plans = [plan for dataset in datasets for plan in dataset.school_plans]
+        target_release = await self.repository.latest_release(region, before_year, as_of=as_of)
+        if target_release:
+            target_dataset = await self._from_release(target_release, before_year)
+            if target_dataset:
+                plans.extend(target_dataset.school_plans)
+        target_plans = [plan for plan in plans if plan['year'] == before_year]
+        def attach_plan(reference):
+            # Identity must match a unique admission route; ambiguous names remain unresolved.
+            matches = [plan for plan in plans if plan['year'] <= before_year and plan['name'] == reference.name
+                       and (not reference.school_code or plan.get('school_code') == reference.school_code)
+                       and (not reference.campus or plan.get('campus') == reference.campus)]
+            def unique_plan(year):
+                rows = [plan for plan in matches if plan['year'] == year and plan.get('school_code') and plan.get('campus')]
+                return rows[0]['plan'] if len(rows) == 1 else None
+            # Do not attach scoped plans to unresolved legacy identities when multiple campus codes occur.
+            identities={(plan['school_code'],plan['campus']) for plan in matches if plan.get('school_code') and plan.get('campus')}
+            if len(identities)>1:return reference
+            historical_plan = unique_plan(reference.reference_year)
+            previous_plan = unique_plan(reference.reference_year - 1)
+            # Apply only the target-year plan against the latest observed year. A past
+            # expansion is already reflected in its subsequent actual cutoff.
+            return replace(reference, plan=historical_plan or reference.plan,
+                           previous_year_plan=previous_plan or reference.previous_year_plan,
+                           target_plan=unique_plan(before_year), target_plan_base=historical_plan)
+        references = []
+        for item in datasets:
+            for ref in item.school_references:
+                ref = replace(ref, candidate_count=candidate_count) if item.reference_year == curve_source.reference_year else ref
+                references.append(attach_plan(ref))
         return PublishedReferenceData(
             reference_year=curve_source.reference_year,
             release_id=curve_source.release_id,
             rank_source=curve_source.rank_source,
             rank_points=curve_source.rank_points,
-            school_references=tuple(replace(reference, candidate_count=candidate_count)
-                if item.reference_year == curve_source.reference_year else reference
-                for item in datasets for reference in item.school_references),
+            school_references=tuple(references),
             policy_summary=latest.policy_summary,
             rank_full_mark=curve_source.rank_full_mark,
             candidate_count=candidate_count,
-            release_ids=tuple(dict.fromkeys([item.release_id for item in datasets if item.release_id] + population_release_ids)),
+            release_ids=tuple(dict.fromkeys([item.release_id for item in datasets if item.release_id] + population_release_ids + ([target_release.id] if target_plans and target_release else []))),
             candidate_count_range=count_range,
             candidate_count_confidence=confidence,
             curve_reference_years=tuple(item.reference_year for item in datasets if item.rank_points),
             target_candidate_count=target_population,
             population_evidence_ids=tuple(dict.fromkeys(population_evidence_ids)),
+            school_plans=tuple(plans),
         )
 
     async def _from_release(self, release, reference_year: int) -> PublishedReferenceData | None:
@@ -158,7 +193,8 @@ class PublishedReferenceDataService:
         rank_full_mark: float | None = None
         candidate_count: int | None = None
         school_references: list[PublishedSchoolReference] = []
-        plan_by_school: dict[str, tuple[int | None, int | None]] = {}
+        plan_by_school: dict[tuple, tuple[int | None, int | None]] = {}
+        school_plans = []
 
         for fact in admissions:
             if fact.field == "一分一段参考点":
@@ -174,7 +210,12 @@ class PublishedReferenceDataService:
                 base = fact.value.get("candidate_count")
                 candidate_count = int(base) if isinstance(base, (float, int)) else None
             elif fact.field == "招生计划":
-                plan_by_school[fact.entity_name] = (
+                if fact.scope.get('admission_type') == '统招' and fact.scope.get('school_code') and fact.scope.get('campus'):
+                    count = fact.value.get('plan')
+                    if isinstance(count,int) and not isinstance(count,bool) and count > 0:
+                        school_plans.append(dict(year=reference_year,name=fact.entity_name,school_code=fact.scope['school_code'],campus=fact.scope['campus'],plan=count))
+                plan_key = (fact.entity_name, fact.scope.get("school_code"), fact.scope.get("campus"), fact.scope.get("admission_type"))
+                plan_by_school[plan_key] = (
                     int(fact.value["plan"]) if isinstance(fact.value.get("plan"), (float, int)) else None,
                     int(fact.value["previous_year_plan"]) if isinstance(fact.value.get("previous_year_plan"), (float, int)) else None,
                 )
@@ -191,10 +232,17 @@ class PublishedReferenceDataService:
             ):
                 score = float(fact.value["score"])
                 rank = None
-                if len(rank_points) >= 2:
+                if fact.scope.get("admission_type") == "统招" and fact.value.get("rank_kind") == "verified_actual" and fact.confidence in ("official", "verified") and isinstance(fact.value.get("rank"),int) and fact.value["rank"] > 0 and (not candidate_count or fact.value["rank"] <= candidate_count):
+                    rank=fact.value["rank"]
+                    rank_kind="verified_actual"
+                elif len(rank_points) >= 2:
                     from app.services.position_engine import PositionEngine
                     rank = PositionEngine(rank_points).estimate(score).rank
-                plan, previous_plan = plan_by_school.get(fact.entity_name, (None, None))
+                    rank_kind="curve_derived"
+                else:
+                    rank_kind=None
+                plan_key = (fact.entity_name, fact.scope.get("school_code"), fact.scope.get("campus"), admission_type)
+                plan, previous_plan = plan_by_school.get(plan_key, (None, None))
                 school_references.append(
                     PublishedSchoolReference(
                         name=fact.entity_name,
@@ -208,6 +256,8 @@ class PublishedReferenceDataService:
                         batch=fact.scope.get("batch"),
                         anomaly=bool(fact.scope.get("anomaly")),
                         admission_type=admission_type,
+                        school_code=fact.scope.get("school_code"), campus=fact.scope.get("campus"),
+                        rank_kind=rank_kind if rank is not None else None,
                     )
                 )
 
@@ -228,5 +278,6 @@ class PublishedReferenceDataService:
             policy_summary=policy_summary,
             rank_full_mark=rank_full_mark,
             candidate_count=candidate_count,
+            school_plans=tuple(school_plans),
         )
         return data if data.has_any_fact else None

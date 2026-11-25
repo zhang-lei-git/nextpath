@@ -1,0 +1,455 @@
+{
+  "status": "diagnostic_only",
+  "metrics": {
+    "matched_exact_or_unique_alias": 63,
+    "mae": 16.13,
+    "bias": -16.12,
+    "covered": 2,
+    "formal_score_samples": 0,
+    "formal_rank_samples": 0,
+    "reason": "Single third-party source, route and actual cutoff not independently verified; old frozen baseline was reconstructed with contradictory population denominator."
+  },
+  "pairs": [
+    {
+      "school": "西北工业大学附属中学",
+      "predicted": 613.2,
+      "reported": 623.3,
+      "difference": -10.1,
+      "covered": true
+    },
+    {
+      "school": "西安市铁一中学",
+      "predicted": 610.7,
+      "reported": 622.4,
+      "difference": -11.7,
+      "covered": false
+    },
+    {
+      "school": "西安交通大学附属中学",
+      "predicted": 609.4,
+      "reported": 617.9,
+      "difference": -8.5,
+      "covered": false
+    },
+    {
+      "school": "西安市第三中学",
+      "predicted": 597.9,
+      "reported": 609.1,
+      "difference": -11.2,
+      "covered": false
+    },
+    {
+      "school": "西安市第二中学",
+      "predicted": 561.2,
+      "reported": 596.3,
+      "difference": -35.1,
+      "covered": false
+    },
+    {
+      "school": "西安市第二十六中学",
+      "predicted": 584.4,
+      "reported": 596,
+      "difference": -11.6,
+      "covered": false
+    },
+    {
+      "school": "西北大学附属中学",
+      "predicted": 577.4,
+      "reported": 595.3,
+      "difference": -17.9,
+      "covered": false
+    },
+    {
+      "school": "西安市第八中学",
+      "predicted": 578.5,
+      "reported": 589.6,
+      "difference": -11.1,
+      "covered": false
+    },
+    {
+      "school": "西安市第六中学",
+      "predicted": 568.5,
+      "reported": 587.5,
+      "difference": -19.0,
+      "covered": false
+    },
+    {
+      "school": "西安市第六中学分校",
+      "predicted": 569.4,
+      "reported": 585.9,
+      "difference": -16.5,
+      "covered": false
+    },
+    {
+      "school": "西安市含光中学",
+      "predicted": 560.8,
+      "reported": 572.4,
+      "difference": -11.6,
+      "covered": false
+    },
+    {
+      "school": "西安市第八十二中学",
+      "predicted": 559.5,
+      "reported": 570.8,
+      "difference": -11.3,
+      "covered": false
+    },
+    {
+      "school": "西安市中铁中学",
+      "predicted": 544.0,
+      "reported": 559.3,
+      "difference": -15.3,
+      "covered": false
+    },
+    {
+      "school": "西安市第七十一中学",
+      "predicted": 533.5,
+      "reported": 550.8,
+      "difference": -17.3,
+      "covered": false
+    },
+    {
+      "school": "西安工业大学附中",
+      "predicted": 528.0,
+      "reported": 544.2,
+      "difference": -16.2,
+      "covered": false
+    },
+    {
+      "school": "陕西省西安中学",
+      "predicted": 598.1,
+      "reported": 609.4,
+      "difference": -11.3,
+      "covered": false
+    },
+    {
+      "school": "西安市经开第一中学",
+      "predicted": 582.9,
+      "reported": 595.8,
+      "difference": -12.9,
+      "covered": false
+    },
+    {
+      "school": "西安市第七十五中学",
+      "predicted": 567.4,
+      "reported": 583.3,
+      "difference": -15.9,
+      "covered": false
+    },
+    {
+      "school": "西安高级中学",
+      "predicted": 573.2,
+      "reported": 588.2,
+      "difference": -15.0,
+      "covered": false
+    },
+    {
+      "school": "西安市西航一中",
+      "predicted": 561.2,
+      "reported": 579.1,
+      "difference": -17.9,
+      "covered": false
+    },
+    {
+      "school": "西安市经开第三中学",
+      "predicted": 554.2,
+      "reported": 568.5,
+      "difference": -14.3,
+      "covered": false
+    },
+    {
+      "school": "西安市浐灞第二中学",
+      "predicted": 543.2,
+      "reported": 561,
+      "difference": -17.8,
+      "covered": false
+    },
+    {
+      "school": "西安市第十一中学",
+      "predicted": 531.3,
+      "reported": 552.8,
+      "difference": -21.5,
+      "covered": false
+    },
+    {
+      "school": "西安市第四十八中学",
+      "predicted": 547.1,
+      "reported": 551.1,
+      "difference": -4.0,
+      "covered": false
+    },
+    {
+      "school": "西安市第五十八中学",
+      "predicted": 520.8,
+      "reported": 544.9,
+      "difference": -24.1,
+      "covered": false
+    },
+    {
+      "school": "长庆二中",
+      "predicted": 511.8,
+      "reported": 536.8,
+      "difference": -25.0,
+      "covered": false
+    },
+    {
+      "school": "西安市汉都新苑中学",
+      "predicted": 516.3,
+      "reported": 533.3,
+      "difference": -17.0,
+      "covered": false
+    },
+    {
+      "school": "西安锦园中学",
+      "predicted": 523.7,
+      "reported": 523.2,
+      "difference": 0.5,
+      "covered": true
+    },
+    {
+      "school": "西安外国语学校",
+      "predicted": 505.1,
+      "reported": 514.9,
+      "difference": -9.8,
+      "covered": false
+    },
+    {
+      "school": "西安高新第一中学",
+      "predicted": 608.6,
+      "reported": 619.5,
+      "difference": -10.9,
+      "covered": false
+    },
+    {
+      "school": "陕西师范大学附属中学",
+      "predicted": 605.7,
+      "reported": 616.6,
+      "difference": -10.9,
+      "covered": false
+    },
+    {
+      "school": "西安崇是中学",
+      "predicted": 596.7,
+      "reported": 607.1,
+      "difference": -10.4,
+      "covered": false
+    },
+    {
+      "school": "西安交通大学附属中学航天高级中学",
+      "predicted": 584.2,
+      "reported": 598.3,
+      "difference": -14.1,
+      "covered": false
+    },
+    {
+      "school": "西安市曲江第一中学",
+      "predicted": 585.8,
+      "reported": 597.9,
+      "difference": -12.1,
+      "covered": false
+    },
+    {
+      "school": "西安市航天城第一中学",
+      "predicted": 577.4,
+      "reported": 596.1,
+      "difference": -18.7,
+      "covered": false
+    },
+    {
+      "school": "西安高新第三中学",
+      "predicted": 568.2,
+      "reported": 589.7,
+      "difference": -21.5,
+      "covered": false
+    },
+    {
+      "school": "西安市航天城第二中学",
+      "predicted": 577.2,
+      "reported": 589,
+      "difference": -11.8,
+      "covered": false
+    },
+    {
+      "school": "西安电子科技大学附属中学",
+      "predicted": 565.1,
+      "reported": 582.3,
+      "difference": -17.2,
+      "covered": false
+    },
+    {
+      "school": "西安市曲江第二中学",
+      "predicted": 569.0,
+      "reported": 579.9,
+      "difference": -10.9,
+      "covered": false
+    },
+    {
+      "school": "西安市雁塔区第二中学",
+      "predicted": 562.0,
+      "reported": 579.9,
+      "difference": -17.9,
+      "covered": false
+    },
+    {
+      "school": "西安市航天中学",
+      "predicted": 551.4,
+      "reported": 569.1,
+      "difference": -17.7,
+      "covered": false
+    },
+    {
+      "school": "西安雁南中学",
+      "predicted": 543.3,
+      "reported": 562.5,
+      "difference": -19.2,
+      "covered": false
+    },
+    {
+      "school": "西安市育才中学",
+      "predicted": 542.4,
+      "reported": 560.3,
+      "difference": -17.9,
+      "covered": false
+    },
+    {
+      "school": "西安太白学校",
+      "predicted": 527.8,
+      "reported": 555.6,
+      "difference": -27.8,
+      "covered": false
+    },
+    {
+      "school": "西安东仪中学",
+      "predicted": 530.7,
+      "reported": 550.7,
+      "difference": -20.0,
+      "covered": false
+    },
+    {
+      "school": "西安电子科技中学",
+      "predicted": 506.6,
+      "reported": 532.4,
+      "difference": -25.8,
+      "covered": false
+    },
+    {
+      "school": "西安市第八十三中学",
+      "predicted": 590.4,
+      "reported": 603.8,
+      "difference": -13.4,
+      "covered": false
+    },
+    {
+      "school": "西安市第八十九中学",
+      "predicted": 584.3,
+      "reported": 595.9,
+      "difference": -11.6,
+      "covered": false
+    },
+    {
+      "school": "西安市西光中学",
+      "predicted": 568.4,
+      "reported": 583.9,
+      "difference": -15.5,
+      "covered": false
+    },
+    {
+      "school": "西安市黄河中学",
+      "predicted": 548.8,
+      "reported": 563.8,
+      "difference": -15.0,
+      "covered": false
+    },
+    {
+      "school": "西安市华山中学",
+      "predicted": 533.9,
+      "reported": 552.6,
+      "difference": -18.7,
+      "covered": false
+    },
+    {
+      "school": "西安市昆仑中学",
+      "predicted": 518.7,
+      "reported": 533.3,
+      "difference": -14.6,
+      "covered": false
+    },
+    {
+      "school": "西安市大明宫中学",
+      "predicted": 520.4,
+      "reported": 532.9,
+      "difference": -12.5,
+      "covered": false
+    },
+    {
+      "school": "西安市第三十八中学",
+      "predicted": 515.5,
+      "reported": 531.5,
+      "difference": -16.0,
+      "covered": false
+    },
+    {
+      "school": "西安市东方中学",
+      "predicted": 511.3,
+      "reported": 529.5,
+      "difference": -18.2,
+      "covered": false
+    },
+    {
+      "school": "西安市第四十三中学",
+      "predicted": 508.9,
+      "reported": 527.3,
+      "difference": -18.4,
+      "covered": false
+    },
+    {
+      "school": "西安市第一中学",
+      "predicted": 593.0,
+      "reported": 605.4,
+      "difference": -12.4,
+      "covered": false
+    },
+    {
+      "school": "西安市第七十中学",
+      "predicted": 543.7,
+      "reported": 561.7,
+      "difference": -18.0,
+      "covered": false
+    },
+    {
+      "school": "西安市莲湖第一中学",
+      "predicted": 536.2,
+      "reported": 559.5,
+      "difference": -23.3,
+      "covered": false
+    },
+    {
+      "school": "西安市西电中学",
+      "predicted": 534.7,
+      "reported": 556.3,
+      "difference": -21.6,
+      "covered": false
+    },
+    {
+      "school": "西安市第四十四中学",
+      "predicted": 516.7,
+      "reported": 536.8,
+      "difference": -20.1,
+      "covered": false
+    },
+    {
+      "school": "西安市第四十二中学",
+      "predicted": 508.3,
+      "reported": 531.1,
+      "difference": -22.8,
+      "covered": false
+    },
+    {
+      "school": "西安市第二十五中学",
+      "predicted": 499.0,
+      "reported": 527.1,
+      "difference": -28.1,
+      "covered": false
+    }
+  ]
+}

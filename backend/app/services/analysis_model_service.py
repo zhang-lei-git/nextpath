@@ -241,12 +241,18 @@ class AnalysisModelService:
         assessment_stage: str | None,
         minimum_samples: int,
         target_year: int | None = None,
+        purpose: str | None = None,
+        full_mark: float | None = None,
     ) -> tuple[list[PositionCalibrationSampleRead], str]:
         from app.domain.models import CalibrationDataset
         dataset=await self.session.scalar(select(CalibrationDataset).where(CalibrationDataset.region==region,CalibrationDataset.status=='active').order_by(CalibrationDataset.created_at.desc()).limit(1))
         items=[SimpleNamespace(**row,dataset_id=dataset.id) for row in dataset.samples] if dataset else []
         items=[item for item in items if (not assessment_stage or item.assessment_stage==assessment_stage)]
         if target_year: items = [item for item in items if item.cohort_year < target_year]
+        if purpose == 'rank':
+            items = [item for item in items if all(getattr(item, key, None) for key in ('grade_rank','grade_size','final_city_rank','final_candidate_count'))]
+        elif purpose == 'score':
+            items = [item for item in items if full_mark and getattr(item,'mock_full_mark',None)==full_mark and getattr(item,'final_full_mark',None)==full_mark and getattr(item,'mock_total_score',None) is not None and getattr(item,'final_total_score',None) is not None]
         school_levels={getattr(item,'school_level',None) for item in items if item.junior_school==junior_school and getattr(item,'school_level',None)}
         school_level=next(iter(school_levels)) if len(school_levels)==1 else None
         levels = (
@@ -257,8 +263,12 @@ class AnalysisModelService:
             ("region_stage", items),
         )
         for level, matches in levels:
-            if len(matches) >= minimum_samples:
-                return matches, level
+            unique = {}
+            for item in matches:
+                key = (item.cohort_year, getattr(item,"anonymous_group",None) or item.id)
+                unique.setdefault(key,item)
+            if len(unique) >= minimum_samples:
+                return list(unique.values()), level
         return (levels[0][1] or levels[1][1] or items), "insufficient_prior"
 
     async def add_calibration_sample(

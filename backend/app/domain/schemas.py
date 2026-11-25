@@ -309,6 +309,10 @@ class DataSourceCreate(BaseModel):
     homepage_url: str | None = Field(default=None, max_length=512)
 
 
+class DataSourceUpdate(DataSourceCreate):
+    is_active: bool = True
+
+
 class DataSourceRead(DataSourceCreate):
     id: str
     is_active: bool
@@ -392,6 +396,7 @@ class CollectionJobUpdate(BaseModel):
 
 class CollectionJobRead(CollectionJobCreate):
     id: str
+    archived: bool = False
     last_run_at: datetime | None
     last_status: str | None
     last_message: str | None
@@ -713,26 +718,28 @@ class PositionCalibrationSampleCreate(BaseModel):
     cohort_year: int = Field(ge=2020, le=2100)
     mock_total_score: float | None = Field(default=None, ge=0, le=1000)
     mock_full_mark: float | None = Field(default=None, gt=0, le=1000)
-    grade_rank: int = Field(ge=1)
-    grade_size: int = Field(ge=1)
+    grade_rank: int | None = Field(default=None, ge=1)
+    grade_size: int | None = Field(default=None, ge=1)
     final_total_score: float | None = Field(default=None, ge=0, le=1000)
     final_full_mark: float | None = Field(default=None, gt=0, le=1000)
     anonymous_group: str | None = Field(default=None, max_length=80)
-    final_city_rank: int = Field(ge=1)
+    final_city_rank: int | None = Field(default=None, ge=1)
     final_candidate_count: int | None = Field(default=None, ge=1)
     evidence_ids: list[str] = Field(default_factory=list)
     source_note: str | None = Field(default=None, max_length=1000)
 
     @model_validator(mode="after")
     def rank_is_within_grade_size(self) -> "PositionCalibrationSampleCreate":
-        if self.grade_rank > self.grade_size:
+        if self.grade_rank and self.grade_size and self.grade_rank > self.grade_size:
             raise ValueError("年级排名不能大于年级人数")
-        if self.final_candidate_count and self.final_city_rank > self.final_candidate_count:
+        if self.final_candidate_count and self.final_city_rank and self.final_city_rank > self.final_candidate_count:
             raise ValueError('区域排名不能大于区域人数')
         if self.mock_total_score is not None and self.mock_full_mark and self.mock_total_score > self.mock_full_mark:
             raise ValueError('模考总分不能超过满分')
         if self.final_total_score is not None and self.final_full_mark and self.final_total_score > self.final_full_mark:
             raise ValueError('中考总分不能超过满分')
+        if not (self.mock_total_score is not None or self.grade_rank is not None or self.final_total_score is not None or self.final_city_rank is not None):
+            raise ValueError("至少填写一项历史成绩或排名")
         return self
 
 
