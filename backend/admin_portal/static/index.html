@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>NextPath 数据运营台</title>
-    <link rel="stylesheet" href="/assets/styles.css?v=20261125-2">
+    <link rel="stylesheet" href="/assets/styles.css?v=20261125-3">
   </head>
   <body>
     <aside class="sidebar">
@@ -66,13 +66,13 @@
           <dialog id="schoolLibraryDetail" class="school-drawer" aria-labelledby="schoolDrawerTitle"></dialog>
         </section>
         <section class="panel" id="businessDataPanel"><h2>当前有效业务数据</h2><p class="muted">按学校、政策、人数与分布、招生录取查内容。历史发布批次移至“发布与技术配置”。</p><div id="businessDataWorkspace"></div></section>
-        <details class="panel" id="legacyReleases"><summary>数据发布历史</summary>
+        <section class="panel" id="legacyReleases">
         <section class="panel">
-          <div class="panel-head"><div><h2>已发布基础数据</h2><span>仅显示家长端可读取的数据</span></div><select id="releaseSelect" class="release-select"></select></div>
-          <div class="data-filter"><input id="dataSearch" placeholder="搜索学校名称、字段或内容"><select id="dataType"><option value="all">全部类别</option><option value="school">学校</option><option value="admission">招生录取</option><option value="policy">中招政策</option></select></div>
+          <div class="panel-head"><h2>已发布数据版本</h2></div>
+          <div class="data-filter"><label>发布版本<select id="releaseSelect" class="release-select"></select></label><label>关键词<input id="dataSearch" placeholder="搜索学校名称、字段或内容"></label><label>类别<select id="dataType"><option value="all">全部类别</option><option value="school">学校</option><option value="admission">招生录取</option><option value="policy">中招政策</option></select></label><div class="actions"><button id="publishedReset" type="button" class="button text-action">重置</button><button id="restoreRelease" type="button" class="button secondary">恢复所选版本</button></div></div>
           <div id="publishedFactList" class="fact-list"></div>
         </section>
-        </details>
+        </section>
       </section>
 
       <section id="sources" class="view">
@@ -202,7 +202,7 @@
         </div>
         <section class="panel top-gap">
           <div class="panel-head"><h2>规则版本</h2><span id="governanceRuleCount"></span></div>
-          <div id="governanceRuleList" class="rule-grid"></div>
+          <div id="governanceRuleList"></div>
         </section>
       </section>
 
@@ -228,34 +228,43 @@
         </div>
       </section>
 
-      <section id="users" class="view">
-        <details class="panel"><summary>操作审计</summary><button class="button secondary" id="loadAudit">查看最近操作</button><div class="list" id="auditList"></div></details>
-        <div class="grid-two wide-left">
-          <section class="panel"><div class="panel-head"><h2>运营用户</h2><span>可登录数据运营台</span></div><div id="userList" class="list"></div></section>
-          <section class="panel form-panel"><h2>新增用户</h2><form id="userForm" class="form-stack"><label>用户名<input name="username" required pattern="[A-Za-z0-9_-]{3,32}" placeholder="3-32 位字母、数字、下划线或连字符"></label><label>初始密码<input name="password" type="password" minlength="8" required placeholder="至少 8 位"></label><button class="button" type="submit">添加用户</button></form></section>
-        </div>
+      <section id="users" class="view technical-page">
+        <div class="workspace-tabs" aria-label="用户管理"><button type="button" class="workspace-tab" data-user-tab="accounts" aria-pressed="true">运营用户</button><button type="button" class="workspace-tab" data-user-tab="audit" aria-pressed="false">操作审计</button></div>
+        <section class="school-table-panel" data-user-pane="accounts"><div class="workspace-title workspace-actions"><div><h2>运营用户</h2><p class="muted">管理登录账号与角色。</p></div><button id="addUser" class="button" type="button">新增用户</button></div><div id="userList"></div></section>
+        <section class="panel" data-user-pane="audit" hidden><div class="panel-head"><h2>操作审计</h2><button class="button query" id="loadAudit">查看最近操作</button></div><div id="auditList"></div></section>
+        <dialog id="userEditor" class="school-drawer" aria-labelledby="userEditorTitle"><header class="school-drawer-header"><h2 id="userEditorTitle">新增用户</h2><button type="button" class="button text-action" id="closeUserEditor">关闭</button></header><div class="school-drawer-body">
+          <form id="userForm" class="form-stack"><label>用户名<input name="username" required pattern="[A-Za-z0-9_-]{3,32}" placeholder="3-32 位字母、数字、下划线或连字符"></label><label>初始密码<input name="password" type="password" minlength="8" required placeholder="至少 8 位"></label><div class="actions"><button class="button" type="submit">添加用户</button></div></form>
+        </div></dialog>
       </section>
 
-      <section id="models" class="view">
-        <section class="panel"><h2>选择模型类型</h2><select id="modelTypeSelect"></select><p id="modelPurpose"></p></section>
-        <section class="panel"><div class="panel-head"><h2>固定输入模型比较</h2><button id="refreshReplayRuns" class="button secondary">刷新分析记录</button></div><p class="muted">选择下方模型版本，再选择保存了制品的新分析。比较不会启用候选或修改历史报告。</p><select id="replayRunSelect"><option value="">请选择分析记录</option></select><button id="compareReplay" class="button secondary">重放并比较当前所选模型</button><pre id="replayResult" style="white-space:pre-wrap"></pre></section>
-        <div class="grid-two wide-left">
-          <section class="panel"><div class="panel-head"><h2>位置模型</h2><span>生效版本与验证记录</span></div><div id="modelList" class="list"></div><div id="validationList" class="list"></div></section>
-          <section class="panel form-panel"><h2 id="modelFormTitle">模型参数</h2><form id="modelForm" class="form-stack"><input type="hidden" id="modelId"><div id="positionModelFields"><label>位次区间比例<input id="rankIntervalRatio" type="number" min="0" max="1" step="0.01"></label><label>最小位次区间<input id="minimumRankInterval" type="number" min="1" step="1"></label><label>同校映射最少样本数<input id="schoolMappingMinSamples" type="number" min="2" step="1"></label><label>同校映射权重<input id="schoolMappingWeight" type="number" min="0" max="1" step="0.05"></label><label>分数通道基础不确定性（百分点）<input id="scoreChannelUncertainty" type="number" min="0.1" step="0.5"></label><label>年级排名先验不确定性（百分点）<input id="rankPriorUncertainty" type="number" min="0.1" step="0.5"></label><label>校准后排名不确定性（百分点）<input id="rankCalibratedUncertainty" type="number" min="0.1" step="0.5"></label><label>排名通道最少样本数<input id="rankChannelMinSamples" type="number" min="2" step="1"></label><label>通道冲突阈值（百分点）<input id="fusionConflictThreshold" type="number" min="0.1" step="0.5"></label><label>证据相关性放大系数<input id="fusionCorrelationInflation" type="number" min="1" step="0.05"></label><label>历史趋势权重<input id="scoreProjectionTrendWeight" type="number" min="0" max="1" step="0.05"></label><label>趋势最大调整分<input id="scoreProjectionMaxTrendPoints" type="number" min="0" step="1"></label><label>合理预测区间半宽（分）<input id="scoreProjectionRangePoints" type="number" min="0" step="1"></label><label>考试阶段不确定性 JSON<textarea id="difficultyStageUncertainty" rows="4"></textarea></label><label>已审核学校难度档案 JSON<textarea id="schoolDifficultyProfiles" rows="6" placeholder='{"某初中|一模":{"verified":true,"sample_count":24,"percentile_shift_pp":-1.5,"academic_score_shift":8}}'></textarea></label></div><label id="genericModelFields" class="hidden">完整参数 JSON<textarea id="modelParametersJson" rows="14"></textarea></label><button class="button" type="submit">生成新版本</button></form><h2 class="subheading">登记验证结果</h2><form id="validationForm" class="form-stack"><label>验证年度<input name="validation_year" type="number" value="2026" required></label><label>样本量<input name="sample_size" type="number" min="0" value="0" required></label><label>位次中位绝对误差 <input name="median_absolute_rank_error" type="number" min="0" step="1"></label><label>区间覆盖率 <input name="interval_coverage" type="number" min="0" max="1" step="0.01"></label><label>验证说明<textarea name="notes" rows="3"></textarea></label><button class="button secondary" type="submit">保存验证记录</button></form></section>
-        </div>
-        <div class="grid-two wide-left top-gap"><section class="panel"><div class="panel-head"><h2>初中位置校准样本</h2><span id="calibrationSummary"></span></div><div id="calibrationList" class="list"></div></section><section class="panel form-panel"><h2>新增匿名样本</h2><form id="calibrationForm" class="form-stack"><label>地区<input name="region" value="西安" required></label><label>初中学校<input name="junior_school" required></label><label>考试阶段<select name="assessment_stage"><option>一模</option><option>二模</option><option>三模</option><option>期中</option><option>期末</option><option>月考</option><option>周测</option></select></label><label>中考年度<input name="cohort_year" type="number" value="2026" required></label><label>当时年级排名<input name="grade_rank" type="number" min="1" required></label><label>当时年级人数<input name="grade_size" type="number" min="1" required></label><label>最终中考区域排名<input name="final_city_rank" type="number" min="1" required></label><label>该届区域考生人数（建议填写）<input name="final_candidate_count" type="number" min="1"></label><label>来源备注<textarea name="source_note" rows="3"></textarea></label><button class="button secondary" type="submit">提交审核</button></form></section></div>
+      <section id="models" class="view technical-page model-page">
+        <section class="school-table-panel">
+          <div class="workspace-title"><h2>模型版本</h2><p class="muted">按模型类型查看生效及候选版本。</p></div>
+          <div class="school-filters model-filters"><label>模型类型<select id="modelTypeSelect"></select></label><label>区域<select id="modelRegionSelect"><option value="">全部区域</option></select></label><label>状态<select id="modelStatusSelect"><option value="">全部状态</option><option value="active">已启用</option><option value="candidate">候选版本</option><option value="inactive">未启用</option></select></label><div class="actions"><button id="modelReset" class="button text-action">重置</button></div></div>
+          <p id="modelPurpose" class="muted model-purpose"></p><div id="modelList"></div>
+        </section>
+        <dialog id="modelDetail" class="school-drawer model-drawer" aria-labelledby="modelDetailTitle">
+          <header class="school-drawer-header"><div><h2 id="modelDetailTitle">模型详情</h2><p id="modelDetailMeta" class="muted"></p></div><button id="closeModelDetail" type="button" class="button text-action">关闭</button></header>
+          <div class="school-drawer-body">
+            <p id="modelDetailNotice" class="selection-note" role="status"></p>
+            <div class="workspace-tabs model-tabs" aria-label="模型详情"><button type="button" class="workspace-tab" data-model-tab="parameters" aria-pressed="true">模型参数</button><button type="button" class="workspace-tab" data-model-tab="validation" aria-pressed="false">验证与启用</button><button type="button" class="workspace-tab" data-model-tab="replay" aria-pressed="false">固定输入比较</button></div>
+            <section class="panel model-editor" data-model-pane="parameters"><div class="panel-head"><h2 id="modelFormTitle">模型参数</h2></div><form id="modelForm" class="form-stack"><input type="hidden" id="modelId"><div id="positionModelFields"><label>位次区间比例<input id="rankIntervalRatio" type="number" min="0" max="1" step="0.01"></label><label>最小位次区间<input id="minimumRankInterval" type="number" min="1" step="1"></label><label>同校映射最少样本数<input id="schoolMappingMinSamples" type="number" min="2" step="1"></label><label>同校映射权重<input id="schoolMappingWeight" type="number" min="0" max="1" step="0.05"></label><label>分数通道基础不确定性（百分点）<input id="scoreChannelUncertainty" type="number" min="0.1" step="0.5"></label><label>年级排名先验不确定性（百分点）<input id="rankPriorUncertainty" type="number" min="0.1" step="0.5"></label><label>校准后排名不确定性（百分点）<input id="rankCalibratedUncertainty" type="number" min="0.1" step="0.5"></label><label>排名通道最少样本数<input id="rankChannelMinSamples" type="number" min="2" step="1"></label><label>通道冲突阈值（百分点）<input id="fusionConflictThreshold" type="number" min="0.1" step="0.5"></label><label>证据相关性放大系数<input id="fusionCorrelationInflation" type="number" min="1" step="0.05"></label><label>历史趋势权重<input id="scoreProjectionTrendWeight" type="number" min="0" max="1" step="0.05"></label><label>趋势最大调整分<input id="scoreProjectionMaxTrendPoints" type="number" min="0" step="1"></label><label>合理预测区间半宽（分）<input id="scoreProjectionRangePoints" type="number" min="0" step="1"></label><label>考试阶段不确定性 JSON<textarea id="difficultyStageUncertainty" rows="4"></textarea></label><label>已审核学校难度档案 JSON<textarea id="schoolDifficultyProfiles" rows="6" placeholder='{"某初中|一模":{"verified":true,"sample_count":24,"percentile_shift_pp":-1.5,"academic_score_shift":8}}'></textarea></label></div><div id="genericModelFields" class="hidden"><div id="structuredModelFields" class="parameter-grid"></div><details class="advanced-parameters"><summary>完整参数 JSON</summary><label>原始参数<textarea id="modelParametersJson" rows="6" spellcheck="false"></textarea></label></details></div><div class="actions"><button class="button" type="submit">生成候选版本</button></div></form></section>
+            <section class="panel" data-model-pane="validation" hidden><div class="panel-head"><h2>验证记录</h2></div><div id="validationList" class="validation-list"></div><h3 id="validationTitle" class="subheading">登记验证结果</h3><form id="validationForm" class="form-stack"><label>验证年度<input name="validation_year" type="number" value="2026" required></label><label>样本量<input name="sample_size" type="number" min="0" value="0" required></label><label>位次中位绝对误差 <input name="median_absolute_rank_error" type="number" min="0" step="1"></label><label>区间覆盖率 <input name="interval_coverage" type="number" min="0" max="1" step="0.01"></label><label>验证说明<textarea name="notes" rows="3"></textarea></label><div class="actions"><button class="button" type="submit">保存验证记录</button></div></form></section>
+            <section class="panel model-replay" data-model-pane="replay" hidden><div class="panel-head"><h2>固定输入模型比较</h2><button id="refreshReplayRuns" class="button query">刷新分析记录</button></div><p class="muted">选择保存了完整制品的分析记录，比较该版本的结果。</p><div class="form-stack"><label>分析记录<select id="replayRunSelect"><option value="">请选择分析记录</option></select></label><div class="actions"><button id="compareReplay" class="button">重放并比较</button></div></div><div id="replayResult" role="status"></div></section>
+          </div>
+        </dialog>
       </section>
-      <section id="technical" class="view"><h2>发布与技术配置</h2><p>这里管理技术规则、发布历史和系统状态；业务内容请从基础数据查询。</p><div id="technicalPanels"></div></section>
-      <section id="samples" class="view"><h2>校内位置映射样本</h2><p>收集社交或人工线索，核验匿名模考—中考配对，冻结并启用数据集；分数校准与位次映射分别使用适合的字段。</p><div id="samplePanels"></div></section>
-      <section id="businessDocs" class="view"><h2>业务资料目录</h2><p>学校简章、政策通知、历史统计、原始证据和业务核验说明；与产品需求、代码设计、测试和部署文档分开。</p><div id="businessDocsWorkspace"></div></section>
+      <section id="technical" class="view technical-page"><div class="workspace-tabs" aria-label="技术配置"><button type="button" class="workspace-tab" data-technical-tab="releases" aria-pressed="true">数据发布历史</button><button type="button" class="workspace-tab" data-technical-tab="rules" aria-pressed="false">治理规则</button><button type="button" class="workspace-tab" data-technical-tab="operations" aria-pressed="false">运行与费用</button></div><div id="technicalPanels"></div></section>
+      <section id="samples" class="view technical-page"><div id="samplePanels"></div></section>
+      <section id="businessDocs" class="view technical-page"><div id="businessDocsWorkspace"></div></section>
     </main>
     <dialog id="lineageDialog" class="lineage-dialog">
       <div class="dialog-head"><div><p class="eyebrow">DATA LINEAGE</p><h2 id="lineageTitle">数据追溯</h2></div><button id="closeLineage" class="icon-button" aria-label="关闭追溯" title="关闭追溯">×</button></div>
       <div id="lineageContent"></div>
     </dialog>
     <script src="/assets/admission-import.js"></script>
-    <script src="/assets/app.js?v=20261125-2"></script>
-    <script src="/assets/school-library.js?v=20261125-2"></script>
-    <script src="/assets/ops-workspace.js?v=20261125-2"></script>
+    <script src="/assets/app.js?v=20261125-3"></script>
+    <script src="/assets/school-library.js?v=20261125-3"></script>
+    <script src="/assets/ops-workspace.js?v=20261125-3"></script>
   </body>
 </html>

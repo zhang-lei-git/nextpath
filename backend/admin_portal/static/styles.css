@@ -168,3 +168,52 @@ main select, dialog select {
 
 #capture .grid-two:has(#taskPanel), #capture .grid-two:has(#materialPanel:not([hidden])) { grid-template-columns: minmax(0,1fr); }
 #capture .grid-two:has(#taskPanel) > .panel + .panel { margin-top: 0; }
+
+/* Technical workspaces share the school library controls and drawers. */
+.view.technical-page.active { display: grid; gap: 16px; }
+.technical-page > .panel, .technical-page .panel { min-width: 0; }
+.workspace-title { padding: 16px 16px 0; }
+.workspace-title h2 { margin: 0; color: var(--teal-dark); font-size: 18px; }
+.workspace-title p { margin: 4px 0 0; }
+.model-purpose { margin: 0; padding: 0 16px 12px; }
+.model-drawer { width: min(760px, 100%); }
+.model-drawer .school-drawer-body { align-content: start; }
+.model-drawer .workspace-tabs { margin: 0; }
+.model-drawer .selection-note { margin: 0; border-left: 0; border-radius: 8px; }
+.model-drawer .panel { padding: 16px; }
+.model-editor .form-stack { margin-top: 16px; }
+.parameter-grid, #positionModelFields:not(.hidden), #schoolBoundaryFields:not(.hidden) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#positionModelFields label:has(textarea) { grid-column: 1 / -1; }
+.advanced-parameters { margin-top: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.advanced-parameters summary { cursor: pointer; color: var(--teal-dark); }
+.advanced-parameters label { margin-top: 10px; }
+#modelParametersJson { font-family: ui-monospace, Menlo, monospace; }
+.validation-list { margin: 12px 0; }
+.model-replay .form-stack { margin-top: 12px; }
+#replayResult:empty { display: none; }
+#replayResult { margin-top: 16px; }
+#technicalPanels, #samplePanels { display: grid; gap: 16px; }
+#technicalPanels > *, #samplePanels > * { margin: 0; }
+#technicalPanels .panel details { margin-top: 12px; }
+#businessDocsWorkspace .workspace-table { min-width: 620px; }
+.form-stack .actions { align-items: center; flex-wrap: wrap; }
+main :is(select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea), dialog :is(select, input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea) { min-height:40px; border:1px solid var(--control); border-radius:8px; background-color:#fff; color:var(--ink); padding:8px 11px; max-width:100%; }
+main select:focus, dialog select:focus { border-color:var(--control-hover); }
+@media (max-width: 600px) {
+  .parameter-grid, #positionModelFields:not(.hidden), #schoolBoundaryFields:not(.hidden) { grid-template-columns: minmax(0,1fr); }
+  .model-drawer .school-drawer-body { padding-inline: 12px; }
+}
+
+.workspace-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.workspace-actions h3 { margin:0; }
+.workspace-actions p { margin:4px 0 0; }
+#technical .workspace-tabs, #users .workspace-tabs { margin:0; }
+#technicalPanels #legacyReleases > .panel { border:0; padding:0; }
+.technical-json { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--paper); padding:12px; border-radius:8px; }
+.badge.candidate { background:#FEF0D9; color:#95620C; }
+#userEditor .form-stack { margin-top:0; min-width:0; }
+#ruleEditor .form-stack { margin-top:0; min-width:0; }
+
+.sample-choices { min-width:0; border:1px solid var(--line); border-radius:8px; max-height:260px; overflow:auto; padding:12px; }
+.form-stack .sample-choice { display:flex; gap:10px; align-items:center; font-weight:400; }
+.sample-choice input { flex:none; }

@@ -4,9 +4,9 @@ $('#loadOperationsHealth').addEventListener('click',async()=>{
   try {const h=await dataApi('operations-health');$('#operationsHealth').textContent=`调度器：${h.scheduler_status==='ok'?'正常':'心跳超时'}；待分析${h.analysis_pending}，失败${h.analysis_failed}，运行超时${h.analysis_stale}；磁盘可用${(h.disk_free_bytes/1024/1024/1024).toFixed(1)}GB；运营告警${h.open_alerts}条。`;}
   catch(error){notice(error.message,true)}
 });
-const roleSelect=document.createElement('label');roleSelect.innerHTML='操作角色<select name="role"><option value="collector">采集录入</option><option value="reviewer">核对审核</option><option value="publisher">版本发布</option><option value="analyst">模型维护</option><option value="viewer">只读</option><option value="admin">管理员</option></select>';$('#userForm').insertBefore(roleSelect,$('#userForm button'));
+const roleSelect=document.createElement('label');roleSelect.innerHTML='操作角色<select name="role"><option value="collector">采集录入</option><option value="reviewer">核对审核</option><option value="publisher">版本发布</option><option value="analyst">模型维护</option><option value="viewer">只读</option><option value="admin">管理员</option></select>';$('#userForm').insertBefore(roleSelect,$('#userForm .actions'));
 $('#loadAudit').addEventListener('click',async()=>{
-  try { const rows=await api('audit');$('#auditList').innerHTML=rows.map(row=>`<div class="list-item"><strong>${text(row.actor)} · ${text(row.method)} · ${row.status}</strong><p>${text(row.path)} · ${formatDate(row.created_at)}</p></div>`).join('') || '暂无操作'; }
+  try { const rows=await api('audit');$('#auditList').innerHTML=workspaceTable(['操作者','方法','状态','路径','时间'],rows.map(row=>[text(row.actor),text(row.method),text(row.status),text(row.path),formatDate(row.created_at)]),'暂无操作记录。'); }
   catch(error){notice(error.message,true)}
 });
 const titles = { overview: "数据总览", data: "基础数据", sources: "数据来源", capture: "采集录入", review: "审核发布", quality: "质量治理", gaps: "数据缺口", models: "分析模型", users: "用户管理" };
@@ -39,14 +39,12 @@ $('#refreshReplayRuns').addEventListener('click',async()=>{
   } catch(error){notice(error.message,true)}
 });
 $('#compareReplay').addEventListener('click',async()=>{
-  if(!state.selectedModelId || !$('#replayRunSelect').value) return notice('请选择模型及可重放的分析记录',true);
+  if(!state.selectedModelId || !$('#replayRunSelect').value) return dialogError($('#modelDetail'),'请选择可重放的分析记录');
   $('#compareReplay').disabled=true;
   try {
     const result=await api(`analysis/models/${state.selectedModelId}/shadow-compare`,{method:'POST',body:JSON.stringify({analysis_run_id:$('#replayRunSelect').value})});
-    $('#replayResult').textContent=JSON.stringify({说明:result.scope,原记录可重放一致:result.persisted_forecast_matches,
-      比较:result.rows.map(row=>({场景:row.scenario==='current_snapshot'?'当前水平':'合理预测',发生变化:row.changed,
-        原分数:row.before.total_range,候选分数:row.after.total_range,原位次:row.before.estimated_rank_range,候选位次:row.after.estimated_rank_range}))},null,2);
-  } catch(error){notice(error.message,true)} finally{$('#compareReplay').disabled=false}
+    $('#replayResult').innerHTML=`<p class="selection-note">${text(result.scope)} · 原记录重放${result.persisted_forecast_matches?'一致':'有差异'}</p>`+workspaceTable(['场景','原分数','候选分数','原位次','候选位次','变化'],result.rows.map(row=>[row.scenario==='current_snapshot'?'当前水平':'中考预估',text(row.before.total_range?.join('–')||'—'),text(row.after.total_range?.join('–')||'—'),text(row.before.estimated_rank_range?.join('–')||'—'),text(row.after.estimated_rank_range?.join('–')||'—'),row.changed?'有变化':'无变化']),'暂无比较结果。');
+  } catch(error){dialogError($('#modelDetail'),error.message)} finally{$('#compareReplay').disabled=false}
 });
 function releaseLabel(release) {
   if (release.environment !== 'production') return '测试/回测';
@@ -78,7 +76,7 @@ function formatDate(value) {
   const utc=typeof value==='string' && /^\d{4}-\d{2}-\d{2}T/.test(value) && !/(Z|[+-]\d\d:\d\d)$/.test(value) ? value+'Z' : value;
   return new Date(typeof utc==='number' ? utc*1000 : utc).toLocaleString('zh-CN',{hour12:false,timeZone:'Asia/Shanghai'});
 }
-function badge(status) { return `<span class="badge ${status}">${({pending_review:"待审核",approved:"已通过",rejected:"已拒绝",running:"运行中",normalized:"已治理",unchanged:"无变化",failed:"失败",active:"已启用",inactive:"未启用",paused:"已暂停",open:"待处理",resolved:"已处理",high:"高",medium:"中",low:"低"})[status] || status}</span>`; }
+function badge(status) { return `<span class="badge ${status}">${({pending_review:"待审核",approved:"已通过",rejected:"已拒绝",running:"运行中",normalized:"已治理",unchanged:"无变化",failed:"失败",active:"已启用",inactive:"未启用",candidate:"候选版本",paused:"已暂停",open:"待处理",resolved:"已处理",high:"高",medium:"中",low:"低"})[status] || status}</span>`; }
 function collectionStatus(status) { return ({running:"运行中",pending_review:"待审核",normalized:"已治理",unchanged:"无变化",failed:"失败"})[status] || status; }
 function triggerType(value) { return ({scheduled:"定时",manual:"手动",retry:"重试",reprocess:"重新治理"})[value] || value; }
 function changeType(value) { return ({new:"首次采集",changed:"内容有变化",unchanged:"内容无变化"})[value] || value; }
@@ -261,18 +259,18 @@ function renderLegacyFacts() {
   $$("#factList [data-lineage]").forEach((button) => button.addEventListener("click", () => showLineage(button.dataset.lineage)));
   $$(".release-check").forEach((checkbox) => checkbox.addEventListener("change", updateReleaseSelection)); updateReleaseSelection();
 }
+let publishedPage=1;
 function renderLegacyPublishedFacts() {
-  let restoreButton = $('#restoreRelease');
-  if (!restoreButton) {
-    restoreButton=document.createElement('button'); restoreButton.id='restoreRelease'; restoreButton.className='button secondary'; restoreButton.textContent='恢复当前所选数据版本';
-    restoreButton.onclick=async()=>{try{await dataApi(`releases/${state.selectedReleaseId}/restore`,{method:'POST'});notice('已创建恢复版本，原历史版本保持不变');await load()}catch(error){notice(error.message,true)}};
-    $('#releaseSelect').after(restoreButton);
-  }
-  const query = $("#dataSearch").value.trim().toLowerCase(); const type = $("#dataType").value;
-  const visible = state.publishedFacts.filter((fact) => (type === "all" || fact.fact_type === type) && (!query || `${fact.entity_name} ${fact.field} ${JSON.stringify(fact.value)}`.toLowerCase().includes(query)));
-  $("#publishedFactList").innerHTML = visible.length ? visible.map((fact) => `<article class="fact-row"><div class="fact-title">${text(fact.entity_name)} · ${text(fact.field)} <span class="badge approved">已发布</span></div><div class="fact-meta">${text(fact.fact_type)} · ${text(fact.region)} · ${fact.reference_year} · ${text(fact.confidence)}</div><div class="fact-value">${factValueHtml(fact)}</div><div class="actions"><button class="button small secondary" data-lineage="${fact.id}">查看追溯</button></div></article>`).join("") : '<div class="empty">没有符合条件的已发布数据</div>';
-  $$("#publishedFactList [data-lineage]").forEach((button) => button.addEventListener("click", () => showLineage(button.dataset.lineage)));
+  const query=$('#dataSearch').value.trim().toLowerCase(),type=$('#dataType').value;
+  const visible=state.publishedFacts.filter(fact=>(type==='all'||fact.fact_type===type)&&(!query||`${fact.entity_name} ${fact.field} ${JSON.stringify(fact.value)}`.toLowerCase().includes(query)));
+  const node=$('#publishedFactList'),pageSize=20;
+  publishedPage=Math.min(publishedPage,Math.max(1,Math.ceil(visible.length/pageSize)));
+  node.innerHTML=workspaceTable(['对象／字段','区域','年度','状态','操作'],visible.slice((publishedPage-1)*pageSize,publishedPage*pageSize).map(fact=>[ `<strong>${text(fact.entity_name)}</strong><div class="muted">${text(fact.field)}</div>`,text(fact.region),text(fact.reference_year),badge('approved'),workspaceAction('查看详情','data-published-fact',fact.id)]),'没有符合条件的已发布数据。');
+  pager(node,{page:publishedPage,total:visible.length,page_size:pageSize},page=>{publishedPage=page;renderLegacyPublishedFacts()});
+  node.querySelectorAll('[data-published-fact]').forEach(button=>button.onclick=()=>{const fact=visible.find(item=>item.id===button.dataset.publishedFact);const dialog=document.createElement('dialog');dialog.innerHTML=`<p class="muted">${text(fact.region)} · ${text(fact.reference_year)}</p>${factValueHtml(fact)}<button class="button text-action" data-lineage>查看追溯 ›</button>`;workspaceDrawer(dialog,fact.entity_name+' · '+fact.field,button);dialog.querySelector('[data-lineage]').onclick=()=>showLineage(fact.id)});
 }
+$('#publishedReset').onclick=()=>{$('#dataSearch').value='';$('#dataType').value='all';publishedPage=1;renderLegacyPublishedFacts()};
+$('#restoreRelease').onclick=()=>{const id=state.selectedReleaseId,release=state.releases.find(r=>r.id===id);if(!release)return;const dialog=document.createElement('dialog');dialog.innerHTML=`<h2>恢复所选版本</h2><p>${text(release.name)} · ${text(releaseLabel(release))}</p><p>恢复将创建新的发布版本，历史版本继续保留。</p><div class="actions"><button type="button" class="button" data-confirm>确认恢复</button><button type="button" class="button secondary" data-close>取消</button></div>`;document.body.appendChild(dialog);dialog.showModal();dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());dialog.querySelector('[data-confirm]').onclick=async event=>{event.currentTarget.disabled=true;try{await dataApi(`releases/${id}/restore`,{method:'POST'});dialog.close();notice('已创建恢复版本');await load()}catch(error){dialogError(dialog,error.message);event.currentTarget.disabled=false}}};
 function renderPublishedFacts(){return renderLegacyPublishedFacts()}
 function renderFacts(){return typeof loadReview==='function'?loadReview():undefined}
 function renderQuality(){return typeof loadQuality==='function'?loadQuality():undefined}
@@ -280,10 +278,18 @@ function renderGaps(){return typeof loadGapsWorkspace==='function'?loadGapsWorks
 function renderLegacyQuality() {
   const visibleAlerts = state.alerts.filter((alert) => alert.status === state.activeAlertStatus);
   $("#alertList").innerHTML = visibleAlerts.length ? visibleAlerts.map((alert) => `<div class="list-item alert-item ${text(alert.severity)}"><div class="item-title-row"><strong>${text(alert.title)}</strong><div>${badge(alert.severity)} ${badge(alert.status)}</div></div><p>${formatDate(alert.created_at)}</p><p>${text(alert.details.region || "")} ${alert.details.reference_year || ""}</p><div class="actions"><button class="button small secondary" data-alert-id="${alert.id}" data-alert-next="${alert.status === "open" ? "resolved" : "open"}">${alert.status === "open" ? "标记已处理" : "重新打开"}</button>${alert.run_id ? `<button class="button small secondary" data-alert-run="${alert.run_id}">查看采集记录</button>` : ""}</div></div>`).join("") : `<div class="empty">${state.activeAlertStatus === "open" ? "当前没有待处理事项" : "还没有已处理事项"}</div>`;
-  $("#governanceRuleCount").textContent = `${state.governanceRules.length} 个版本`;
-  $("#governanceRuleList").innerHTML = state.governanceRules.length ? state.governanceRules.map((rule) => `<article class="rule-card"><div class="item-title-row"><strong>${text(rule.name)}</strong>${badge(rule.status)}</div><p class="mono">${text(rule.version)}</p><dl><div><dt>字段别名</dt><dd>${Object.keys(rule.rules.field_aliases || {}).length}</dd></div><div><dt>实体别名</dt><dd>${Object.keys(rule.rules.entity_aliases || {}).length}</dd></div><div><dt>允许类别</dt><dd>${(rule.rules.allowed_fact_types || []).length || "全部"}</dd></div></dl><p>${formatDate(rule.created_at)} · ${text(rule.created_by)}</p></article>`).join("") : '<div class="empty">当前使用系统基础规则，可按地区和数据类型建立独立版本。</div>';
+  renderGovernanceRules();
   $$('[data-alert-id]').forEach((button) => button.addEventListener("click", () => updateAlert(button.dataset.alertId, button.dataset.alertNext)));
   $$('[data-alert-run]').forEach((button) => button.addEventListener("click", async () => { await showCollectionRun(button.dataset.alertRun); document.querySelector('[data-view="capture"]').click(); }));
+}
+let rulePage=1;
+function renderGovernanceRules(){
+  const rules=state.governanceRules,node=$('#governanceRuleList'),pageSize=20;
+  rulePage=Math.min(rulePage,Math.max(1,Math.ceil(rules.length/pageSize)));
+  $('#governanceRuleCount').textContent=`${rules.length} 个版本`;
+  node.innerHTML=workspaceTable(['名称／版本','状态','字段别名','实体别名','创建时间','操作'],rules.slice((rulePage-1)*pageSize,rulePage*pageSize).map(rule=>[`<strong>${text(rule.name)}</strong><div class="muted">${text(rule.version)}</div>`,badge(rule.status),text(Object.keys(rule.rules.field_aliases||{}).length),text(Object.keys(rule.rules.entity_aliases||{}).length),formatDate(rule.created_at),workspaceAction('查看详情','data-rule-id',rule.id||rule.version)]),'暂无规则版本。');
+  pager(node,{page:rulePage,total:rules.length,page_size:pageSize},page=>{rulePage=page;renderGovernanceRules()});
+  node.querySelectorAll('[data-rule-id]').forEach(button=>button.onclick=()=>{const rule=rules.find(item=>(item.id||item.version)===button.dataset.ruleId);const dialog=document.createElement('dialog');dialog.innerHTML=`<p>${text(rule.version)} · ${badge(rule.status)}</p><p class="muted">${formatDate(rule.created_at)} · ${text(rule.created_by)}</p><h3>规则内容</h3><pre class="technical-json">${text(JSON.stringify(rule.rules,null,2))}</pre>`;workspaceDrawer(dialog,rule.name,button)});
 }
 function renderLegacyGaps() {
   const visible = state.gaps.filter((gap) => gap.status === state.activeGapStatus);
@@ -298,25 +304,55 @@ function renderUsers() {
   $$('[data-reset-user]').forEach(button=>button.addEventListener('click',()=>resetPassword(button.dataset.resetUser,button.dataset.name)));
 }
 function renderModels() {
-  const model = state.models.find((item) => item.id === state.selectedModelId);
-  $('#modelList').innerHTML=workspaceTable(['模型版本','区域','状态','操作'],state.models.map(item=>[
-    `<strong>${text(item.name)}</strong><div class="muted">${text(item.version)}</div>`,text(item.region),badge(item.status)+(item.id===state.selectedModelId?' <span class="muted">当前查看</span>':''),workspaceAction('查看','data-model-id',item.id)
-  ]),'尚未建立模型');
-  $$("[data-model-id]").forEach((button) => button.addEventListener("click", async () => { state.selectedModelId = button.dataset.modelId; await loadValidations(); renderModels(); }));
-  if (!model) return;
+  const region=$('#modelRegionSelect').value,status=$('#modelStatusSelect').value;
+  const models=state.models.filter(m=>m.analysis_type===activeModelType&&(!region||m.region===region)&&(!status||m.status===status));
+  $('#modelPurpose').textContent=modelSpecs[activeModelType];
+  const node=$('#modelList'), pageSize=20;
+  modelPage=Math.min(modelPage,Math.max(1,Math.ceil(models.length/pageSize)));
+  node.innerHTML=workspaceTable(['模型版本','区域','状态','创建时间','操作'],models.slice((modelPage-1)*pageSize,modelPage*pageSize).map(item=>[
+    `<strong>${text(item.name)}</strong><div class="muted">${text(item.version)}</div>`,text(item.region),badge(item.status),formatDate(item.created_at),workspaceAction('查看详情','data-model-id',item.id)
+  ]),'暂无符合条件的模型版本，请调整筛选。');
+  pager(node,{page:modelPage,total:models.length,page_size:pageSize},page=>{modelPage=page;renderModels()});
+  node.querySelectorAll('[data-model-id]').forEach(button=>button.onclick=async()=>{
+    state.selectedModelId=button.dataset.modelId;
+    try{await loadValidations();renderModelDetail();showModelTab('parameters');$('#replayResult').replaceChildren();$('#replayRunSelect').value='';$('#modelDetail').showModal();}catch(error){notice(error.message,true)}
+  });
+}
+const modelParameterLabels={current_history_decay:'近期成绩衰减系数',rank_channel_min_samples:'排名通道最少样本数',rank_channel_calibrated_uncertainty_pp:'校准后排名不确定性（百分点）',paired_score_min_samples:'分数校准最少配对样本数',score_projection_trend_weight:'历史趋势权重',score_projection_max_trend_points:'趋势最大调整分',score_projection_range_points:'预测区间半宽（分）',score_projection_reference_days:'预测参考天数',score_projection_min_time_factor:'最小时间系数',candidate_count_multiplier:'考生人数倍率',target_score_shift:'目标分数调整',rank_interval_ratio:'位次区间比例',minimum_rank_interval:'最小位次区间'};
+function syncModelField(key,value){
+  try{const parameters=JSON.parse($('#modelParametersJson').value||'{}');if(value==='')delete parameters[key];else parameters[key]=Number(value);$('#modelParametersJson').value=JSON.stringify(parameters,null,2)}catch(error){dialogError($('#modelDetail'),'请先修正完整参数 JSON')}
+}
+function renderStructuredParameters(model){
+  const node=$('#structuredModelFields');
+  const entries=Object.entries(model.parameters).filter(([key,value])=>typeof value==='number'&&modelParameterLabels[key]);
+  node.innerHTML=entries.map(([key,value])=>`<label>${text(modelParameterLabels[key])}<input type="number" step="any" data-model-param="${text(key)}" value="${text(value)}"></label>`).join('')||'<p class="muted">此版本的参数可在下方展开查看与编辑。</p>';
+  node.querySelectorAll('[data-model-param]').forEach(input=>input.oninput=()=>syncModelField(input.dataset.modelParam,input.value));
+}
+$('#modelParametersJson').addEventListener('input',()=>{
+  try{const params=JSON.parse($('#modelParametersJson').value);$$('[data-model-param], [data-school-param]').forEach(input=>{input.value=params[input.dataset.modelParam||input.dataset.schoolParam]??''})}catch(_){}
+});
+function renderModelDetail(){
+  const model=state.models.find(item=>item.id===state.selectedModelId);
+  if(!model)return;
+  $('#modelDetailTitle').textContent=model.name;
+  $('#modelDetailMeta').textContent=`${model.region} · ${model.version}`;
+  $('#modelDetail').querySelector('.dialog-feedback')?.remove();
+  $('#modelDetailNotice').textContent=model.status==='active'?'已启用 · 修改参数会生成新的候选版本':model.status==='candidate'?'候选版本 · 完成验证后可启用':'未启用 · 可在满足验证条件后重新启用';
   $("#modelId").value = model.id;
   const isPosition = model.analysis_type === "position";
   $("#modelFormTitle").textContent = `${model.name}参数`;
-  $('#validationForm').previousElementSibling.textContent=`登记验证：${modelType(model.analysis_type)} · ${model.version}`;
+  $('#validationTitle').textContent=`登记验证：${modelType(model.analysis_type)} · ${model.version}`;
   $("#positionModelFields").classList.toggle("hidden", !isPosition);
   $("#genericModelFields").classList.toggle("hidden", isPosition);
   $("#modelParametersJson").value = JSON.stringify(model.parameters, null, 2);
+  renderStructuredParameters(model);
   let schoolFields = document.querySelector('#schoolBoundaryFields');
   if (!schoolFields) {
     schoolFields = document.createElement('div'); schoolFields.id = 'schoolBoundaryFields';
     document.querySelector('#genericModelFields').after(schoolFields);
   }
   schoolFields.classList.toggle('hidden', model.analysis_type !== 'school_boundary');
+  $('#structuredModelFields').hidden=model.analysis_type==='school_boundary';
   const schoolSpecs = [
     ['year_decay','年度衰减系数',0.1,1,0.05,'越小越重视最近年份；按实际年份间隔衰减'],
     ['plan_elasticity','招生计划变化敏感度',0,2,0.05,'计划增加10%时，中心位次按该系数调整；需真实样本校准'],
@@ -330,9 +366,7 @@ function renderModels() {
   if (model.analysis_type === 'school_boundary') {
     schoolFields.innerHTML = schoolSpecs.map(([key,label,min,max,step,note]) => `<label>${label}<input data-school-param="${key}" type="number" min="${min}" max="${max}" step="${step}" value="${text(model.parameters[key] ?? (key === 'max_plan_adjustment_ratio' ? 0.3 : ''))}"><small>${note}</small></label>`).join('');
     schoolFields.querySelectorAll('input').forEach(input => input.addEventListener('input', () => {
-      const parameters = JSON.parse($("#modelParametersJson").value || '{}');
-      parameters[input.dataset.schoolParam] = Number(input.value);
-      $("#modelParametersJson").value = JSON.stringify(parameters, null, 2);
+      syncModelField(input.dataset.schoolParam, input.value);
     }));
   } else schoolFields.innerHTML = '';
   $("#rankIntervalRatio").value = model.parameters.rank_interval_ratio ?? 0.06;
@@ -350,18 +384,12 @@ function renderModels() {
   $("#scoreProjectionRangePoints").value = model.parameters.score_projection_range_points ?? 10;
   $("#difficultyStageUncertainty").value = JSON.stringify(model.parameters.difficulty_stage_uncertainty_pp ?? {}, null, 2);
   $("#schoolDifficultyProfiles").value = JSON.stringify(model.parameters.school_difficulty_profiles ?? {}, null, 2);
-  $("#validationList").innerHTML = state.validations.length ? `<div class="panel-head"><h2>验证记录</h2><span>${state.validations.length} 次</span></div>${state.validations.map((item) => `<div class="list-item"><strong>${item.validation_year} 年 · ${item.sample_size} 个样本</strong><p>位次中位误差 ${item.median_absolute_rank_error ?? "-"} · 区间覆盖率 ${item.interval_coverage ?? "-"}</p>${item.notes ? `<p>${text(item.notes)}</p>` : ""}</div>`).join("")}` : '<div class="empty">暂无验证记录</div>';
-  if (model.status !== 'active') {
-    const activate = document.createElement('button');
-    activate.className = 'button secondary';
-    activate.textContent = '启用此版本（替换同类线上版本）';
-    activate.addEventListener('click', async () => {
-      try { await analysisApi(`models/${model.id}/activate`, {method:'POST'}); notice('此版本已启用，其他类型模型保持原版本'); await load(); }
-      catch (error) { notice(error.message, true); }
-    });
-    $('#validationList').appendChild(activate);
+  const validationList=$('#validationList');
+  validationList.innerHTML=workspaceTable(['年度','样本量','位次误差','覆盖率','结论'],state.validations.map(item=>[text(item.validation_year),text(item.sample_size),text(item.median_absolute_rank_error??'—'),item.interval_coverage==null?'—':text((item.interval_coverage*100).toFixed(1)+'%'),(/; passed\]/.test(item.notes||'')||item.passed?badge('approved'):badge('rejected'))+'<div class="muted">'+text(item.notes||'')+'</div>']),'暂无验证记录。');
+  if(model.status!=='active'){
+    const activate=document.createElement('button');activate.className='button';activate.textContent='启用此版本';activate.disabled=!model.quality_metrics?.release_validation_passed;
+    activate.onclick=()=>{const dialog=document.createElement('dialog');dialog.innerHTML=`<h2>确认启用</h2><p>${text(model.name)} · ${text(model.version)} 将成为该区域同类模型的生效版本。</p><div class="actions"><button type="button" class="button" data-confirm>确认启用</button><button type="button" class="button secondary" data-close>取消</button></div>`;document.body.appendChild(dialog);dialog.showModal();dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());dialog.querySelector('[data-confirm]').onclick=async event=>{event.currentTarget.disabled=true;try{await analysisApi(`models/${model.id}/activate`,{method:'POST'});dialog.close();await load()}catch(error){dialogError(dialog,error.message);event.currentTarget.disabled=false}}};validationList.appendChild(activate);
   }
-
 }
 function updateReleaseSelection() { const selected = $$(".release-check:checked").length; $("#releaseSelection").textContent = selected ? `已选择 ${selected} 条已审核数据，发布后家长端即可读取。` : "尚未选择可发布的数据。"; }
 async function reviewFact(id, decision) { const note = window.prompt(decision === "approved" ? "审核说明（可留空）" : "拒绝原因", ""); if (note === null) return; try { await dataApi(`facts/${id}/review`, { method:"POST", body:JSON.stringify({decision,note}) }); notice("审核结果已保存"); await load(); } catch (error) { notice(error.message, true); } }
@@ -427,14 +455,13 @@ $("#collectionForm").addEventListener("submit", async (event) => { event.prevent
 $("#cancelCollectionEdit").addEventListener("click", resetCollectionForm);
 $("#factForm").addEventListener("submit", async (event) => { event.preventDefault(); const form=event.currentTarget; const body=formData(form); try { body.scope = body.scope ? JSON.parse(body.scope) : {}; body.value = JSON.parse(body.value); body.reference_year = Number(body.reference_year); body.evidence_ids = [body.evidence_id]; delete body.evidence_id; await dataApi("facts", {method:"POST",body:JSON.stringify(body)}); form.reset(); notice("候选数据已提交，等待审核"); await load(); } catch(error) { notice(error.message.includes("JSON") ? "适用范围或数据内容不是有效 JSON" : error.message,true); } });
 $("#releaseForm").addEventListener("submit", event => {event.preventDefault(); previewWorkspaceRelease(event.currentTarget);});
-$("#userForm").addEventListener("submit", async (event) => { event.preventDefault(); const form=event.currentTarget; try { await api("users", { method:"POST", body:JSON.stringify(formData(form)) }); form.reset(); notice("用户已添加"); await load(); } catch(error) { notice(error.message,true); } });
-$("#governanceRuleForm").addEventListener("submit", async (event) => { event.preventDefault(); const form=event.currentTarget; const body=formData(form); try { body.rules=JSON.parse(body.rules); body.status="active"; await dataApi("governance-rules", {method:"POST",body:JSON.stringify(body)}); form.reset(); notice("治理规则版本已保存"); await load(); } catch(error) { notice(error instanceof SyntaxError ? "规则配置不是有效 JSON" : error.message,true); } });
+$("#userForm").addEventListener("submit", async (event) => { event.preventDefault(); const form=event.currentTarget; try { await api("users", { method:"POST", body:JSON.stringify(formData(form)) }); form.reset(); $('#userEditor').close(); notice("用户已添加"); await load(); } catch(error) { dialogError($("#userEditor"),error.message); } });
+$("#governanceRuleForm").addEventListener("submit", async (event) => { event.preventDefault(); const form=event.currentTarget; const body=formData(form); try { body.rules=JSON.parse(body.rules); body.status="active"; await dataApi("governance-rules", {method:"POST",body:JSON.stringify(body)}); form.reset(); $('#ruleEditor').close(); notice("治理规则版本已保存"); await load(); } catch(error) { dialogError($("#ruleEditor"),error instanceof SyntaxError ? "规则配置不是有效 JSON" : error.message); } });
 $("#gapForm").addEventListener("submit", async (event) => { event.preventDefault(); const form=event.currentTarget; const body=formData(form); body.affected_users=Number(body.affected_users); body.details=body.reason ? {reason:body.reason} : {}; delete body.reason; for (const key of ["junior_school","class_type_standard","assessment_stage"]) if (!body[key]) body[key]=null; try { await dataApi("gaps", {method:"POST",body:JSON.stringify(body)}); form.reset(); form.elements.region.value="西安"; form.elements.affected_users.value="1"; notice("补数任务已登记"); await load(); } catch(error) { notice(error.message,true); } });
-$("#modelForm").addEventListener("submit", async (event) => { event.preventDefault(); const modelId = $("#modelId").value; const selected=state.models.find((item)=>item.id===modelId); try { const parameters=selected?.analysis_type !== "position" ? JSON.parse($("#modelParametersJson").value || "{}") : { rank_interval_ratio:Number($("#rankIntervalRatio").value), minimum_rank_interval:Number($("#minimumRankInterval").value), school_mapping_min_samples:Number($("#schoolMappingMinSamples").value), school_mapping_weight:Number($("#schoolMappingWeight").value), score_channel_base_uncertainty_pp:Number($("#scoreChannelUncertainty").value), rank_channel_prior_uncertainty_pp:Number($("#rankPriorUncertainty").value), rank_channel_calibrated_uncertainty_pp:Number($("#rankCalibratedUncertainty").value), rank_channel_min_samples:Number($("#rankChannelMinSamples").value), fusion_conflict_threshold_pp:Number($("#fusionConflictThreshold").value), fusion_correlation_inflation:Number($("#fusionCorrelationInflation").value), score_projection_trend_weight:Number($("#scoreProjectionTrendWeight").value), score_projection_max_trend_points:Number($("#scoreProjectionMaxTrendPoints").value), score_projection_range_points:Number($("#scoreProjectionRangePoints").value), difficulty_stage_uncertainty_pp:JSON.parse($("#difficultyStageUncertainty").value || "{}"), school_difficulty_profiles:JSON.parse($("#schoolDifficultyProfiles").value || "{}") }; const model = await analysisApi(`models/${modelId}`, { method:"PUT", body:JSON.stringify({ status:"candidate", parameters }) }); state.selectedModelId = model.id; notice("已生成候选模型版本；登记验证记录后再启用"); await load(); } catch(error) { notice(error instanceof SyntaxError ? "参数不是有效 JSON" : error.message,true); } });
-$("#calibrationForm").addEventListener("submit", async (event) => { event.preventDefault(); const form=event.currentTarget; const body=formData(form); ["cohort_year", "grade_rank", "grade_size", "final_city_rank"].forEach((key) => body[key]=Number(body[key])); body.final_candidate_count = body.final_candidate_count ? Number(body.final_candidate_count) : null; if (!body.source_note) body.source_note=null; body.evidence_ids=[]; try { await analysisApi("calibration-samples", { method:"POST", body:JSON.stringify(body) }); form.reset(); notice("校准样本已提交，审核通过后才会参与分析"); await load(); } catch(error) { notice(error.message,true); } });
-$("#validationForm").addEventListener("submit", async (event) => { event.preventDefault(); const form=event.currentTarget; const body=formData(form); ["validation_year", "sample_size"].forEach((key) => body[key]=Number(body[key])); ["median_absolute_rank_error", "interval_coverage"].forEach((key) => body[key]=body[key] === "" ? null : Number(body[key])); if (!body.notes) body.notes=null; try { await analysisApi(`models/${state.selectedModelId}/validations`, { method:"POST", body:JSON.stringify(body) }); form.reset(); notice("验证记录已保存"); await load(); } catch(error) { notice(error.message,true); } });
-$("#releaseSelect").addEventListener("change", async (event) => { state.selectedReleaseId=event.target.value; await loadPublishedFacts(); renderPublishedFacts(); });
-$("#dataSearch").addEventListener("input", renderPublishedFacts); $("#dataType").addEventListener("change", renderPublishedFacts);
+$("#modelForm").addEventListener("submit", async (event) => { event.preventDefault(); const modelId = $("#modelId").value; const selected=state.models.find((item)=>item.id===modelId); const submit=event.currentTarget.querySelector("button[type=submit]"); if(submit.disabled||!selected)return;submit.disabled=true; try { const parameters=selected?.analysis_type !== "position" ? JSON.parse($("#modelParametersJson").value || "{}") : { rank_interval_ratio:Number($("#rankIntervalRatio").value), minimum_rank_interval:Number($("#minimumRankInterval").value), school_mapping_min_samples:Number($("#schoolMappingMinSamples").value), school_mapping_weight:Number($("#schoolMappingWeight").value), score_channel_base_uncertainty_pp:Number($("#scoreChannelUncertainty").value), rank_channel_prior_uncertainty_pp:Number($("#rankPriorUncertainty").value), rank_channel_calibrated_uncertainty_pp:Number($("#rankCalibratedUncertainty").value), rank_channel_min_samples:Number($("#rankChannelMinSamples").value), fusion_conflict_threshold_pp:Number($("#fusionConflictThreshold").value), fusion_correlation_inflation:Number($("#fusionCorrelationInflation").value), score_projection_trend_weight:Number($("#scoreProjectionTrendWeight").value), score_projection_max_trend_points:Number($("#scoreProjectionMaxTrendPoints").value), score_projection_range_points:Number($("#scoreProjectionRangePoints").value), difficulty_stage_uncertainty_pp:JSON.parse($("#difficultyStageUncertainty").value || "{}"), school_difficulty_profiles:JSON.parse($("#schoolDifficultyProfiles").value || "{}") }; const model = await analysisApi(`models/${modelId}`, { method:"PUT", body:JSON.stringify({ status:"candidate", parameters }) }); state.selectedModelId = model.id; await load(); showModelTab("validation"); } catch(error) { dialogError($("#modelDetail"),error instanceof SyntaxError ? "参数不是有效 JSON" : error.message); } finally {submit.disabled=false} });
+$("#validationForm").addEventListener("submit", async (event) => { event.preventDefault(); const form=event.currentTarget; const submit=form.querySelector("button[type=submit]");if(submit.disabled||!state.selectedModelId)return;submit.disabled=true;const body=formData(form); ["validation_year", "sample_size"].forEach((key) => body[key]=Number(body[key])); ["median_absolute_rank_error", "interval_coverage"].forEach((key) => body[key]=body[key] === "" ? null : Number(body[key])); if (!body.notes) body.notes=null; try { await analysisApi(`models/${state.selectedModelId}/validations`, { method:"POST", body:JSON.stringify(body) }); form.reset(); await load(); } catch(error) { dialogError($("#modelDetail"),error.message); } finally {submit.disabled=false} });
+$("#releaseSelect").addEventListener("change", async (event) => { state.selectedReleaseId=event.target.value; publishedPage=1; await loadPublishedFacts(); renderPublishedFacts(); });
+$("#dataSearch").addEventListener("input", ()=>{publishedPage=1;renderPublishedFacts()}); $("#dataType").addEventListener("change", ()=>{publishedPage=1;renderPublishedFacts()});
 $$(".nav-item").forEach((button) => button.addEventListener("click", () => { $$(".nav-item").forEach((item)=>item.classList.toggle("active",item===button)); $$(".view").forEach((view)=>view.classList.toggle("active",view.id===button.dataset.view)); $("#pageTitle").textContent=button.textContent; $("#notice").classList.add("hidden"); load().catch(error=>notice(error.message,true)); }));
 $$("[data-status]").forEach((button) => button.addEventListener("click", () => { state.activeStatus=button.dataset.status; $$("[data-status]").forEach((item)=>item.classList.toggle("selected",item===button)); renderFacts(); }));
 $$("[data-alert-status]").forEach((button) => button.addEventListener("click", () => { state.activeAlertStatus=button.dataset.alertStatus; $$("[data-alert-status]").forEach((item)=>item.classList.toggle("selected",item===button)); renderQuality(); }));

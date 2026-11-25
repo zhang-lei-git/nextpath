@@ -15,24 +15,38 @@ let manualForm='quickMaterialForm';
 const originalOpenLibrarySchool=openLibrarySchool;
 openLibrarySchool=async function(id){await loadLookups();return originalOpenLibrarySchool(id)};
 // Existing technical controls remain available, moved out of business content.
-$('#technicalPanels').appendChild($('#legacyReleases'));
-$('#technicalPanels').appendChild($('#governanceRuleForm').closest('section'));
-$('#technicalPanels').appendChild($('#governanceRuleList').closest('section'));
-$('#samplePanels').appendChild($('#calibrationForm').closest('.grid-two'));
-const technicalOverview=document.createElement('div');technicalOverview.className='panel';technicalOverview.innerHTML='<h2>技术运行与费用</h2>';
+const technicalPanels=$('#technicalPanels');
+const technicalReleases=$('#legacyReleases');technicalReleases.dataset.technicalPane='releases';technicalPanels.appendChild(technicalReleases);
+const technicalRules=$('#governanceRuleList').closest('section');technicalRules.dataset.technicalPane='rules';technicalPanels.appendChild(technicalRules);
+const ruleForm=$('#governanceRuleForm');const ruleSection=ruleForm.closest('section');
+const ruleDialog=document.createElement('dialog');ruleDialog.id='ruleEditor';ruleDialog.className='school-drawer';ruleDialog.setAttribute('aria-label','新增治理规则');ruleDialog.innerHTML='<header class="school-drawer-header"><h2>新增治理规则</h2><button type="button" class="button text-action" data-close>关闭</button></header><div class="school-drawer-body"></div>';ruleDialog.querySelector('.school-drawer-body').appendChild(ruleForm);document.body.appendChild(ruleDialog);ruleSection.hidden=true;ruleDialog.querySelector('[data-close]').onclick=()=>ruleDialog.close();
+const newRule=document.createElement('button');newRule.className='button';newRule.type='button';newRule.textContent='新增规则';newRule.onclick=()=>ruleDialog.showModal();technicalRules.querySelector('.panel-head').appendChild(newRule);
+const technicalOverview=document.createElement('div');technicalOverview.dataset.technicalPane='operations';technicalOverview.className='panel';technicalOverview.innerHTML='<h2>运行与费用</h2>';
 for(const id of ['operationsHealth','pricingForm','usageLedger'])technicalOverview.appendChild($('#'+id).closest('details'));
-$('#technicalPanels').prepend(technicalOverview);
+technicalPanels.appendChild(technicalOverview);
+let technicalTab='releases';
+function showTechnicalTab(tab){technicalTab=tab;$$('[data-technical-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.technicalTab===tab)));$$('[data-technical-pane]').forEach(pane=>pane.hidden=pane.dataset.technicalPane!==tab)}
+$$('[data-technical-tab]').forEach(button=>button.onclick=()=>showTechnicalTab(button.dataset.technicalTab));
+$$('[data-user-tab]').forEach(button=>button.onclick=()=>{$$('[data-user-tab]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));$$('[data-user-pane]').forEach(pane=>pane.hidden=pane.dataset.userPane!==button.dataset.userTab)});
+$('#addUser').onclick=()=>$('#userEditor').showModal();$('#closeUserEditor').onclick=()=>$('#userEditor').close();
 $('#factList').closest('section').hidden=true;
 $('#alertList').closest('section').hidden=true;
 $('#gapList').closest('section').hidden=true;
 const modelSpecs={current_level:'本次成绩对应的当前位置；实考分数单独保留。',school_mapping:'用经审核配对样本将校内位置映射到区域证据。样本管理在“样本与数据集”。',exam_scenarios:'中考预估的阶段、趋势及波动参数；家长端展示一组预估。',score_forecast:'按已核验配对样本校准模考与中考分数差，与位次映射独立版本。',position:'融合成绩与已验证位置证据；参数变化须评估。',annual_distribution:'使用历史资料构造目标届年度分数位次参考。',school_boundary:'用学校历史录取和招生计划形成目标届边界。'};
 $('#modelTypeSelect').innerHTML=Object.keys(modelSpecs).map(k=>`<option value="${k}">${modelType(k)}</option>`).join('');
 $('#modelTypeSelect').value=activeModelType;
-$('#modelTypeSelect').onchange=async()=>{activeModelType=$('#modelTypeSelect').value;state.selectedModelId=state.models.find(m=>m.analysis_type===activeModelType&&m.status==='active')?.id || state.models.find(m=>m.analysis_type===activeModelType)?.id;await loadValidations();renderModels();};
-$('#modelList').closest('section').querySelector('h2').textContent='所选类型的模型版本';
-const oldRenderModels=renderModels;
-renderModels=function(){const all=state.models;state.models=all.filter(m=>m.analysis_type===activeModelType);$('#modelPurpose').textContent=modelSpecs[activeModelType];try{oldRenderModels()}finally{state.models=all}};
-$('#validationForm').insertAdjacentHTML('afterbegin','<p class="muted">外部验证证据登记：用于人工审核模型是否可启用；不是自动测算准确率。固定输入比较也不等于历史真值评估。</p>');
+$('#modelTypeSelect').onchange=()=>{activeModelType=$('#modelTypeSelect').value;modelPage=1;renderModels()};
+$('#modelRegionSelect').onchange=$('#modelStatusSelect').onchange=()=>{modelPage=1;renderModels()};
+$('#modelReset').onclick=()=>{activeModelType='current_level';$('#modelTypeSelect').value=activeModelType;$('#modelRegionSelect').value='';$('#modelStatusSelect').value='';modelPage=1;renderModels()};
+let modelPage=1;
+function showModelTab(tab) {
+  $$('[data-model-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.modelTab===tab)));
+  $$('[data-model-pane]').forEach(pane=>pane.hidden=pane.dataset.modelPane!==tab);
+}
+$$('[data-model-tab]').forEach(button=>button.onclick=()=>showModelTab(button.dataset.modelTab));
+$('#closeModelDetail').onclick=()=>$('#modelDetail').close();
+$('#modelDetail').addEventListener('close',()=>{const id=state.selectedModelId;state.selectedModelId='';$('#modelId').value='';$('#replayResult').replaceChildren();renderModels();$$('[data-model-id]').find(button=>button.dataset.modelId===id)?.focus()});
+
 
 function workspaceTable(headers, rows, empty) {
   return `<div class="school-table-scroll"><table class="school-table workspace-table">
@@ -100,10 +114,12 @@ async function loadWorkspace(view){
   if(view==='samples'){await loadSampleWorkspace();return;}
   if(view==='models'){
     state.models=await analysisApi('models');
-    if(!state.models.some(m=>m.id===state.selectedModelId&&m.analysis_type===activeModelType))state.selectedModelId=state.models.find(m=>m.analysis_type===activeModelType&&m.status==='active')?.id || state.models.find(m=>m.analysis_type===activeModelType)?.id;
-    await loadValidations();renderModels();return;
+    const region=$('#modelRegionSelect'), selectedRegion=region.value;
+    region.innerHTML='<option value="">全部区域</option>'+[...new Set(state.models.map(m=>m.region))].map(name=>`<option value="${text(name)}">${text(name)}</option>`).join('');region.value=selectedRegion;
+    renderModels();
+    if($('#modelDetail').open && state.selectedModelId){await loadValidations();renderModelDetail();}return;
   }
-  if(view==='technical'){state.releases=await dataApi('releases');state.governanceRules=await dataApi('governance-rules');renderReleaseHistory();renderLegacyQuality();return;}
+  if(view==='technical'){showTechnicalTab(technicalTab);state.releases=await dataApi('releases');state.governanceRules=await dataApi('governance-rules');await renderReleaseHistory();renderLegacyQuality();return;}
   if(view==='users'){state.users=await api('users');renderUsers();}
 }
 
@@ -294,7 +310,7 @@ async function loadBusinessDocuments() {
   });
   pager(node,result,page=>{workspacePages.evidence=page;loadBusinessDocuments()});
 }
-function renderReleaseHistory(){const select=$('#releaseSelect');select.innerHTML=state.releases.map(r=>`<option value="${r.id}">${text(releaseLabel(r))} · ${text(r.name)}</option>`).join('');state.selectedReleaseId=select.value;loadPublishedFacts().then(renderLegacyPublishedFacts);}
+async function renderReleaseHistory(){const select=$('#releaseSelect'),previous=select.value;select.innerHTML=state.releases.map(r=>`<option value="${r.id}">${text(releaseLabel(r))} · ${text(r.name)}</option>`).join('');if(state.releases.some(r=>r.id===previous))select.value=previous;state.selectedReleaseId=select.value;await loadPublishedFacts();renderLegacyPublishedFacts();}
 document.addEventListener('click',event=>{const b=event.target.closest('button');if(!b)return;if(b.dataset.captureTab){captureTab=b.dataset.captureTab;loadCapture().catch(error=>notice(error.message,true))}if(b.dataset.manualForm){manualForm=b.dataset.manualForm;loadCapture().catch(error=>notice(error.message,true))}});
 load().catch(error=>notice(error.message,true));
 
@@ -313,8 +329,8 @@ async function renderSampleLead(){
 let samplePage=1,sampleQuery="";
 async function renderSamplePairs(){
   selectSampleTab('samplePairTab');
-  const [sampleResult,evidence]=await Promise.all([analysisApi('sample-pages?'+new URLSearchParams({page:samplePage,query:sampleQuery})),dataApi('ops/records/evidence?page_size=100')]);const samples=sampleResult.items;state.calibrationSamples=samples;
-  const body=$('#sampleBody');body.innerHTML=`<h3>模考—中考匿名配对</h3><p>排名必须有分母；分数总分均按含体育口径。粗略线索请先登记，不要猜数字。审核不会自动启用，冻结数据集后另行启用。</p><div class="data-filter"><label>样本关键词<input id="sampleQuery" placeholder="初中或来源说明" value="${text(sampleQuery)}"></label><div class="actions"><button class="button query" id="sampleSearch">查询</button><button class="button text-action" id="sampleReset">重置</button></div></div><button class="button" id="newPair">新增配对样本</button><div id="pairRows"></div>`;
+  const [sampleResult,evidence]=await Promise.all([analysisApi('sample-pages?'+new URLSearchParams({page:samplePage,query:sampleQuery})),dataApi('ops/records/evidence?page_size=100')]);if($('#samplePairTab')?.getAttribute('aria-pressed')!=='true')return;const samples=sampleResult.items;state.calibrationSamples=samples;
+  const body=$('#sampleBody');body.innerHTML=`<div class="workspace-actions"><div><h3>模考—中考匿名配对</h3><p class="muted">审核后的样本可冻结为数据集。</p></div><button class="button" id="newPair">新增配对样本</button></div><div class="data-filter"><label>样本关键词<input id="sampleQuery" placeholder="初中或来源说明" value="${text(sampleQuery)}"></label><div class="actions"><button class="button query" id="sampleSearch">查询</button><button class="button text-action" id="sampleReset">重置</button></div></div><div id="pairRows"></div>`;
   $('#pairRows').innerHTML=workspaceTable(['学校／班型','届别／阶段','校内 → 区域排名','模考 → 中考','状态','操作'],samples.map(item=>[
     `<strong>${text(item.junior_school)}</strong><div class="muted">${text(item.class_type_raw || item.class_type_standard)}</div>`,
     `${text(item.cohort_year)} 届 · ${text(item.assessment_stage)}`,`${text(item.grade_rank)}/${text(item.grade_size)} → ${text(item.final_city_rank)}/${text(item.final_candidate_count || '待补')}`,
@@ -322,11 +338,25 @@ async function renderSamplePairs(){
   ]),'暂无配对样本，先收集线索或新增已取得的资料。');
   $('#sampleSearch').onclick=()=>{sampleQuery=$('#sampleQuery').value;samplePage=1;renderSamplePairs()};$('#sampleReset').onclick=()=>{$('#sampleQuery').value='';$('#sampleSearch').click()};pager($('#pairRows'),sampleResult,p=>{samplePage=p;renderSamplePairs()});
   $('#newPair').onclick=()=>{const d=document.createElement('dialog');d.innerHTML=`<h2>新增匿名配对样本</h2><form class="form-stack"><label>地区<input name="region" value="西安" required></label><label>初中学校<input name="junior_school" required></label><label>已核验初中层级（选填，同一口径统一名称）<input name="school_level" placeholder="需在来源说明写明分层依据"></label><label>学校班型原称<input name="class_type_raw"></label><label>班型标准类<select name="class_type_standard"><option>平行</option><option>重点</option><option>创新</option><option>未知</option></select></label><label>随机匿名关联键（同学生多次保持一致）<input name="anonymous_group" required></label><label>考试阶段<select name="assessment_stage"><option>一模</option><option>二模</option><option>三模</option><option>期中</option><option>期末</option><option>月考</option></select></label><label>考试日期<input name="assessment_date" type="date"></label><label>中考届别<input name="cohort_year" type="number" value="2025" required></label>${[['mock_total_score','模考总分'],['mock_full_mark','模考满分'],['grade_rank','模考年级排名'],['grade_size','模考年级人数'],['final_total_score','中考总分'],['final_full_mark','中考满分'],['final_city_rank','中考区域排名'],['final_candidate_count','中考区域人数']].map(([key,label])=>`<label>${label}<input name="${key}" type="number" step="any" ${['grade_rank','grade_size','final_city_rank'].includes(key)?'required':''}></label>`).join('')}<label>原始证据<select name="evidence_id" required><option value="">请选择</option>${evidence.items.map(e=>`<option value="${e.id}">${text(e.title)}</option>`).join('')}</select></label><label>来源与核验说明<textarea name="source_note" required></textarea></label><button class="button">提交待审核</button><button type="button" class="button secondary" data-close>取消</button></form>`;document.body.appendChild(d);d.showModal();d.querySelector('[data-close]').onclick=()=>{d.close();d.remove()};d.querySelector('form').onsubmit=async event=>{event.preventDefault();const value=formData(event.currentTarget);for(const key of ['cohort_year','mock_total_score','mock_full_mark','grade_rank','grade_size','final_total_score','final_full_mark','final_city_rank','final_candidate_count'])value[key]=value[key]!==''?Number(value[key]):null;value.evidence_ids=[value.evidence_id];delete value.evidence_id;if(!value.assessment_date)value.assessment_date=null;try{await analysisApi('calibration-samples',{method:'POST',body:JSON.stringify(value)});d.close();d.remove();await renderSamplePairs()}catch(error){notice(error.message,true)}};};
-  body.querySelectorAll('[data-pair-review]').forEach(button=>button.onclick=()=>{const sample=samples.find(s=>s.id===button.dataset.pairReview);const d=document.createElement('dialog');d.innerHTML=`<h2>核对样本</h2><p>${text(sample.junior_school)} · ${sample.cohort_year}届 · ${text(sample.source_note)}</p><p>确认同一个体、年度、地区、阶段、满分和来源；不要把转载算独立样本。</p>${sample.evidence_ids.map(id=>`<button class="button secondary" data-source="${id}">查看原始证据</button>`).join('')}${sample.status==='pending_review'?'<label>核验依据<textarea data-note></textarea></label><button class="button" data-approve>通过</button><button class="button danger" data-reject>驳回</button>':''}<button class="button secondary" data-close>关闭</button>`;document.body.appendChild(d);d.showModal();d.querySelectorAll('[data-source]').forEach(b=>b.onclick=()=>openMaterial(b.dataset.source));d.querySelector('[data-close]').onclick=()=>{d.close();d.remove()};for(const [key,decision] of [['approve','approved'],['reject','rejected']])if(d.querySelector('[data-'+key+']'))d.querySelector('[data-'+key+']').onclick=async()=>{const note=d.querySelector('[data-note]').value;if(!note.trim())return notice('请填写核验依据',true);try{await analysisApi(`calibration-samples/${sample.id}/review`,{method:'POST',body:JSON.stringify({decision,note})});d.close();d.remove();await renderSamplePairs()}catch(error){notice(error.message,true)}};});
+  body.querySelectorAll('[data-pair-review]').forEach(button=>button.onclick=()=>{const sample=samples.find(s=>s.id===button.dataset.pairReview);const d=document.createElement('dialog');d.innerHTML=`<h2>核对样本</h2><p>${text(sample.junior_school)} · ${sample.cohort_year}届 · ${text(sample.source_note)}</p><p>确认同一个体、年度、地区、阶段、满分和来源；不要把转载算独立样本。</p>${sample.evidence_ids.map(id=>`<button class="button secondary" data-source="${id}">查看原始证据</button>`).join('')}${sample.status==='pending_review'?'<label>核验依据<textarea data-note></textarea></label><button class="button" data-approve>通过</button><button class="button danger" data-reject>驳回</button>':''}<button class="button secondary" data-close>关闭</button>`;workspaceDrawer(d,'核对样本',button);d.querySelectorAll('[data-source]').forEach(b=>b.onclick=()=>openMaterial(b.dataset.source));d.querySelector('[data-close]').onclick=()=>{d.close();d.remove()};for(const [key,decision] of [['approve','approved'],['reject','rejected']])if(d.querySelector('[data-'+key+']'))d.querySelector('[data-'+key+']').onclick=async()=>{const note=d.querySelector('[data-note]').value;if(!note.trim())return notice('请填写核验依据',true);try{await analysisApi(`calibration-samples/${sample.id}/review`,{method:'POST',body:JSON.stringify({decision,note})});d.close();d.remove();await renderSamplePairs()}catch(error){notice(error.message,true)}};});
 }
 async function renderSampleDatasets(){
   selectSampleTab('sampleDatasetTab');
-  const [sets,samples]=await Promise.all([analysisApi('calibration-datasets'),analysisApi('calibration-samples')]);const body=$('#sampleBody');body.innerHTML=`<h3>固定数据集版本</h3><p>内容冻结后不随样本库编辑变化；启用针对地区，与算法版本独立。仅较早届别且阶段匹配的数据用于预测。各版本可再次启用以回滚。</p><form id="freezeDataset" class="form-stack"><label>名称<input name="name" required></label><label>地区<input name="region" value="西安" required></label><label>选择已审核样本</label>${samples.filter(s=>s.status==='approved').map(s=>`<label><input type="checkbox" name="samples" value="${s.id}">${text(s.junior_school)} · ${s.cohort_year} · ${text(s.assessment_stage)}</label>`).join('') || '<p>先核验配对样本，再创建数据集。</p>'}<label>数据范围与核验说明<textarea name="note" required></textarea></label><button class="button">冻结为候选数据集</button></form>${sets.map(d=>`<div class="list-item"><strong>${text(d.name)} · ${d.sample_count}样本 · ${text(d.status==='active'?'使用中':d.status==='candidate'?'候选':'已停用')}</strong><p>${text(d.note)}</p><details><summary>数据指纹</summary>${text(d.content_hash)}</details>${d.status!=='active'?`<button class="button secondary" data-activate-dataset="${d.id}">核对并启用此数据集</button>`:''}</div>`).join('')}`;
-  $('#freezeDataset').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,value=formData(form);delete value.samples;value.sample_ids=[...form.querySelectorAll('input[name="samples"]:checked')].map(e=>e.value);try{await analysisApi('calibration-datasets',{method:'POST',body:JSON.stringify(value)});await renderSampleDatasets()}catch(error){notice(error.message,true)}};
-  body.querySelectorAll('[data-activate-dataset]').forEach(button=>button.onclick=()=>{const d=document.createElement('dialog');d.innerHTML='<h2>启用数据集</h2><p>新分析将使用该地区此数据集；历史报告保留。请确认适用范围和核验结果。</p><label>启用依据<textarea data-note></textarea></label><button class="button" data-confirm>确认启用</button><button class="button secondary" data-close>取消</button>';document.body.appendChild(d);d.showModal();d.querySelector('[data-close]').onclick=()=>{d.close();d.remove()};d.querySelector('[data-confirm]').onclick=async()=>{const note=d.querySelector('[data-note]').value;if(!note.trim())return notice('请填写依据',true);try{await analysisApi(`calibration-datasets/${button.dataset.activateDataset}/activate`,{method:'POST',body:JSON.stringify({note})});d.close();d.remove();renderSampleDatasets()}catch(error){notice(error.message,true)}};});
+  const [sets,samples]=await Promise.all([analysisApi('calibration-datasets'),analysisApi('calibration-samples')]);
+  if($('#sampleDatasetTab')?.getAttribute('aria-pressed')!=='true')return;
+  const body=$('#sampleBody'),approved=samples.filter(sample=>sample.status==='approved');
+  body.innerHTML='<div class="workspace-actions"><div><h3>数据集版本</h3><p class="muted">冻结已核验样本，按地区启用。</p></div><button type="button" class="button" id="newDataset">新建候选数据集</button></div><div id="datasetRows"></div>';
+  $('#datasetRows').innerHTML=workspaceTable(['名称','区域','样本数','状态','创建时间','操作'],sets.map(set=>[`<strong>${text(set.name)}</strong>`,text(set.region),text(set.sample_count),badge(set.status),formatDate(set.created_at),workspaceAction('查看详情','data-dataset-id',set.id)]),'暂无数据集，请先核验匿名配对样本。');
+  $('#newDataset').onclick=()=>{
+    const dialog=document.createElement('dialog');
+    dialog.innerHTML=`<form class="form-stack"><label>名称<input name="name" required></label><label>地区<input name="region" value="西安" required></label><fieldset class="sample-choices"><legend>已审核样本</legend>${approved.map(sample=>`<label class="sample-choice"><input type="checkbox" name="samples" value="${text(sample.id)}"><span>${text(sample.junior_school)} · ${text(sample.cohort_year)} · ${text(sample.assessment_stage)} · ${text(sample.region)}</span></label>`).join('')||'<p class="muted">暂无已审核样本。</p>'}</fieldset><label>数据范围与核验说明<textarea name="note" required></textarea></label><div class="actions"><button class="button" ${approved.length?'':'disabled'}>冻结为候选数据集</button></div></form>`;
+    workspaceDrawer(dialog,'新建候选数据集',$('#newDataset'));
+    dialog.querySelector('form').onsubmit=async event=>{event.preventDefault();const form=event.currentTarget,value=formData(form),button=form.querySelector('button[type=submit],button:not([type])');delete value.samples;value.sample_ids=[...form.querySelectorAll('input[name="samples"]:checked')].map(input=>input.value);if(!value.sample_ids.length)return dialogError(dialog,'请选择已审核样本');button.disabled=true;try{await analysisApi('calibration-datasets',{method:'POST',body:JSON.stringify(value)});dialog.close();await renderSampleDatasets()}catch(error){dialogError(dialog,error.message);button.disabled=false}};
+  };
+  body.querySelectorAll('[data-dataset-id]').forEach(button=>button.onclick=()=>{
+    const set=sets.find(item=>item.id===button.dataset.datasetId),dialog=document.createElement('dialog');
+    dialog.innerHTML=`<p>${text(set.region)} · ${badge(set.status)} · ${text(set.sample_count)} 个样本</p><p>${text(set.note)}</p><details><summary>数据指纹</summary><pre class="technical-json">${text(set.content_hash)}</pre></details>${set.status!=='active'?'<label>启用依据<textarea data-note></textarea></label><button class="button" data-confirm>确认启用</button>':''}`;
+    workspaceDrawer(dialog,set.name,button);
+    const confirm=dialog.querySelector('[data-confirm]');if(confirm)confirm.onclick=async()=>{const note=dialog.querySelector('[data-note]').value.trim();if(!note)return dialogError(dialog,'请填写启用依据');confirm.disabled=true;try{await analysisApi(`calibration-datasets/${set.id}/activate`,{method:'POST',body:JSON.stringify({note})});dialog.close();await renderSampleDatasets()}catch(error){dialogError(dialog,error.message);confirm.disabled=false}};
+  });
 }
