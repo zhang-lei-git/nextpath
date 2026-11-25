@@ -8,13 +8,14 @@
 .chart-title { margin-bottom:16rpx; color:#143F43; font-size:30rpx; font-weight:650; }
 .chart-note { margin-top:12rpx; color:#566766; font-size:26rpx; line-height:1.6; }
 .trend-empty { margin-bottom: 28rpx; padding:34rpx 28rpx; color:#566766; font-size:27rpx; text-align:center; }
-.score-card { display:flex; align-items:center; justify-content:space-between; margin-bottom:16rpx; padding:26rpx; }
-.score-main { flex: 1; min-width: 0; padding-right: 24rpx; }
-.score-name { margin-bottom:8rpx; color:#143F43; font-size:30rpx; font-weight:650; }
-.score-side { display:flex; flex:none; flex-direction:column; align-items:flex-end; gap:8rpx; }
-.score-total { color:#143F43; font-size:40rpx; font-weight:700; }
-.text-button { color:#2C6194; font-size:26rpx; }
+.score-card { margin-bottom:16rpx; padding:24rpx 26rpx 8rpx; }
+.score-heading { display:flex; align-items:baseline; justify-content:space-between; gap:20rpx; margin-bottom:8rpx; }
+.score-name { min-width:0; overflow-wrap:anywhere; color:var(--brand-strong); font-size:30rpx; font-weight:650; }
+.score-total { flex:none; color:var(--brand-strong); font-size:40rpx; font-weight:700; }
+
 .empty { margin-bottom:20rpx; padding:34rpx 28rpx; color:#687574; font-size:27rpx; text-align:center; }
 .rank-scope { display:flex; align-items:center; gap:20rpx; margin:0 0 16rpx; color:#566766; font-size:26rpx; }
 .rank-scope-option { padding:8rpx 20rpx; border:1rpx solid #CBD5E1; border-radius:999rpx; }
 .rank-scope-option.active { color:#16766D; border-color:#16766D; background:#ECFDF5; font-weight:600; }
+
+.page { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }

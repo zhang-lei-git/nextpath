@@ -22,3 +22,6 @@
 日常工作流：[业务运营说明](OPERATIONS-GUIDE.md)。本批实现与验证：[测试报告](../testing/operations-workspaces-20261121/TEST-REPORT.md)。
 
 模考—中考历史样本：[业务采集及核验](BIZ-SAMPLE-001-mock-final-evidence.md)。线索、匿名配对、固定数据集分开管理；原始资料可手工获取，禁止把用户示例当真实样本。
+# 首发业务核验
+
+- [录取口径核验清单](BIZ-ADM-001-first-release-admissions-audit.md)

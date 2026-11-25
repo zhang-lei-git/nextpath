@@ -20,14 +20,27 @@ def test_library_revision_review_publish_preserves_other_schools_and_history(mon
             'fact_ids':[a['id'],b['id']],'data_purpose':'school_directory','usable_for_prediction':False}).json()
         rows=client.get('/api/v1/data/school-library',headers=h,params={'region':region}).json()
         assert len(rows)==2
+        filters = {'region':region,'reference_year':2027,'band':'all','district':'示例区','ownership':'公办','query':'001'}
+        result = client.get('/api/v1/data/consumer/school-options', params=filters).json()
+        assert [row['name'] for row in result['schools']] == ['甲高中']
+        assert result['filters'] == {'district':['示例区'],'ownership':['公办']}
+        assert not client.get('/api/v1/data/consumer/school-options', params={**filters,'ownership':'民办'}).json()['schools']
         school=next(r for r in rows if r['name']=='甲高中')
         args={'region':region,'reference_year':2026,'section':'basic','source_fact_id':a['id'],
             'value':{'address':'核验地址','aliases':['甲校']},'evidence_ids':[evidence],'reason':'核对地址'}
         revision=client.post('/api/v1/data/school-library/'+school['id']+'/revisions',headers=h,json=args)
         assert revision.status_code==201,revision.text
         fid=revision.json()['id']
+        listed=client.get('/api/v1/data/ops/schools',headers=h,params={'region':region,'district':'示例区','missing':True,'page_size':1}).json()
+        assert listed['total']==2 and len(listed['items'])==1
+        by_code=client.get('/api/v1/data/ops/schools',headers=h,params={'region':region,'query':'001'}).json()
+        assert by_code['items'][0]['has_pending_revision']
+        assert by_code['districts']==['示例区']
+        assert client.get('/api/v1/data/ops/schools',headers=h,params={'region':region,'complete':True}).json()['total']==0
         assert client.post(f'/api/v1/data/school-revisions/{fid}/publish',headers=h).status_code==422
         client.post(f'/api/v1/data/facts/{fid}/review',headers=h,json={'decision':'approved'})
+        detail=client.get('/api/v1/data/school-library/'+school['id'],headers=h,params={'region':region}).json()
+        assert [row['id'] for row in detail['approved_revisions']]==[fid]
         preview=client.get(f'/api/v1/data/school-revisions/{fid}/preview',headers=h).json()
         assert preview['after']['address']=='核验地址'
         consumer=lambda:client.get('/api/v1/data/consumer/schools/甲高中',params={'region':region,'reference_year':2027}).json()['facts']

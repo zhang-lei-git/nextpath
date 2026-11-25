@@ -117,10 +117,10 @@ async def school_library(region:str='西安',year:int=Query(default=2027,ge=2020
     return await SchoolLibraryService(session).schools(region,year,query)
 
 @router.get('/ops/schools')
-async def ops_schools(region:str='西安',year:int=2027,query:str='',page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),district:str='',missing:bool=False,
+async def ops_schools(region:str='西安',year:int=2027,query:str='',page:int=Query(1,ge=1),page_size:int=Query(20,ge=1,le=100),district:str='',missing:bool=False,complete:bool=False,
     _:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
     from app.services.school_library_service import SchoolLibraryService
-    return await SchoolLibraryService(session).page(region,year,query,page,page_size,district,missing)
+    return await SchoolLibraryService(session).page(region,year,query,page,page_size,district,missing,complete)
 
 @router.get('/school-library/{school_id}')
 async def school_library_detail(school_id:str,region:str='西安',year:int=Query(default=2027,ge=2020,le=2100),
@@ -219,11 +219,28 @@ async def school_options(
     band: str = Query(default="nearby", pattern="^(nearby|all)$"),
     rank_low: int | None = Query(default=None, ge=1),
     rank_high: int | None = Query(default=None, ge=1),
+    district: str = Query(default='', max_length=80),
+    ownership: str = Query(default='', max_length=40),
     session: AsyncSession = Depends(get_session),
 ):
     if (rank_low is None) != (rank_high is None) or (rank_low is not None and rank_low > rank_high):
         raise HTTPException(status_code=422, detail="请提供完整且顺序正确的排名范围")
-    return await DataService(session).school_options(region, reference_year, rank, query, band, rank_low, rank_high)
+    return await DataService(session).school_options(region, reference_year, rank, query, band, rank_low, rank_high,
+                                                     district=district, ownership=ownership)
+
+
+@router.get('/consumer/school-directory')
+async def consumer_school_directory(
+    region: str = Query(max_length=80), reference_year: int = Query(ge=2020, le=2100),
+    session: AsyncSession = Depends(get_session),
+):
+    from app.services.school_library_service import SchoolLibraryService
+    from app.services.school_reference import school_districts
+    schools = await SchoolLibraryService(session).schools(region, reference_year)
+    fields = ('name', 'campus', 'school_code', 'district', 'ownership', 'aliases', 'level')
+    return {'schools': [{field: school[field] for field in fields} for school in schools],
+            'filters': {'district': school_districts(school['district'] for school in schools),
+                        'ownership': sorted({school['ownership'] for school in schools if school['ownership']})}}
 
 
 @router.post("/admissions/import", response_model=list[DataFactRead], status_code=201)
@@ -520,9 +537,24 @@ async def consume_school(
     school_name: str,
     region: str,
     reference_year: int,
+    school_code: str | None = None,
+    campus: str | None = None,
     session: AsyncSession = Depends(get_session),
 ) -> ConsumerDataResponse:
-    return await DataService(session).consume("school", region, reference_year, school_name)
+    from app.services.school_reference import legacy_school
+    service = DataService(session)
+    response = await service.consume("school", region, reference_year, school_name)
+    matching = [fact for fact in response.facts if
+                (not school_code or (fact.scope.get('school_code') or fact.value.get('school_code')) in (None, school_code)) and
+                (not campus or (fact.scope.get('campus') or fact.value.get('campus')) in (None, campus))]
+    basic = next((fact for fact in matching if fact.field in ('学校基本信息','学校档案')), None)
+    code = school_code or (basic.value.get('school_code') if basic else None)
+    site = campus or (basic.value.get('campus') if basic else None)
+    reference = legacy_school(school_name, code, site) if basic and region == '西安' else None
+    options = await service.school_options(region, reference_year, None, query=school_name, band='all') if basic else {}
+    rank_range = next((row.get('rank_range') for row in options.get('schools', []) if row['name'] == school_name), None)
+    return ConsumerDataResponse(release=response.release, facts=matching,
+                                historical_school_reference=reference, school_rank_range=rank_range)
 
 
 @router.get("/consumer/admissions", response_model=ConsumerDataResponse)

@@ -28,3 +28,19 @@ def test_mobile_score_card_with_values_before_labels() -> None:
 def test_partial_ocr_subjects_do_not_invent_full_total():
     result=parse_score_text('语文：100 数学：110')
     assert result['total_score']==0
+
+
+def test_ocr_marks_default_pe_and_explicit_total_full_mark():
+    result = parse_score_text('总分：320 考试满分：400 不含体育')
+    assert result['physical_score'] == 60
+    assert result['pe_detected'] is False
+    assert result['total_full_mark'] == 400
+    assert result['score_includes_pe'] is False
+    assert parse_score_text('总分：320 体育：0')['pe_detected'] is True
+
+
+def test_ocr_complete_academic_total_does_not_add_pe_when_excluded():
+    result = parse_score_text('语文 100 数学 100 英语 100 物理 50 道法 50 历史 30 不含体育')
+    assert result['total_score'] == 430
+    assert result['total_from_subjects'] is True
+    assert result['score_includes_pe'] is False

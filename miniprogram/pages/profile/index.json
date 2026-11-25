@@ -1,1 +1,6 @@
-{ "navigationBarTitleText": "孩子档案" }
+{
+  "navigationBarTitleText": "我的",
+  "usingComponents": {
+    "bottom-nav": "/components/bottom-nav/index"
+  }
+}

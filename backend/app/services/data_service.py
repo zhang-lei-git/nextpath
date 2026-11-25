@@ -927,6 +927,15 @@ class DataService:
         return candidates
 
     async def create_fact(self, payload: DataFactCreate, actor: str) -> DataFactRead:
+        from app.services.junior_school_position import STRUCTURE_FIELD, CohortStructure
+        if payload.fact_type == 'school' and payload.field == STRUCTURE_FIELD:
+            from pydantic import ValidationError
+            try:
+                structure = CohortStructure.model_validate(payload.value)
+            except ValidationError as error:
+                raise HTTPException(422, '请核对初中届别、校区、班型人数和比例区间') from error
+            if not payload.evidence_ids or payload.scope.get('campus') != structure.campus:
+                raise HTTPException(422, '初中年级结构须关联证据和适用校区')
         evidence = await self.repository.get_evidence(payload.evidence_ids)
         if len(evidence) != len(set(payload.evidence_ids)):
             raise HTTPException(status_code=422, detail="存在未登记的证据，不能创建候选事实")
@@ -1061,6 +1070,20 @@ class DataService:
             ),
             facts,
         )
+        now = datetime.now(timezone.utc)
+        if (payload.environment == 'production' and payload.data_purpose == 'forecast'
+            and payload.usable_for_prediction and (not payload.valid_from or payload.valid_from <= now)
+            and (not payload.valid_until or payload.valid_until > now)):
+            from app.services.student_service import StudentService
+            await StudentService(self.session).queue_reference_refresh(payload.region, payload.reference_year)
+        elif (payload.environment == 'production' and payload.data_purpose == 'school_directory'
+              and (not payload.valid_from or payload.valid_from <= now)
+              and (not payload.valid_until or payload.valid_until > now)):
+            from app.services.junior_school_position import STRUCTURE_FIELD
+            from app.services.student_service import StudentService
+            for cohort, school in {(fact.value.get('cohort_year'), fact.entity_name)
+                                   for fact in facts if fact.field == STRUCTURE_FIELD and fact.value.get('cohort_year')}:
+                await StudentService(self.session).queue_reference_refresh(payload.region, cohort_year=cohort, junior_school=school)
         await self.session.commit()
         return self._release_read(release, len(facts))
 
@@ -1158,36 +1181,66 @@ class DataService:
             facts=[await self._consumer_fact(fact) for fact in matched],
         )
 
-    async def school_options(self, region, reference_year, rank, query="", band="nearby", rank_low=None, rank_high=None):
+    async def school_options(self, region, reference_year, rank, query="", band="nearby", rank_low=None, rank_high=None,
+                             *, district='', ownership=''):
         from app.services.published_reference_data import PublishedReferenceDataService
-        from app.services.school_boundary import SchoolBoundaryModel, SchoolAdmissionObservation
+        from app.services.school_library_service import SchoolLibraryService
+        from app.services.school_reference import school_districts
+        directory = await SchoolLibraryService(self.session).schools(region, reference_year)
+        available_filters = {
+            field: sorted({school[field] for school in directory if school[field]})
+            for field in ('district', 'ownership')
+        }
+        available_filters['district'] = school_districts(available_filters['district'])
+        eligible = {}
+        normalized_query = self._normalize_school_name(query)
+        for school in directory:
+            if (district and school['district'] != district) or (ownership and school['ownership'] != ownership):
+                continue
+            if any(normalized_query in self._normalize_school_name(value) for value in
+                   [school['name'], school['school_code'], *school['aliases']]):
+                eligible.setdefault(school['name'], []).append(school)
+        browse = band == 'all' or (rank is None and rank_low is None)
+
+        def response(rows, no_curve=''):
+            if browse:
+                present = {row['name'] for row in rows}
+                rows.extend(dict(name=name, district=schools[0]['district'], ownership=schools[0]['ownership'],
+                                 school_code=schools[0]['school_code'] if len(schools) == 1 else None,
+                                 campus=schools[0]['campus'] if len(schools) == 1 else None)
+                            for name, schools in eligible.items() if name not in present)
+            return {'schools': rows, 'filters': available_filters, 'rank': rank,
+                    'message': '' if rows else no_curve or '没有符合条件的学校，可调整区域、办学性质或排名'}
+
         data = await PublishedReferenceDataService(self.session).load_historical_bundle(region, reference_year)
         if not data or not data.candidate_count or not data.rank_points:
-            return {"schools": [], "message": "该招生单元的录取位置数据尚未补齐", "rank": rank}
+            return response([], '该招生单元的录取位置数据尚未补齐')
         from app.services.scoring_scheme import scoring_scheme_for_region
         scheme = scoring_scheme_for_region('西安城六区' if region == '西安' else region, reference_year)
         if not scheme:
-            return {"schools": [], "message": "该招生单元尚未配置计分方案", "rank": rank}
+            return response([], '该招生单元尚未配置计分方案')
         # Read the same active parameters used by prediction, not arbitrary new defaults.
         from app.repositories.analysis_repository import AnalysisRepository
         repo = AnalysisRepository(self.session)
         annual = await repo.active_model(region, 'annual_distribution')
         boundary_version = await repo.active_model(region, 'school_boundary')
         from app.services.prediction import BaselinePredictionEngine, PredictionInput
-        curve = BaselinePredictionEngine(data, annual_distribution_parameters=annual.parameters if annual else None)._annual_curve(
+        prediction = BaselinePredictionEngine(data, annual_distribution_parameters=annual.parameters if annual else None,
+                                              school_boundary_parameters=boundary_version.parameters if boundary_version else None)
+        curve = prediction._annual_curve(
             PredictionInput(total_score=0, class_rank=None, target_school=None, analysis_year=reference_year,
                             admission_region='西安城六区' if region == '西安' else region))
         if not curve:
-            return {"schools": [], "message": "暂缺有效位次曲线", "rank": rank}
-        grouped = {}
+            return response([], '暂缺有效位次曲线')
+        names = set()
         for school in data.school_references:
-            if school.rank and school.candidate_count and self._normalize_school_name(query) in self._normalize_school_name(school.name):
-                grouped.setdefault(school.name, []).append(SchoolAdmissionObservation(
-                    school.name, school.reference_year, school.rank, school.candidate_count,
-                    school.plan, school.previous_year_plan, school.batch, school.anomaly))
+            if not school.rank or not school.candidate_count:
+                continue
+            if school.name in eligible or (not district and not ownership and normalized_query in self._normalize_school_name(school.name)):
+                names.add(school.name)
         rows = []
-        for name, observations in grouped.items():
-            boundary = SchoolBoundaryModel(boundary_version.parameters if boundary_version else None).estimate(name, tuple(observations), curve.candidate_count)
+        for name in sorted(names):
+            boundary = prediction._school_boundary(name, curve.candidate_count)
             if not boundary:
                 continue
             center = round(sum(boundary.rank_range)/2)
@@ -1198,10 +1251,13 @@ class DataService:
                     continue
             elif rank and band == 'nearby' and distance > curve.candidate_count * .08:
                 continue
+            metadata = eligible.get(name, [{}])[0]
             rows.append(dict(name=name, rank_range=boundary.rank_range, reference_year=data.reference_year,
+                             district=metadata.get('district'), ownership=metadata.get('ownership'),
+                             school_code=metadata.get('school_code') if len(eligible.get(name, [])) == 1 else None,
+                             campus=metadata.get('campus') if len(eligible.get(name, [])) == 1 else None,
                              distance=distance, note='历年录取位置推算，供择校参考，不代表录取承诺'))
-        return {"schools": sorted(rows, key=lambda r:(r['distance'],r['name'])), "rank": rank,
-                "message": "没有符合条件的学校，可扩大位次或查看全部" if not rows else ""}
+        return response(sorted(rows, key=lambda row: (row['distance'], row['name'])))
 
     async def _consumer_fact(self, fact: DataFact) -> ConsumerFact:
         evidence = [await self._evidence_read(record) for record in await self.repository.get_evidence(fact.evidence_ids)]

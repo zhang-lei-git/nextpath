@@ -4,7 +4,7 @@ Page({
   data: {
     exams: [],
     points: [],
-    loading: true,
+    loading: true, loadError:false,
     activeTab: 'score',
     rankScope: 'grade',
     hasClassRanks: false,
@@ -14,7 +14,7 @@ Page({
   },
   onShow() { this.load() },
   async load() {
-    this.setData({ loading: true })
+    this.setData({ loading: true, loadError:false })
     try {
       const exams = await request({ path: '/exams' })
       let points = []
@@ -41,7 +41,7 @@ Page({
       })
       this.updateChartTitle()
     }
-    catch (error) { wx.showToast({ title: error.message, icon: 'none' }) }
+    catch (_) { this.setData({ loadError:true }) }
     finally { this.setData({ loading: false }) }
   },
   switchTab(event) {
@@ -50,7 +50,7 @@ Page({
     this.updateChartTitle()
   },
   updateChartTitle() {
-    const titles = { score: '总分变化', rate: '得分率变化', percentile: '年级位置百分比', rank: this.data.rankScope === 'class' ? '班级名次变化' : '年级名次变化' }
+    const titles = { score: '总分变化', rate: '得分率变化', city:'历次排名估算', rank: this.data.rankScope === 'class' ? '班级名次变化' : '年级名次变化' }
     this.setData({ chartTitle: titles[this.data.activeTab] || '' })
   },
   switchRankScope(event) { this.setData({ rankScope: event.currentTarget.dataset.scope, activeTab: 'rank' }); this.updateChartTitle() },

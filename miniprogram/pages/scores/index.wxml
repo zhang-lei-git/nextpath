@@ -1,10 +1,9 @@
 <view class="page">
-  <view class="eyebrow">成绩记录</view>
-  <view class="page-title">历次考试成绩与趋势</view>
-  <view class="intro">所有成绩和变化趋势集中在这里。录入新成绩后，趋势会自动更新。</view>
   <button class="primary-button top-add" bindtap="add">录入新成绩</button>
 
-  <view class="empty card" wx:if="{{!loading && !exams.length}}">还没有成绩。录入一次后就能看到升学范围。</view>
+  <view class="empty card" wx:if="{{loading && !exams.length}}">正在读取成绩记录</view>
+  <view class="empty card action-row action-row-wrap" wx:elif="{{loadError}}"><view class="action-content">暂时无法读取成绩</view><button class="action-link" bindtap="load">重新加载</button></view>
+  <view class="empty card" wx:elif="{{!exams.length}}">还没有成绩。录入一次后就能看到升学范围。</view>
 
   <view class="trend-section" wx:if="{{points.length > 1}}">
     <view class="section-title">成绩变化趋势</view>
@@ -26,21 +25,17 @@
 
   <view class="section-title" wx:if="{{exams.length}}">考试记录</view>
   <view class="score-card card" wx:for="{{exams}}" wx:key="id">
-    <view class="score-main">
+    <view class="score-heading">
       <view class="score-name">{{item.name}}</view>
-      <view class="muted">{{item.exam_date}} · {{item.position_summary}}</view>
-      <view class="muted">得分率 {{item.score_rate}} · {{item.grade_percentile}}</view>
-    </view>
-    <view class="score-side">
       <view class="score-total">{{item.total_score}}</view>
-      <button class="text-button" data-id="{{item.id}}" bindtap="result">查看结果</button>
-      <button class="text-button" data-id="{{item.id}}" bindtap="edit">修改</button>
+    </view>
+    <view class="muted">{{item.exam_date}} · {{item.position_summary}}</view>
+    <view class="muted">得分率 {{item.score_rate}} · {{item.grade_percentile}}</view>
+    <view class="score-actions action-row action-row-end">
+      <button class="action-link" data-id="{{item.id}}" bindtap="result">查看报告</button>
+      <button class="action-link" data-id="{{item.id}}" bindtap="edit">修改成绩</button>
     </view>
   </view>
 </view>
 
-<view class="nav">
-  <view class="nav-item" bindtap="goHome"><view>首页</view><view class="nav-marker"></view></view>
-  <view class="nav-item active"><view>成绩</view><view class="nav-marker"></view></view>
-  <view class="nav-item" bindtap="showProfile"><view>我的</view><view class="nav-marker"></view></view>
-</view>
+<bottom-nav current="scores" />

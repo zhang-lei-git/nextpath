@@ -24,11 +24,12 @@ def register(check=False,snapshot=None):
             'design' if path.name in {'architecture.md','design-system.md'} else
             'plans' if 'plan' in path.name else 'handoff-feedback')
         body=path.read_text();version=re.search(r'版本[：: ]*([0-9]+\.[0-9]+\.[0-9]+)',body)
+        declared_status=re.search(r'状态[：:\s]*(draft|effective|historical|research|planned|superseded)\b', '\n'.join(body.splitlines()[:6]))
         business_files={'population-evidence-20261120.json','2026-school-outcome-candidates.json','2026-school-search-evidence-20261108.json','legacy-school-inventory-20261121.json'}
         domain='business' if relative.startswith('business/') or path.name in business_files else 'mixed' if path.name.startswith('PARENT-PLANNING-ASSESSMENT') else 'product_technical'
         rows.append(dict(path=relative,category=category,information_domain=domain,document_id=path.stem,
             version=version.group(1) if version else 'legacy-baseline',
-            status='research' if category=='internal' else 'historical' if category=='testing' else 'effective' if version else 'legacy-baseline',
+            status=declared_status.group(1) if declared_status else 'research' if category=='internal' else 'historical' if category=='testing' else 'effective' if version else 'legacy-baseline',
             sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
         if check and path.suffix=='.md':
             for target in re.findall(r'\]\(([^)]+)\)',body):

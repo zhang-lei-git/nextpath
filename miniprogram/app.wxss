@@ -2,6 +2,8 @@ page {
   min-height: 100%;
   font-size:30rpx; line-height:1.6;
   --brand-action:#16766D; --brand-strong:#143F43; --text-primary:#1C2828; --text-secondary:#566766;
+  --surface:#FFFFFF; --page-bg:#F5F7F5; --line:#D8E1DE; --summary-bg:#EAF5EF;
+  --info:#2C6194; --info-bg:#EDF4FA; --attention:#9A6614; --attention-bg:#FFF6E8; --success:#146C43;
   font-variant-numeric:tabular-nums;
   background: #F5F7F5;
   color: #1C2828;
@@ -18,6 +20,34 @@ button {
   text-align: inherit;
 }
 button::after { border: none; }
+button { box-sizing: border-box; }
+
+.action-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12rpx 20rpx;
+}
+.action-row-wrap { flex-wrap:wrap; }
+.action-row-end { justify-content:flex-end; }
+.action-row .action-content { flex:1 1 190rpx; min-width:0; overflow-wrap:anywhere; }
+button.action-link {
+  display:inline-flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex:none;
+  width:auto;
+  min-height:44px;
+  max-width:100%;
+  padding:0;
+  margin:0 !important;
+  color:var(--brand-action);
+  font-size:max(13px, 26rpx);
+  font-weight:600;
+  line-height:1.4;
+  text-align:right;
+}
+.action-row:not(.action-row-end) > button.action-link:last-child { margin-left:auto !important; }
 
 /* ── Page shell ── */
 .page { padding: 28rpx 32rpx 280rpx; }
@@ -45,7 +75,7 @@ button::after { border: none; }
 /* ── Cards ── */
 .card { background: #FFFFFF; border: 1rpx solid #D8E1DE; border-radius: 16rpx; }
 
-.muted { color: #687574; font-size:26rpx; line-height: 1.6; }
+.muted { color: var(--text-secondary); font-size:26rpx; line-height: 1.6; }
 
 /* ── Buttons ── */
 .primary-button {
@@ -63,7 +93,7 @@ button::after { border: none; }
 .secondary-button {
   height: 88rpx;
   margin-top: 16rpx;
-  border: 1rpx solid #CBD5E1;
+  border: 1rpx solid var(--line);
   border-radius: 14rpx;
   color: #143F43;
   font-size: 28rpx;
@@ -75,21 +105,8 @@ button::after { border: none; }
 /* ── Section rhythm ── */
 .section + .section { margin-top: 28rpx; }
 
-/* ── Bottom navigation ── */
-.nav {
-  position: fixed;
-  z-index: 10;
-  bottom: 0; left: 0; right: 0;
-  display: flex;
-  height: 116rpx;
-  padding-bottom: env(safe-area-inset-bottom);
-  background: rgba(255,255,255,.98);
-  border-top: 1rpx solid #D8E1DE;
-}
-.nav-item { flex: 1; padding-top: 18rpx; color: #687574; font-size:26rpx; text-align: center; }
-.nav-item.active { color: #16766D; font-weight: 700; }
-.nav-marker { width: 36rpx; height: 6rpx; margin: 10rpx auto 0; background: transparent; border-radius: 99rpx; }
-.nav-item.active .nav-marker { background: #16766D; }
+/* WeChat's native button component supplies width and auto margins. */
+.primary-button, .secondary-button { display:block; width:100%; margin-left:0; margin-right:0; }
 
 /* ── Loading ── */
 .loading {

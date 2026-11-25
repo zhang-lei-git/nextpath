@@ -33,6 +33,11 @@ class CalibrationDatasetService:
     async def activate(self,identity,note):
         row=await self.session.get(CalibrationDataset,identity)
         if not row:raise HTTPException(404,'数据集不存在')
-        for other in await self.session.scalars(select(CalibrationDataset).where(CalibrationDataset.region==row.region,CalibrationDataset.status=='active')):other.status='inactive'
+        if row.status=='active':return self.read(row)
+        for other in await self.session.scalars(select(CalibrationDataset).where(CalibrationDataset.region==row.region,CalibrationDataset.status=='active')):
+            other.status='inactive'
         row.status='active';row.note+='\n启用依据：'+note
+        from app.services.student_service import StudentService
+        # Regional fallback samples can affect schools outside the dataset itself.
+        await StudentService(self.session).queue_reference_refresh(row.region)
         await self.session.commit();return self.read(row)

@@ -3,14 +3,59 @@
   <view class="page-title">{{tier ? (tier === 'reach' ? '冲刺范围' : tier === 'match' ? '匹配范围' : '保底范围') : (scope ? '中考预估范围' : name)}}</view>
   <view class="intro" wx:if="{{tier || scope}}">这里列出当前判断对应的代表学校。点击学校可查看已收录的录取、层次和基础信息。</view>
   <view wx:if="{{schools.length}}">
-    <view class="school-item card" wx:for="{{schools}}" wx:key="name" data-name="{{item.name}}" bindtap="openSchool">
-      <view class="school-item-name">{{item.name}}</view>
-      <view class="school-item-meta" wx:if="{{item.facts.length}}">{{item.facts[0].value.level || item.facts[0].value.district || '查看基础数据'}} · {{item.facts[0].reference_year}} 年</view>
-      <view class="school-item-meta" wx:else>学校信息正在补充</view>
+    <view class="school-item card action-row" wx:for="{{schools}}" wx:key="name">
+      <view class="action-content">
+        <view class="school-item-name">{{item.name}}</view>
+        <view class="school-item-meta" wx:if="{{item.facts.length}}">{{item.facts[0].value.level || item.facts[0].value.district || '查看基础数据'}} · {{item.facts[0].reference_year}} 年</view>
+        <view class="school-item-meta" wx:else>学校信息正在补充</view>
+      </view>
+      <button class="action-link" data-name="{{item.name}}" bindtap="openSchool">查看详情 ›</button>
     </view>
   </view>
   <view class="empty card" wx:if="{{loading}}">正在加载学校资料…</view>
-  <view class="empty card" wx:elif="{{failed}}">学校资料未加载成功<button bindtap="retry">重新加载</button></view>
-  <view class="empty card" wx:elif="{{!schools.length && !facts.length}}">暂未收录这所学校的资料</view>
-  <view class="fact card" wx:for="{{facts}}" wx:key="id"><view class="fact-title">{{item.field}}</view><view class="fact-value" style="white-space:pre-wrap">{{item.display || item.value.summary || item.value.level || item.value.district || '已收录'}}</view><view class="muted">{{item.reference_year}} 年资料 · {{item.evidence[0].source_name || item.value.source || '历史整理资料'}}</view></view>
+  <view class="empty card action-row action-row-wrap" wx:elif="{{failed}}"><view class="action-content">学校资料未加载成功</view><button class="action-link" bindtap="retry">重新加载</button></view>
+  <view class="empty card" wx:elif="{{!schools.length && !detail.hasInfo}}">暂未收录这所学校的资料</view>
+  <block wx:elif="{{detail.hasInfo}}">
+    <view class="school-summary card">
+      <view wx:if="{{detail.info}}">{{detail.info}}</view>
+      <view class="school-tags" wx:if="{{detail.tags}}">{{detail.tags}}</view>
+      <view class="school-tags" wx:if="{{detail.overview}}">{{detail.overview}}</view>
+    </view>
+    <view class="detail-card card">
+      <view class="detail-title">录取参考</view>
+      <view wx:if="{{detail.rankText}}" class="rank-figure">第 {{detail.rankText}} 名<text> · 城六区参考排名</text></view>
+      <view wx:if="{{detail.comparison}}" class="detail-note">{{detail.comparison}}</view>
+      <view class="detail-row" wx:for="{{detail.admissions}}" wx:key="key"><text>{{item.year}} 年 · {{item.label}}</text><text>{{item.score}} 分</text></view>
+      <view class="detail-note" wx:if="{{detail.admissions.length > 0}}">各年录取分数按当年计分口径展示。</view>
+      <view class="detail-note" wx:if="{{detail.admissions.length === 0 && !detail.rankText}}">暂无可展示的录取参考。</view>
+      <view class="detail-note" wx:if="{{detail.reference}}">2026 年公开预估 {{detail.reference}}<text wx:if="{{detail.referenceDate}}"> · {{detail.referenceDate}}</text>。该区间为当年公开预估。</view>
+    </view>
+    <view class="detail-card card">
+      <view class="detail-title">{{detail.planRows.length > 0 ? detail.planYear + ' 年招生计划' : '招生计划'}}</view>
+      <view class="detail-row" wx:for="{{detail.planRows}}" wx:key="label"><text>{{item.label}}</text><text>{{item.value}}</text></view>
+      <view class="detail-note" wx:if="{{detail.planRows.length === 0}}">暂无可展示的招生计划。</view>
+      <view class="action-row" wx:if="{{detail.feederQuotas.length > 0}}"><view class="detail-note action-content">{{detail.quotaYear}} 年定向生源初中</view><button class="action-link" bindtap="toggleQuotas">{{showQuotas ? '收起名额' : '查看名额'}} ›</button></view>
+      <block wx:if="{{showQuotas}}">
+        <view class="detail-row" wx:for="{{detail.feederQuotas}}" wx:key="name"><text>{{item.name}}</text><text>{{item.count}} 人</text></view>
+      </block>
+    </view>
+    <view class="detail-card card">
+      <view class="detail-title">班型设置</view>
+      <view class="detail-row" wx:for="{{detail.classes}}" wx:key="label"><text>{{item.label}}</text><text>{{item.value}}</text></view>
+      <view class="detail-note" wx:if="{{detail.historicalClasses}}">往年公开资料整理，班型及班数以学校当年安排为准。</view>
+      <view class="detail-note" wx:elif="{{detail.classes.length === 0}}">暂无可展示的班型资料。</view>
+    </view>
+    <view class="detail-card card">
+      <view class="detail-title">升学表现<text wx:if="{{detail.outcomeYear}}"> · {{detail.outcomeYear}} 届</text></view>
+      <view class="detail-row" wx:for="{{detail.outcomeRows}}" wx:key="label"><text>{{item.label}}</text><text>{{item.value}}</text></view>
+      <view class="detail-note" wx:if="{{detail.historicalOutcome}}">往年公开资料整理，统计范围以原始资料为准。</view>
+      <view class="detail-note" wx:if="{{detail.outcomeNote}}">{{detail.outcomeNote}}</view>
+      <view class="detail-note" wx:if="{{detail.outcomeRows.length === 0}}">暂无可展示的升学统计。</view>
+    </view>
+    <view class="detail-card card">
+      <view class="detail-title">就读条件</view>
+      <view class="detail-row" wx:for="{{detail.conditions}}" wx:key="label"><text>{{item.label}}</text><text>{{item.value}}</text></view>
+      <view class="detail-note" wx:if="{{detail.conditions.length === 0}}">通勤、住宿和学费可向学校确认。</view>
+    </view>
+  </block>
 </view>

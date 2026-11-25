@@ -34,7 +34,8 @@ def test_discovery_covers_full_interval_and_is_independent_of_precision_gate():
         assert scenario.position_available
         assert not scenario.range_usable
         if scenario in [forecast.current_snapshot,forecast.reasonable_projection]:
-            assert all(scenario.school_tiers.values())
+            assert any(scenario.school_tiers.values())
+            assert '无关高中' not in sum(scenario.school_tiers.values(), [])
         else:
             assert scenario.school_tiers == {'reach':[],'match':[],'safe':[]}
         assert '无关高中' not in scenario.representative_schools

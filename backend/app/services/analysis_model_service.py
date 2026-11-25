@@ -174,10 +174,14 @@ class AnalysisModelService:
         validations = await self.repository.list_validations(model_id)
         if not model.quality_metrics.get('release_validation_passed'):
             raise HTTPException(status_code=422, detail="模型至少需要一条有样本量的验证记录后才能启用")
+        if model.status == 'active':
+            return AnalysisModelRead.model_validate(model)
         for sibling in await self.repository.list_models():
             if sibling.analysis_type == model.analysis_type and sibling.region == model.region and sibling.id != model.id and sibling.status == "active":
                 sibling.status = "inactive"
         model.status = "active"
+        from app.services.student_service import StudentService
+        await StudentService(self.session).queue_reference_refresh(model.region)
         await self.session.commit()
         await self.session.refresh(model)
         return AnalysisModelRead.model_validate(model)
@@ -301,6 +305,7 @@ class AnalysisModelService:
         data_cutoff_at: datetime | None = None,
         status: str = "completed",
         model_versions: dict | None = None,
+        commit: bool = True,
     ) -> AnalysisRun:
         fingerprint_source = {"profile": profile_id, "exam": exam_id, "release": data_release_id, "model": model_id, "models":model_versions, "input": input_snapshot}
         fingerprint = hashlib.sha256(json.dumps(fingerprint_source, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
@@ -321,5 +326,6 @@ class AnalysisModelService:
             input_snapshot=input_snapshot,
             result=result,
         ))
-        await self.session.commit()
+        if commit:
+            await self.session.commit()
         return run

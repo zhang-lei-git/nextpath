@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.models import Exam, StudentProfile, StudentReport
+from app.domain.models import AnalysisRun, Exam, StudentProfile, StudentReport
 from app.domain.schemas import AdmissionReport, Forecast, StudentReportDetail, StudentReportRead
 from app.core.config import settings
 from app.core.tokens import issue_token, verify_token
@@ -40,6 +40,7 @@ class ReportContext:
     reference_data: PublishedReferenceData | None
     analysis_run_id: str | None
     change_summary: dict | None = None
+    junior_position: dict | None = None
 
 
 class StudentReportService:
@@ -47,12 +48,35 @@ class StudentReportService:
         self.session = session
         self.repository = ReportRepository(session)
 
-    async def publish(self, context: ReportContext) -> StudentReportRead:
+    async def publish(self, context: ReportContext, *, commit: bool = True) -> StudentReportRead:
         report_json = self._build_input(context)
         record = await self.repository.latest_exam_report(context.profile.id, context.exam.id)
         if record and record.analysis_run_id == context.analysis_run_id:
             return StudentReportRead.model_validate(record)
         if record:
+            previous_run = await self.session.get(AnalysisRun, record.analysis_run_id) if record.analysis_run_id else None
+            current_run = await self.session.get(AnalysisRun, context.analysis_run_id) if context.analysis_run_id else None
+            if previous_run and current_run:
+                reference_changed = (previous_run.input_snapshot.get('reference_release_ids') != current_run.input_snapshot.get('reference_release_ids')
+                                     or previous_run.input_snapshot.get('junior_position') != current_run.input_snapshot.get('junior_position'))
+                model_changed = (previous_run.model_versions != current_run.model_versions
+                                 or previous_run.input_snapshot.get('calibration_sample_ids') != current_run.input_snapshot.get('calibration_sample_ids'))
+                if (reference_changed or model_changed) and self._visible_result(previous_run.result) != self._visible_result(current_run.result):
+                    reason = '招生资料和估算方法有更新' if reference_changed and model_changed else '招生资料有更新' if reference_changed else '估算方法有更新'
+                    report_json['report_update'] = f'{reason}，这次的升学报告已更新。'
+                    previous_schools = (previous_run.result.get('forecast') or {}).get('reasonable_projection') or {}
+                    previous_safe = (previous_schools.get('school_candidates') or previous_schools.get('school_tiers') or {}).get('safe', [])
+                    new_scenario = context.forecast.reasonable_projection
+                    new_safe = (new_scenario.school_candidates or new_scenario.school_tiers).get('safe', []) if new_scenario else []
+                    same_forecast_contract = previous_run.model_versions.get('algorithm') == current_run.model_versions.get('algorithm')
+                    if same_forecast_contract and len(new_safe) < len(previous_safe):
+                        report_json['parent_analysis']['school_note'] += f' {reason}，同一场成绩的保档从 {len(previous_safe)} 所变为 {len(new_safe)} 所。'
+                        report_json['parent_analysis']['actions'] = [
+                            {'title':'优先核查保档学校',
+                             'text':'家长先核对仍在名单里的学校是否符合招生范围、通勤和费用要求；如果合适的选择太少，再查找其他备选。'},
+                            *[action for action in report_json['parent_analysis']['actions'] if action.get('kind') == 'subject'],
+                        ][:2]
+                        report_json['parent_analysis']['headline'] = '本次优先核查保档学校。'
             report_json["revisions"] = [
                 *(record.report_json.get("revisions") or []),
                 {"id": record.id, "at": str(record.created_at), "title": record.title},
@@ -70,7 +94,8 @@ class StudentReportService:
         ))
         # Monthly automation is outside the first-stage publication path.
         # Existing monthly snapshots remain readable and are not rewritten.
-        await self.session.commit()
+        if commit:
+            await self.session.commit()
         return StudentReportRead(
             id=record.id,
             exam_id=record.exam_id,
@@ -81,6 +106,27 @@ class StudentReportService:
             created_at=record.created_at,
             preview=self._list_preview(record.report_json),
         )
+
+    @staticmethod
+    def _visible_result(result: dict) -> tuple:
+        forecast = result.get('forecast') or {}
+        scenarios = [forecast.get(key) or {} for key in ('current_snapshot', 'reasonable_projection')]
+        return (forecast.get('target_comparison'), *(
+            (scenario.get('total_range'), scenario.get('estimated_rank_range'), scenario.get('school_tiers'), scenario.get('school_candidates'))
+            for scenario in scenarios
+        ))
+
+    @classmethod
+    def legacy_parent_analysis(cls, report: StudentReport, headline: str) -> dict:
+        stored = report.report_json
+        rows = (stored.get('data') or {}).get('exams') or []
+        current = next((row for row in reversed(rows) if row.get('final')), None)
+        subjects = [
+            dict(name=name, score=(current.get('scores') or {})[key], full_mark=full_mark, trend='本次成绩', change=None)
+            for key, name, full_mark in SUBJECTS[:-1] if current and key in (current.get('scores') or {})
+        ]
+        return dict(headline=headline, history=[dict(row, id=index) for index, row in enumerate(rows)], subjects=subjects,
+                    subject_note='' if subjects else '目前没有可用于分析的分科成绩。', actions=[])
 
     async def _publish_monthly(self, context: ReportContext) -> None:
         period_key = context.exam.exam_date.strftime("%Y-%m")
@@ -220,6 +266,7 @@ class StudentReportService:
         ]
         return {
             "title": meta.get("title") or "升学分析报告",
+            "parent_analysis": report_json.get("parent_analysis"),
             "revisions": report_json.get("revisions") or [],
             "change_summary": report_json.get('change_summary'),
             "description": meta.get("description") or "围绕目标，持续记录成绩变化。",
@@ -348,7 +395,9 @@ class StudentReportService:
             f"本次年级第 {context.exam.grade_rank}/{context.exam.grade_size} 名。"
             if context.exam.grade_rank and context.exam.grade_size else "下次可补全年级排名和年级人数。"
         )
+        parent_analysis = self._parent_analysis(context)
         return {
+            "parent_analysis": parent_analysis,
             "meta": {
                 "year": context.forecast.reference_year,
                 "eyebrow": "中考升学位置分析",
@@ -369,7 +418,7 @@ class StudentReportService:
                     "rank": f"预估全区排名：约第 {item.estimated_rank_range[0]:,}–{item.estimated_rank_range[1]:,} 名" if item.estimated_rank_range != (0, 0) else "位置仍需观察",
                     "scope": item.school_scope or "学校范围仍需观察",
                     "target": "",
-                    "groups": [{"key":key,"label":label,"schools":item.school_tiers.get(key,[])} for key,label in (("match","稳"),("reach","冲"),("safe","保"))],
+                    "groups": [{"key":key,"label":label,"schools":item.school_tiers.get(key,[])} for key,label in (("reach","冲"),("match","稳"),("safe","保"))],
                 }
                 for item in (context.forecast.current_snapshot,context.forecast.reasonable_projection) if item
             ],
@@ -396,8 +445,8 @@ class StudentReportService:
                 "sectionLead": "持续记录每次成绩和排名，观察变化。",
                 "exams": exams,
                 "auxiliaryNote": score_note or None,
-                "rankNarrativeHtml": rank_note,
-                "inferenceHtml": "每一次成绩都会形成独立记录，方便比较变化。",
+                "rankNarrativeHtml": parent_analysis['local_note'] or rank_note,
+                "inferenceHtml": parent_analysis['position_trend'] or "目前可比考试较少。",
                 "takeawayHtml": "持续记录成绩，预测会随最新情况更新。",
             },
             "conclusion": {
@@ -408,7 +457,7 @@ class StudentReportService:
                     {"title": "合理预测", "text": self._scenario_total(reasonable_scenario), "tone": "amber", "icon": "2"},
                     {"title": "目标差距", "text": self._gap_value(context.forecast), "tone": "green", "icon": "3"},
                 ],
-                "takeawayHtml": "下一次成绩保存后，预测将自动更新。",
+                "takeawayHtml": parent_analysis['headline'],
             },
             "school": {
                 "title": "目标高中",
@@ -441,17 +490,13 @@ class StudentReportService:
             },
             "action": {
                 "title": "下一阶段行动",
-                "timeline": [
-                    {"time": "现在", "title": "确认成绩记录", "text": "核对本次总分、年级排名和年级人数。"},
-                    {"time": "下次考试前", "title": "聚焦科目结构", "text": "补录科目成绩，观察持续失分的学科。"},
-                    {"time": "下一次考试后", "title": "更新预测", "text": "保存最新成绩，查看目标差距变化。"},
-                ],
+                "timeline": [{"time": "这周", "title":item['title'], "text":item['text']} for item in parent_analysis['actions']],
                 "observationTitle": "这次重点观察",
                 "observationItems": [f"目标：{target}", f"目标差距：{self._gap_value(context.forecast)}", rank_note],
                 "courseCheckTitle": "家长需要保存的信息",
-                "courseCheckItems": ["学校通知的成绩截图", "年级排名与年级人数"],
-                "courseCheckNote": "成绩保存后可直接查看更新结果。",
-                "takeawayHtml": "建议每次考试当天完成录入，保证分析基于完整、可核对的信息。",
+                "courseCheckItems": [],
+                "courseCheckNote": "",
+                "takeawayHtml": parent_analysis['subject_note'],
             },
             "decisions": {
                 "title": "家长决策原则",
@@ -465,6 +510,138 @@ class StudentReportService:
             "sources": [],
             "footer": "NextPath · 升学分析。",
         }
+
+    @classmethod
+    def _parent_analysis(cls, context: ReportContext) -> dict:
+        exam = context.exam
+        prior = sorted(
+            (row for row in context.exams if row.id != exam.id
+             and (row.exam_date, row.created_at) < (exam.exam_date, exam.created_at)
+             and row.comparison_mode == exam.comparison_mode == "standard"
+             and row.total_full_mark == exam.total_full_mark and exam.total_full_mark),
+            key=lambda row: (row.exam_date, row.created_at),
+        )[-2:]
+        subjects = []
+        for key, name, full_mark in SUBJECTS[:-1]:
+            score = exam.scores.get(key)
+            if not isinstance(score, (int, float)) or not 0 <= score <= full_mark:
+                continue
+            history = [row.scores.get(key) for row in prior]
+            values = [*history, score]
+            valid = lambda value: isinstance(value, (int, float)) and 0 <= value <= full_mark
+            change = round(score - history[-1], 1) if history and valid(history[-1]) else None
+            trend = "可比成绩还少"
+            if change is not None:
+                trend = "本次回落" if change <= -full_mark * .05 else "本次上升" if change >= full_mark * .05 else "变化较小"
+                if len(history) == 2 and valid(history[0]) and change <= -full_mark * .05 and history[0] - history[1] >= full_mark * .05:
+                    trend = "连续回落"
+                if len(history) == 2 and valid(history[0]) and change >= full_mark * .05 and history[1] - history[0] >= full_mark * .05:
+                    trend = "连续上升"
+            subjects.append(dict(name=name, score=score, full_mark=full_mark, trend=trend, change=change,
+                                 series=' → '.join(f'{value:g}' if valid(value) else '—' for value in values)))
+        change_summary = context.change_summary or {}
+        position_note, local_note = cls._position_trend(exam, prior, context.junior_position)
+        falling = sorted((row for row in subjects if row['trend'] == '连续回落'),
+                         key=lambda row: row['change'] / row['full_mark'])
+        subject_action = None
+        subject_note = ''
+        if falling:
+            name = falling[0]['name']
+            subject_note = f'{name}近三场得分为 {falling[0]["series"]}，连续回落。'
+            if (change_summary.get('total_delta') or 0) > 0:
+                subject_note += '本次总分上升，掩盖了这科的回落。'
+            subject_action = dict(kind='subject', title=f'这周和{name}老师核实变化',
+                                  text='家长问老师近几次日常测验和课堂表现是否也有回落，再确认家里是否需要配合。')
+        elif any(row['trend'] == '本次回落' for row in subjects):
+            subject_note = '部分科目本次回落。先看下一次可比考试和日常测验是否同向。'
+        elif any(row['trend'] == '连续上升' for row in subjects):
+            names = '、'.join(row['name'] for row in subjects if row['trend'] == '连续上升')
+            subject_note = f'{names}近三场连续上升，可以继续观察改善是否保持。'
+        if not subjects:
+            subject_note = '目前没有可用于分析的分科成绩。'
+        latest_changes = [row for row in subjects if row['change'] is not None]
+        if len(latest_changes) == len(SUBJECTS) - 1:
+            positive = sorted((row for row in latest_changes if row['change'] > 0), key=lambda row: -row['change'])
+            if positive:
+                additions = '、'.join(f'{row["name"]}多 {row["change"]:g} 分' for row in positive[:2])
+                subject_note += f'与最近一场可比考试相比，分科增量主要来自{additions}。'
+        target = context.forecast.target_comparison
+        projection = context.forecast.reasonable_projection
+        alternatives = (projection.school_candidates or projection.school_tiers) if projection and projection.position_available else {}
+        safe_count = len(alternatives.get('safe', []))
+        prior_safe_count = change_summary.get('previous_safe_count')
+        school_note = ''
+        school_action = None
+        if projection and projection.position_available:
+            school_note = f'按中考预估，有 {len(alternatives.get("match", []))} 所稳档、{safe_count} 所保档。'
+            if prior_safe_count is not None and prior_safe_count != safe_count:
+                school_note += f'按同一套资料估算，上次有 {prior_safe_count} 所保档。'
+            if safe_count < 2 and (target and target.risk in ('仍有差距', '边界冲刺') or prior_safe_count and prior_safe_count > safe_count):
+                school_action = dict(kind='school', title='家长先补查保档学校',
+                                     text='先核对招生范围、通勤、住宿和费用。把适合进一步考察的学校单独记下来，留到志愿准备时使用。')
+        actions = [action for action in (school_action, subject_action) if action]
+        if not actions:
+            actions = [dict(title='先维持现有备考安排',
+                            text='目前的成绩和位置证据还不足以改变安排。家长可留意学校接下来的常规测验，等出现持续变化再决定是否找老师核实。')]
+        previous_gap = change_summary.get('previous_target_gap')
+        target_note = ''
+        if target and target.projected_gap_rank_range and previous_gap:
+            old, new = previous_gap[0], target.projected_gap_rank_range[0]
+            if old > 0 and new > 0:
+                target_note = f'按同一套资料估算，离目标最近的差距从 {old:,} 名变为 {new:,} 名。'
+            elif change_summary.get('previous_target_relation') and change_summary['previous_target_relation'] != target.projected_relation:
+                target_note = f'按同一套资料估算，上次的判断是「{change_summary["previous_target_relation"]}」。'
+        previous_position = change_summary.get('previous_position_range')
+        current = context.forecast.current_snapshot
+        if current and current.position_available and previous_position:
+            low, high = previous_position
+            now_low, now_high = current.estimated_rank_range
+            interpretation = '两次范围有重叠，前移或后移仍需更多证据。' if low <= now_high and now_low <= high else (
+                '本次估算区间整体前移。' if now_high < low else '本次估算区间整体后移。')
+            position_note += f' 按同一套资料估算，城六区位次由 {low:,}–{high:,} 名变为 {now_low:,}–{now_high:,} 名。{interpretation}'
+        return {
+            'subjects': subjects, 'actions': actions,
+            'history': [{**cls._exam_row(row, exam.id), 'id':row.id, 'grade_size':row.grade_size,
+                         'score_rate':round(cls._inclusive_total(row) / row.total_full_mark * 100, 1) if row.total_full_mark else None}
+                        for row in [*prior, exam]],
+            'subject_note': subject_note, 'position_trend': position_note, 'local_note': local_note,
+            'school_note': school_note, 'target_note': target_note,
+            'headline': (
+                f'本次最值得关注的是{falling[0]["name"]}连续回落。' if falling and not school_action
+                else '本次优先补查保档学校。' if school_action
+                else local_note if local_note and not context.junior_position
+                else context.admission_report.headline
+            ),
+            'position_note': context.forecast.position_note,
+            'target': target.model_dump(mode='json') if target else None,
+        }
+
+    @classmethod
+    def _position_trend(cls, exam, prior, junior_position):
+        rows = [*prior, exam]
+        totals = [cls._inclusive_total(row) for row in rows]
+        score = ''
+        if prior:
+            score = '近几次可比总分为 ' + ' → '.join(f'{value:g}' for value in totals) + ' 分。'
+        local = ''
+        if exam.grade_rank and exam.grade_size:
+            ranks = [row.grade_rank / row.grade_size * 100 for row in rows
+                     if row.grade_rank and row.grade_size and row.participant_scope in (None, '', '年级')
+                     and abs(row.grade_size - exam.grade_size) / exam.grade_size <= .05]
+            if exam.participant_scope in (None, '', '年级') and len(ranks) == len(rows) and len(ranks) > 1:
+                trend = '相对位置变化较小' if max(ranks) - min(ranks) <= 1 else (
+                    '最近两场连续前移' if len(ranks) >= 3 and all(a - b > 1 for a, b in zip(ranks, ranks[1:])) else
+                    '最近两场连续后移' if len(ranks) >= 3 and all(b - a > 1 for a, b in zip(ranks, ranks[1:])) else '有波动')
+                local = '可比年级排名 ' + ' → '.join(f'前 {value:.1f}%' for value in ranks) + f'，{trend}。'
+                if trend == '相对位置变化较小' and totals[-1] != totals[-2]:
+                    local += '卷面分有变化，目前可以维持对校内位置的判断。'
+        if junior_position:
+            start, end = junior_position['rank_range']
+            rank = str(start) if start == end else f'{start}–{end}'
+            local = f'结合该届初中年级和班型资料，本次校内位置约第 {rank} / {junior_position["grade_size"]} 名。'
+        elif not local and exam.class_rank:
+            local = f'本次班级第 {exam.class_rank} 名。缺少可比年级位置，先看考试分数变化。'
+        return score, local
 
     @staticmethod
     def _subjects(exam: Exam) -> list[dict]:
@@ -500,10 +677,13 @@ class StudentReportService:
                 valid_scores[key] = score
         return {
             "label": exam.name,
+            "exam_date": exam.exam_date.isoformat(),
+            "full_mark": exam.total_full_mark,
             "display": f"{exam.exam_date.year}.{exam.exam_date.month:02d} {exam.name}",
             "scores": valid_scores,
             "total_score": StudentReportService._inclusive_total(exam),
             "rank": exam.grade_rank if exam.grade_rank and exam.grade_size else None,
+            "class_rank": exam.class_rank,
             "final": exam.id == final_id,
         }
 

@@ -72,8 +72,8 @@ def parse_score_text(text: str) -> dict:
         match = re.search(rf"{label}\s*[：:]?\s*(\d+(?:\.\d+)?)", text)
         if match:
             scores[key] = float(match.group(1))
+    pe_detected = "pe" in scores
     scores.setdefault("pe", 60.0)
-    academic = [value for key, value in scores.items() if key != "pe"]
     total_match = re.search(r"总分\s*[：:]?\s*(\d+(?:\.\d+)?)", text)
     exam_match = re.search(
         r"(?:(?:20\d{2}年)?\d{1,2}月)?(?:初[一二三]|九年级)?(?:第?[一二三四五六七八九十\d]+次)?"
@@ -103,17 +103,22 @@ def parse_score_text(text: str) -> dict:
     excludes_pe = bool(re.search(r'(?:不含|未含|不包含|未包含|不计|未计入)\s*体育|学科总分|文化(?:课)?总分', text))
     includes_pe = bool(re.search(r'(?<!不)(?<!未)(?:已含|含|包含|含有|已计入)\s*体育', text)) and not excludes_pe
     pe_mode = False if excludes_pe else True if includes_pe or (complete and not total_match) else None
+    full_mark_match = re.search(r"(?:总分满分|考试满分|总满分|(?<![一-龥])满分)\s*[：:]?\s*(\d+(?:\.\d+)?)\s*分?", text)
     parsed = {
         "name": exam_name,
-        "total_score": float(total_match.group(1)) if total_match else round(sum(scores[key] for key in ('chinese','math','english','physics','politics','history')) + scores['pe'],1) if complete else 0,
+        "total_score": float(total_match.group(1)) if total_match else round(sum(scores[key] for key in ('chinese','math','english','physics','politics','history')) + (0 if excludes_pe else scores['pe']),2) if complete else 0,
         "score_includes_pe": pe_mode,
         "pe_confirmation_required": pe_mode is None,
         "scores": scores,
         "physical_score": scores["pe"],
+        "pe_detected": pe_detected,
+        "total_from_subjects": complete and not total_match,
         "class_rank": class_rank_value,
         "grade_rank": int(grade_rank.group(1)) if grade_rank else None,
         "grade_size": int(grade_size.group(1)) if grade_size else None,
     }
+    if full_mark_match and 0 < float(full_mark_match.group(1)) <= 1000:
+        parsed["total_full_mark"] = float(full_mark_match.group(1))
     if exam_date:
         parsed["exam_date"] = exam_date
     return parsed

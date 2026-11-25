@@ -2,15 +2,36 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');
 const root=path.resolve(__dirname,'../../miniprogram');
 const navigation=require(path.join(root,'utils/navigation'));
-let checks=0,route='';
+let checks=0,route='',recommendationPayload;
 function page(name,request) {
   let p;
+  const pageWx = {
+    navigateTo({url,success}) {
+      route=url;
+      success?.({eventChannel:{emit:(event,payload)=>{
+        assert.equal(event,'recommendations');
+        recommendationPayload=payload;
+      }}});
+    },
+    redirectTo:({url})=>route=url,showToast:()=>{}
+  };
+  const recommendations = {exports:{}};
+  vm.runInNewContext(fs.readFileSync(path.join(root,'utils/recommendations.js'),'utf8'),{
+    module:recommendations,require:()=>require(path.join(root,'utils/navigation.js')),wx:pageWx
+  });
   vm.runInNewContext(fs.readFileSync(path.join(root,`pages/${name}/index.js`),'utf8'),{
-    Page:value=>p=value,require:name=>name.endsWith('/navigation') ? navigation : {request},
-    wx:{navigateTo:({url})=>route=url,redirectTo:({url})=>route=url,showToast:()=>{}},
+    Page:value=>p=value,require:name=>name.endsWith('/recommendations') ? recommendations.exports : name.endsWith('/navigation') ? navigation : /\/(report-view|school-detail-view)$/.test(name) ? require(path.join(root,'utils',path.basename(name))) : {request},
+    wx:pageWx,
     setTimeout:()=>0,clearTimeout:()=>{},console
   });
-  p.data=JSON.parse(JSON.stringify(p.data)); p.setData=function(values){Object.assign(this.data,values)};
+  p.data=JSON.parse(JSON.stringify(p.data)); p.setData=function(values,callback){
+    for(const [key,value] of Object.entries(values)) {
+      const [field, nested] = key.split('.');
+      if(nested) this.data[field][nested]=value;
+      else this.data[field]=value;
+    }
+    callback?.();
+  };
   return p;
 }
 (async()=>{
@@ -26,7 +47,7 @@ function page(name,request) {
     const detail=page('school-detail',async args=>{detailArgs=args;return {facts:[{field:'学校档案',value:{ownership:'公办',tags:['特色'],district:'未央区'},evidence:[]}]}});
     await detail.onLoad(Object.fromEntries(new URL('https://local'+route).searchParams));
     assert.equal(detailArgs.data.region,'西安');assert.equal(detail.data.name,'高中A');
-    assert.ok(detail.data.facts[0].display.includes('办学性质：公办')); checks++;
+    assert.ok(detail.data.detail.info.includes('公办')); checks++;
   }
   let fail=true;
   const list=page('schools',async()=>{if(fail)throw Error('offline');return {schools:[{name:'恢复学校'}]}});
@@ -42,6 +63,46 @@ function page(name,request) {
   home.openTarget();assert.ok(route.includes('/school-detail/') && route.includes(encodeURIComponent('目标高中'))); checks++;
   const aligned=home.buildHomeView({forecast:{target_comparison:{projected_relation:'综合预测结论'},exam_outcomes:[{key:'steady',target_relation:'正常发挥结论'}]}});
   assert.equal(aligned.targetRelation,'综合预测结论');checks++;
+  home.data.dashboard={cohort_year:2027,admission_region:'西安城六区',latest_exam:{id:'recent',name:'三模',total_score:529.5},
+    forecast:{current_snapshot:{position_available:true,estimated_rank_range:[28700,36800],
+      school_candidates:{reach:['A','B','C'],match:['D','E','F','G','H'],safe:['I','J']}}}};
+  home.data.home=home.buildHomeView(home.data.dashboard);
+  home.goSchools({currentTarget:{dataset:{scenario:'current'}}});
+  assert.ok(route.includes('recommendation=1') && !route.includes('names='));
+  const group=page('schools',async ({path})=>{
+    assert.equal(path,'/data/consumer/school-directory');
+    return {schools:[{name:'D',district:'碑林区',ownership:'公办',aliases:['测试简称']},{name:'X',district:'碑林区',ownership:'公办'}]};
+  });
+  group.getOpenerEventChannel=()=>({once:(name,handler)=>{assert.equal(name,'recommendations');handler(recommendationPayload)}});
+  group.onLoad(Object.fromEntries(new URL('https://local'+route).searchParams));
+  assert.equal(group.data.total,10);
+  assert.equal(group.data.groups.map(tier=>tier.schools.length).join(','),'3,5,2');
+  assert.equal(group.data.groupTitle,'按现在的成绩看');
+  await group.loadDirectory();
+  group.pickGroupFilter({currentTarget:{dataset:{key:'district'}},detail:{value:'1'}});
+  group.pickGroupFilter({currentTarget:{dataset:{key:'ownership'}},detail:{value:'1'}});
+  group.pickGroupFilter({currentTarget:{dataset:{key:'tier'}},detail:{value:'2'}});
+  assert.equal(group.data.shownTotal,1); assert.equal(group.data.shownGroups[0].rows[0].name,'D'); checks++;
+  group.resetGroupFilters(); assert.equal(group.data.shownTotal,10); checks++;
+  const filtersSeen = [];
+  const browse = page('schools',async ({data})=>{
+    filtersSeen.push(data);
+    return {schools:[],filters:{district:['碑林区'],ownership:['公办','民办']}};
+  });
+  await browse.onLoad({browse:'1'});
+  browse.pickBrowseFilter({currentTarget:{dataset:{key:'district'}},detail:{value:'1'}});
+  browse.pickBrowseFilter({currentTarget:{dataset:{key:'ownership'}},detail:{value:'2'}});
+  await browse.search();
+  assert.equal(filtersSeen.at(-1).district,'碑林区');
+  assert.equal(filtersSeen.at(-1).ownership,'民办');
+  browse.open({currentTarget:{dataset:{name:'验收高中'}}});
+  assert.ok(route.includes('/school-detail/'));
+  assert.equal(browse.data.district,'碑林区');
+  browse.resetBrowseFilters();
+  assert.equal(browse.data.ownership,''); checks++;
+  group.browseSchools();
+  assert.ok(route.includes('browse=1')&&!route.includes('recommendation=1'));checks++;
+  home.goToAnalysis();assert.ok(route.includes('exam_id=recent'));checks++;
   const analysis=page('analysis',async()=>({forecast:{},target_school:'目标高中',cohort_year:2027,admission_region:'西安城六区'}));
   await analysis.onLoad();analysis.openTarget();assert.ok(route.includes('/school-detail/') && route.includes('2027')); checks++;
   const detail=page('school-detail',async()=>{if(fail)throw Error('offline');return {facts:[{field:'学校档案',value:{district:'碑林区'}}]}});

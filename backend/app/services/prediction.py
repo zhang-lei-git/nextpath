@@ -14,6 +14,7 @@ from app.services.school_boundary import SchoolAdmissionObservation, SchoolBound
 
 PHYSICAL_EDUCATION_FULL_MARK = 60
 DEFAULT_ACADEMIC_FULL_MARK = 580
+FORECAST_CONTRACT = 'two-groups-score-rank-v9'
 
 
 @dataclass(frozen=True)
@@ -36,9 +37,12 @@ class PredictionInput:
     subject_scores: dict[str, float] | None = None
     score_history: tuple[tuple[float, float | None, int], ...] = ()
     rank_history: tuple[tuple[int, int], ...] = ()
+    stable_rank_score_anchor: float | None = None
     class_type_standard: str | None = None
     calibration_level: str | None = None
     admission_region: str = "西安城六区"
+    junior_rank_range: tuple[int, int] | None = None
+    junior_rank_size: int | None = None
 
 
 class PredictionEngine(Protocol):
@@ -101,6 +105,8 @@ class BaselinePredictionEngine:
         level_score = self.position_fusion.score_channel(level_percentiles, junior_school=input_data.junior_school, assessment_stage=input_data.assessment_stage, apply_difficulty=False)
         level_rank = self.position_fusion.rank_channel(grade_rank=input_data.grade_rank, grade_size=input_data.grade_size,
             candidate_count=target_base, calibration_points=self.calibration_points)
+        if not (input_data.grade_rank and input_data.grade_size):
+            level_rank = self._estimated_grade_channel(input_data, target_base)
         if level_rank and level_rank.method != 'junior_school_calibration':
             level_rank = None
         if getattr(self.reference_data, 'candidate_count_confidence', '') == 'rank_coordinate_only':
@@ -125,6 +131,8 @@ class BaselinePredictionEngine:
             candidate_count=target_base,
             calibration_points=self.calibration_points,
         )
+        if not (projected_grade_rank and projected_grade_size):
+            rank_channel = self._estimated_grade_channel(input_data, target_base)
         if rank_channel and rank_channel.method != 'junior_school_calibration':
             rank_channel = None
         if getattr(self.reference_data, 'candidate_count_confidence', '') == 'rank_coordinate_only':
@@ -148,6 +156,8 @@ class BaselinePredictionEngine:
             fused_position = self.position_fusion.fuse(None, rank_channel)
             joint_total = annual_curve.score_range_for_percentiles(fused_position.percentile_range) if annual_curve else None
             if joint_total: projected_total = joint_total
+        if self.position_parameters.get('paired_score_profile'):
+            projected_total = raw_projected_total
         percentile_range, method = fused_position.percentile_range, fused_position.method
         rank_range = self._project_rank_range(percentile_range, target_base)
         current_rank = round(sum(rank_range) / 2) if rank_range != (0, 0) else None
@@ -193,6 +203,8 @@ class BaselinePredictionEngine:
             target_rank=target_rank,
             summary=self._projection_summary(input_data),
         )
+        if input_data.stable_rank_score_anchor is not None:
+            reasonable_projection.parent_reasons.append('近期可比考试的年级排名接近，预估参考这段时间的表现，减少单场卷面分波动的影响。')
 
         prediction_level = self._prediction_level(input_data, annual_curve)
         if getattr(self.reference_data, 'candidate_count_confidence', '') == 'rank_coordinate_only':
@@ -221,7 +233,8 @@ class BaselinePredictionEngine:
                 scenario.parent_reasons.append("可以先了解这些学校，后续模考成绩和招生信息更新后，再细化匹配关系。")
         for scenario in (current_snapshot, reasonable_projection):
             if scenario.position_available:
-                scenario.school_tiers = self._school_tiers(scenario.estimated_rank_range, target_base)
+                scenario.school_candidates, scenario.school_fit = self._school_recommendations(scenario.estimated_rank_range, target_base)
+                scenario.school_tiers = self._limit_school_tiers(scenario.school_candidates)
 
         if current_percentile is None:
             tier = "先补全年级位置，再看升学范围"
@@ -239,10 +252,11 @@ class BaselinePredictionEngine:
         comparison_current_range = current_snapshot.estimated_rank_range if current_snapshot.position_available else (0, 0)
         comparison_projected_range = reasonable_projection.estimated_rank_range if reasonable_projection.position_available else (0, 0)
         target_comparison = self._target_comparison(
-            target[0] if target else None,
+            target[0] if target else input_data.target_school,
             target_boundary.rank_range if target_boundary else (target_rank, target_rank) if target_rank else None,
             comparison_current_range,
             comparison_projected_range,
+            target_base,
         )
         exam_outcomes = self._exam_outcomes(
             reasonable_projection, target_base, prediction_level,
@@ -367,6 +381,10 @@ class BaselinePredictionEngine:
             center=self._academic_score(input_data)+physical_score+float(profile['score_gain'])
             width=float(profile['residual_points'])
             return (round(max(physical_score,center-width),1),round(min(academic_full_mark+physical_score,center+width),1))
+        if input_data.stable_rank_score_anchor is not None:
+            center = min(academic_full_mark + physical_score, max(physical_score, input_data.stable_rank_score_anchor))
+            width = float(self.position_parameters.get('score_projection_range_points', 10.0))
+            return round(max(physical_score, center-width), 1), round(min(academic_full_mark + physical_score, center+width), 1)
         if len(rates) < 2:
             return current_total
 
@@ -426,6 +444,18 @@ class BaselinePredictionEngine:
         shift = max(-max_shift, min(max_shift, shift))
         projected_percentile = min(100, max(0.1, current + shift))
         return max(1, round(projected_percentile / 100 * input_data.grade_size)), input_data.grade_size
+
+    def _estimated_grade_channel(self, inputs, candidate_count):
+        if not inputs.junior_rank_range or not inputs.junior_rank_size:
+            return None
+        bounds = [self.position_fusion.rank_channel(grade_rank=rank, grade_size=inputs.junior_rank_size,
+                  candidate_count=candidate_count, calibration_points=self.calibration_points)
+                  for rank in inputs.junior_rank_range]
+        if any(not bound or bound.method != 'junior_school_calibration' for bound in bounds):
+            return None
+        low = min(bound.percentile_range[0] for bound in bounds)
+        high = max(bound.percentile_range[1] for bound in bounds)
+        return replace(bounds[0], center=(low + high) / 2, percentile_range=(low, high), uncertainty_pp=(high - low) / 2)
 
     @staticmethod
     def _academic_full_mark(total_full_mark: float | None, analysis_year: int | None) -> float:
@@ -584,12 +614,13 @@ class BaselinePredictionEngine:
             return "complete"
         return "basic"
 
-    @staticmethod
     def _target_comparison(
+        self,
         school: str | None,
         school_rank_range: tuple[int, int] | None,
         current_range: tuple[int, int],
         projected_range: tuple[int, int],
+        candidate_count: int | None = None,
     ) -> TargetComparison | None:
         if not school:
             return None
@@ -604,25 +635,28 @@ class BaselinePredictionEngine:
             (projected_range[0] - school_range[1], projected_range[1] - school_range[0])
             if projected_range != (0, 0) else None
         )
-        decision_gap = projected_gap or current_gap
-        if not decision_gap:
-            risk = "数据不足"
-        elif decision_gap[1] <= 0:
-            risk = "已进入"
-        elif decision_gap[0] <= 0:
-            risk = "边界冲刺"
-        elif decision_gap[0] <= max(500, round(sum(school_range) / 2 * 0.08)):
-            risk = "匹配"
-        else:
-            risk = "仍有差距"
+        current_fit = self._school_fit(current_range, school_range, candidate_count) if current_gap and candidate_count else None
+        projected_fit = self._school_fit(projected_range, school_range, candidate_count) if projected_gap and candidate_count else None
+        decision = projected_fit if projected_gap else current_fit
+        risk = {'safe':'稳妥','match':'匹配','reach':'边界冲刺'}.get(decision[0], '仍有差距') if decision else (
+            '仍有差距' if projected_gap or current_gap else '数据不足'
+        )
+        def relation(fit, gap, student_range):
+            if fit:
+                return fit[2]
+            if gap is None:
+                return None
+            if sum(student_range) <= sum(school_range):
+                return '目前位置已达到目标参考范围'
+            return '距目标仍有较大差距' if candidate_count else self._gap_relation(gap)
         return TargetComparison(
             school=school,
             school_rank_range=school_range,
             current_gap_rank_range=current_gap,
             projected_gap_rank_range=projected_gap,
             risk=risk,
-            current_relation=BaselinePredictionEngine._gap_relation(current_gap) if current_gap else None,
-            projected_relation=BaselinePredictionEngine._gap_relation(projected_gap) if projected_gap else None,
+            current_relation=relation(current_fit, current_gap, current_range),
+            projected_relation=relation(projected_fit, projected_gap, projected_range),
         )
 
     @staticmethod
@@ -735,7 +769,8 @@ class BaselinePredictionEngine:
         if not (self.reference_data and name):
             return None
         normalized = name.replace(" ", "")
-        match = next((item for item in self.reference_data.school_references if item.name.replace(" ", "") in normalized or normalized in item.name), None)
+        match = next((item for item in self.reference_data.school_references
+                      if item.name.replace(" ", "") == normalized), None)
         return (match.name, match.score, match.source) if match else None
 
     def _school_boundary(self, name: str | None, target_candidate_count: int | None) -> SchoolBoundary | None:
@@ -746,6 +781,9 @@ class BaselinePredictionEngine:
             item for item in self.reference_data.school_references
             if item.name.replace(" ", "") == normalized
         ]
+        verified = [item for item in matches if item.admission_type == '统招' and item.rank and item.candidate_count]
+        if verified:
+            matches = verified
         observations = tuple(
             SchoolAdmissionObservation(
                 school=item.name,
@@ -767,41 +805,55 @@ class BaselinePredictionEngine:
     def _school_tiers(
         self, student_rank_range: tuple[int, int], target_candidate_count: int | None
     ) -> dict[str, list[str]]:
+        return self._limit_school_tiers(self._ranked_school_tiers(student_rank_range, target_candidate_count))
+
+    def _limit_school_tiers(self, candidates: dict[str, list[str]]) -> dict[str, list[str]]:
+        limit = max(1, int(self.position_parameters.get("school_tier_display_limit", 3)))
+        return {bucket: names[:limit] for bucket, names in candidates.items()}
+
+    def _ranked_school_tiers(
+        self, student_rank_range: tuple[int, int], target_candidate_count: int | None
+    ) -> dict[str, list[str]]:
+        return self._school_recommendations(student_rank_range, target_candidate_count)[0]
+
+    def _school_recommendations(self, student_rank_range, target_candidate_count):
         candidates: dict[str, list[tuple[float, str]]] = {"reach": [], "match": [], "safe": []}
+        details = {}
         if not self.reference_data or not target_candidate_count or student_rank_range == (0, 0):
-            return {"reach": [], "match": [], "safe": []}
-        student_center = sum(student_rank_range) / 2
+            return {tier: [] for tier in candidates}, details
         for name in sorted({item.name for item in self.reference_data.school_references}):
             boundary = self._school_boundary(name, target_candidate_count)
             if not boundary:
                 continue
-            if student_rank_range[0] > boundary.rank_range[1]:
-                bucket = "reach"
-                distance = student_rank_range[0] - boundary.rank_range[1]
-            elif student_rank_range[1] < boundary.rank_range[0]:
-                bucket = "safe"
-                distance = boundary.rank_range[0] - student_rank_range[1]
-            else:
-                bucket = "match"
-                distance = abs(student_center - sum(boundary.rank_range) / 2)
-            candidates[bucket].append((distance, name))
-        limit = max(1, int(self.position_parameters.get("school_tier_display_limit", 3)))
-        result = {bucket:[name for _,name in sorted(items)[:limit]] for bucket,items in candidates.items()}
-        # If interval overlap swallowed a tier, partition the nearest ordered school
-        # boundaries around the student's center. Never duplicate a school across tiers.
-        if not all(result.values()):
-            ordered = sorted((sum(boundary.rank_range)/2, name)
-                for name in sorted({item.name for item in self.reference_data.school_references})
-                if (boundary := self._school_boundary(name, target_candidate_count)))
-            if len(ordered) >= 3:
-                index = min(range(len(ordered)), key=lambda i:abs(ordered[i][0]-student_center))
-                index = max(1, min(len(ordered)-2, index))
-                result = {
-                    'match':[ordered[index][1]],
-                    'reach':[name for _,name in ordered[max(0,index-limit):index]][::-1],
-                    'safe':[name for _,name in ordered[index+1:index+1+limit]],
-                }
-        return result
+            fit = self._school_fit(student_rank_range, boundary.rank_range, target_candidate_count)
+            if fit:
+                tier, order, label = fit
+                candidates[tier].append((order, name))
+                details[name] = dict(label=label, rank_range=boundary.rank_range)
+        return {bucket: [name for _, name in sorted(items)] for bucket, items in candidates.items()}, details
+
+    def _school_fit(self, student, school, rank_axis):
+        student_center = sum(student) / 2
+        school_center = sum(school) / 2
+        match = max(1, rank_axis * float(self.position_parameters.get('recommendation_match_pp', 2.5)) / 100)
+        reach = max(match, rank_axis * float(self.position_parameters.get('recommendation_reach_pp', 7)) / 100)
+        safe_margin = max(1, rank_axis * float(self.position_parameters.get('recommendation_safe_margin_pp', .5)) / 100)
+        safe_window = max(safe_margin, rank_axis * float(self.position_parameters.get('recommendation_safe_window_pp', 9)) / 100)
+        gap = student_center - school_center
+        margin = school[0] - student[1]
+        if safe_margin <= margin <= safe_window:
+            label = ('备选余量更大' if margin >= safe_window * .67 else
+                     '备选余量较大' if margin >= match else '有一定备选余量')
+            return 'safe', margin, label
+        if -match <= gap <= match:
+            label = '接近录取边缘' if gap >= match / 3 else '正常发挥有一定余量' if gap <= -match / 3 else '近期水平基本匹配'
+            return 'match', -gap, label
+        # Use an interior point with a bounded gain. Wider uncertainty alone
+        # cannot extend the reach window or qualify on a school's loose edge.
+        better_rank = student_center - min((student_center - student[0]) / 2, reach)
+        if match < gap <= reach and better_rank <= school_center + match / 2:
+            return 'reach', gap, '较好发挥可以争取' if gap <= (match + reach) / 2 else '需要更好的发挥'
+        return None
 
     def _exam_outcomes(self, projection, candidate_count, prediction_level, target_range, annual_curve=None):
         if not projection.total_range or not projection.position_available:

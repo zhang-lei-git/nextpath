@@ -1,0 +1,16 @@
+{
+  "admin_portal/static/index.html": "a4ae3f48cf5c12974ecad3a7be293b45c526430acca5719efaca512ff4b31df1",
+  "admin_portal/static/school-library.js": "21a2258b0a83eb6c0af71b2afab8789a48efe2cd4bf765d03b87ad11240391d7",
+  "admin_portal/static/styles.css": "5bbc0b105c9ae1a9b20f2b13f7142a9616adbfa6921a37db9ec61af5e4c11748",
+  "app/api/routes/dashboard.py": "c6a6674a607c4f69977da6e22e3b12028084466dace196315c82e31260c6c9d8",
+  "app/api/routes/data.py": "94304466ce7e5a209c43d0fa2e671a934dbe69ffd398064c7331ee5c3f44951e",
+  "app/domain/schemas.py": "7417ff301880266d2ca6cad8c9c7c06e8c5c85e7cf6f6821d69e8f5cce12aa9e",
+  "app/services/analysis_model_service.py": "76202b0c47f69b796079818544ccbb54ca7e6a88be1fc15e2674b6aea5595aa3",
+  "app/services/calibration_dataset_service.py": "2a69511acace93c03c0033ff074d7d7ea4b63d3b1a559ae753a288d7e5fbd978",
+  "app/services/data_service.py": "651343d4d340c32f1c6b027d5f2b0b9991c698e2725c900a1807077a097dc193",
+  "app/services/prediction.py": "5fe87bc5db620e93f41dc7f538ae1dc3f7e711f57d9fe2f6358c96b94c111b6b",
+  "app/services/published_reference_data.py": "b9a2840e7e0f7a49b7e0a99c9e207589b4e4136326e984f74d4f9f8b04f00875",
+  "app/services/report_service.py": "67426d569335c26dd973865ee7f9ead7d83dbb9cce4093e670f685cc51b29477",
+  "app/services/school_library_service.py": "850981576940bc3f393f2f059e93a5681b23c7d98ae6b9d8c5984e56799ed58d",
+  "app/services/student_service.py": "d79f524d1962dac930711ff1d6d79e8b188606b05baab2c45d356765efc3a1f7"
+}

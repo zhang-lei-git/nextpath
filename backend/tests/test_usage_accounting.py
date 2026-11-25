@@ -42,3 +42,17 @@ def test_ocr_trace_pricing_and_reuse_are_visible_without_content(monkeypatch):
         assert row['duration_ms']>=0 and row['cost_scope']=='family' and row['input_units']==1
         assert row['estimated_cost'] is not None
         assert 'text' not in row
+
+
+def test_entry_defaults_follow_last_saved_record_including_backfill():
+    h = {'X-Demo-User': 'defaults-' + uuid4().hex}
+    with TestClient(app) as client:
+        assert client.get('/api/v1/exams/entry-defaults', headers=h).json()['physical_score'] == 60
+        for day, pe in [('2027-04-01', 52), ('2027-03-01', 48)]:
+            response = client.post('/api/v1/exams', headers=h, json={'name': '模考-' + day[2:].replace('-', ''), 'exam_date': day, 'total_score': 500, 'physical_score': pe, 'grade_size': 680})
+            assert response.status_code == 201
+        defaults = client.get('/api/v1/exams/entry-defaults', headers=h).json()
+        assert defaults == {'physical_score': 48, 'grade_size': 680, 'has_exams': True}
+        response = client.post('/api/v1/exams', headers=h, json={'name': '模考-270301', 'exam_date': '2027-03-01', 'total_score': 500, 'physical_score': 54})
+        assert response.json()['name'] == '模考-270301-2'
+        assert client.get('/api/v1/exams/entry-defaults', headers=h).json()['physical_score'] == 54

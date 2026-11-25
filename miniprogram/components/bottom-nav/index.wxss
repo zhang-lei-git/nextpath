@@ -1,0 +1,30 @@
+.bottom-nav {
+  position: fixed;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  background: #FFFFFF;
+  border-top: 1px solid #D8E1DE;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-item {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
+  width: auto;
+  min-width: 0;
+  min-height: 64px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: #566766;
+  font: 12px/1.4 -apple-system, "PingFang SC", sans-serif;
+}
+.nav-item::after { border: 0; }
+.nav-item.active { color: #16766D; font-weight: 700; }
+.nav-icon { width: 22px; height: 22px; }

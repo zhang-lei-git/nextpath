@@ -1,103 +1,77 @@
-<block wx:if="{{loading && !firstScreen}}">
-  <view class="page"><view class="loading">正在整理孩子的升学信息</view></view>
-</block>
-<block wx:elif="{{loadError}}">
-  <view class="page">
-    <view class="error-title">暂时没有连接上</view>
-    <view class="error-copy">请检查网络后重新试一次。</view>
-    <button class="primary-button" bindtap="retry">重新加载</button>
+<view class="page home-page">
+  <view class="home-header">
+    <view class="home-title">中考升学</view>
+    <view class="home-meta" wx:if="{{dashboard.profile_complete}}">{{dashboard.cohort_year}} 届 · {{dashboard.admission_region}}</view>
   </view>
-</block>
-<block wx:else>
-<view class="page" wx:if="{{dashboard}}">
-
-  <view class="header">
-    <view class="eyebrow">NEXT PATH · 升学助手</view>
-    <view class="greeting">{{dashboard.profile_complete ? dashboard.student_name + '的升学位置' : '先建立孩子档案'}}</view>
-    <view class="decision-grade">{{dashboard.cohort_year}} 届 · {{dashboard.admission_region}}</view>
-    <button class="primary-button" bindtap="goToEntry">录入新成绩</button>
+  <view class="home-state card" wx:if="{{loading && !dashboard}}">正在整理孩子的升学信息…</view>
+  <view class="home-state card action-row action-row-wrap" wx:if="{{loadError}}">
+    <view class="action-content">{{loadErrorText}}</view>
+    <button class="action-link" bindtap="retry">重新加载</button>
   </view>
-  <view class="card decision-block" wx:if="{{dashboard.latest_exam && dashboard.latest_exam.analysis_status !== 'completed'}}">
-    <view class="decision-kicker">{{dashboard.latest_exam.name}} · 成绩已保存</view>
-    <view wx:if="{{dashboard.latest_exam.analysis_status === 'failed'}}">分析暂未完成，不需要重新录入。<button bindtap="retryAnalysis">重试分析</button></view>
-    <view wx:else>正在整理本次结果，可以离开后再回来。</view>
-  </view>
-
-  <view class="card decision-block" wx:if="{{dashboard.forecast.prediction_level === 'unavailable'}}"><view>成绩已保存</view><view>{{dashboard.forecast.position_note}}</view></view>
-  <view class="home-decisions" wx:if="{{home && dashboard.latest_exam}}">
-    <view class="decision-card current-card card decision-block" wx:if="{{home.current.position_available}}">
-      <view class="decision-kicker">按现在的成绩看</view>
-      <view class="decision-rank" wx:if="{{firstScreen.rank_text && firstScreen.rank_text !== '学校范围仍需继续观察'}}">{{firstScreen.rank_text}}</view>
-      <view class="decision-score">最近成绩 {{firstScreen.score}} / {{firstScreen.full_mark}} 分</view>
-      <view class="school-module-head"><text>可关注高中</text><text class="school-more" bindtap="goSchools" data-scenario="current">查看更多 ›</text></view>
-      <view class="school-groups" wx:if="{{home.currentSchoolGroups.length}}">
-        <view class="school-group" wx:for="{{home.currentSchoolGroups}}" wx:key="key">
-          <text class="group-label">{{item.label}}</text>
-          <view class="school-chips"><text class="school-chip" wx:for="{{item.schools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" bindtap="openSchool">{{school}} ›</text></view>
-          <view class="uncertain" wx:if="{{!item.schools.length}}">暂无符合条件的学校，可扩大范围查询。</view>
+  <block wx:if="{{dashboard}}">
+    <view class="home-state card" wx:if="{{!dashboard.profile_complete}}">
+      <view class="home-state-title">建立孩子档案</view>
+      <view class="home-meta">填写孩子称呼、所在初中和年级。</view>
+      <button class="primary-button" bindtap="showProfile">建立档案</button>
+    </view>
+    <view class="home-state card" wx:elif="{{!dashboard.latest_exam}}">
+      <view class="home-state-title">记录第一次模考</view>
+      <view class="home-meta">录入成绩后，即可查看学校建议。</view>
+      <button class="primary-button" bindtap="goToEntry">录入首次成绩</button>
+    </view>
+    <block wx:else>
+      <view class="home-record action-row">
+        <view class="action-content">持续录入模考成绩，让预估更准确。</view>
+        <button class="action-link" bindtap="goToEntry">录入成绩 ›</button>
+      </view>
+      <view class="home-state card" wx:if="{{dashboard.latest_exam.analysis_status !== 'completed'}}">
+        <view class="home-state-title">{{dashboard.latest_exam.name}} · 成绩已保存</view>
+        <view class="action-row action-row-wrap">
+          <view class="home-meta action-content">{{dashboard.latest_exam.analysis_status === 'failed' ? '分析暂未完成。' : '正在整理本次结果，可以离开后再回来。'}}</view>
+          <button class="action-link" wx:if="{{dashboard.latest_exam.analysis_status === 'failed'}}" bindtap="retryAnalysis" disabled="{{retrying}}" loading="{{retrying}}">重试本次分析</button>
         </view>
       </view>
-      <block wx:if="{{!home.currentSchoolGroups.length && home.currentExamples.length}}">
-        <view class="school-chips"><text class="school-chip" wx:for="{{home.currentExamples}}" wx:key="*this" data-name="{{item}}" bindtap="openSchool">{{item}} ›</text></view>
-      </block>
-      <view class="uncertain" wx:if="{{!home.currentSchoolGroups.length && !home.currentExamples.length}}">{{home.currentSchoolMessage}}</view>
-    </view>
-
-    <view class="decision-card card decision-block">
-      <view class="decision-kicker">较上次变化</view>
-      <view class="change-conclusion">{{dashboard.change_summary ? dashboard.change_summary.summary : '首次记录，下次可比较变化。'}}</view>
-      <view class="school-more change-details" wx:if="{{dashboard.change_summary.reference_change}}" bindtap="goToBasis">预测依据已更新，查看说明 ›</view>
-    </view>
-
-    <view class="decision-card projection-card card decision-block" wx:if="{{home.projection.position_available}}">
-      <view class="decision-kicker">按中考预估看</view>
-      <view class="decision-rank">{{home.projectionRank}}</view>
-      <view class="decision-score" wx:if="{{home.projectionRange}}">{{home.projectionRange}} / {{home.projection.total_full_mark}} 分</view>
-      <view class="school-module-head"><text>可关注高中</text><text class="school-more" bindtap="goSchools" data-scenario="projection">查看更多 ›</text></view>
-      <view class="school-groups" wx:if="{{home.projectionSchoolGroups.length}}">
-        <view class="school-group" wx:for="{{home.projectionSchoolGroups}}" wx:key="key">
-          <text class="group-label">{{item.label}}</text>
-          <view class="school-chips"><text class="school-chip" wx:for="{{item.schools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="projection" bindtap="openSchool">{{school}} ›</text></view>
-          <view class="uncertain" wx:if="{{!item.schools.length}}">暂无符合条件的学校，可扩大范围查询。</view>
+      <view class="result-card" wx:for="{{home.cards}}" wx:for-item="result" wx:key="key">
+        <view class="result-head">
+          <view class="result-title">{{result.title}}</view>
+          <view class="result-metrics">
+            <view><view class="metric-label">{{result.label}}</view><view class="metric-score">{{result.score}}<text class="metric-unit" wx:if="{{result.score !== ''}}"> 分</text></view></view>
+            <view class="metric-rank"><view class="metric-label">估算全区排名</view><view class="metric-number">{{result.rank || '暂无估算'}}</view></view>
+          </view>
+        </view>
+        <view class="home-change" wx:if="{{result.key === 'current' && (home.changeText || home.schoolChange)}}"><text>较上次变化</text> {{home.changeText}}{{home.changeText && home.schoolChange ? ' · ' : ''}}{{home.schoolChange}}</view>
+        <view class="home-tiers" wx:if="{{result.groups.length}}">
+          <view class="home-tier" wx:for="{{result.groups}}" wx:for-item="tier" wx:key="key">
+            <view class="tier-label {{tier.key}}">{{tier.label}}</view>
+            <view class="tier-schools">
+              <button class="school-row" wx:for="{{tier.schools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="{{result.key}}" bindtap="openSchool"><text>{{school}}</text><text class="home-chevron">›</text></button>
+              <view wx:if="{{!tier.count}}" class="tier-empty">暂无符合条件的学校</view>
+            </view>
+          </view>
+        </view>
+        <view class="result-unavailable" wx:else>{{dashboard.forecast.position_note || '暂无估算排名，可先查看已保存的成绩。'}}</view>
+        <view class="result-more action-row" wx:if="{{result.count}}">
+          <view class="action-content muted">本组 {{result.count}} 所</view>
+          <button class="action-link" bindtap="goSchools" data-scenario="{{result.key}}">查看更多 ›</button>
+        </view>
+        <view class="result-more action-row action-row-end" wx:elif="{{result.groups.length}}">
+          <button class="action-link" bindtap="findSchools">查找学校 ›</button>
         </view>
       </view>
-      <block wx:if="{{!home.projectionSchoolGroups.length && home.projectionExamples.length}}">
-        <view class="school-chips"><text class="school-chip" wx:for="{{home.projectionExamples}}" wx:key="*this" data-name="{{item}}" data-scenario="projection" bindtap="openSchool">{{item}} ›</text></view>
-      </block>
-      <view class="uncertain" wx:if="{{!home.projectionSchoolGroups.length && !home.projectionExamples.length}}">{{home.projectionSchoolMessage}}</view>
-
-    </view>
-
-
-    <view class="target-block target-card" wx:if="{{home.hasTarget}}">
-      <view class="target-kicker">目标高中</view>
-      <view class="target-name" bindtap="openTarget">{{dashboard.target_school}} ›</view>
-      <view class="target-relation">按现在的成绩：{{home.targetCurrent || '暂缺对比数据'}}</view>
-      <view class="target-gap">按中考预估：{{home.targetRelation || '暂缺对比数据'}}</view>
-      <view class="target-gap" wx:if="{{home.targetCurrent === '距离目标仍有较大差距' || home.targetRelation === '距离目标仍有较大差距'}}">先了解当前层次的学校，再把目标拆成下一次考试的提升计划。</view>
-      <button class="target-button" bindtap="goToAnalysis">查看目标分析</button>
-    </view>
-    <button class="secondary-button" bindtap="refreshAssessment">按最新资料重新评估</button>
-    <button class="analysis-button" bindtap="goToAnalysis">查看完整分析</button>
-    <view class="forecast-hint">持续录入模考成绩，让预估更准确。</view>
-  </view>
-
-  <view class="empty card empty-action" wx:if="{{!dashboard.latest_exam && dashboard.profile_complete}}" bindtap="goToEntry">
-    <view class="empty-title">先记录第一次成绩</view>
-    <view class="empty-copy">录入最近一次周考、月考或模考成绩，就能看到孩子当前的升学范围。</view>
-    <view class="empty-link">立即录入成绩 ›</view>
-  </view>
-  <view class="empty card empty-action" wx:if="{{!dashboard.profile_complete}}" bindtap="showProfile">
-    <view class="empty-title">只需姓名、初中和年级</view>
-    <view class="empty-copy">填写后即可开始记录成绩；目标高中可以以后再设置。</view>
-    <view class="empty-link">建立孩子档案 ›</view>
-  </view>
-
+      <view class="target-card" wx:if="{{home.hasTarget && dashboard.forecast}}">
+        <view class="target-head">
+          <view class="target-label">目标高中</view>
+          <button class="school-row target-name" bindtap="openTarget"><text>{{dashboard.target_school}}</text><text class="home-chevron">›</text></button>
+        </view>
+        <view class="target-grid">
+          <view class="target-cell"><view class="home-meta">按现在的成绩</view><view class="target-readout">{{home.targetCurrent}}</view></view>
+          <view class="target-cell"><view class="home-meta">按中考预估</view><view class="target-readout target-projection">{{home.targetRelation}}</view></view>
+        </view>
+        <view class="target-range home-meta" wx:if="{{home.targetRank}}">该校录取参考排名 {{home.targetRank}} 名</view>
+      </view>
+      <button class="analysis-action" bindtap="goToAnalysis"><text>查看升学报告</text><text class="home-chevron">›</text></button>
+      <view class="action-row action-row-end"><button class="action-link find-school-link" bindtap="findSchools">查找学校 ›</button></view>
+    </block>
+  </block>
 </view>
-
-<view class="nav">
-  <view class="nav-item active"><view>首页</view><view class="nav-marker"></view></view>
-  <view class="nav-item" bindtap="goToScores"><view>成绩</view><view class="nav-marker"></view></view>
-  <view class="nav-item" bindtap="showProfile"><view>我的</view><view class="nav-marker"></view></view>
-</view>
-</block>
+<bottom-nav current="home" />

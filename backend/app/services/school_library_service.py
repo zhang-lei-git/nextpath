@@ -6,7 +6,7 @@ from uuid import NAMESPACE_URL, uuid5
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.domain.models import DataFact, DataRelease, DataEvidence
+from app.domain.models import DataFact, DataRelease, DataReleaseItem, DataEvidence
 from app.domain.schemas import DataFactCreate, DataReleaseCreate
 from app.services.data_service import DataService
 
@@ -29,6 +29,7 @@ class SchoolLibraryService:
         self.data=DataService(session)
 
     async def schools(self, region='西安', year=2027, query=''):
+        from app.services.school_reference import legacy_school
         facts=await self.data.repository.published_school_facts(region,year)
         grouped=defaultdict(list)
         for fact in facts:
@@ -41,18 +42,35 @@ class SchoolLibraryService:
             if basic.get('school_stage') != 'senior':continue
             if query and query.lower() not in ' '.join([name,code,basic.get('short_name') or '',*basic.get('aliases',[])]).lower():continue
             fields={f.field for f in items}
+            reference = legacy_school(name, code, campus) if region == '西安' else None
+            district = basic.get('district')
+            if reference and (not district or (district == '雁塔区' and reference['district'] == '高新区')):
+                district = reference['district']
             rows.append(dict(id=school_identity(region,name,code,campus),name=name,school_code=code,campus=campus,
                 aliases=[basic.get('short_name') or '',*basic.get('aliases',[])],
-                district=basic.get('district'),ownership=basic.get('ownership'),sections=sorted(fields),
+                district=district,ownership=basic.get('ownership'),level=basic.get('level'),sections=sorted(fields),
                 missing_sections=[label for _,(label,_) in SECTIONS.items() if label not in fields],
                 reference_year=max(f.reference_year for f in items)))
         return sorted(rows,key=lambda r:r['name'])
 
-    async def page(self,region,year,query,page,size,district='',missing=False):
-        rows=await self.schools(region,year,query)
-        districts=sorted({r['district'] for r in rows if r['district']})
-        rows=[r for r in rows if (not district or r['district']==district) and (not missing or r['missing_sections'])]
-        return dict(items=rows[(page-1)*size:page*size],total=len(rows),page=page,page_size=size,districts=districts)
+    async def page(self,region,year,query,page,size,district='',missing=False,complete=False):
+        rows=await self.schools(region,year)
+        from app.services.school_reference import school_districts
+        districts=school_districts(r['district'] for r in rows)
+        rows = [row for row in rows
+            if (not district or row['district'] == district)
+            and (not missing or row['missing_sections'])
+            and (not complete or not row['missing_sections'])
+            and query.lower() in ' '.join([row['name'], row['school_code'], *row['aliases']]).lower()]
+        items = rows[(page-1)*size:page*size]
+        pending = list(await self.session.scalars(select(DataFact).where(
+            DataFact.region == region, DataFact.status == 'pending_review', DataFact.fact_type == 'school',
+            DataFact.entity_name.in_([row['name'] for row in items])
+        ))) if items else []
+        pending_ids = {fact.scope.get('school_id') for fact in pending}
+        for row in items:
+            row['has_pending_revision'] = row['id'] in pending_ids
+        return dict(items=items,total=len(rows),page=page,page_size=size,districts=districts)
 
     async def detail(self,school_id,region='西安',year=2027):
         school=next((r for r in await self.schools(region,year) if r['id']==school_id),None)
@@ -64,9 +82,22 @@ class SchoolLibraryService:
             return (not code or code==school['school_code']) and (not campus or campus==school['campus'])
         current=[{**f.model_dump(mode='json'),'evidence_ids':[e.id for e in f.evidence]} for f in consumer.facts if matches(f)]
         candidates=list(await self.session.scalars(select(DataFact).where(DataFact.entity_name==school['name'],
-            DataFact.region==region,DataFact.status=='pending_review')))
+            DataFact.region==region,DataFact.status.in_(('pending_review', 'approved')))))
+        revision_ids = [f.id for f in candidates if f.status == 'approved' and f.scope.get('school_id') == school_id]
+        published_ids = set(await self.session.scalars(
+            select(DataReleaseItem.fact_id).join(DataRelease).where(
+                DataReleaseItem.fact_id.in_(revision_ids), DataRelease.environment == 'production',
+                DataRelease.data_purpose == 'school_directory'
+            )
+        )) if revision_ids else set()
+        approved_revisions = [
+            dict(id=f.id, field=f.field, reference_year=f.reference_year, value=f.value, scope=f.scope, status=f.status)
+            for f in candidates if f.status == 'approved' and f.scope.get('school_id') == school_id and f.id not in published_ids
+        ]
         return dict(school=school,facts=current,candidates=[dict(id=f.id,field=f.field,year=f.reference_year,
-            value=f.value,scope=f.scope,evidence_ids=f.evidence_ids,review_note=f.review_note) for f in candidates if matches(f)],
+            value=f.value,scope=f.scope,evidence_ids=f.evidence_ids,review_note=f.review_note)
+            for f in candidates if f.status == 'pending_review' and matches(f)],
+            approved_revisions=approved_revisions,
             sections=[dict(key=key,label=label,fields=sorted(fields)) for key,(label,fields) in SECTIONS.items()])
 
     async def revise(self,school_id,payload,actor):

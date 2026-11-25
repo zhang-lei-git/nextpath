@@ -1,0 +1,12 @@
+{
+  "admin_portal/static/index.html": "c78b9cb032cdbfcc8fb84b660f1ee5675896e8f1c4df47701fa5110200be4a5e",
+  "admin_portal/static/login.html": "d8650ac64108761db588e1b08c72d9efbb68942dbf7b21f852443644b78fe3a6",
+  "admin_portal/static/styles.css": "ae0c25b056e80ca100e65ef5f8c1ac20a5796aa6a8309bd0ef1fdb192a178340",
+  "admin_portal/static/app.js": "d7f4ad46e30cbdd8eccf931bb450a66c9006fe8b8120b3a45d89c00a11fbc967",
+  "admin_portal/static/ops-workspace.js": "be1f5a9cc8b37d355a82fe624b1cab390facb3bc96b30512e8ab0d4c8f416bc6",
+  "admin_portal/static/school-library.js": "21a2258b0a83eb6c0af71b2afab8789a48efe2cd4bf765d03b87ad11240391d7",
+  "app/domain/schemas.py": "34f5107bd0015819d0256a1b35f473c70701414d23a7feb3bb10333500f6511c",
+  "app/api/routes/exams.py": "81025b247f571a6f3c2c043156d982821fe27c92be499defb3283f064fae0118",
+  "app/services/student_service.py": "cb8b42d98e66f903c5911300b3407869285853c2541a56264e022863243c330f",
+  "app/services/ocr_service.py": "a2ecbc1404f897779d89e1e7c2da4713877292f5f71b3c4b114f149945859b34"
+}

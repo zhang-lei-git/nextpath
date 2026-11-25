@@ -83,7 +83,7 @@ Page({
     try {
       await request({ path: '/profile', method: 'PUT', data: form })
       wx.showToast({ title: '档案已保存', icon: 'success' })
-      setTimeout(() => wx.navigateBack(), 400)
+      setTimeout(() => wx.redirectTo({ url: '/pages/home/index' }), 400)
     } catch (error) { wx.showToast({ title: error.message, icon: 'none' }) }
     finally { this.setData({ saving: false }) }
   },
@@ -112,5 +112,7 @@ Page({
         fail:()=>wx.showToast({title:'导出失败，请重试',icon:'none'})})
     } catch(error){wx.showToast({title:error.message,icon:'none'})}
   },
+  goHome() { wx.redirectTo({ url: '/pages/home/index' }) },
+  goScores() { wx.redirectTo({ url: '/pages/scores/index' }) },
   showPrivacy() { wx.navigateTo({ url: '/pages/privacy/index' }) }
 })

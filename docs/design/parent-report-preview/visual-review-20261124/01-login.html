@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NextPath 家长端效果稿</title><style>
+:root{--bg:#F5F7F5;--paper:#FFFFFF;--title:#143F43;--ink:#1C2828;--muted:#566766;--border:#D8E1DE;--brand:#16766D;--mint:#EAF5EF;--info:#2C6194;--info-bg:#EDF4FA;--amber:#9A6614;--amber-bg:#FFF6E8;--success:#146C43}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--brand)}
+h1,h2,h3,p{margin:0}
+h1{color:var(--title);font-size:22px;line-height:1.35;font-weight:650}
+h2{color:var(--title);font-size:17px;line-height:1.35;font-weight:650;margin-bottom:9px}
+h3{font-size:14px;line-height:1.4;color:var(--title)}
+small,.note,.quiet{color:var(--muted);font-size:12px}
+.phone{width:100%;max-width:390px;min-height:740px;margin:0 auto;background:var(--bg);border-radius:25px;overflow:hidden;display:flex;flex-direction:column}
+.phone main{display:grid;align-content:start;gap:12px;padding:17px 15px 22px;flex:1}
+.status,.top{display:flex;justify-content:space-between;align-items:center;background:var(--paper);padding:0 17px}
+.status{height:34px;font-size:11px;color:var(--muted)}
+.top{height:49px;border-bottom:1px solid var(--border);font-size:15px}
+.top .back,.top .dots{width:29px}
+.top .back{font-size:26px;color:var(--title)}
+.top .dots{text-align:right;letter-spacing:2px;color:var(--muted)}
+.card{padding:15px;background:var(--paper);border:1px solid var(--border);border-radius:16px}
+.card p{margin-top:4px}
+.tint{background:var(--mint)}
+.primary{padding:12px 14px;min-height:46px;display:flex;align-items:center;justify-content:center;font-weight:650;border-radius:12px;background:var(--brand);color:var(--paper)}
+.links,.text-end{display:flex;align-items:center;justify-content:flex-end;gap:16px}
+.text-end{margin-top:5px;min-height:35px}
+.link{color:var(--brand);font-weight:650}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:43px;border-bottom:1px solid var(--border)}
+.row>span:first-child{min-width:0}
+.row>span:last-child{text-align:right;flex:none}
+.row:last-child{border-bottom:0}
+.welcome{padding:23px 0 10px}
+.welcome p{margin-top:7px;font-size:14px}
+.brand-mark{display:grid;place-items:center;width:44px;height:44px;margin-bottom:14px;border-radius:13px;color:var(--brand);background:var(--mint);font-size:24px;font-weight:700}
+.agreement{display:flex;align-items:flex-start;gap:8px}
+.agreement input{margin:4px 0 0;accent-color:var(--brand);flex:none}
+.field{padding:8px 0 4px;color:var(--title);font-weight:600}
+.field .input{background:var(--bg);border:1px solid var(--border);border-radius:8px;min-height:40px;padding:8px 9px;margin-top:4px;font-weight:400;color:var(--ink)}
+.field .placeholder{color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.upload{display:flex;align-items:center;gap:11px}
+.upload>div:nth-child(2){flex:1;min-width:0}
+.upload-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:var(--brand);color:var(--paper);font-size:22px}
+.upload p{font-size:12px;color:var(--muted)}
+.upload-card{margin-bottom:10px}
+.upload-note{padding-top:8px}
+.subject-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.exam-title{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--title)}
+.exam-title b,.big{font-size:23px;color:var(--title);font-weight:700}
+.section-title{margin:3px 0 0}
+.segments{display:flex;gap:3px;justify-content:space-between;background:var(--bg);padding:3px;border-radius:9px}
+.segments span{color:var(--muted);padding:6px 5px;font-size:12px;white-space:nowrap}
+.segments .on{color:var(--brand);font-weight:650;background:var(--mint);border-radius:6px}
+.bottom-nav{display:flex;border-top:1px solid var(--border);min-height:60px;background:var(--paper);align-items:center;color:var(--muted)}
+.bottom-nav span{width:33.333%;text-align:center;padding:12px 0;min-height:44px}
+.bottom-nav .selected{color:var(--brand);font-weight:700}
+.chart{margin:20px auto 24px;padding:0 0 0 23px;width:max-content}
+.chart-inner{position:relative;width:230px;height:68px}
+.gridline{position:absolute;top:var(--y);width:100%;height:1px;background:var(--border)}
+.gridline span{position:absolute;right:100%;padding-right:5px;transform:translateY(-50%);color:var(--muted);font-size:10px}
+.plot-dot,.plot-line{position:absolute;left:var(--x);top:var(--y);background:var(--brand)}
+.rank-chart .plot-dot,.rank-chart .plot-line{background:var(--info)}
+.plot-dot{width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);z-index:1}
+.plot-dot strong{position:absolute;white-space:nowrap;left:50%;bottom:9px;transform:translateX(-50%);font-size:11px;color:var(--title)}
+.plot-line{height:2px;width:var(--width);transform-origin:left center;transform:rotate(var(--angle))}
+.plot-labels span{position:absolute;top:100%;left:var(--x);white-space:nowrap;transform:translateX(-50%);font-size:11px;color:var(--muted)}
+.radar{position:relative;width:185px;height:185px;margin:15px auto 6px}
+.radar i{position:absolute;inset:0}
+.radar>span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px;color:var(--title)}
+.legend{text-align:center;font-size:12px;color:var(--muted)}
+.legend span{display:inline-block;width:9px;height:9px;background:var(--brand);border-radius:3px;margin-left:6px}
+.legend span:nth-child(2){background:var(--info)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tags span{border-radius:6px;padding:4px 6px;background:var(--mint);color:var(--title);font-size:12px}
+.tags span:last-child{background:var(--amber-bg)}
+.filters span,.filters span:last-child{background:var(--bg);border:1px solid var(--border);padding:6px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.metrics>div{min-width:0;padding:8px 0}
+.metrics>div:nth-child(2){padding-left:10px;border-left:1px solid var(--border)}
+.metrics small,.metrics strong{display:block}
+.metrics strong{color:var(--title);font-size:15px;overflow-wrap:anywhere}
+.result{padding:0}
+.result .tint{padding:14px 15px;border-radius:15px 15px 0 0}
+.result>.metrics,.result>.card-note,.result>.text-end{padding:0 15px}
+.result>.card-note{border-top:1px solid var(--border);padding-block:9px;color:var(--muted);font-size:12px}
+.result>.text-end{border-top:1px solid var(--border)}
+.tiers{display:grid;gap:7px;padding:11px}
+.tier{display:grid;grid-template-columns:38px minmax(0,1fr);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.tier>div:last-child{padding:0 8px}
+.tier-label{display:grid;place-items:center;font-size:17px;font-weight:650}
+.reach{color:var(--amber);background:var(--amber-bg)}
+.match{color:var(--info);background:var(--info-bg)}
+.safe{color:var(--success);background:var(--mint)}
+.school{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:44px;padding-block:5px;border-bottom:1px solid var(--border)}
+.school:last-child{border:0}
+.school>div{min-width:0}
+.school small{display:block}
+.school>span{flex:none;color:var(--brand);font-size:19px}
+.switch{background:var(--brand);border-radius:12px;width:34px;height:19px}
+.switch:after{content:"";display:block;width:13px;height:13px;border-radius:50%;background:var(--paper);margin:3px 3px 0 auto}
+.divide{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+</style></head><body><article class="phone" aria-label="NextPath">
+<div class="status"><span>18:20</span><span aria-hidden="true">● ▮</span></div>
+<header class="top"><span class="back" aria-hidden="true"></span><strong>NextPath</strong><span class="dots" aria-hidden="true">•••</span></header>
+<main><div class="welcome"><div class="brand-mark" aria-hidden="true">N</div><h1>孩子升学，心里有底</h1><p class="note">记录模考成绩，了解可以关注的高中。</p></div><section class="card "><label class="agreement"><input type="checkbox" aria-label="同意监护人授权"><span>我已阅读隐私说明，确认我是孩子的监护人或已获监护人授权，同意处理档案、成绩及排名用于升学分析。</span></label><div class="text-end"><span class="link">查看隐私说明 ›</span></div><div class="primary">微信登录并开始</div></section></main>
+</article></body></html>

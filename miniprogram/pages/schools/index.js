@@ -1,26 +1,172 @@
 const { request } = require('../../utils/request')
-const { admissionRegion } = require('../../utils/navigation')
+const { admissionRegion, decodeOption } = require('../../utils/navigation')
+const { recommendationGroups } = require('../../utils/recommendations')
+
 Page({
-  data: { rank:'', rankLow:null, rankHigh:null, query:'', band:'nearby', region:'西安', year:2027, schools:[], loading:false, failed:false, filtersOpen:false, message:'', names:[] },
-  onLoad(options) { let tiers={};try{tiers=JSON.parse(decodeURIComponent(options.groups || "{}"))}catch(_){} let names=[];try{names=decodeURIComponent(options.names || "").split("|").filter(Boolean)}catch(_){} this.tiers=tiers; this.setData({names,rank:options.rank || '', rankLow:Number(options.rank_low)||null, rankHigh:Number(options.rank_high)||null, region:admissionRegion(options.region), year:Number(options.year)||2027}); return this.search() },
-  toggleFilters() { this.setData({filtersOpen:!this.data.filtersOpen}) },
-  input(event) { const field=event.currentTarget.dataset.field; this.setData({[field]:event.detail.value,...(field === 'rank' ? {rankLow:null,rankHigh:null} : {})}) },
-  changeBand(event) { this.setData({band:event.detail.value ? 'all':'nearby'}); this.search() },
+  data: {
+    rank: '', rankLow: null, rankHigh: null, query: '', band: 'nearby', region: '西安', year: 2027,
+    schools: [], groups: [], total: 0, groupTitle: '', scoreLabel: '', score: '', rankText: '',
+    recommendation: false, loading: false, failed: false, filtersOpen: false, message: '',
+    filters: { district:'', ownership:'', tier:'' }, filterOptions: [], shownGroups: [], shownTotal:0,
+    district:'', ownership:'', browseFilters:[
+      { key:'district', label:'所在区', values:['不限'], index:0 },
+      { key:'ownership', label:'办学性质', values:['不限'], index:0 }
+    ]
+  },
+
+  onLoad(options = {}) {
+    const region = admissionRegion(options.region)
+    const year = Number(options.year) || 2027
+    const rankLow = Number(options.rank_low) || null
+    const rankHigh = Number(options.rank_high) || null
+    const rankText = rankLow && rankHigh ? `${rankLow.toLocaleString()}–${rankHigh.toLocaleString()}` : ''
+    this.setData({ region, year, rank: options.rank || '', rankLow, rankHigh, rankText,
+      band: options.browse === '1' ? 'all' : 'nearby', filtersOpen: options.browse === '1' })
+    if (options.recommendation === '1') {
+      this.setData({ recommendation: true, loading: true })
+      const channel = this.getOpenerEventChannel?.()
+      if (channel?.once) {
+        this.groupTimer = setTimeout(() => this.setData({ loading: false, message: '请从升学结果重新打开本组名单。' }), 3000)
+        channel.once('recommendations', data => this.showRecommendations(data))
+      } else {
+        this.setData({ loading: false, message: '请从升学结果重新打开本组名单。' })
+      }
+      return
+    }
+    // Links issued by earlier versions still open the saved list.
+    const legacyNames = decodeOption(options.names).split('|').filter(Boolean)
+    if (legacyNames.length) {
+      let schoolTiers = {}
+      try { schoolTiers = JSON.parse(decodeOption(options.groups, '{}')) } catch (_) {}
+      const groups = recommendationGroups({ school_tiers: schoolTiers })
+      if (groups.every(group => !group.count)) groups.push({ key: 'other', label: '学校', count: legacyNames.length, schools: legacyNames })
+      this.showRecommendations({ groups })
+      return
+    }
+    return this.search()
+  },
+
+  showRecommendations({ groups, title = '', label = '', score = '' }) {
+    clearTimeout(this.groupTimer)
+    const total = groups.reduce((sum, group) => sum + group.schools.length, 0)
+    this.setData({ groups, groupTitle: title, scoreLabel: label, score, total, recommendation: true, loading: false, message: '' })
+    this.applyGroupFilters()
+    this.loadDirectory()
+    if (title && wx.setNavigationBarTitle) wx.setNavigationBarTitle({ title })
+  },
+
+  async loadDirectory() {
+    this.setData({ directoryFailed:false })
+    try {
+      const { region, year } = this.data
+      const { schools, filters } = await request({ path:'/data/consumer/school-directory', data:{ region, reference_year:year } })
+      if (this.closed) return
+      this.directory = Object.create(null)
+      for (const school of (schools || [])) {
+        const entries = this.directory[school.name] ||= []
+        entries.push(school)
+      }
+      this.directoryFilters = filters
+      this.applyGroupFilters()
+    } catch (_) { if (!this.closed) this.setData({ directoryFailed:true }) }
+  },
+
+  applyGroupFilters() {
+    const { groups, filters } = this.data
+    const directory = this.directory || Object.create(null)
+    const metadata = Object.values(directory).flat()
+    const options = field => ['不限', ...(this.directoryFilters?.[field] || [...new Set(metadata.map(row => row[field]).filter(Boolean))])]
+    const filterOptions = [
+      { key:'district', label:'所在区', values:options('district') },
+      { key:'ownership', label:'办学性质', values:options('ownership') },
+      { key:'tier', label:'推荐档位', values:['不限', ...groups.map(group => group.label)] }
+    ].map(option => ({ ...option, index:Math.max(0, option.values.indexOf(filters[option.key])) }))
+    const shownGroups = groups.filter(group => !filters.tier || group.label === filters.tier).map(group => {
+      const rows = group.schools.flatMap(school => {
+        const records = directory[school] || []
+        const matches = records.filter(row =>
+          (!filters.district || row.district === filters.district) && (!filters.ownership || row.ownership === filters.ownership))
+        if (!matches.length && (filters.district || filters.ownership)) return []
+        const metadata = [...new Set(matches.map(row => [row.campus === '本部' ? '' : row.campus, row.district, row.ownership].filter(Boolean).join(' · ')).filter(Boolean))].join(' / ')
+        const matched = matches.length === 1 ? matches[0] : null
+        return [{ name:school, summary:metadata, code:matched?.school_code, campus:matched?.campus }]
+      })
+      return { ...group, rows, count:rows.length }
+    })
+    this.setData({ shownGroups, filterOptions, shownTotal:shownGroups.reduce((sum, group) => sum + group.count, 0) })
+  },
+
+  pickGroupFilter(event) {
+    const key = event.currentTarget.dataset.key
+    const option = this.data.filterOptions.find(item => item.key === key)
+    this.setData({ filters:{ ...this.data.filters, [key]:Number(event.detail.value) ? option.values[event.detail.value] : '' } },
+      () => this.applyGroupFilters())
+  },
+  resetGroupFilters() {
+    this.setData({ filters:{ district:'', ownership:'', tier:'' } }, () => this.applyGroupFilters())
+  },
+
+  onUnload() { this.closed = true; clearTimeout(this.groupTimer) },
+
+  browseSchools() {
+    const { region, year } = this.data
+    wx.navigateTo({ url: `/pages/schools/index?region=${encodeURIComponent(region)}&year=${year}&browse=1` })
+  },
+
+  toggleFilters() { this.setData({ filtersOpen: !this.data.filtersOpen }) },
+  input(event) {
+    const field = event.currentTarget.dataset.field
+    this.setData({ [field]: event.detail.value, ...(field === 'rank' ? { rankLow: null, rankHigh: null, rankText: '' } : {}) })
+  },
+  changeBand(event) {
+    this.setData({ band: event.detail.value ? 'all' : 'nearby' }, () => this.search())
+  },
+  pickBrowseFilter(event) {
+    const key = event.currentTarget.dataset.key
+    const index = Number(event.detail.value)
+    const browseFilters = this.data.browseFilters.map(option => option.key === key ? { ...option, index } : option)
+    const option = browseFilters.find(item => item.key === key)
+    if (option) this.setData({ browseFilters, [key]:index ? option.values[index] : '' }, () => this.search())
+  },
+  resetBrowseFilters() {
+    this.setData({
+      district:'', ownership:'', query:'', rank:'', rankLow:null, rankHigh:null, rankText:'', band:'all',
+      browseFilters:this.data.browseFilters.map(option => ({ ...option, index:0 }))
+    }, () => this.search())
+  },
   async search() {
-    // A newer filter supersedes an in-flight query; stale responses cannot win.
-    if (this.data.rank && (!Number.isInteger(Number(this.data.rank)) || Number(this.data.rank)<1)) { wx.showToast({title:'请输入正确的全区排名',icon:'none'}); return }
+    const { region, year, query, band, rank, rankLow, rankHigh, district, ownership } = this.data
+    if (rank && (!Number.isInteger(Number(rank)) || Number(rank) < 1)) {
+      wx.showToast({ title: '请输入正确的全区排名', icon: 'none' })
+      return
+    }
     const requestId = (this.requestId || 0) + 1
     this.requestId = requestId
-    this.setData({loading:true, failed:false, message:''})
+    this.setData({ loading: true, failed: false, message: '' })
     try {
-      const data={region:this.data.region, reference_year:this.data.year, query:this.data.query, band:this.data.names.length ? 'all' : this.data.band}
-      if (this.data.rank) data.rank=Number(this.data.rank)
-      if (this.data.rankLow && this.data.rankHigh) { data.rank_low=this.data.rankLow; data.rank_high=this.data.rankHigh }
-      const result=await request({path:'/data/consumer/school-options',data})
-      if (requestId !== this.requestId) return
-      this.setData({schools:this.data.names.length ? (result.schools||[]).filter(s=>this.data.names.includes(s.name)).map(s=>({...s,tierLabel:({match:'稳',reach:'冲',safe:'保'})[Object.keys(this.tiers||{}).find(k=>(this.tiers[k]||[]).includes(s.name))]||''})) : result.schools||[],message:result.message||''})
-    } catch (_) { if (requestId === this.requestId) this.setData({schools:[],failed:true,message:'暂时没有加载成功，请重试'}) }
-    finally { if (requestId === this.requestId) this.setData({loading:false}) }
+      const data = { region, reference_year: year, query, band }
+      if (district) data.district = district
+      if (ownership) data.ownership = ownership
+      if (rank) data.rank = Number(rank)
+      if (rankLow && rankHigh) Object.assign(data, { rank_low: rankLow, rank_high: rankHigh })
+      const result = await request({ path: '/data/consumer/school-options', data })
+      if (requestId === this.requestId && !this.closed) {
+        const browseFilters = this.data.browseFilters.map(option => {
+          const values = ['不限', ...new Set([...(result.filters?.[option.key] || []), this.data[option.key]].filter(Boolean))]
+          return { ...option, values, index:Math.max(0, values.indexOf(this.data[option.key])) }
+        })
+        this.setData({ schools:result.schools || [], message:result.message || '', browseFilters })
+      }
+    } catch (_) {
+      if (requestId === this.requestId) this.setData({ schools: [], failed: true, message: '暂时没有加载成功，请重试' })
+    } finally {
+      if (requestId === this.requestId) this.setData({ loading: false })
+    }
   },
-  open(event) { wx.navigateTo({url:`/pages/school-detail/index?name=${encodeURIComponent(event.currentTarget.dataset.name)}&region=${encodeURIComponent(this.data.region)}&year=${this.data.year}`}) }
+  open(event) {
+    const {name, code, campus} = event.currentTarget.dataset
+    const identity = [code && 'code=' + encodeURIComponent(code), campus && 'campus=' + encodeURIComponent(campus)].filter(Boolean)
+    const position = this.data.recommendation && this.data.rankLow && this.data.rankHigh ? '&position=' + [this.data.rankLow,this.data.rankHigh].join(',') : ''
+    wx.navigateTo({ url: `/pages/school-detail/index?name=${encodeURIComponent(name)}&region=${encodeURIComponent(this.data.region)}&year=${this.data.year}${identity.length ? '&' + identity.join('&') : ''}${position}` })
+  }
 })

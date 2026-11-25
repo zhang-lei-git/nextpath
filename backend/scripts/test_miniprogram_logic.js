@@ -7,8 +7,13 @@ const root = path.resolve(__dirname, '../../miniprogram');
 let checks = 0;
 function page(relative, overrides = {}) {
   let definition;
-  const sandbox = {Page:p=>definition=p,Component:p=>definition=p,require:(name)=>name.endsWith('/navigation') ? require(path.join(root,'utils/navigation.js')) : ({request:async()=>({}),track:()=>{}}),
+  const sandbox = {Page:p=>definition=p,Component:p=>definition=p,require:(name)=>name.endsWith('/recommendations') ? recommendations.exports : name.endsWith('/navigation') || name.endsWith('/report-view') ? require(path.join(root,'utils',path.basename(name))) : ({request:async()=>({}),track:()=>{}}),
     wx:{},getApp:()=>({globalData:{accessToken:'isolated'}}),setTimeout:()=>0,clearTimeout:()=>{},console,...overrides};
+  const pageWx = overrides.wx || {}
+  const recommendations = {exports:{}};
+  vm.runInNewContext(fs.readFileSync(path.join(root,'utils/recommendations.js'),'utf8'),{
+    module:recommendations,require:()=>require(path.join(root,'utils/navigation.js')),wx:pageWx
+  });
   vm.runInNewContext(fs.readFileSync(path.join(root,relative),'utf8'),sandbox);
   definition.data = JSON.parse(JSON.stringify(definition.data || {}));
   definition.setData = function(values) {for(const [key,value] of Object.entries(values)){const parts=key.split('.');let obj=this.data;for(const part of parts.slice(0,-1)) obj=obj[part] ||= {};obj[parts.at(-1)]=value}};
@@ -39,20 +44,28 @@ const compactHome = home.buildHomeView({forecast:{reasonable_projection:{title:"
   {key:'variable',title:'成绩有波动',estimated_rank_range:[32000,35000]}
 ]}});
 assert.equal(compactHome.projection.title,'中考预估');
-assert.equal(compactHome.otherOutcomes.length,0); checks++;
-assert.equal(home.data.showOtherOutcomes,false);
-home.toggleOutcomes(); assert.equal(home.data.showOtherOutcomes,true);
-home.toggleOutcomes(); assert.equal(home.data.showOtherOutcomes,false); checks++;
+checks++;
+const tiers = home.buildHomeView({
+  latest_exam:{name:'三模',total_score:529.5},target_school:'目标高中',
+  forecast:{current_snapshot:{position_available:true,estimated_rank_range:[28700,36800],
+    school_candidates:{reach:['A','B','C'],match:['D','E','F','G','H'],safe:['I','J']}},
+    target_comparison:{school:'目标高中',current_gap_rank_range:[2700,9900]}},
+  change_summary:{comparable:true,total_delta:14.5,previous_exam_name:'二模'}
+});
+assert.equal(tiers.cards[0].count,10);
+assert.equal(tiers.cards[0].groups.map(item=>item.schools.length).join(','),'2,3,2');
+assert.equal(tiers.cards[0].groups.map(item=>item.label).join(','),'冲,稳,保');
+assert.equal(tiers.targetCurrent,'至少还差 2,700 名');
+assert.equal(tiers.changeText,'比二模高 14.5 分'); checks++;
 home.data.home=compactHome;
 home.goSchools({currentTarget:{dataset:{scenario:'projection'}}});
 assert.ok(navigated.includes('rank_low=25000') && navigated.includes('rank_high=32000')); checks++;
-home.goToBasis(); assert.equal(navigated,'/pages/analysis/index?basis=1'); checks++;
+home.goToAnalysis(); assert.equal(navigated,'/pages/analysis/index'); checks++;
 const analysis = page('pages/analysis/index.js',{wx:{navigateTo:({url})=>navigated=url}});
 analysis.data.year=2027; analysis.data.region='西咸新区';
-analysis.data.forecast={exam_outcomes:[{key:'steady',estimated_rank_range:[22000,35000],school_tiers:{}}]};
-analysis.openOutcomeSchools({currentTarget:{dataset:{key:'steady'}}});
+analysis.data.groups=[{key:'reasonable_projection',title:'按中考预估看',scenario:{estimated_rank_range:[22000,35000],school_tiers:{}}}];
+analysis.openGroupSchools({currentTarget:{dataset:{key:'reasonable_projection'}}});
 assert.ok(navigated.includes('/schools/index?') && navigated.includes('rank_low=22000') && navigated.includes('2027') && navigated.includes(encodeURIComponent('西咸新区'))); checks++;
-analysis.toggleBasis(); assert.equal(analysis.data.showBasis,true); checks++;
 const schools = page('pages/schools/index.js');
 schools.data.rankLow=33000; schools.data.rankHigh=42000;
 schools.input({currentTarget:{dataset:{field:'query'}},detail:{value:'高中'}});
@@ -65,4 +78,48 @@ const context = new Proxy({}, {get:(_,key)=> (...args)=>operations.push([key,...
 const instance={ctx:context,width:360,height:220,data:{mode:'rank',rankScope:'grade',points:[{grade_rank:30,exam_date:'2026-10-01'},{grade_rank:20,exam_date:'2026-11-01'}]}};
 Object.assign(instance,chart.methods); instance.drawChart(); assert.ok(operations.length); checks++;
 instance.data.mode='score'; assert.equal(instance.getValue({total_score:0}),0); checks++;
-console.log(JSON.stringify({suite:'miniprogram-page-logic',checks,passed:checks}));
+async function verifyHomeRetries() {
+  const responses = [];
+  let requested = 0;
+  let loginOpened = 0;
+  const app = {
+    whenIdentityReady:async()=>{},
+    globalData:{accessToken:'isolated'},
+    clearIdentity(){ this.globalData.accessToken = ''; },
+    openLogin(){ loginOpened++; }
+  };
+  const source = fs.readFileSync(path.join(root,'utils/request.js'),'utf8');
+  const requestModule = {exports:{}};
+  vm.runInNewContext(source,{
+    module:requestModule,require:()=>({API_BASE_URL:'https://test.invalid'}),
+    getApp:()=>app,setTimeout:fn=>fn(),
+    wx:{request:options=>{ requested++; responses.shift()(options); }}
+  });
+  const request = requestModule.exports.request;
+  const requestFailure = ({fail})=>fail({errMsg:'模拟连接中断'});
+  const liveHome = page('pages/home/index.js', {
+    require:name=>name.endsWith('/recommendations') ? require(path.join(root,'utils/recommendations')) :
+      name.endsWith('/navigation') ? require(path.join(root,'utils/navigation')) : {request,track(){}},
+    wx:{getStorageSync(){throw Error('模拟本地存储错误');}}
+  });
+  const dashboard = {
+    profile_complete:true,latest_exam:{name:'三模',total_score:529.5,analysis_status:'completed'},report_update:'资料有更新',report_id:'report',
+    forecast:{current_snapshot:{position_available:true},reasonable_projection:{position_available:true}}
+  };
+  responses.push(requestFailure, ({success})=>success({statusCode:200,data:dashboard}));
+  await liveHome.loadDashboard();
+  assert.equal(requested,2); assert.equal(liveHome.data.home.cards.length,2);
+  assert.ok(!('referenceChange' in liveHome.data.home)); assert.equal(liveHome.data.loadError,false); checks++;
+  responses.push(({success})=>success({statusCode:502,data:null}),requestFailure);
+  await liveHome.loadDashboard();
+  assert.equal(requested,4); assert.equal(liveHome.data.home.cards.length,2);
+  assert.equal(liveHome.data.loadError,true); checks++;
+  responses.push(({success})=>success({statusCode:401,data:null}));
+  await assert.rejects(request({path:'/dashboard',retryRead:true}),{status:401});
+  assert.equal(requested,5); assert.equal(loginOpened,1); checks++;
+  responses.push(requestFailure);
+  await assert.rejects(request({path:'/exams',method:'POST',retryRead:true}));
+  assert.equal(requested,6); checks++;
+}
+verifyHomeRetries().then(()=>console.log(JSON.stringify({suite:'miniprogram-page-logic',checks,passed:checks})))
+  .catch(error=>{ console.error(error); process.exitCode=1; });

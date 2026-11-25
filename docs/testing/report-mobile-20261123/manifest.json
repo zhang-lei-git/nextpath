@@ -1,0 +1,9 @@
+{
+  "app/api/routes/data.py": "af69a057fb9e4edd5c4d48806b47bc2df94ce5d4ff64e3c6937803eada4c160f",
+  "app/domain/schemas.py": "b279001afeebce751f7cbe785caf7e8b4becf3a6a45f797b607470175882aad2",
+  "app/services/data_service.py": "8890d18ec061be67d9e3cf15eef1c7f40f3e6b32a9c10c18bbdcf0014bf4fa5d",
+  "app/services/report_service.py": "2549a63e97a3b0a77762744799f77e3c1387e1e6efa1f3e53417fb79da3f4fbf",
+  "app/services/school_library_service.py": "914e9ca03333838ca1d7fbce1d38b253b3b5a034dadaa0fe3d42c7dd1f5941f4",
+  "app/services/school_reference.py": "38b3b7bdd0b6fdec94ae13105b9b79249f33436b67218da161de078db95221e6",
+  "app/services/reference/legacy-school-details.json": "71c731f49dd5815224458e1f299b4d13093d1938b232f8fd0d690820a5d0561e"
+}

@@ -32,8 +32,69 @@ def test_two_groups_three_tiers_and_stable_rank_despite_score_gain():
     first=engine.predict(args);second=engine.predict(replace(args,total_score=540,score_history=((520,640,2027,60,True),(540,640,2027,60,True))))
     assert first.reasonable_projection.estimated_rank_range==second.reasonable_projection.estimated_rank_range
     for scenario in (second.current_snapshot,second.reasonable_projection):
-        assert all(scenario.school_tiers.values())
+        assert set(scenario.school_tiers) == {'reach', 'match', 'safe'}
         flat=sum(scenario.school_tiers.values(),[]);assert len(flat)==len(set(flat))
+        full=sum(scenario.school_candidates.values(),[])
+        assert len(full)==len(set(full))<14
+        assert all(scenario.school_candidates[tier][:len(names)]==names for tier,names in scenario.school_tiers.items())
+
+
+def test_recommendation_levels_have_relevance_and_safety_limits():
+    engine = BaselinePredictionEngine()
+    student = (26000, 34000)
+    axis = 50000
+    assert engine._school_fit(student, (1000, 2000), axis) is None
+    assert engine._school_fit((9000, 51000), (1000, 2000), axis) is None
+    assert engine._school_fit(student, (27000, 28900), axis)[0] == 'reach'
+    assert engine._school_fit(student, (27700, 29900), axis)[2] == '接近录取边缘'
+    assert engine._school_fit(student, (28900, 31100), axis)[2] == '近期水平基本匹配'
+    assert engine._school_fit(student, (30200, 31800), axis)[2] == '正常发挥有一定余量'
+    first = engine._school_fit(student, (34500, 36700), axis)
+    second = engine._school_fit(student, (36000, 38000), axis)
+    assert first[0] == second[0] == 'safe' and first[1] < second[1]
+    assert engine._school_fit(student, (46000, 47000), axis) is None
+
+
+def test_published_junior_cohort_estimates_class_rank_and_refreshes_report(monkeypatch):
+    from asyncio import run
+    from app.core.database import SessionLocal
+    from app.services.student_service import StudentService
+
+    monkeypatch.setattr(settings, 'data_admin_key', 'junior-structure')
+    admin = {'X-Data-Admin-Key':'junior-structure'}
+    family = {'X-Demo-User':uuid4().hex}
+    school = f'初中验收{uuid4().hex[:8]}'
+    with TestClient(app) as client:
+        client.put('/api/v1/profile', headers=family, json={'student_name':'验收','junior_school':school, 'class_type_standard':'平行'})
+        exam = client.post('/api/v1/exams',headers=family,json={'name':'一模','exam_date':'2027-03-01',
+            'total_score':500,'total_full_mark':640,'class_rank':25}).json()
+        before = client.get('/api/v1/dashboard', headers=family).json()
+        evidence = client.post('/api/v1/data/evidence',headers=admin,json={'title':'隔离年级结构证明'}).json()['id']
+        value = {'cohort_year':2027,'campus':'本部','grade_size':500,'groups':[
+            {'name':'普通班','standard':'平行','classes':8,'class_size_min':50,'class_size_max':50},
+            {'name':'实验班','standard':'重点','classes':2,'class_size_min':50,'class_size_max':50,'ahead_share':[.65,.85]},
+        ]}
+        payload = {'fact_type':'school','field':'初中年级与班型结构','entity_name':school,'reference_year':2026,
+                   'region':'西安','scope':{'campus':'本部'},'value':value,'evidence_ids':[evidence],'confidence':'verified'}
+        assert client.post('/api/v1/data/facts',headers=admin,json={**payload,'value':{**value,'grade_size':999}}).status_code == 422
+        fact = client.post('/api/v1/data/facts',headers=admin,json=payload).json()
+        assert client.get('/api/v1/dashboard',headers=family).json()['report_id'] == before['report_id']
+        assert client.post('/api/v1/data/facts/'+fact['id']+'/review',headers=admin,json={'decision':'approved'}).status_code == 200
+        release = client.post('/api/v1/data/releases',headers=admin,json={'name':'隔离结构发布','reference_year':2026,
+            'region':'西安','data_purpose':'school_directory','usable_for_prediction':False,'fact_ids':[fact['id']]})
+        assert release.status_code == 201, release.text
+        queued = client.get('/api/v1/dashboard',headers=family).json()
+        assert queued['latest_exam']['analysis_status'] == 'pending'
+        assert queued['report_id'] == before['report_id']
+
+        async def process():
+            async with SessionLocal() as session:
+                await StudentService(session).process_exam(family['X-Demo-User'], exam['id'])
+        run(process())
+        after = client.get('/api/v1/dashboard',headers=family).json()
+        assert after['report_id'] != before['report_id']
+        assert '校内位置约第 216–320 / 500 名' in after['parent_analysis']['local_note']
+        assert after['latest_exam']['grade_rank'] is None
 
 
 def test_special_comparison_result_snapshot_refresh_and_family_access(monkeypatch):
@@ -55,8 +116,92 @@ def test_special_comparison_result_snapshot_refresh_and_family_access(monkeypatc
         assert c.get('/api/v1/dashboard',headers=h).json()['analysis_run_id']==run
         assert c.get('/api/v1/dashboard',headers=h,params={'exam_id':a['id']}).json()['latest_exam']['id']==a['id']
         assert c.get('/api/v1/dashboard',headers=other,params={'exam_id':b['id']}).status_code==404
+        assert c.post('/api/v1/dashboard/refresh',headers=other,params={'exam_id':b['id']}).status_code==404
+        refresh_old=c.post('/api/v1/dashboard/refresh',headers=h,params={'exam_id':a['id']})
+        assert refresh_old.status_code==200 and refresh_old.json()['exam_id']==a['id']
         assert c.post('/api/v1/dashboard/refresh',headers=h).status_code==200
         assert c.get('/api/v1/reports/'+result['report_id']+'/html',headers=h).text==old
+
+
+def test_report_uses_rank_stability_and_sustained_subject_decline(monkeypatch):
+    async def historical(*args, **kwargs):
+        return reference()
+
+    monkeypatch.setattr(PublishedReferenceDataService, 'load_historical_bundle', historical)
+    headers = {'X-Demo-User': uuid4().hex}
+    with TestClient(app) as client:
+        client.put('/api/v1/profile', headers=headers, json={'student_name':'验收', 'junior_school':'隔离初中'})
+        for month, total, math_score in ((3, 530, 104), (4, 518, 94), (5, 505, 84)):
+            response = client.post('/api/v1/exams', headers=headers, json={
+                'name':f'{month}月模考', 'exam_date':f'2027-0{month}-01', 'total_score':total,
+                'total_full_mark':640, 'grade_rank':400, 'grade_size':900,
+                'participant_scope':'年级', 'scores':{'math':math_score},
+            })
+            assert response.status_code == 201
+        dashboard = client.get('/api/v1/dashboard', headers=headers).json()
+        assert '年级相对位置变化较小' in dashboard['change_summary']['summary']
+        assert any('年级排名接近' in line for line in dashboard['forecast']['reasonable_projection']['parent_reasons'])
+        analysis = dashboard['parent_analysis']
+        assert [row['total_score'] for row in analysis['history']] == [530, 518, 505]
+        assert analysis['subjects'][0]['trend'] == '连续回落'
+        assert analysis['actions'][0]['title'] == '这周和数学老师核实变化'
+
+
+def test_failed_recalculation_preserves_last_successful_report(monkeypatch):
+    from app.services.student_service import StudentService
+
+    headers = {'X-Demo-User': uuid4().hex}
+    with TestClient(app) as client:
+        client.put('/api/v1/profile', headers=headers, json={'student_name':'验收', 'junior_school':'隔离初中'})
+        client.post('/api/v1/exams', headers=headers, json={'name':'一模','exam_date':'2027-03-01','total_score':530,'total_full_mark':640})
+        before = client.get('/api/v1/dashboard', headers=headers).json()
+        assert before['report_id'] and before['parent_analysis']
+
+        async def fail(*args, **kwargs):
+            raise RuntimeError('隔离回归')
+
+        monkeypatch.setattr(StudentService, '_analyze_exam', fail)
+        assert client.post('/api/v1/dashboard/refresh', headers=headers).status_code == 200
+        after = client.get('/api/v1/dashboard', headers=headers).json()
+        assert after['latest_exam']['analysis_status'] == 'failed'
+        assert after['report_id'] == before['report_id']
+        assert after['parent_analysis'] == before['parent_analysis']
+
+
+def test_validated_model_queues_current_reports_once(monkeypatch):
+    from app.core.database import SessionLocal
+    from app.services.student_service import StudentService
+    import asyncio
+
+    monkeypatch.setattr(settings, 'data_admin_key', 'isolated-report-refresh')
+    admin = {'X-Data-Admin-Key': 'isolated-report-refresh'}
+    family = {'X-Demo-User': uuid4().hex}
+    with TestClient(app) as client:
+        client.put('/api/v1/profile', headers=family, json={'student_name':'验收', 'junior_school':'隔离初中'})
+        client.post('/api/v1/exams', headers=family, json={'name':'一模','exam_date':'2027-03-01','total_score':530,'total_full_mark':640})
+        before = client.get('/api/v1/dashboard', headers=family).json()
+        models = client.get('/api/v1/analysis/models', headers=admin).json()
+        model = next(row for row in models if row['analysis_type'] == 'school_boundary' and row['status'] == 'active')
+        candidate = client.put('/api/v1/analysis/models/' + model['id'], headers=admin, json={'parameters':{'year_decay':.71}}).json()
+        url = '/api/v1/analysis/models/' + candidate['id']
+        assert client.post(url + '/validations', headers=admin, json={
+            'validation_year':2026,'sample_size':2,'passed':True,'evaluation_kind':'contract_regression','notes':'隔离流程验证',
+        }).status_code == 201
+        assert client.post(url + '/activate', headers=admin).status_code == 200
+        queued = client.get('/api/v1/dashboard', headers=family).json()
+        assert queued['latest_exam']['analysis_status'] == 'pending'
+        assert queued['report_id'] == before['report_id']
+        async def process():
+            async with SessionLocal() as session:
+                await StudentService(session).process_exam(family['X-Demo-User'], queued['latest_exam']['id'])
+
+        asyncio.run(process())
+        current = client.get('/api/v1/dashboard', headers=family).json()
+        assert current['report_id'] != before['report_id']
+        assert not current['report_update']  # Both runs are missing an applicable position curve.
+        assert len(client.get('/api/v1/reports', headers=family).json()) == 1
+        assert client.post(url + '/activate', headers=admin).status_code == 200
+        assert client.get('/api/v1/dashboard', headers=family).json()['latest_exam']['analysis_status'] == 'completed'
 
 
 def test_dataset_freeze_activation_and_invalid_sample_block(monkeypatch):

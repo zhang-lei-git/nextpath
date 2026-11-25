@@ -14,8 +14,8 @@
       <view><text>位置</text>{{item.preview.rank || '位置仍需观察'}}</view>
       <view><text>目标</text>{{item.preview.target_relation || '目标关系仍需观察'}}</view>
     </view>
-    <view class="report-action">
-      <text>{{item.preview.next_step || '查看报告详情'}}</text>
+    <view class="report-action action-row">
+      <text class="action-content">{{item.preview.next_step || '升学报告'}}</text>
       <text>查看 ›</text>
     </view>
   </button>

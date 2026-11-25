@@ -11,7 +11,7 @@ Page({
     recording: false,
     voiceText: '',
     examId: '',
-    warnings: [],
+    warnings: [], specialPrompt:false, showPeOptions:false, ocrReady:false,
     profileGradeSize: '', peNeedsConfirmation:false, showSubjects:false, inclusivePreview:'', specialFullMark:''
   },
   async onLoad(options) {
@@ -21,10 +21,10 @@ Page({
     this.submissionKey = draft && draft.submissionKey || `${Date.now()}-${Math.random().toString(36).slice(2)}`
     const now = new Date()
     const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-    this.setData({ 'form.exam_date': date })
+    this.setData({ 'form.exam_date': date, 'form.name': this.shortExamName('', date) })
     await this.loadScoringScheme()
-    await this.loadProfileDefaults()
-    if (draft) this.setData({ form: draft.form })
+    if (!options.id) await this.loadProfileDefaults()
+    if (draft) this.restoreDraft(draft)
     if (options.id) {
       try {
         const exam = await request({ path: `/exams/${options.id}` })
@@ -36,24 +36,34 @@ Page({
           examId: exam.id,
           form: { ...exam, total_score: String(total), scores, class_rank: exam.class_rank || '', grade_rank: exam.grade_rank || '', grade_size: exam.grade_size || '' },
           examFullMark: exam.total_full_mark || this.data.examFullMark,
-          hasSubjectScores
+          hasSubjectScores, showSubjects:false
         })
-        if (draft) this.setData({form:draft.form})
+        if (draft) this.restoreDraft(draft)
         wx.setNavigationBarTitle({ title: '修改成绩' })
       } catch (error) { wx.showToast({ title: error.message, icon: 'none' }) }
     }
     this.refreshPreview()
   },
+  restoreDraft(draft) {
+    this.setData({ form: { ...draft.form, name: draft.form.name || this.shortExamName('', draft.form.exam_date, draft.form.comparison_mode === 'special') }, ...(draft.confirmation || {}) })
+  },
   onHide() { this.saveDraft() },
   onUnload() { this.saveDraft() },
   saveDraft() {
-    if (!this.saved && this.draftKey) wx.setStorageSync(this.draftKey, {form: this.data.form, submissionKey: this.submissionKey})
+    if (!this.saved && this.draftKey) wx.setStorageSync(this.draftKey, {form: this.data.form, submissionKey: this.submissionKey, confirmation: {peNeedsConfirmation:this.data.peNeedsConfirmation, specialPrompt:this.data.specialPrompt, specialFullMark:this.data.specialFullMark, showSubjects:this.data.showSubjects, ocrReady:this.data.ocrReady}})
   },
   updateField(event) {
     const key = event.currentTarget.dataset.key
     const value = event.detail.value
     if (key === 'total_score') { this.autoTotal = false; if(!this.manualTracked){track('method_manual');this.manualTracked=true} }
-    this.setData({ [`form.${key}`]: value, warnings: [] })
+    const values = { [`form.${key}`]: value, warnings: [] }
+    if (key === 'exam_date' && this.data.form.name === this.shortExamName('', this.data.form.exam_date, this.data.form.comparison_mode === 'special')) values['form.name'] = this.shortExamName('', value, this.data.form.comparison_mode === 'special')
+    this.setData(values)
+    this.refreshPreview()
+  },
+  togglePeOptions() { this.setData({ showPeOptions: !this.data.showPeOptions }) },
+  setPeOption(event) {
+    this.setData({ 'form.score_includes_pe': event.currentTarget.dataset.mode === 'included', peNeedsConfirmation: false, showPeOptions: false })
     this.refreshPreview()
   },
   peModeChange(event) { this.setData({'form.score_includes_pe': event.detail.value, peNeedsConfirmation:false}); this.refreshPreview() },
@@ -77,15 +87,15 @@ Page({
       count: 1,
       mediaType: ['image'],
       sourceType: ['album', 'camera'],
+      sizeType: ['original'],
       success: async ({ tempFiles }) => {
         this.setData({ uploading: true })
         try {
           const result = await uploadScoreImage(tempFiles[0].tempFilePath)
-          if (!result.extraction) throw new Error('暂时无法识别这张图片，请重试或手动录入')
-          this.applyExtractedExam(result.extraction)
-          this.setData({peNeedsConfirmation:result.pe_confirmation_required === true}); this.refreshPreview()
+          if (!result.extraction || result.recognition_status === 'manual_required') throw new Error('暂时无法识别这张图片，请重试或手动录入')
+          this.applyExtractedExam(result.extraction, result)
+          this.setData({peNeedsConfirmation:result.pe_confirmation_required === true, ocrReady:true}); this.refreshPreview()
           track(result.recognition_status === 'manual_required' ? 'recognition_failure' : 'recognition_success')
-          wx.showToast({ title: '请核对并补全成绩', icon: 'none' })
         } catch (error) { track('recognition_failure'); wx.showToast({ title: error.message, icon: 'none' }) }
         finally { this.setData({ uploading: false }) }
       }
@@ -176,10 +186,10 @@ Page({
     wx.showToast({ title: '已填入待确认成绩', icon: 'none' })
   },
   async submit() {
-    if (this.data.saving) return
+    if (this.data.saving || this.data.uploading) return
     const form = this.data.form
-    if (!form.name || !form.exam_date || form.total_score === '') {
-      wx.showToast({ title: '请填写考试名称、日期和总分', icon: 'none' })
+    if (!form.exam_date || form.total_score === '') {
+      wx.showToast({ title: '请填写考试日期和总分', icon: 'none' })
       return
     }
     const warnings = this.validateAnomalies()
@@ -197,6 +207,7 @@ Page({
         path: this.data.examId ? `/exams/${this.data.examId}` : '/exams', method: this.data.examId ? 'PUT' : 'POST',
         data: {
           ...form,
+          name: form.name.trim() || this.shortExamName('', form.exam_date, form.comparison_mode === 'special'),
           submission_key: this.submissionKey,
           total_score: totalScore,
           total_full_mark: form.comparison_mode === 'special' ? Number(this.data.specialFullMark || form.total_full_mark) || null : this.data.examFullMark,
@@ -221,6 +232,7 @@ Page({
   validateAnomalies() {
     const form = this.data.form
     const warnings = []
+    if (this.data.specialPrompt) warnings.push('请确认专项考试口径')
     if (this.data.peNeedsConfirmation) warnings.push('请确认总分是否已含体育')
     if (form.comparison_mode === 'special' && !Number(this.data.specialFullMark || form.total_full_mark)) warnings.push('请填写本次特殊考试满分')
     const total = Number(form.total_score)
@@ -249,7 +261,7 @@ Page({
   toggleSubjects() { this.setData({showSubjects:!this.data.showSubjects}) },
   confirmPe() { this.setData({peNeedsConfirmation:false}); this.refreshPreview() },
   updateSpecialFullMark(event) { this.setData({specialFullMark:event.detail.value}) },
-  refreshPreview() { const f=this.data.form; this.setData({inclusivePreview:f.total_score === '' ? '' : (Number(f.total_score)+(f.score_includes_pe ? 0 : Number(f.scores.pe || 60))).toFixed(1)}) },
+  refreshPreview() { const f=this.data.form; this.setData({inclusivePreview:f.total_score === '' ? '' : String(Math.round((Number(f.total_score)+(f.score_includes_pe ? 0 : Number(f.scores.pe === '' ? 60 : f.scores.pe ?? 60))) * 100) / 100)}) },
   dismissWarning() {
     if (this.data.warnings.length) {
       this.setData({ warnings: [] })
@@ -280,34 +292,58 @@ Page({
   },
   async loadProfileDefaults() {
     try {
-      const dashboard = await request({ path: '/dashboard' })
-      if (dashboard.latest_exam && !this.data.examId) track('repeat_entry')
-      if (dashboard.latest_exam && dashboard.latest_exam.grade_size) {
-        this.setData({
-          profileGradeSize: String(dashboard.latest_exam.grade_size),
-          'form.grade_size': String(dashboard.latest_exam.grade_size)
-        })
+      const defaults = await request({ path: '/exams/entry-defaults' })
+      if (defaults.has_exams) {
+        track('repeat_entry')
+        const physical = defaults.physical_score ?? 60
+        const gradeSize = defaults.grade_size ? String(defaults.grade_size) : ''
+        this.setData({ profileGradeSize: gradeSize, 'form.grade_size': gradeSize, 'form.scores.pe': String(physical) })
       }
     } catch (_) { /* silent */ }
   },
-  applyExtractedExam(extraction) {
-    const scores = { ...(extraction.scores || {}) }
-    scores.pe = scores.pe === undefined ? (extraction.physical_score === undefined || extraction.physical_score === null ? '60' : String(extraction.physical_score)) : String(scores.pe)
-    const hasSubjectScores = this.isCompleteSubjectSet(scores)
-    const extractedTotal = Number(extraction.total_score)
+  applyExtractedExam(extraction, recognition = {}) {
+    const current = this.data.form
+    const scores = { ...current.scores, ...(extraction.scores || {}) }
+    const detectedPe = recognition.pe_detected ?? (extraction.scores?.pe != null || extraction.physical_score != null)
+    const previousPe = current.scores.pe === '' ? 60 : Number(current.scores.pe ?? 60)
+    scores.pe = String(detectedPe ? (extraction.scores?.pe ?? extraction.physical_score ?? previousPe) : previousPe)
+    const detectedDate = recognition.exam_date_detected === false ? current.exam_date : (extraction.exam_date || current.exam_date)
+    let extractedTotal = Number(extraction.total_score)
+    if (recognition.total_from_subjects && !detectedPe && extraction.score_includes_pe) extractedTotal += previousPe - Number(extraction.physical_score ?? 60)
+    const detectedName = extraction.name === '待确认成绩' ? '' : extraction.name
+    const special = Boolean(extraction.total_full_mark && this.data.examFullMark && extraction.total_full_mark !== this.data.examFullMark)
+    this.autoTotal = false
     this.setData({
       form: {
-        ...this.data.form,
-        ...extraction,
-        name: extraction.name || this.data.form.name,
-        total_score: extractedTotal > 0 ? String(extractedTotal) : this.data.form.total_score,
+        ...current,
+        name: detectedName ? this.shortExamName(detectedName, detectedDate) : (current.name && current.name !== this.shortExamName('', current.exam_date) ? current.name : this.shortExamName('', detectedDate)),
+        exam_date: detectedDate,
+        total_score: extractedTotal > 0 ? String(Math.round(extractedTotal * 100) / 100) : current.total_score,
+        total_full_mark: extraction.total_full_mark ?? current.total_full_mark ?? null,
+        score_includes_pe: recognition.pe_confirmation_required === true ? current.score_includes_pe : (extraction.score_includes_pe ?? current.score_includes_pe),
         scores,
-        class_rank: extraction.class_rank || this.data.form.class_rank,
-        grade_rank: extraction.grade_rank || this.data.form.grade_rank,
-        grade_size: extraction.grade_size || this.data.form.grade_size || this.data.profileGradeSize
+        class_rank: extraction.class_rank ?? current.class_rank,
+        grade_rank: extraction.grade_rank ?? current.grade_rank,
+        grade_size: extraction.grade_size ?? current.grade_size ?? this.data.profileGradeSize
       },
-      examFullMark: this.data.examFullMark,
-      hasSubjectScores: false
-    }); this.refreshPreview()
-  }
+      hasSubjectScores: false, showSubjects:true,
+      specialPrompt: special && current.comparison_mode !== 'special',
+      specialFullMark: special ? String(extraction.total_full_mark) : this.data.specialFullMark
+    })
+    this.refreshPreview()
+  },
+
+  shortExamName(name, date, special = false) {
+    const match = String(date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/)
+    const suffix = match ? `${match[2]}${match[3]}` : ''
+    const base = String(name || '').trim().replace(/[-－]\d{6}$/, '')
+    if (base && suffix) return `${base}-${String(match[1]).slice(-2)}${suffix}`
+    if (base) return base
+    return `${special ? '专项' : '模考'}-${match ? String(match[1]).slice(-2) + suffix : '记录'}`
+  },
+  confirmSpecial() {
+    const values = {'form.comparison_mode':'special', specialPrompt:false, specialFullMark:this.data.specialFullMark || this.data.form.total_full_mark || this.data.examFullMark}
+    if (this.data.form.name === this.shortExamName('', this.data.form.exam_date)) values['form.name'] = this.shortExamName('', this.data.form.exam_date, true)
+    this.setData(values)
+  },
 })

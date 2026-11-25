@@ -1,5 +1,7 @@
 {
   "usingComponents": {
-    "trend-chart": "/components/trend-chart/index"
-  }
+    "trend-chart": "/components/trend-chart/index",
+    "bottom-nav": "/components/bottom-nav/index"
+  },
+  "navigationBarTitleText": "成绩"
 }

@@ -1,0 +1,6 @@
+<view class="bottom-nav">
+  <button wx:for="{{items}}" wx:key="key" class="nav-item {{current === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="select" aria-label="{{item.label}}{{current === item.key ? '，当前页' : ''}}">
+    <image class="nav-icon" src="{{'icons/' + item.key + (current === item.key ? '-active' : '') + '.png'}}" aria-hidden="true" />
+    <text>{{item.label}}</text>
+  </button>
+</view>

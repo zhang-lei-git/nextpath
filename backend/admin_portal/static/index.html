@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>NextPath 数据运营台</title>
-    <link rel="stylesheet" href="/assets/styles.css?v=20261122-1">
+    <link rel="stylesheet" href="/assets/styles.css?v=20261125-2">
   </head>
   <body>
     <aside class="sidebar">
-      <div class="brand"><strong>NextPath</strong><span>数据运营台</span></div>
+      <div class="brand"><i class="brand-mark" aria-hidden="true">N</i><div><strong>NextPath</strong><span>数据运营台</span></div></div>
       <nav>
         <span class="sidebar-note">业务运营</span>
         <button class="nav-item active" data-view="overview">总览</button>
@@ -33,7 +33,7 @@
       <p class="sidebar-note">未审核、未发布的数据不会进入家长端。</p>
     </aside>
     <main>
-      <header class="topbar"><div><p class="eyebrow">DATA OPERATIONS</p><h1 id="pageTitle">数据总览</h1></div><div class="topbar-actions"><span id="currentUser" class="current-user"></span><button id="refreshButton" class="button secondary">刷新</button><button id="logoutButton" class="button secondary">退出</button></div></header>
+      <header class="topbar"><div><h1 id="pageTitle">数据总览</h1></div><div class="topbar-actions"><span id="currentUser" class="current-user"></span><button id="refreshButton" class="button secondary">刷新</button><button id="logoutButton" class="button secondary">退出</button></div></header>
       <div id="notice" class="notice hidden"></div>
 
       <section id="overview" class="view active">
@@ -48,7 +48,23 @@
       </section>
 
       <section id="data" class="view">
-        <section class="panel" id="schoolLibrary"><div class="panel-head"><h2>学校库</h2><button id="refreshSchoolLibrary" class="button secondary">刷新学校</button></div><div class="data-filter"><input id="schoolLibraryQuery" placeholder="学校名称、别名或代码"><select id="schoolLibraryDistrict"><option value="">全部区域</option></select><select id="schoolLibraryMissing"><option value="">全部资料状态</option><option value="missing">存在资料缺口</option></select></div><p id="schoolLibrarySummary" class="muted"></p><div id="schoolLibraryList" class="list"></div><div id="schoolLibraryDetail"></div></section>
+        <section class="school-library" id="schoolLibrary">
+          <div class="school-library-heading">
+            <div><h2>学校库</h2><p class="muted">查看学校档案，核对资料来源和待补项。</p></div>
+            <button type="button" class="button" id="libraryIntake"><span aria-hidden="true">＋</span> 录入资料</button>
+          </div>
+          <div class="school-table-panel">
+            <form id="schoolLibraryFilters" class="school-filters">
+              <label>学校名称或代码<input id="schoolLibraryQuery" type="search" placeholder="输入名称、别名或代码"></label>
+              <label><span id="schoolDistrictLabel">区域</span><select id="schoolLibraryDistrict" aria-labelledby="schoolDistrictLabel"><option value="">全部区域</option></select></label>
+              <label><span id="schoolMissingLabel">资料完整度</span><select id="schoolLibraryMissing" aria-labelledby="schoolMissingLabel"><option value="">全部</option><option value="missing">有待补项</option><option value="complete">资料齐全</option></select></label>
+              <div class="actions"><button id="refreshSchoolLibrary" class="button query" type="submit">查询</button><button class="button text-action" type="reset">重置</button></div>
+            </form>
+            <p id="schoolLibrarySummary" class="muted" role="status"></p>
+            <div id="schoolLibraryList"></div>
+          </div>
+          <dialog id="schoolLibraryDetail" class="school-drawer" aria-labelledby="schoolDrawerTitle"></dialog>
+        </section>
         <section class="panel" id="businessDataPanel"><h2>当前有效业务数据</h2><p class="muted">按学校、政策、人数与分布、招生录取查内容。历史发布批次移至“发布与技术配置”。</p><div id="businessDataWorkspace"></div></section>
         <details class="panel" id="legacyReleases"><summary>数据发布历史</summary>
         <section class="panel">
@@ -140,7 +156,7 @@
             <label>采集类型<select name="collection_type"><option value="web_page">单页/详情</option><option value="web_list">官方列表并发现相关详情</option></select></label>
             <label>治理规则<select name="governance_rule_version" id="collectionRule"><option value="">基础规则</option></select></label>
             <label>治理提示<textarea name="extraction_hint" rows="3" placeholder="例如：重点核验招生计划和志愿规则"></textarea></label>
-            <div class="actions"><button id="collectionSubmit" class="button secondary" type="submit">保存任务</button><button id="cancelCollectionEdit" class="button secondary hidden" type="button">取消编辑</button></div>
+            <div class="actions"><button id="collectionSubmit" class="button" type="submit">保存任务</button><button id="cancelCollectionEdit" class="button secondary hidden" type="button">取消编辑</button></div>
           </form></section>
         </div>
         <section class="panel top-gap">
@@ -238,8 +254,8 @@
       <div id="lineageContent"></div>
     </dialog>
     <script src="/assets/admission-import.js"></script>
-    <script src="/assets/app.js?v=20261122-1"></script>
-    <script src="/assets/school-library.js?v=20261122-1"></script>
-    <script src="/assets/ops-workspace.js?v=20261122-1"></script>
+    <script src="/assets/app.js?v=20261125-2"></script>
+    <script src="/assets/school-library.js?v=20261125-2"></script>
+    <script src="/assets/ops-workspace.js?v=20261125-2"></script>
   </body>
 </html>

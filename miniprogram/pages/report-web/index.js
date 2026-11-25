@@ -10,6 +10,10 @@ Page({
     this.setData({ loading: true, loadError: false })
     try {
       const report = await request({ path: `/reports/${this.reportId}` })
+      if (report.report_type === 'exam' && report.exam_id) {
+        wx.redirectTo({ url: `/pages/analysis/index?exam_id=${encodeURIComponent(report.exam_id)}` })
+        return
+      }
       this.setData({ report, loadError: false })
     } catch (error) {
       this.setData({ report: null, loadError: true })

@@ -6,9 +6,11 @@ Page({
     this.setData({ checking: true })
     try {
       const { request } = require('../../utils/request')
-      await request({ path: '/profile' })
+      await request({ path: '/profile', retryRead: true })
       wx.reLaunch({ url: '/pages/home/index' })
-    } catch (_) { app.clearIdentity() }
+    } catch (error) {
+      if (error.status !== 401) wx.reLaunch({ url: '/pages/home/index' })
+    }
     finally { this.setData({ checking: false }) }
   },
   agree(event) { this.setData({ agreed: event.detail.value.includes('agree'), error: '' }) },

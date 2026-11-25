@@ -50,6 +50,11 @@ async def create_exam(
     return result
 
 
+@router.get("/entry-defaults")
+async def entry_defaults(owner_id: str = Depends(current_owner_id), session: AsyncSession = Depends(get_session)):
+    return await StudentService(session).exam_entry_defaults(owner_id)
+
+
 @router.get("/trend", response_model=TrendResponse)
 async def exam_trend(
     owner_id: str = Depends(current_owner_id),

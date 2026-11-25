@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三模升学报告 · NextPath 设计评审</title>
+<style>
+:root{color-scheme:light;--ink:#172d29;--muted:#516761;--deep:#153e37;--brand:#176c5b;--line:#d9e6df;--paper:#fff;--bg:#f0f5f2;--gold:#8c571d;--blue:#335986}
+*{box-sizing:border-box}
+body{margin:0;background:#dce8e2;color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",-apple-system,sans-serif;font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums}
+.phone{width:min(100%,430px);margin:auto;background:var(--bg);min-height:100vh}
+.hero{padding:21px 19px 20px;background:linear-gradient(136deg,#153e37,#1f584a);color:white}
+.hero .meta{display:flex;justify-content:space-between;gap:12px;color:#cfe7db;font-size:12px}
+h1,h2,h3,p{margin:0}
+h1{font-size:19px;line-height:1.3;margin:10px 0 7px}
+.verdict{font-size:22px;font-weight:680;line-height:1.35;letter-spacing:.01em}
+.hero .detail{color:#d8e9e1;font-size:13px;margin-top:9px}
+.hero strong{color:white}
+.report-nav{display:flex;gap:8px;position:sticky;top:0;z-index:2;padding:8px 13px;background:#f7faf8f5;border-bottom:1px solid var(--line);overflow:auto}
+.report-nav a{flex:1;white-space:nowrap;text-align:center;text-decoration:none;color:var(--brand);font-size:12px;font-weight:650;min-height:33px;display:grid;place-items:center}
+.report-nav a:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #c48834;outline-offset:2px}
+main{padding:12px 13px 29px}
+section{background:var(--paper);padding:15px;border:1px solid var(--line);border-radius:15px;margin:0 0 12px;scroll-margin-top:56px}
+h2{font-size:18px;line-height:1.3;letter-spacing:.01em}
+h3{font-size:15px;color:var(--deep);line-height:1.4}
+.sub,.small{font-size:12px;color:var(--muted)}
+.sub{margin-top:4px}
+.panel-head,.range-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.panel-head strong{color:var(--brand);font-size:14px}
+.plot{margin-top:9px}
+.plot + .plot{margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+canvas{width:100%;display:block}
+.trend{height:90px}
+.radar{height:178px}
+.caption{margin-top:6px;font-size:12px;color:var(--muted);line-height:1.6}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0 6px}
+.tag{font-size:11px;font-weight:650;background:#e8f3ec;color:#285f50;border-radius:5px;padding:2px 6px}
+.tag.amber{background:#fbefdf;color:#795025}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:7px}
+.legend span::before{content:"";display:inline-block;width:14px;height:2px;margin-right:5px;vertical-align:middle;background:#237b65}
+.legend span:nth-child(2)::before{background:#708aa0}
+.insight{margin-top:9px;border-left:3px solid #4c9b7e;padding:2px 0 2px 8px;font-size:13px;line-height:1.55}
+.insight strong{color:var(--deep)}
+.insight + .insight{margin-top:6px}
+.figures{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin:10px 0}
+.figure{background:#eaf4ee;border-radius:9px;padding:10px 8px}
+.figure .label{font-size:12px;color:var(--muted)}
+.figure strong{display:block;font-size:clamp(14px,4.8vw,20px);white-space:nowrap;line-height:1.4;color:var(--deep)}
+.explain{font-size:13px;line-height:1.6;margin:7px 0}
+.school-box{margin-top:12px;padding-top:11px;border-top:1px solid var(--line)}
+.school-box .school-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px}
+.tier{display:grid;grid-template-columns:25px 1fr;gap:8px;padding:7px 0;border-bottom:1px solid #e4eee7}
+.tier>span{height:24px;border-radius:5px;display:grid;place-items:center;font-weight:700;background:#f7ecd9;color:#835428}
+.tier.match>span{background:#eaf0f8;color:var(--blue)}
+.tier.safe>span{background:#e4f3e9;color:#246c52}
+.school{padding:4px 0}
+.school strong{display:block;font-size:13px}
+.school small{display:block;color:var(--muted);font-size:11px}
+.more{display:flex;justify-content:flex-end;margin-top:5px}
+button{font:inherit;cursor:pointer}
+.link{border:0;background:none;color:var(--brand);font-weight:650;min-height:44px;padding:3px 0 3px 10px}
+.target-group{margin:8px 0;padding:8px 0 0;border-top:1px solid var(--line);font-size:13px}
+.target-group div + div{margin-top:3px}
+.bounds{background:#eef4ef;border-radius:8px;padding:8px;color:var(--deep);margin:7px 0}
+.action{margin-top:8px;padding-top:9px;border-top:1px solid var(--line)}
+.action .ask{margin-top:4px;color:var(--muted);font-size:13px}
+details{margin-top:9px;color:var(--muted);font-size:12px}
+summary{min-height:34px;display:flex;align-items:center;justify-content:flex-end;cursor:pointer;color:var(--brand);font-weight:650}
+dialog{border:1px solid var(--line);border-radius:16px;color:var(--ink);width:min(calc(100% - 26px),406px);max-height:82dvh;padding:14px 16px;margin:auto}
+dialog::backdrop{background:#16312bb0}
+.dialog-actions{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.filters{display:flex;gap:6px;margin:5px 0;flex-wrap:wrap}
+.filters select{font:inherit;color:var(--deep);background:#f5f8f6;border:1px solid var(--line);border-radius:6px;padding:7px;max-width:100%}
+.tip{font-size:12px;color:var(--muted);padding-top:3px;min-height:21px}
+@media(min-width:600px){.phone{box-shadow:0 0 54px #254b3933}}
+@media(max-width:350px){main{padding-inline:9px}section{padding:11px}.hero{padding-inline:13px}}
+.eng{font-family:Inter,"PingFang SC",sans-serif}
+</style>
+</head>
+<body>
+<article class="phone">
+<header class="hero">
+  <div class="meta"><span>三模升学报告</span><span>2027 届 · 西安城六区</span></div>
+  <h1 class="verdict">总分连续上涨，班级名次升到第 22</h1>
+  <p class="detail">三模 <strong>529.5 分</strong>，比二模高 14.5 分。</p>
+</header>
+<nav class="report-nav" aria-label="报告章节"><a href="#trend">成绩名次</a><a href="#subjects">学科</a><a href="#forecast">中考预估</a><a href="#schools">择校</a><a href="#actions">下一步</a></nav>
+<main>
+<section id="trend">
+  <h2>成绩与名次走势</h2>
+  <div class="plot">
+    <div class="panel-head"><h3>三次模考总分</h3><strong>连续两次上升</strong></div>
+    <canvas class="trend" id="score" role="img" aria-label="三场成绩依次为 490.5、515、529.5 分，满分 640"></canvas>
+  </div>
+  <div class="plot">
+    <div class="panel-head"><h3>班级名次</h3><span class="small">名次越靠前，点越高</span></div>
+    <canvas class="trend" id="rank" role="img" aria-label="班级名次依次为第 30、第 28、第 22"></canvas>
+  </div>
+  <div class="tip" id="trend-tip" aria-live="polite">一模 03.10 · 二模 03.30 · 三模 04.20</div>
+  <p class="caption">总分满分 640 分。</p>
+</section>
+<section id="subjects">
+  <h2>语文拉高总分，数学少 7 分</h2>
+  <p class="sub">六门文化科得分率，按各科满分折算</p>
+  <canvas class="radar" id="radar" role="img" aria-label="三模六科得分率对比此前两场可比模考中位数"></canvas>
+  <div class="legend"><span>本次三模</span><span>此前一模、二模中位数</span></div>
+  <div class="tags"><span class="tag">语文 +18.5 分</span><span class="tag">英语三次上涨</span><span class="tag amber">数学 −7 分</span></div>
+  <p class="insight">比二模多拿分的主要是语文（+18.5）、道法（+8）和英语（+7）。</p>
+  <p class="insight">英语逐场上涨（98 → 100.5 → 107.5）。数学三次分别为 94、96、89 分。</p>
+  <details><summary>查看六科得分率 ›</summary><div id="rates-list"></div></details>
+</section>
+<section id="forecast">
+  <h2>中考预估</h2>
+  <div class="figures">
+    <div class="figure"><span class="label">预计总分</span><strong class="eng">523.2–559.2 <small>分</small></strong></div>
+    <div class="figure"><span class="label">预计城六区排名</span><strong class="eng">21,830–34,844 <small>名</small></strong></div>
+  </div>
+  <p class="explain">根据三次模考成绩预估总分，结合往年西安城六区中考成绩估算排名。</p>
+</section>
+<section id="schools">
+  <h2>可以关注的高中</h2>
+  <div id="school-groups"></div>
+</section>
+<section id="target">
+  <h2>目标高中 · 高新区第四完全中学</h2>
+  <div class="bounds">其他普通高中 · 录取参考排名 20,820–23,140 名</div>
+  <div class="target-group"><h3>按现在的成绩看</h3><div>估算排名 28,746–36,816 名</div><div>离目标至少还差 5,606 名。</div></div>
+  <div class="target-group"><h3>按中考预估看</h3><div>估算排名 21,830–34,844 名</div><div>距离目标仍有较大差距。</div></div>
+</section>
+<section id="actions">
+  <h2>家长接下来怎么做</h2>
+  <div class="action"><h3>跟老师确认孩子的年级排名</h3><p class="ask">可以直接问：「老师，孩子这次三模年级排第几？年级一共有多少人？」</p></div>
+  <div class="action"><h3>查看备选学校的招生范围和通勤</h3><p class="ask">家长可以先查哪些学校能报、上学路上要多久。</p></div>
+</section>
+</main>
+</article>
+<dialog aria-labelledby="list-title">
+  <div class="dialog-actions"><h2 id="list-title"></h2><button class="link" id="close-list">返回报告</button></div>
+  <div class="filters">
+    <select id="district" aria-label="所在区"></select><select id="ownership" aria-label="办学性质"></select><select id="tier" aria-label="推荐档位"><option value="">全部档位</option><option value="reach">冲</option><option value="match">稳</option><option value="safe">保</option></select>
+  </div>
+  <p class="tip" id="list-count" aria-live="polite"></p><div id="list-body"></div>
+</dialog>
+<script>
+const groups = [{"reach": [{"name": "西安市第七十一中学", "level": "省标准", "district": "碑林区", "ownership": "公办"}, {"name": "西安市庆华中学", "level": "省标准", "district": "灞桥区", "ownership": "公办"}, {"name": "西安市华山中学", "level": "省标准", "district": "新城区", "ownership": "公办"}, {"name": "西安市西电中学", "level": "省标准", "district": "莲湖区", "ownership": "公办"}, {"name": "西安市莲湖第一中学", "level": "普通", "district": "莲湖区", "ownership": "公办"}, {"name": "西安市车辆中学", "level": "省示范", "district": "未央区", "ownership": "公办"}, {"name": "西安市第八十六中学", "level": "省标准", "district": "碑林区", "ownership": "公办"}], "match": [{"name": "西安市第十一中学", "level": "省标准", "district": "未央区", "ownership": "公办"}, {"name": "西安东仪中学", "level": "省标准", "district": "雁塔区", "ownership": "公办"}, {"name": "西安市第三十四中学", "level": "省标准", "district": "灞桥区", "ownership": "公办"}, {"name": "西安工业大学附中", "level": "省标准", "district": "碑林区", "ownership": "公办"}, {"name": "西安太白学校", "level": "省标准", "district": "雁塔区", "ownership": "民办"}, {"name": "西安市第三十中学", "level": "省标准", "district": "新城区", "ownership": "公办"}], "safe": [{"name": "长庆二中", "level": "省标准", "district": "未央区", "ownership": "公办"}, {"name": "西安市东方中学", "level": "省标准", "district": "新城区", "ownership": "公办"}, {"name": "西安市宇航中学", "level": "省标准", "district": "航天基地", "ownership": "公办"}, {"name": "西安市第五十三中学", "level": "省标准", "district": "雁塔区", "ownership": "公办"}, {"name": "西安市第四十三中学", "level": "省标准", "district": "新城区", "ownership": "公办"}, {"name": "西安市第四十二中学", "level": "省标准", "district": "莲湖区", "ownership": "公办"}, {"name": "西安电子科技中学", "level": "省标准", "district": "雁塔区", "ownership": "民办"}, {"name": "西安西港花园高级中学", "level": "省标准", "district": "灞桥区", "ownership": "民办"}, {"name": "西安外国语学校", "level": "省标准", "district": "莲湖区", "ownership": "民办"}, {"name": "西安市第十九中学", "level": "省标准", "district": "灞桥区", "ownership": "公办"}, {"name": "西安市第六十二中学", "level": "省标准", "district": "灞桥区", "ownership": "公办"}]}, {"reach": [{"name": "西安市第四十八中学", "level": "省标准", "district": "未央区", "ownership": "公办"}, {"name": "西安市黄河中学", "level": "省标准", "district": "新城区", "ownership": "公办"}, {"name": "西安市航天中学", "level": "省示范", "district": "航天基地", "ownership": "公办"}], "match": [{"name": "西安市第六十六中学", "level": "省示范", "district": "未央区", "ownership": "公办"}, {"name": "西安市中铁中学", "level": "省标准", "district": "碑林区", "ownership": "公办"}, {"name": "西安市第七十中学", "level": "省示范", "district": "莲湖区", "ownership": "公办"}, {"name": "西安雁南中学", "level": "省标准", "district": "雁塔区", "ownership": "民办"}, {"name": "西安市浐灞第二中学", "level": "普通", "district": "浐灞国际港", "ownership": "公办"}, {"name": "西安市育才中学", "level": "省示范", "district": "碑林区", "ownership": "公办"}], "safe": [{"name": "西安市昆仑中学", "level": "省标准", "district": "新城区", "ownership": "公办"}, {"name": "西安市第四十四中学", "level": "省标准", "district": "莲湖区", "ownership": "公办"}, {"name": "西安市汉都新苑中学", "level": "普通", "district": "未央区", "ownership": "公办"}, {"name": "西安市第三十八中学", "level": "省标准", "district": "新城区", "ownership": "公办"}, {"name": "西安市第四十六中学", "level": "省标准", "district": "雁塔区", "ownership": "公办"}, {"name": "长庆二中", "level": "省标准", "district": "未央区", "ownership": "公办"}, {"name": "西安市东方中学", "level": "省标准", "district": "新城区", "ownership": "公办"}, {"name": "西安市宇航中学", "level": "省标准", "district": "航天基地", "ownership": "公办"}, {"name": "西安市第五十三中学", "level": "省标准", "district": "雁塔区", "ownership": "公办"}, {"name": "西安市第四十三中学", "level": "省标准", "district": "新城区", "ownership": "公办"}, {"name": "西安市第四十二中学", "level": "省标准", "district": "莲湖区", "ownership": "公办"}, {"name": "西安电子科技中学", "level": "省标准", "district": "雁塔区", "ownership": "民办"}, {"name": "西安西港花园高级中学", "level": "省标准", "district": "灞桥区", "ownership": "民办"}]}];
+const levels = {'省标准':'省级标准化高中','省示范':'省级示范高中','普通':'其他普通高中'};
+const exams = ['一模','二模','三模'];
+const dates = ['03.10','03.30','04.20'];
+const scores = [490.5,515,529.5];
+const ranks = [30,28,22];
+const subjects = [
+  ['语文',120,89.5,85.5,104],['数学',120,94,96,89],['英语',120,98,100.5,107.5],
+  ['物理',80,59,71,65],['历史',60,31,42,36],['道法',80,59,60,68]
+];
+const palette={line:'#dde9e2',muted:'#516761',ink:'#173e34',green:'#20785f',blue:'#58779b',history:'#7a91a3'};
+const tierNames={reach:'冲', match:'稳', safe:'保'};
+const groupTitles=['按现在的成绩看','按中考预估看'];
+function chart(id) {
+  const canvas=document.getElementById(id);
+  const {width,height}=canvas.getBoundingClientRect();
+  const dpi=Math.min(devicePixelRatio || 1,3);
+  canvas.width=width*dpi;
+  canvas.height=height*dpi;
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(dpi,0,0,dpi,0,0);
+  return {canvas,ctx,width,height};
+}
+function line(id,values,min,max,ticks,colour,reversed) {
+  const {canvas,ctx,width,height}=chart(id);
+  const left=29,right=16,top=19,bottom=19;
+  const x=i=>left+(width-left-right)*(i*.38+.13);
+  const y=n=>top+(height-top-bottom)*(reversed?(n-min):(max-n))/(max-min);
+  ctx.font='10px sans-serif';
+  ctx.textAlign='right';
+  ticks.forEach(n=>{
+    ctx.strokeStyle=palette.line;
+    ctx.beginPath();
+    ctx.moveTo(left,y(n));
+    ctx.lineTo(width-5,y(n));
+    ctx.stroke();
+    ctx.fillStyle=palette.muted;
+    ctx.fillText(n,left-6,y(n)+3);
+  });
+  ctx.beginPath();
+  values.forEach((v,i)=> i===0 ? ctx.moveTo(x(i),y(v)) : ctx.lineTo(x(i),y(v)));
+  ctx.strokeStyle=colour;
+  ctx.lineWidth=2;
+  ctx.stroke();
+  ctx.textAlign='center';
+  values.forEach((v,i)=>{
+    ctx.beginPath();
+    ctx.arc(x(i),y(v),i===2?4:3,0,Math.PI*2);
+    ctx.fillStyle=colour;
+    ctx.fill();
+    ctx.fillStyle=palette.ink;
+    ctx.font='600 11px sans-serif';
+    ctx.fillText(v,x(i),y(v)-8);
+    ctx.font='10px sans-serif';
+    ctx.fillStyle=palette.muted;
+    ctx.fillText(exams[i],x(i),height-2);
+  });
+  canvas.onclick=event=>{
+    const coordinate=event.clientX-canvas.getBoundingClientRect().left;
+    const chosen=values.map((_,i)=>Math.abs(coordinate-x(i))).indexOf(Math.min(...values.map((_,i)=>Math.abs(coordinate-x(i)))));
+    document.getElementById('trend-tip').textContent=exams[chosen]+' · '+dates[chosen]+' · '+scores[chosen]+' 分 · 班级第 '+ranks[chosen]+' 名';
+  };
+}
+function rate(row,index){return row[index]/row[1];}
+function baseline(row){return (rate(row,2)+rate(row,3))/2;}
+function radar() {
+  const {ctx,width,height}=chart('radar');
+  const radius=Math.min(width/2-45, height/2-18);
+  const point=(i,r)=>[width/2+radius*r*Math.cos(-Math.PI/2+i*Math.PI/3),height/2+radius*r*Math.sin(-Math.PI/2+i*Math.PI/3)];
+  function polygon(values,stroke,fill,dash=[]) {
+    ctx.beginPath();
+    values.forEach((v,i)=>{const [x,y]=point(i,v);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+    ctx.closePath();
+    ctx.setLineDash(dash);
+    if(fill){ctx.fillStyle=fill;ctx.fill();}
+    ctx.strokeStyle=stroke;ctx.stroke();ctx.setLineDash([]);
+  }
+  [.25,.5,.75,1].forEach(r=>polygon(Array(6).fill(r),palette.line));
+  subjects.forEach((row,i)=>{
+    const [x,y]=point(i,1),[lx,ly]=point(i,1.18);
+    ctx.beginPath();ctx.moveTo(width/2,height/2);ctx.lineTo(x,y);ctx.strokeStyle=palette.line;ctx.stroke();
+    ctx.fillStyle=palette.ink;ctx.textAlign='center';ctx.font='11px sans-serif';ctx.fillText(row[0],lx,ly+4);
+  });
+  polygon(subjects.map(baseline),palette.history,null,[4,3]);
+  polygon(subjects.map(r=>rate(r,4)),palette.green,'#4b9d7e42');
+}
+function schoolRow(row) {
+  return '<div class="school"><strong>'+row.name+'</strong><small>'+[levels[row.level],row.district,row.ownership].filter(Boolean).join(' · ')+'</small></div>';
+}
+function renderTier(tier,rows) {
+  if(!rows.length) return '';
+  return '<div class="tier '+tier+'"><span>'+tierNames[tier]+'</span><div>'+rows.map(schoolRow).join('')+'</div></div>';
+}
+document.getElementById('school-groups').innerHTML=groups.map((list,i)=>{
+  const rows=Object.values(list).flat();
+  const total=rows.length;
+  return '<div class="school-box"><div class="school-head"><h3>'+groupTitles[i]+'</h3><span class="small">冲 '+list.reach.length+' · 稳 '+list.match.length+' · 保 '+list.safe.length+'</span></div>'+Object.keys(tierNames).map(key=>renderTier(key,list[key].slice(0,2))).join('')+'<div class="more"><button class="link" type="button" data-group="'+i+'">查看本组全部 '+total+' 所 ›</button></div></div>';
+}).join('');
+const dialog=document.querySelector('dialog');
+const district=document.getElementById('district');
+const tier=document.getElementById('tier');
+const ownership=document.getElementById('ownership');
+let active=0;
+function listRows() {
+  let count=0;
+  document.getElementById('list-body').innerHTML=Object.keys(tierNames).map(key=>{
+    if(tier.value && tier.value!==key) return '';
+    const rows=groups[active][key].filter(row=>(!district.value || row.district===district.value) && (!ownership.value || row.ownership===ownership.value));
+    count+=rows.length;
+    return renderTier(key,rows);
+  }).join('');
+  document.getElementById('list-count').textContent=count ? '显示 '+count+' 所' : '没有符合条件的学校';
+}
+document.querySelectorAll('[data-group]').forEach(button=>button.addEventListener('click',()=>{
+  active=Number(button.dataset.group);
+  document.getElementById('list-title').textContent=groupTitles[active];
+  const choices=[...new Set(Object.values(groups[active]).flat().map(row=>row.district).filter(Boolean))];
+  district.replaceChildren(new Option('所有区域',''),...choices.map(name=>new Option(name,name)));
+  const types=[...new Set(Object.values(groups[active]).flat().map(row=>row.ownership).filter(Boolean))];
+  ownership.replaceChildren(new Option('所有性质',''),...types.map(name=>new Option(name,name)));
+  tier.value='';
+  listRows();
+  dialog.showModal();
+}));
+district.addEventListener('change',listRows);
+ownership.addEventListener('change',listRows);
+tier.addEventListener('change',listRows);
+document.getElementById('close-list').addEventListener('click',()=>dialog.close());
+document.getElementById('rates-list').textContent=subjects.map(row=>row[0]+' '+(rate(row,4)*100).toFixed(1)+'%（此前 '+(baseline(row)*100).toFixed(1)+'%）').join(' · ');
+function draw(){
+  line('score',scores,480,545,[490,520,540],palette.green,false);
+  line('rank',ranks,20,34,[22,27,32],palette.blue,true);
+  radar();
+}
+window.addEventListener('resize',draw);
+draw();
+</script>
+</body>
+</html>

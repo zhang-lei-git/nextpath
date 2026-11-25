@@ -1,0 +1,9 @@
+{
+  "app/domain/schemas.py": "44b6edc90efd7a1f2efc8578b68ee41a9bf0f3b498649c054daaea0b68bf32cd",
+  "app/api/routes/data.py": "55096d368f6eb7ab580c9ecbb66377bc89f7c7521c7a8cdd77afa1c930c99bcb",
+  "app/services/data_service.py": "c2bd6ceebbaa909e5a43c0ea07f7582d600756b11d438e3c4ec2c6f475ea362a",
+  "app/services/junior_school_position.py": "5b5b6073269d35307b2b9c264dd260a61ce0e97094b11bdab038c757a0c1f6d1",
+  "app/services/prediction.py": "09a5133be5a578bcd73939066fed1f4b721035adc43886a54147bc15d71eba0a",
+  "app/services/report_service.py": "76447122d1c59950af816afa00bf05a33c176b71818a63d394db18324009a3fa",
+  "app/services/student_service.py": "a23b1f236aa570565827ffcaea1b0ef3404d812bd027c83cb17790499cb56bf7"
+}

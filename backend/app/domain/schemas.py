@@ -136,6 +136,8 @@ class ForecastScenario(BaseModel):
     school_scope: str | None = None
     clarity: Literal["初步估算", "逐渐清晰", "相对稳定"] = "初步估算"
     school_tiers: dict[str, list[str]] = Field(default_factory=lambda: {"reach": [], "match": [], "safe": []})
+    school_candidates: dict[str, list[str]] | None = None
+    school_fit: dict[str, dict] = Field(default_factory=dict)
     parent_reasons: list[str] = Field(default_factory=list)
     representative_schools: list[str] = Field(default_factory=list)
     school_discovery_message: str = ""
@@ -174,6 +176,8 @@ class DashboardResponse(BaseModel):
     change_summary: "ScoreChangeSummary | None" = None
     report: "AdmissionReport | None" = None
     first_screen: "HomeFirstScreen | None" = None
+    parent_analysis: dict | None = None
+    report_update: str | None = None
 
 
 class ScoreChangeSummary(BaseModel):
@@ -188,6 +192,10 @@ class ScoreChangeSummary(BaseModel):
     grade_percentile_delta: float | None = None
     city_rank_delta: tuple[int, int] | None = None
     school_scope_changed: bool = False
+    previous_position_range: tuple[int, int] | None = None
+    previous_target_relation: str | None = None
+    previous_target_gap: tuple[int, int] | None = None
+    previous_safe_count: int | None = None
 
 
 class TrendPoint(BaseModel):
@@ -283,6 +291,9 @@ class ImportResponse(BaseModel):
     message: str
     recognition_status: Literal['recognized','manual_required','reused'] = 'manual_required'
     pe_confirmation_required: bool = False
+    pe_detected: bool = False
+    exam_date_detected: bool = False
+    total_from_subjects: bool = False
 
 
 SourceType = Literal["official", "school_official", "media", "expert", "parent", "manual"]
@@ -583,6 +594,11 @@ class DataReleaseCreate(BaseModel):
 
     @model_validator(mode="after")
     def prediction_usage_matches_environment(self) -> "DataReleaseCreate":
+        from datetime import timezone
+        for field in ('valid_from', 'valid_until'):
+            value = getattr(self, field)
+            if value and value.tzinfo is None:
+                setattr(self, field, value.replace(tzinfo=timezone.utc))
         if self.usable_for_prediction and (self.environment != "production" or self.data_purpose != "forecast"):
             raise ValueError("只有 production/forecast 发布版本可以用于预测")
         if self.valid_from and self.valid_until and self.valid_until <= self.valid_from:
@@ -641,6 +657,8 @@ class ConsumerFact(BaseModel):
 class ConsumerDataResponse(BaseModel):
     release: DataReleaseRead | None
     facts: list[ConsumerFact]
+    historical_school_reference: dict | None = None
+    school_rank_range: tuple[int, int] | None = None
 
 
 class AnalysisModelUpdate(BaseModel):

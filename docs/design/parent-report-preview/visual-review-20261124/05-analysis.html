@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NextPath 家长端效果稿</title><style>
+:root{--bg:#F5F7F5;--paper:#FFFFFF;--title:#143F43;--ink:#1C2828;--muted:#566766;--border:#D8E1DE;--brand:#16766D;--mint:#EAF5EF;--info:#2C6194;--info-bg:#EDF4FA;--amber:#9A6614;--amber-bg:#FFF6E8;--success:#146C43}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--brand)}
+h1,h2,h3,p{margin:0}
+h1{color:var(--title);font-size:22px;line-height:1.35;font-weight:650}
+h2{color:var(--title);font-size:17px;line-height:1.35;font-weight:650;margin-bottom:9px}
+h3{font-size:14px;line-height:1.4;color:var(--title)}
+small,.note,.quiet{color:var(--muted);font-size:12px}
+.phone{width:100%;max-width:390px;min-height:740px;margin:0 auto;background:var(--bg);border-radius:25px;overflow:hidden;display:flex;flex-direction:column}
+.phone main{display:grid;align-content:start;gap:12px;padding:17px 15px 22px;flex:1}
+.status,.top{display:flex;justify-content:space-between;align-items:center;background:var(--paper);padding:0 17px}
+.status{height:34px;font-size:11px;color:var(--muted)}
+.top{height:49px;border-bottom:1px solid var(--border);font-size:15px}
+.top .back,.top .dots{width:29px}
+.top .back{font-size:26px;color:var(--title)}
+.top .dots{text-align:right;letter-spacing:2px;color:var(--muted)}
+.card{padding:15px;background:var(--paper);border:1px solid var(--border);border-radius:16px}
+.card p{margin-top:4px}
+.tint{background:var(--mint)}
+.primary{padding:12px 14px;min-height:46px;display:flex;align-items:center;justify-content:center;font-weight:650;border-radius:12px;background:var(--brand);color:var(--paper)}
+.links,.text-end{display:flex;align-items:center;justify-content:flex-end;gap:16px}
+.text-end{margin-top:5px;min-height:35px}
+.link{color:var(--brand);font-weight:650}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:43px;border-bottom:1px solid var(--border)}
+.row>span:first-child{min-width:0}
+.row>span:last-child{text-align:right;flex:none}
+.row:last-child{border-bottom:0}
+.welcome{padding:23px 0 10px}
+.welcome p{margin-top:7px;font-size:14px}
+.brand-mark{display:grid;place-items:center;width:44px;height:44px;margin-bottom:14px;border-radius:13px;color:var(--brand);background:var(--mint);font-size:24px;font-weight:700}
+.agreement{display:flex;align-items:flex-start;gap:8px}
+.agreement input{margin:4px 0 0;accent-color:var(--brand);flex:none}
+.field{padding:8px 0 4px;color:var(--title);font-weight:600}
+.field .input{background:var(--bg);border:1px solid var(--border);border-radius:8px;min-height:40px;padding:8px 9px;margin-top:4px;font-weight:400;color:var(--ink)}
+.field .placeholder{color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.upload{display:flex;align-items:center;gap:11px}
+.upload>div:nth-child(2){flex:1;min-width:0}
+.upload-icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:10px;background:var(--brand);color:var(--paper);font-size:22px}
+.upload p{font-size:12px;color:var(--muted)}
+.upload-card{margin-bottom:10px}
+.upload-note{padding-top:8px}
+.subject-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.exam-title{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--title)}
+.exam-title b,.big{font-size:23px;color:var(--title);font-weight:700}
+.section-title{margin:3px 0 0}
+.segments{display:flex;gap:3px;justify-content:space-between;background:var(--bg);padding:3px;border-radius:9px}
+.segments span{color:var(--muted);padding:6px 5px;font-size:12px;white-space:nowrap}
+.segments .on{color:var(--brand);font-weight:650;background:var(--mint);border-radius:6px}
+.bottom-nav{display:flex;border-top:1px solid var(--border);min-height:60px;background:var(--paper);align-items:center;color:var(--muted)}
+.bottom-nav span{width:33.333%;text-align:center;padding:12px 0;min-height:44px}
+.bottom-nav .selected{color:var(--brand);font-weight:700}
+.chart{margin:20px auto 24px;padding:0 0 0 23px;width:max-content}
+.chart-inner{position:relative;width:230px;height:68px}
+.gridline{position:absolute;top:var(--y);width:100%;height:1px;background:var(--border)}
+.gridline span{position:absolute;right:100%;padding-right:5px;transform:translateY(-50%);color:var(--muted);font-size:10px}
+.plot-dot,.plot-line{position:absolute;left:var(--x);top:var(--y);background:var(--brand)}
+.rank-chart .plot-dot,.rank-chart .plot-line{background:var(--info)}
+.plot-dot{width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);z-index:1}
+.plot-dot strong{position:absolute;white-space:nowrap;left:50%;bottom:9px;transform:translateX(-50%);font-size:11px;color:var(--title)}
+.plot-line{height:2px;width:var(--width);transform-origin:left center;transform:rotate(var(--angle))}
+.plot-labels span{position:absolute;top:100%;left:var(--x);white-space:nowrap;transform:translateX(-50%);font-size:11px;color:var(--muted)}
+.radar{position:relative;width:185px;height:185px;margin:15px auto 6px}
+.radar i{position:absolute;inset:0}
+.radar>span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px;color:var(--title)}
+.legend{text-align:center;font-size:12px;color:var(--muted)}
+.legend span{display:inline-block;width:9px;height:9px;background:var(--brand);border-radius:3px;margin-left:6px}
+.legend span:nth-child(2){background:var(--info)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tags span{border-radius:6px;padding:4px 6px;background:var(--mint);color:var(--title);font-size:12px}
+.tags span:last-child{background:var(--amber-bg)}
+.filters span,.filters span:last-child{background:var(--bg);border:1px solid var(--border);padding:6px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.metrics>div{min-width:0;padding:8px 0}
+.metrics>div:nth-child(2){padding-left:10px;border-left:1px solid var(--border)}
+.metrics small,.metrics strong{display:block}
+.metrics strong{color:var(--title);font-size:15px;overflow-wrap:anywhere}
+.result{padding:0}
+.result .tint{padding:14px 15px;border-radius:15px 15px 0 0}
+.result>.metrics,.result>.card-note,.result>.text-end{padding:0 15px}
+.result>.card-note{border-top:1px solid var(--border);padding-block:9px;color:var(--muted);font-size:12px}
+.result>.text-end{border-top:1px solid var(--border)}
+.tiers{display:grid;gap:7px;padding:11px}
+.tier{display:grid;grid-template-columns:38px minmax(0,1fr);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.tier>div:last-child{padding:0 8px}
+.tier-label{display:grid;place-items:center;font-size:17px;font-weight:650}
+.reach{color:var(--amber);background:var(--amber-bg)}
+.match{color:var(--info);background:var(--info-bg)}
+.safe{color:var(--success);background:var(--mint)}
+.school{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:44px;padding-block:5px;border-bottom:1px solid var(--border)}
+.school:last-child{border:0}
+.school>div{min-width:0}
+.school small{display:block}
+.school>span{flex:none;color:var(--brand);font-size:19px}
+.switch{background:var(--brand);border-radius:12px;width:34px;height:19px}
+.switch:after{content:"";display:block;width:13px;height:13px;border-radius:50%;background:var(--paper);margin:3px 3px 0 auto}
+.divide{margin-top:12px;padding-top:12px;border-top:1px solid var(--border)}
+</style></head><body><article class="phone" aria-label="升学报告">
+<div class="status"><span>18:20</span><span aria-hidden="true">● ▮</span></div>
+<header class="top"><span class="back" aria-hidden="true">‹</span><strong>升学报告</strong><span class="dots" aria-hidden="true">•••</span></header>
+<main><section class="card tint"><h2>总分连续上涨，班级名次升到第 22</h2><p class="note">三模 529.5 分，比二模高 14.5 分。</p></section><div class="segments report-sections"><span class="on">成绩名次</span><span>学科</span><span>中考预估</span><span>择校</span><span>下一步</span></div><section class="card "><h2>成绩与名次走势</h2><h3>模考总分</h3><div class="chart " role="img" aria-label="490.5、515、529.5"><div class="chart-inner"><div class="gridline" style="--y:80.328%"><span>490</span></div><div class="gridline" style="--y:47.541%"><span>510</span></div><div class="gridline" style="--y:14.754%"><span>530</span></div><div class="plot-line" style="--x:7%;--y:79.508%;--width:102.60px;--angle:-15.438deg"></div><div class="plot-line" style="--x:50%;--y:39.344%;--width:100.21px;--angle:-9.282deg"></div><div class="plot-dot" style="--x:7%;--y:79.508%"><strong>490.5</strong></div><div class="plot-dot" style="--x:50%;--y:39.344%"><strong>515</strong></div><div class="plot-dot" style="--x:93%;--y:15.574%"><strong>529.5</strong></div><div class="plot-labels"><span style="--x:7%">一模</span><span style="--x:50%">二模</span><span style="--x:93%">三模</span></div></div></div><p class="note">连续两场上涨，满分 640 分。</p><h3 class="divide">班级名次</h3><div class="chart rank-chart" role="img" aria-label="第 30、第 28、第 22"><div class="chart-inner"><div class="gridline" style="--y:25.000%"><span>22</span></div><div class="gridline" style="--y:56.250%"><span>27</span></div><div class="gridline" style="--y:87.500%"><span>32</span></div><div class="plot-line" style="--x:7%;--y:75.000%;--width:99.26px;--angle:-4.912deg"></div><div class="plot-line" style="--x:50%;--y:62.500%;--width:102.13px;--angle:-14.458deg"></div><div class="plot-dot" style="--x:7%;--y:75.000%"><strong>第 30</strong></div><div class="plot-dot" style="--x:50%;--y:62.500%"><strong>第 28</strong></div><div class="plot-dot" style="--x:93%;--y:25.000%"><strong>第 22</strong></div><div class="plot-labels"><span style="--x:7%">一模</span><span style="--x:50%">二模</span><span style="--x:93%">三模</span></div></div></div><p class="note">班级名次从第 30 升到第 22。</p></section><section class="card "><h2>语文拉高总分，数学少 7 分</h2><p class="note">按各科满分折算得分率</p><div class="radar" role="img" aria-label="六科得分率雷达图，三模和前两场中位数对比"><i style="clip-path:polygon(50.00% 8.00%,86.37% 29.00%,86.37% 71.00%,50.00% 92.00%,13.63% 71.00%,13.63% 29.00%);background:#D8E1DE"></i><i style="clip-path:polygon(50.00% 8.63%,85.83% 29.32%,85.83% 70.68%,50.00% 91.37%,14.17% 70.69%,14.17% 29.31%);background:#FFFFFF"></i><i style="clip-path:polygon(50.00% 18.50%,77.28% 34.25%,77.28% 65.75%,50.00% 81.50%,22.72% 65.75%,22.72% 34.25%);background:#D8E1DE"></i><i style="clip-path:polygon(50.00% 19.13%,76.73% 34.56%,76.73% 65.44%,50.00% 80.87%,23.27% 65.44%,23.27% 34.56%);background:#FFFFFF"></i><i style="clip-path:polygon(50.00% 29.00%,68.19% 39.50%,68.19% 60.50%,50.00% 71.00%,31.81% 60.50%,31.81% 39.50%);background:#D8E1DE"></i><i style="clip-path:polygon(50.00% 29.63%,67.64% 39.81%,67.64% 60.18%,50.00% 70.37%,32.36% 60.19%,32.36% 39.81%);background:#FFFFFF"></i><i style="clip-path:polygon(50.00% 39.50%,59.09% 44.75%,59.09% 55.25%,50.00% 60.50%,40.91% 55.25%,40.91% 44.75%);background:#D8E1DE"></i><i style="clip-path:polygon(50.00% 40.13%,58.55% 45.06%,58.55% 54.93%,50.00% 59.87%,41.45% 54.94%,41.45% 45.06%);background:#FFFFFF"></i><i style="clip-path:polygon(50.00% 19.38%,78.80% 33.38%,80.08% 67.37%,50.00% 84.12%,27.87% 62.78%,22.95% 34.38%);background:#2C619433"></i><i style="clip-path:polygon(50.00% 13.60%,76.98% 34.42%,82.58% 68.81%,50.00% 84.12%,28.18% 62.60%,19.08% 32.15%);background:#16766D4D"></i><span style="left:50.00%;top:1.00%">语文</span><span style="left:92.44%;top:25.50%">数学</span><span style="left:92.44%;top:74.50%">英语</span><span style="left:50.00%;top:99.00%">物理</span><span style="left:7.56%;top:74.50%">历史</span><span style="left:7.56%;top:25.50%">道法</span></div><p class="legend"><span></span> 本次三模 <span></span> 前两场中位数</p><div class="tags"><span>语文 +18.5 分</span><span>英语逐场上涨</span><span>数学 −7 分</span></div><p class="note">比二模多拿分的主要是语文、道法和英语。</p></section><section class="card "><h2>中考预估</h2><div class="metrics"><div><small>预计总分</small><strong>523.2–559.2 分</strong></div><div><small>预计城六区排名</small><strong>21,830–34,844 名</strong></div></div><p class="note">根据近期模考成绩预估总分，结合往年西安城六区中考成绩估算排名。</p></section><section class="card result"><div class="tint"><h2>按现在的成绩看</h2></div><div class="tiers"><div class="tier"><div class="tier-label reach">冲</div><div><div class="school"><div><strong>西安市第七十一中学</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div><div class="school"><div><strong>西安市庆华中学</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div></div></div><div class="tier"><div class="tier-label match">稳</div><div><div class="school"><div><strong>西安市第十一中学</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div><div class="school"><div><strong>西安东仪中学</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div></div></div><div class="tier"><div class="tier-label safe">保</div><div><div class="school"><div><strong>长庆二中</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div><div class="school"><div><strong>西安市东方中学</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div></div></div></div><div class="text-end"><span class="link">查看本组全部 9 所 ›</span></div></section><section class="card result"><div class="tint"><h2>按中考预估看</h2></div><div class="tiers"><div class="tier"><div class="tier-label reach">冲</div><div><div class="school"><div><strong>西安市第四十八中学</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div><div class="school"><div><strong>西安市黄河中学</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div></div></div><div class="tier"><div class="tier-label match">稳</div><div><div class="school"><div><strong>西安市第六十六中学</strong><small>省级示范高中 · 公办</small></div><span aria-hidden="true">›</span></div><div class="school"><div><strong>西安市中铁中学</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div></div></div><div class="tier"><div class="tier-label safe">保</div><div><div class="school"><div><strong>西安市昆仑中学</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div><div class="school"><div><strong>西安市第四十四中学</strong><small>省级标准化高中 · 公办</small></div><span aria-hidden="true">›</span></div></div></div></div><div class="text-end"><span class="link">查看本组全部 22 所 ›</span></div></section><section class="card result"><div class="tint"><h2>目标高中</h2><div class="row"><span>高新区第四完全中学</span><span>›</span></div></div><div class="metrics"><div><small>按现在的成绩看</small><strong>至少还差 5,606 名</strong></div><div><small>按中考预估看</small><strong>距目标仍有较大差距</strong></div></div><p class="card-note">录取参考排名 20,820–23,140 名</p></section><section class="card "><h2>家长接下来怎么做</h2><h3>跟老师确认孩子的年级排名</h3><p class="note">问这次三模年级排第几、年级一共有多少人。</p><h3 class="divide">查看备选学校的招生范围和通勤</h3><p class="note">家长可以先查哪些学校能报、上学路上要多久。</p></section><div class="primary">录入下一次成绩</div></main>
+</article></body></html>

@@ -1,0 +1,1 @@
+<canvas type="2d" id="chart" class="chart {{mode === 'radar' ? 'radar' : ''}}" bindtap="choosePoint"></canvas>

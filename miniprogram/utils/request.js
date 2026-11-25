@@ -1,30 +1,48 @@
 const { API_BASE_URL } = require('./config')
 
-function request({ path, method = 'GET', data }) {
+async function request({ path, method = 'GET', data, retryRead = false }) {
   const app = getApp()
+  await app.whenIdentityReady()
+  try {
+    return await sendRequest(app, { path, method, data })
+  } catch (error) {
+    if (!retryRead || method !== 'GET' || !error.retryable) throw error
+    await new Promise(resolve => setTimeout(resolve, 500))
+    await app.whenIdentityReady()
+    return sendRequest(app, { path, method, data })
+  }
+}
+
+function sendRequest(app, { path, method, data }) {
   return new Promise((resolve, reject) => {
-    app.whenIdentityReady().then(() => {
-      const authorization = app.globalData.accessToken ? `Bearer ${app.globalData.accessToken}` : ''
-      wx.request({
-        url: `${API_BASE_URL}${path}`,
-        method,
-        timeout: 15000,
-        data,
-        header: {
-          'content-type': 'application/json',
-          ...(authorization ? { Authorization: authorization } : {}),
-        },
-        success(response) {
-          if (response.statusCode >= 200 && response.statusCode < 300) {
-            resolve(response.data)
-          } else {
-            if (response.statusCode === 401) { app.clearIdentity(); app.openLogin() }
-            reject(new Error(response.data.detail || '服务暂时不可用'))
-          }
-        },
-        fail() { reject(new Error('网络连接失败，请稍后重试')) }
-      })
-    }).catch(reject)
+    const authorization = app.globalData.accessToken ? `Bearer ${app.globalData.accessToken}` : ''
+    wx.request({
+      url: `${API_BASE_URL}${path}`,
+      method,
+      timeout: 15000,
+      data,
+      header: {
+        'content-type': 'application/json',
+        ...(authorization ? { Authorization: authorization } : {}),
+      },
+      success(response) {
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          resolve(response.data)
+        } else {
+          if (response.statusCode === 401) { app.clearIdentity(); app.openLogin() }
+          const detail = response.data?.detail
+          const error = new Error(typeof detail === 'string' ? detail : '服务暂时不可用')
+          error.status = response.statusCode
+          error.retryable = [502, 503, 504].includes(response.statusCode)
+          reject(error)
+        }
+      },
+      fail() {
+        const error = new Error('网络连接失败，请稍后重试')
+        error.retryable = true
+        reject(error)
+      }
+    })
   })
 }
 

@@ -1,30 +1,88 @@
-<view class="page">
-  <view class="page-title">本次升学分析</view>
-  <view class="intro" wx:if="{{latest}}">{{latest.name}} · {{latest.exam_date}} · {{result.cohort_year}}届 {{result.admission_region}}</view>
-  <view class="card scenario" wx:if="{{loading}}">正在读取本次结果</view>
-  <view class="card scenario" wx:elif="{{latest && latest.analysis_status !== 'completed'}}">
-    <view>成绩已保存，{{latest.analysis_status === 'failed' ? '分析暂未完成' : '正在整理本次结果'}}。</view>
-    <button class="secondary-button" wx:if="{{latest.analysis_status === 'failed'}}" bindtap="retryAnalysis">重试本次分析</button>
+<view class="report-page">
+  <view class="report-hero" wx:if="{{latest}}">
+    <view class="hero-meta"><text>{{latest.name}}升学报告</text><text>{{result.cohort_year}} 届 · {{rankRegion}}</text></view>
+    <view class="hero-title">{{view.headline}}</view>
+    <view class="hero-detail">{{view.scoreDetail}}</view>
   </view>
-  <block wx:if="{{forecast}}">
-    <view class="card scenario" wx:if="{{forecast.prediction_level === 'unavailable'}}"><view>成绩已保存</view><view>{{forecast.position_note}}</view><button class="secondary-button" bindtap="goToEntry">补充或录入常规模考</button></view>
-    <view class="section-block" wx:for="{{groups}}" wx:key="key">
-      <view class="section-title">{{item.title}}</view>
-      <view class="scenario card" wx:if="{{item.scenario && item.scenario.position_available}}">
-        <view class="scenario-score" wx:if="{{item.observed}}">{{item.observed}}<text> / {{item.scenario.total_full_mark}} 分</text></view>
-        <view class="scenario-score" wx:else>{{item.scenario.total_range[0]}}–{{item.scenario.total_range[1]}}<text> 分</text></view>
-        <view class="scenario-meta">预估全区排名：第 {{item.scenario.estimated_rank_range[0]}}–{{item.scenario.estimated_rank_range[1]}} 名</view>
-        <view class="tier-row" wx:for="{{item.groups}}" wx:for-item="group" wx:key="key"><text class="tier-name">{{group.label}}</text><view class="tier-values"><button class="school-name" wx:for="{{group.schools}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" bindtap="openSchool">{{school}} ›</button><view wx:if="{{!group.schools.length}}">暂无符合条件的学校，可扩大查询范围。</view></view></view>
-        <button class="secondary-button" data-key="{{item.key}}" bindtap="openGroupSchools">查看更多学校</button>
+  <view wx:if="{{forecast}}" class="report-nav">
+    <button data-section="trend" bindtap="section">成绩名次</button>
+    <button data-section="subjects" bindtap="section">学科</button>
+    <button data-section="forecast" bindtap="section">中考预估</button>
+    <button data-section="schools" bindtap="section" wx:if="{{forecast.prediction_level !== 'unavailable'}}">择校</button>
+    <button data-section="actions" bindtap="section" wx:if="{{view.actions.length > 0}}">下一步</button>
+  </view>
+  <view class="report-main">
+  <view class="card scenario" wx:if="{{loading && !latest}}">正在读取本次报告</view>
+  <view class="card scenario action-row action-row-wrap" wx:if="{{loadError}}">
+    <view class="action-content">暂时无法加载本次报告。</view>
+    <button class="action-link" bindtap="retry">重新加载</button>
+  </view>
+  <view class="card scenario action-row action-row-wrap" wx:if="{{latest && latest.analysis_status !== 'completed'}}">
+    <view class="action-content">{{latest.analysis_status === 'failed' ? (forecast ? '更新暂未完成，以下是上一次成功的报告。' : '成绩已保存，报告暂未生成。') : (forecast ? '报告正在更新，以下是上一次成功的结果。' : '成绩已保存，正在生成报告。')}}</view>
+    <button class="action-link" wx:if="{{latest.analysis_status === 'failed'}}" bindtap="retryAnalysis" loading="{{retrying}}" disabled="{{retrying}}">重试</button>
+  </view>
+    <block wx:if="{{forecast}}">
+      <view class="scenario" id="trend">
+        <view class="report-heading">成绩与名次走势</view>
+        <view class="plot-head"><text>模考总分</text><text wx:if="{{view.scoreTitle}}">{{view.scoreTitle}}</text></view>
+        <report-chart wx:if="{{view.points.length > 0}}" points="{{view.points}}" bind:select="selectPoint" />
+        <view class="rank-plot" wx:if="{{view.hasRank}}">
+          <view class="plot-head"><text>{{view.rankTitle}}</text><text>名次越靠前，点越高</text></view>
+          <report-chart mode="{{view.rankScope}}" points="{{view.points}}" bind:select="selectPoint" />
+        </view>
+        <view class="report-note" wx:if="{{selectedPoint}}">{{selectedPoint.label}}<text wx:if="{{selectedPoint.exam_date}}"> · {{selectedPoint.exam_date}}</text> · {{selectedPoint.total_score}} 分<text wx:if="{{view.rankScope === 'class' && selectedPoint.class_rank}}"> · 班级第 {{selectedPoint.class_rank}} 名</text><text wx:elif="{{view.rankScope === 'grade' && selectedPoint.grade_rank}}"> · 年级第 {{selectedPoint.grade_rank}} 名</text></view>
+        <view class="report-note" wx:if="{{view.fullMark}}">总分满分 {{view.fullMark}} 分。</view>
       </view>
-    </view>
-    <view class="card scenario" wx:if="{{change}}"><view class="section-title">本次变化</view><view>{{change.summary}}</view><view wx:if="{{change.total_delta !== null}}">较{{change.previous_exam_name}} {{change.total_delta > 0 ? '+' : ''}}{{change.total_delta}} 分</view></view>
-    <view class="card scenario" wx:if="{{targetSchool}}"><view class="section-title" bindtap="openTarget">{{targetSchool}} ›</view><view>按现在的成绩：{{forecast.target_comparison.current_relation || '参考资料待补齐'}}</view><view>按中考预估：{{forecast.target_comparison.projected_relation || '参考资料待补齐'}}</view></view>
-    <button class="secondary-button" bindtap="toggleBasis">{{showBasis ? '收起补充说明' : '查看补充说明'}}</button>
-    <view class="card scenario" wx:if="{{showBasis}}"><view wx:if="{{referenceChange}}">{{referenceChange}}</view><view wx:for="{{forecast.basis}}" wx:key="*this">{{item}}</view><view>分析时间：{{result.analysis_at}}</view></view>
-    <button class="secondary-button" wx:if="{{result.report_id}}" bindtap="openReport">查看当时生成的报告</button>
-  </block>
-  <view wx:if="{{!loading && !latest}}"><view>暂未读取到本次结果，请重试。</view><button class="secondary-button" bindtap="retry">重新加载</button></view>
-  <button class="primary-button" bindtap="goToEntry">录入新成绩</button>
-  <button class="secondary-button" bindtap="goToReports">查看历次报告</button>
+      <view class="scenario" id="subjects">
+        <view class="report-heading">{{view.subjectHeading || '学科得分'}}</view>
+        <view class="report-note" wx:if="{{view.radar.length > 0}}">按各科满分折算得分率</view>
+        <report-chart wx:if="{{view.radar.length >= 3}}" mode="radar" points="{{view.radar}}" />
+        <view wx:if="{{view.radar.length >= 3}}" class="report-legend"><text>━ 本次{{latest.name}}</text><text wx:if="{{view.hasBaseline}}">┄ 此前{{view.priorLabels}}中位数</text></view>
+        <view class="report-tags" wx:if="{{view.subjectTags.length > 0}}"><text wx:for="{{view.subjectTags}}" wx:key="*this">{{item}}</text></view>
+        <view class="report-insight" wx:for="{{view.subjectNotes}}" wx:key="*this">{{item}}</view>
+        <view class="report-note" wx:if="{{view.radar.length === 0}}">暂无分科成绩。</view>
+        <view class="action-row action-row-end" wx:if="{{view.radar.length >= 3}}"><button class="action-link" bindtap="toggleRates">{{showRates ? '收起得分率' : '查看得分率'}} ›</button></view>
+        <block wx:if="{{showRates || view.radar.length < 3}}">
+          <view class="rate-line" wx:for="{{view.radar}}" wx:key="key"><text>{{item.name}}</text><text>{{item.currentText}}<text wx:if="{{item.priorText}}"> · 此前 {{item.priorText}}</text></text></view>
+        </block>
+      </view>
+      <view class="scenario" id="forecast">
+        <view class="report-heading">中考预估</view>
+        <view class="report-figures" wx:if="{{forecast.prediction_level !== 'unavailable' && view.forecastScore && view.forecastRank}}">
+          <view class="report-figure"><text>预计总分</text><view>{{view.forecastScore}}<text> 分</text></view></view>
+          <view class="report-figure"><text>预计{{rankRegion}}排名</text><view>{{view.forecastRank}}<text> 名</text></view></view>
+        </view>
+        <view class="report-explain">{{forecast.prediction_level === 'unavailable' ? forecast.position_note : view.forecastNote}}</view>
+      </view>
+      <view class="scenario" id="schools" wx:if="{{forecast.prediction_level !== 'unavailable'}}">
+        <view class="report-heading">可以关注的高中</view>
+        <block wx:for="{{groups}}" wx:for-item="group" wx:key="key">
+          <view class="report-group" wx:if="{{group.scenario.position_available}}">
+            <view class="report-group-title tint">{{group.title}}</view>
+            <view class="report-tier" wx:for="{{group.groups}}" wx:for-item="tier" wx:key="key">
+              <view class="report-tier-label {{tier.key}}">{{tier.label}}</view>
+              <view>
+                <button class="report-school" wx:for="{{tier.schools}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" data-group="{{group.key}}" bindtap="openSchool">
+                  <view class="action-content"><view>{{school}}</view><view class="report-note">{{schoolDetails[school].level}}{{schoolDetails[school].district ? ' · ' + schoolDetails[school].district : ''}}{{schoolDetails[school].ownership ? ' · ' + schoolDetails[school].ownership : ''}}</view></view><text>›</text>
+                </button>
+                <view class="report-note" wx:if="{{tier.count === 0}}">暂无符合条件的学校</view>
+              </view>
+            </view>
+            <view class="action-row action-row-end" wx:if="{{group.total > 0}}"><button class="action-link" data-key="{{group.key}}" bindtap="openGroupSchools">查看本组全部 {{group.total}} 所 ›</button></view>
+          </view>
+        </block>
+      </view>
+      <view class="scenario" wx:if="{{targetSchool}}">
+        <view class="action-row"><view class="report-heading action-content">目标高中 · {{targetSchool}}</view><button class="action-link" bindtap="openTarget">详情 ›</button></view>
+        <view class="target-bounds" wx:if="{{view.targetRange}}">{{schoolDetails[targetSchool].level}}{{schoolDetails[targetSchool].level ? ' · ' : ''}}录取参考排名 {{view.targetRange}} 名</view>
+        <view class="target-comparison"><view class="report-group-title">按现在的成绩看</view><view wx:if="{{view.currentRange}}">估算排名 {{view.currentRange}} 名</view><view>{{view.currentGap || '暂无对比数据'}}</view></view>
+        <view class="target-comparison"><view class="report-group-title">按中考预估看</view><view wx:if="{{view.forecastRank}}">估算排名 {{view.forecastRank}} 名</view><view>{{view.targetRelation || '暂无对比数据'}}</view></view>
+      </view>
+      <view class="scenario" id="actions" wx:if="{{view.actions.length > 0}}">
+        <view class="report-heading">家长接下来怎么做</view>
+        <view class="report-action" wx:for="{{view.actions}}" wx:key="title"><view class="report-group-title">{{item.title}}</view><view class="report-explain">{{item.detail}}</view></view>
+      </view>
+    </block>
+    <button wx:if="{{latest}}" class="primary-button" bindtap="recordNext">录入下一次成绩</button>
+  </view>
 </view>

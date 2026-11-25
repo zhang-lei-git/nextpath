@@ -1,105 +1,149 @@
 const { request, track } = require('../../utils/request')
+const { admissionRegion } = require('../../utils/navigation')
+const { recommendationGroups, openRecommendations } = require('../../utils/recommendations')
+
+function formatRange(range) {
+  if (!range || range.length !== 2) return ''
+  const [low, high] = range
+  return low === high ? low.toLocaleString() : `${low.toLocaleString()}–${high.toLocaleString()}`
+}
+
+function estimateRank(scenario) {
+  const range = scenario?.estimated_rank_range
+  return range?.[0] > 0 ? formatRange(range) : ''
+}
+
+function targetReadout(gap, relation) {
+  if (gap?.[0] > 0) return `至少还差 ${gap[0].toLocaleString()} 名`
+  if (gap?.[1] <= 0) return '已达到参考范围'
+  if (gap?.[0] <= 0 && gap[1] > 0) return relation || '接近录取参考'
+  return relation || '暂无对比数据'
+}
+
+function examLabel(name) {
+  if (!name) return '本次成绩'
+  return name.endsWith('成绩') ? name : `${name}成绩`
+}
 
 Page({
-  data: {
-    dashboard: null, home: null, firstScreen: null,
-    loading: true, loadError: false, showOtherOutcomes: false
-  },
-  onShow() { this.loadDashboard() },
-  async loadDashboard() {
-    this.setData({ loading: true })
-    try {
-      const dashboard = await request({ path: '/dashboard' })
-      const firstScreen = dashboard.first_screen || null
-      this.setData({ dashboard, firstScreen, loadError: false })
-      this.setData({ home: this.buildHomeView(dashboard) })
-      if (dashboard.forecast && !this.viewTracked) { track('result_view'); this.viewTracked=true }
-      const latest = dashboard.latest_exam
-      if (latest && ['pending', 'running'].includes(latest.analysis_status)) {
-        clearTimeout(this.pollTimer)
-        this.pollTimer = setTimeout(() => this.loadDashboard(), 2500)
-      }
-    } catch (_) {
-      this.setData({ dashboard: null, home: null, firstScreen: null, loadError: true })
-    } finally { this.setData({ loading: false }) }
-  },
-  buildHomeView(dashboard) {
-    const forecast = dashboard.forecast
-    if (!forecast) return null
-    const current = forecast.current_snapshot || null
-    const projection = forecast.reasonable_projection || null
-    const schoolGroups = (tiers) => {
-      const labels = { reach: '冲', match: '稳', safe: '保' }
-      return ['match', 'reach', 'safe'].map((key) => ({
-        key,
-        label: labels[key],
-        schools: (tiers && tiers[key] || []).slice(0, 2)
-      }))
-    }
-    return {
-      hasTarget: Boolean(dashboard.target_school),
-      targetCurrent: forecast.target_comparison && forecast.target_comparison.current_relation,
-      targetRelation: projection && projection.target_relation || forecast.target_comparison && forecast.target_comparison.projected_relation,
-      positionLabel: dashboard.latest_exam && dashboard.latest_exam.grade_rank && dashboard.latest_exam.grade_size
-        ? `年级第 ${dashboard.latest_exam.grade_rank} / ${dashboard.latest_exam.grade_size} 名`
-        : dashboard.latest_exam && dashboard.latest_exam.class_rank
-          ? `班级第 ${dashboard.latest_exam.class_rank} 名`
-          : '排名信息待补充',
-      current,
-      projection,
-      otherOutcomes: [],
-      currentExamples: current && current.representative_schools || [],
-      projectionExamples: projection && projection.representative_schools || [],
-      currentSchoolMessage: current && current.school_discovery_message || '这个预估范围内暂未找到对应学校，可扩大范围或按学校名称查找。',
-      projectionSchoolMessage: projection && projection.school_discovery_message || '这个预估范围内暂未找到对应学校，可扩大范围或按学校名称查找。',
-      currentSchoolGroups: schoolGroups(current && current.school_tiers),
-      projectionSchoolGroups: schoolGroups(projection && projection.school_tiers),
-      projectionRange: projection && projection.total_range && `${projection.total_range[0]}–${projection.total_range[1]}`,
-      projectionRank: projection && projection.estimated_rank_range && projection.estimated_rank_range[0] > 0
-        ? `预估全区排名：约第 ${projection.estimated_rank_range[0].toLocaleString()}–${projection.estimated_rank_range[1].toLocaleString()} 名`
-        : '位次仍需补充信息后估算'
-    }
-  },
-  retry() { this.loadDashboard() },
-  onHide() { clearTimeout(this.pollTimer) },
-  onUnload() { clearTimeout(this.pollTimer) },
-  async retryAnalysis() {
-    await request({path: `/exams/${this.data.dashboard.latest_exam.id}/retry`, method:'POST'})
+  data: { dashboard: null, home: null, loading: true, loadError: false },
+
+  onShow() {
+    this.visible = true
     this.loadDashboard()
   },
+
+  async loadDashboard() {
+    clearTimeout(this.pollTimer)
+    const ticket = (this.loadTicket || 0) + 1
+    this.loadTicket = ticket
+    this.setData({ loading: true, loadError: false })
+    try {
+      const dashboard = await request({ path: '/dashboard', retryRead: true })
+      if (ticket !== this.loadTicket) return
+      if (!dashboard || typeof dashboard.profile_complete !== 'boolean') throw new Error('首页数据暂时无法读取')
+      this.setData({ dashboard, home: this.buildHomeView(dashboard), loadError: false, loadErrorText: '' })
+      if (dashboard.forecast && !this.viewTracked) {
+        track('result_view')
+        this.viewTracked = true
+      }
+      if (this.visible && ['pending', 'running'].includes(dashboard.latest_exam?.analysis_status)) {
+        this.pollTimer = setTimeout(() => this.loadDashboard(), 2500)
+      }
+    } catch (error) {
+      if (ticket === this.loadTicket && error.status !== 401) {
+        const loadErrorText = error.retryable
+          ? '暂时没有连接上，请重试。'
+          : '暂时无法更新升学信息，请重试。'
+        this.setData({ loadError: true, loadErrorText })
+      }
+    } finally {
+      if (ticket === this.loadTicket) this.setData({ loading: false })
+    }
+  },
+
+  buildHomeView(dashboard) {
+    const forecast = dashboard.forecast
+    const latest = dashboard.latest_exam
+    const available = forecast?.prediction_level !== 'unavailable'
+    const current = available ? forecast?.current_snapshot || null : null
+    const projection = available ? forecast?.reasonable_projection || null : null
+    const change = dashboard.change_summary
+    const target = forecast?.target_comparison
+    const activeTarget = target?.school === dashboard.target_school ? target : null
+    const observed = dashboard.first_screen?.score ?? (latest?.total_score != null
+      ? Number(latest.total_score) + (latest.score_includes_pe === false ? latest.physical_score ?? 60 : 0)
+      : '')
+    const cards = [
+      { key: 'current', title: '按现在的成绩看', label: examLabel(latest?.name), score: observed, scenario: current },
+      { key: 'projection', title: '按中考预估看', label: '预计中考', score: formatRange(projection?.total_range), scenario: projection }
+    ].filter(card => card.key === 'current' ? latest : card.scenario?.position_available)
+      .map(card => {
+        const groups = card.scenario?.position_available ? recommendationGroups(card.scenario, true) : []
+        return { ...card, groups, fullList: Boolean(card.scenario?.school_candidates),
+          count: groups.reduce((total, item) => total + item.count, 0),
+          rank: estimateRank(card.scenario) }
+      })
+    return {
+      cards, current, projection,
+      projectionRank: estimateRank(projection) ? `预估全区排名：约第 ${estimateRank(projection)} 名` : '暂无估算排名',
+      changeText: change?.comparable && change.previous_exam_name && change.total_delta != null
+        ? (change.total_delta === 0 ? `与${change.previous_exam_name}分数相同`
+          : `比${change.previous_exam_name}${change.total_delta > 0 ? '高' : '低'} ${Math.abs(change.total_delta)} 分`) : '',
+      schoolChange: change?.school_scope_changed ? '学校建议范围和上次不同' : '',
+      hasTarget: Boolean(dashboard.target_school),
+      targetCurrent: targetReadout(activeTarget?.current_gap_rank_range, activeTarget?.current_relation),
+      targetRelation: targetReadout(activeTarget?.projected_gap_rank_range, activeTarget?.projected_relation),
+      targetRank: formatRange(activeTarget?.school_rank_range)
+    }
+  },
+
+  retry() { this.loadDashboard() },
+  onHide() { this.visible = false; clearTimeout(this.pollTimer) },
+  onUnload() { this.onHide(); this.loadTicket = (this.loadTicket || 0) + 1 },
+  async retryAnalysis() {
+    if (this.data.retrying) return
+    this.setData({ retrying: true })
+    try {
+      await request({ path: `/exams/${this.data.dashboard.latest_exam.id}/retry`, method: 'POST' })
+      await this.loadDashboard()
+    } catch (_) {
+      wx.showToast({ title: '暂时无法重试，请稍后再试', icon: 'none' })
+    } finally {
+      this.setData({ retrying: false })
+    }
+  },
   goToEntry() {
-    if (!this.data.dashboard.profile_complete) { wx.navigateTo({ url: '/pages/profile/index' }); return }
+    if (!this.data.dashboard?.profile_complete) return this.showProfile()
     wx.navigateTo({ url: '/pages/score-entry/index' })
   },
-  goToAnalysis() { wx.navigateTo({ url: '/pages/analysis/index' }) },
-  openTarget() { this.openSchool({currentTarget:{dataset:{name:this.data.dashboard.target_school}}}) },
-  async refreshAssessment() { await request({path:'/dashboard/refresh',method:'POST'}); this.loadDashboard() },
-  goToBasis() { wx.navigateTo({ url: '/pages/analysis/index?basis=1' }) },
-  toggleOutcomes() { this.setData({showOtherOutcomes:!this.data.showOtherOutcomes}) },
+  goToAnalysis() {
+    const id = this.data.dashboard?.latest_exam?.id
+    wx.navigateTo({ url: '/pages/analysis/index' + (id ? '?exam_id=' + encodeURIComponent(id) : '') })
+  },
+  openTarget() { this.openSchool({ currentTarget: { dataset: { name: this.data.dashboard.target_school } } }) },
   openSchool(event) {
-    const dashboard = this.data.dashboard
-    const region = dashboard.admission_region === '西安城六区' ? '西安' : dashboard.admission_region || '西安'
-    wx.navigateTo({ url: `/pages/school-detail/index?name=${encodeURIComponent(event.currentTarget.dataset.name)}&year=${dashboard.cohort_year}&region=${encodeURIComponent(region)}` })
+    const { cohort_year: year, admission_region: region } = this.data.dashboard
+    const key = event.currentTarget.dataset.scenario
+    const scenario = key === 'projection' ? this.data.home?.projection : this.data.home?.current
+    const position = scenario?.position_available ? '&position=' + scenario.estimated_rank_range.join(',') : ''
+    wx.navigateTo({ url: `/pages/school-detail/index?name=${encodeURIComponent(event.currentTarget.dataset.name)}&year=${year}&region=${encodeURIComponent(admissionRegion(region))}${position}` })
   },
   goSchools(event) {
-    const key=event.currentTarget.dataset.scenario
-    const scenario=key === 'projection' ? this.data.home.projection : key === 'current' ? this.data.home.current
-      : (this.data.home.otherOutcomes || []).find(item => item.key === key)
-    const range=scenario && scenario.estimated_rank_range
-    const groups=scenario && scenario.school_tiers || {}
-    const names=scenario && scenario.school_tiers ? Object.values(scenario.school_tiers).reduce((all,rows)=>all.concat(rows),[]) : []
-    const rank=range && range[0]>0 ? Math.round((range[0]+range[1])/2) : ''
-    const dashboard=this.data.dashboard
-    const interval = rank ? `&rank_low=${range[0]}&rank_high=${range[1]}` : ''
-    wx.navigateTo({url:`/pages/schools/index?rank=${rank}${interval}${names.length ? `&names=${encodeURIComponent(names.join("|"))}&groups=${encodeURIComponent(JSON.stringify(groups))}` : ""}&year=${dashboard.cohort_year || 2027}&region=${encodeURIComponent(dashboard.admission_region === '西安城六区' ? '西安' : dashboard.admission_region || '西安')}`})
+    const key = event.currentTarget.dataset.scenario
+    const home = this.data.home
+    const card = home.cards?.find(item => item.key === key)
+    const scenario = card?.scenario || home[key]
+    const { cohort_year: year, admission_region: region } = this.data.dashboard
+    openRecommendations(scenario, { region, year, title: card?.title, label: card?.label, score: card?.score })
   },
-  goToScores() { wx.navigateTo({ url: '/pages/scores/index' }) },
-  goToTrend() { wx.navigateTo({ url: '/pages/scores/index' }) },
-  goToReports() { wx.navigateTo({ url: '/pages/reports/index' }) },
-  goSchool(event) { wx.navigateTo({ url: `/pages/school-detail/index?name=${encodeURIComponent(event.currentTarget.dataset.name)}` }) },
-  showProfile() { wx.navigateTo({ url: '/pages/profile/index' }) },
-  completeLatestExam() {
-    const latest = this.data.dashboard && this.data.dashboard.latest_exam
-    if (latest) wx.navigateTo({ url: `/pages/score-entry/index?id=${latest.id}` })
+  findSchools() {
+    const { cohort_year: year, admission_region: region } = this.data.dashboard
+    wx.navigateTo({ url: `/pages/schools/index?year=${year}&region=${encodeURIComponent(admissionRegion(region))}&browse=1` })
+  },
+  goToScores() { wx.redirectTo({ url: '/pages/scores/index' }) },
+  showProfile() {
+    if (this.data.dashboard?.profile_complete) wx.redirectTo({ url: '/pages/profile/index' })
+    else wx.navigateTo({ url: '/pages/profile/index' })
   }
 })

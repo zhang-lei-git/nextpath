@@ -1,36 +1,44 @@
 <view class="page">
-  <view class="eyebrow">成绩记录</view>
-  <view class="page-title">{{examId ? '核对后更新' : '录入这次成绩'}}</view>
-  <view class="intro">支持截图识别、语音或手动录入。成绩在保存前都由你确认。</view>
-
-  <view class="quick-actions">
-    <button class="quick-action card" bindtap="chooseImage" loading="{{uploading}}"><view class="quick-title">上传成绩截图</view><view class="quick-note">相册或拍照</view></button>
-    <button class="quick-action card" bindtap="voiceInput"><view class="quick-title">{{recording ? '结束录音' : '语音录入'}}</view><view class="quick-note">{{recording ? '点击后识别' : '说出成绩和排名'}}</view></button>
-  </view>
-  <view class="voice-result" wx:if="{{voiceText}}">识别文本：{{voiceText}}</view>
-
-  <view class="divider"><view></view><text>或手动录入</text><view></view></view>
+  <button class="upload-card card" bindtap="chooseImage" loading="{{uploading}}" disabled="{{uploading}}">
+    <view class="upload-icon" aria-hidden="true">↥</view>
+    <view class="upload-copy"><view class="quick-title">上传成绩截图</view><view class="quick-note">相册或拍照，自动识别填写成绩</view></view>
+    <text aria-hidden="true">›</text>
+  </button>
+  <view class="muted ocr-feedback" wx:if="{{ocrReady}}" aria-role="status">已自动填写，请核对后保存。</view>
   <view class="form card">
-    <view class="field"><view class="label">考试名称</view><input placeholder="例如：9月月考" value="{{form.name}}" data-key="name" bindinput="updateField" /></view>
+    <view class="field"><view class="label">考试名称</view><input placeholder="例如：三模-260420" value="{{form.name}}" data-key="name" bindinput="updateField" /></view>
     <view class="field"><view class="label">考试日期</view><picker mode="date" value="{{form.exam_date}}" bindchange="updateField" data-key="exam_date"><view class="picker-value">{{form.exam_date}}</view></picker></view>
-    <view class="field"><view class="label">这次考试口径</view><switch checked="{{form.comparison_mode === 'special'}}" bindchange="comparisonModeChange" color="#16766D" /><text class="switch-note">{{form.comparison_mode === 'special' ? '仅记录本次表现，不混入常规模考预估' : '常规模考，可连续比较'}}</text></view>
-    <view class="field"><view class="label">本次总分 <text wx:if="{{examFullMark}}">中考满分 {{examFullMark}} 分</text><text wx:else>本届计分方案待发布，可先保存原始总分</text></view><view class="calculated-total" wx:if="{{hasSubjectScores}}"><text>{{form.total_score}}</text><view>已按已录入科目汇总，请确认是否完整</view></view><input wx:else type="digit" placeholder="例如：520" value="{{form.total_score}}" data-key="total_score" bindinput="updateField" /></view>
-    <view class="field"><view class="label">上面总分是否已含体育</view><switch checked="{{form.score_includes_pe}}" bindchange="peModeChange" color="#16766D"/><text>{{form.score_includes_pe ? '总分已含体育，不重复加分' : '总分不含体育，按实际体育或默认60分计入'}}</text></view>
-    <view wx:if="{{peNeedsConfirmation}}" class="warning-list">识别结果未说明体育口径，请核对上面的开关。<button class="secondary-button" bindtap="confirmPe">已确认体育计入方式</button></view>
-    <view class="field" wx:if="{{form.comparison_mode === 'special'}}"><view class="label">本次考试满分（含体育口径）</view><input type="digit" value="{{specialFullMark || form.total_full_mark}}" bindinput="updateSpecialFullMark" placeholder="例如：400"/></view>
-    <view class="field"><view class="label">体育分数 <text>默认60，可填写实际分数</text></view><input type="digit" value="{{form.scores.pe}}" data-key="pe" bindinput="updateSubject"/></view>
-    <view class="field"><view class="label">班级排名 <text>选填</text></view><input type="number" placeholder="例如：28" value="{{form.class_rank}}" data-key="class_rank" bindinput="updateField" /></view>
-    <view class="field"><view class="label">年级排名 <text>建议填写</text></view><input type="number" placeholder="例如：126" value="{{form.grade_rank}}" data-key="grade_rank" bindinput="updateField" /></view>
-    <view class="field last"><view class="label">年级人数 <text>有排名时建议填写</text></view><input type="number" placeholder="例如：680" value="{{form.grade_size}}" data-key="grade_size" bindinput="updateField" /></view>
-    <button class="secondary-button" bindtap="toggleSubjects">{{showSubjects ? '收起分科成绩' : '补充分科成绩（选填）'}}</button>
-    <view class="field" wx:if="{{subjects.length && showSubjects}}"><view class="label">各科成绩 <text>体育默认按 60 分计入</text></view><view class="subject-grid"><view class="subject" wx:for="{{subjects}}" wx:key="key"><text>{{item.name}} / {{item.fullMark}}</text><input type="digit" placeholder="{{item.key === 'pe' ? '60' : '-'}}" value="{{form.scores[item.key]}}" data-key="{{item.key}}" bindinput="updateSubject" /></view></view></view>
+    <view class="field"><view class="label">成绩单总分</view><view class="calculated-total" wx:if="{{hasSubjectScores}}"><text>{{form.total_score}}</text><view>已按已录入科目汇总，请确认是否完整</view></view><input wx:else type="digit" placeholder="例如：520" value="{{form.total_score}}" data-key="total_score" bindinput="updateField" /></view>
+    <view class="field">
+      <view class="label">体育成绩</view>
+      <input type="digit" value="{{form.scores.pe}}" data-key="pe" bindinput="updateSubject"/>
+      <view class="action-row" wx:if="{{!peNeedsConfirmation}}">
+        <text class="muted action-content">{{form.score_includes_pe ? '总分已含体育' : '总分不含体育'}}</text>
+        <button class="action-link" bindtap="togglePeOptions">{{showPeOptions ? '收起' : '更正'}} ›</button>
+      </view>
+      <view class="pe-options" wx:if="{{peNeedsConfirmation || showPeOptions}}">
+        <view>{{peNeedsConfirmation ? '成绩单总分包含体育吗？' : '体育计入方式'}}</view>
+        <view class="pe-options-actions">
+          <button class="secondary-button" data-mode="included" bindtap="setPeOption">已含体育</button>
+          <button class="secondary-button" data-mode="excluded" bindtap="setPeOption">不含体育</button>
+        </view>
+      </view>
+    </view>
+    <view class="field" wx:if="{{specialPrompt || form.comparison_mode === 'special'}}">
+      <view class="label">本次考试满分</view>
+      <input type="digit" value="{{specialFullMark || form.total_full_mark}}" placeholder="填写本次满分" bindinput="updateSpecialFullMark" />
+      <button class="action-link" wx:if="{{specialPrompt}}" bindtap="confirmSpecial">按专项考试记录 ›</button>
+    </view>
+    <view class="field"><view class="label">班级名次 <text>选填</text></view><input type="number" placeholder="例如：28" value="{{form.class_rank}}" data-key="class_rank" bindinput="updateField" /></view>
+    <view class="field"><view class="label">年级名次 <text>选填</text></view><input type="number" placeholder="例如：260" value="{{form.grade_rank}}" data-key="grade_rank" bindinput="updateField" /></view>
+    <view class="field last"><view class="label">年级人数 <text>选填</text></view><input type="number" placeholder="例如：680" value="{{form.grade_size}}" data-key="grade_size" bindinput="updateField" /></view>
+    <view class="action-row"><view class="label action-content">分科成绩 <text>选填</text></view><button class="action-link" bindtap="toggleSubjects">{{showSubjects ? '收起分科' : '补充成绩'}} ›</button></view>
+    <view class="field" wx:if="{{subjects.length && showSubjects}}"><view class="subject-grid"><view class="subject" wx:for="{{subjects}}" wx:key="key" wx:if="{{item.key !== 'pe'}}"><text>{{item.name}} / {{item.fullMark}}</text><input type="digit"  value="{{form.scores[item.key]}}" data-key="{{item.key}}" bindinput="updateSubject" /></view></view></view>
   </view>
   <view class="warning-list" wx:if="{{warnings.length}}">
-    <view class="warning-title">发现异常，请核对后重新保存</view>
+    <view class="action-row action-row-wrap"><view class="warning-title action-content">发现异常，请核对后重新保存</view><button class="action-link" bindtap="dismissWarning">返回修改</button></view>
     <view class="warning-item" wx:for="{{warnings}}" wx:key="*this">{{item}}</view>
-    <button class="warning-dismiss" bindtap="dismissWarning">返回修改</button>
   </view>
-  <view class="privacy">每一项成绩都会先由你确认，再用于更新孩子的升学分析。</view>
-  <view class="privacy" wx:if="{{inclusivePreview}}">本次用于分析的总分：{{inclusivePreview}} 分</view>
-  <button class="primary-button save" bindtap="submit" loading="{{saving}}">{{examId ? '确认并更新' : '确认并保存'}}</button>
+  <view class="privacy" wx:if="{{inclusivePreview && !peNeedsConfirmation && !form.score_includes_pe}}">本次用于分析的总分：{{inclusivePreview}} 分</view>
+  <button class="primary-button save" bindtap="submit" loading="{{saving}}" disabled="{{saving || uploading}}">保存并查看报告</button>
 </view>

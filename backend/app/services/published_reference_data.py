@@ -18,6 +18,7 @@ class PublishedSchoolReference:
     previous_year_plan: int | None = None
     batch: str | None = None
     anomaly: bool = False
+    admission_type: str | None = None
 
 
 @dataclass(frozen=True)
@@ -178,8 +179,16 @@ class PublishedReferenceDataService:
                     int(fact.value["previous_year_plan"]) if isinstance(fact.value.get("previous_year_plan"), (float, int)) else None,
                 )
 
+        allowed_batches = ('第一批次', '第二批次', '正常批', '普通批')
+        verified_names = {fact.entity_name for fact in admissions
+                          if fact.field == '录取参考线' and 'score' in fact.value
+                          and fact.scope.get('admission_type') == '统招' and fact.scope.get('batch') in allowed_batches}
         for fact in admissions:
-            if fact.field == "录取参考线" and "score" in fact.value:
+            admission_type = fact.scope.get('admission_type')
+            if fact.field == "录取参考线" and "score" in fact.value and (
+                (admission_type == '统招' and fact.scope.get('batch') in allowed_batches)
+                or (not admission_type and fact.entity_name not in verified_names)
+            ):
                 score = float(fact.value["score"])
                 rank = None
                 if len(rank_points) >= 2:
@@ -198,6 +207,7 @@ class PublishedReferenceDataService:
                         previous_year_plan=previous_plan,
                         batch=fact.scope.get("batch"),
                         anomaly=bool(fact.scope.get("anomaly")),
+                        admission_type=admission_type,
                     )
                 )
 

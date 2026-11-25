@@ -21,8 +21,13 @@ vm.runInNewContext(fs.readFileSync(path.join(root,'utils/request.js'),'utf8'),{
 });
 function page(name){
   let p;
+  const pageWx = wx
+  const recommendations = {exports:{}};
+  vm.runInNewContext(fs.readFileSync(path.join(root,'utils/recommendations.js'),'utf8'),{
+    module:recommendations,require:()=>require(path.join(root,'utils/navigation.js')),wx:pageWx
+  });
   vm.runInNewContext(fs.readFileSync(path.join(root,`pages/${name}/index.js`),'utf8'),{
-    Page:value=>p=value,require:name=>name.endsWith('/navigation')?navigation:requestModule.exports,
+    Page:value=>p=value,require:name=>name.endsWith('/recommendations')?recommendations.exports:name.endsWith('/navigation') ? navigation : /\/(report-view|school-detail-view)$/.test(name) ? require(path.join(root,'utils',path.basename(name))) : requestModule.exports,
     wx,getApp:()=>app,setTimeout,clearTimeout,console
   });
   p.data=JSON.parse(JSON.stringify(p.data));p.setData=function(values){Object.assign(this.data,values)};return p;
@@ -31,7 +36,7 @@ function rawOptions(url){return Object.fromEntries((url.split('?')[1]||'').split
 (async()=>{
   const cases=[['current',[33124,41194]],['projection',[25458,31899]],['strong',[21828,25458]],['variable',[31899,34842]]];
   const home=page('home');home.data.dashboard={cohort_year:2027,admission_region:'西安城六区',target_school:'高新区第四完全中学'};
-  home.data.home={current:{estimated_rank_range:cases[0][1]},projection:{estimated_rank_range:cases[1][1]},otherOutcomes:cases.slice(2).map(([key,range])=>({key,estimated_rank_range:range}))};
+  home.data.home={current:{estimated_rank_range:cases[0][1]},projection:{estimated_rank_range:cases[1][1]},...Object.fromEntries(cases.slice(2).map(([key,range])=>[key,{estimated_rank_range:range}]))};
   let summary=[];
   for(const [key,range] of cases){
     home.goSchools({currentTarget:{dataset:{scenario:key}}});

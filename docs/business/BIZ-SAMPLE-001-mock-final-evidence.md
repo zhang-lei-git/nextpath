@@ -1,6 +1,8 @@
 # BIZ-SAMPLE-001 模考与中考资料采集核验
 
-版本1.0.0；日期2026-11-22；状态effective；信息域business。技术要求：[REQ-PRED-003](../requirements/REQ-PRED-003-score-rank-samples.md)。
+版本1.1.0；日期2026-11-22；状态effective；信息域business。技术要求：[REQ-PRED-003](../requirements/REQ-PRED-003-score-rank-samples.md)。
+
+用于同校同场校准的样本须额外记录初中校区、考试日期和卷别。核对参试人群、成绩满分及分数覆盖，按匿名学生和届别检查是否重复或跨入验证集。证据不齐时保留原线索到待核验队列。
 
 来源包括公开社交帖子、家长自愿提交、访谈、学校/机构统计。先留原文，非官方也可收；有截图不等于核实。不可自动获取时人工录入及跟进。
 

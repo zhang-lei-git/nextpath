@@ -6,30 +6,120 @@ const schoolFields={basic:{short_name:'简称',aliases:'别名（每行一个）
   classes:{summary:'培养说明',classes:'班型（每行一个）',source_title:'来源标题',source_url:'来源链接',note:'适用说明'},
   outcomes:{summary:'升学表现说明',cohort_year:'毕业届别',sample_size:'统计人数',statistical_scope:'统计对象（全校/具体班型）',first_tier_rate:'一本比例（0至1）',six_hundred_rate:'600分比例（0至1）',high_score_count:'高分人数',double_first_class_rate:'双一流比例（0至1）',undergraduate_rate:'本科比例（0至1）',source_title:'来源标题',source_url:'来源链接',note:'限制说明'},
   conditions:{summary:'就读说明',boarding:'住宿',tuition:'收费',management:'管理',transport:'交通',note:'适用说明'}};
-async function refreshSchoolLibrary(){
-  try{const result=await dataApi('ops/schools?'+new URLSearchParams({page:libraryPage,page_size:20,query:$('#schoolLibraryQuery').value.trim(),district:$('#schoolLibraryDistrict').value,missing:$('#schoolLibraryMissing').value==='missing'}));libraryRows=result.items;libraryTotal=result.total;
-    const selected=$('#schoolLibraryDistrict').value;
-    $('#schoolLibraryDistrict').innerHTML='<option value="">全部区域</option>'+result.districts.map(d=>`<option>${text(d)}</option>`).join('');
-    $('#schoolLibraryDistrict').value=selected;renderSchoolLibrary();
-  }catch(error){notice(error.message,true)}
+let schoolRequest = 0
+let schoolDetailRequest = 0
+let schoolFilter = { query: '', district: '', completeness: '' }
+const schoolPageSize = 20
+
+async function refreshSchoolLibrary() {
+  const ticket = ++schoolRequest
+  const node = $('#schoolLibraryList')
+  const params = new URLSearchParams({
+    page: libraryPage, page_size: schoolPageSize, query: schoolFilter.query,
+    district: schoolFilter.district, missing: schoolFilter.completeness === 'missing',
+    complete: schoolFilter.completeness === 'complete'
+  })
+  node.setAttribute('aria-busy', 'true')
+  $('#refreshSchoolLibrary').disabled = true
+  $('#schoolLibrarySummary').textContent = '正在读取学校档案…'
+  try {
+    const result = await dataApi('ops/schools?' + params)
+    if (ticket !== schoolRequest) return
+    libraryRows = result.items
+    libraryTotal = result.total
+    const district = $('#schoolLibraryDistrict')
+    const selected = district.value
+    district.innerHTML = '<option value="">全部区域</option>' + result.districts.map(name =>
+      `<option value="${text(name)}">${text(name)}</option>`).join('')
+    district.value = selected
+    renderSchoolLibrary()
+  } catch (error) {
+    if (ticket !== schoolRequest) return
+    $('#schoolLibrarySummary').textContent = '学校档案暂时无法读取'
+    node.innerHTML = '<p class="empty">请检查网络后重新查询。</p>'
+    notice(error.message, true)
+  } finally {
+    if (ticket === schoolRequest) {
+      node.setAttribute('aria-busy', 'false')
+      $('#refreshSchoolLibrary').disabled = false
+    }
+  }
 }
-function renderSchoolLibrary(){
-  const rows=libraryRows;
-  $('#schoolLibrarySummary').textContent=`共${libraryTotal}所学校/校区 · 第${libraryPage}页 · 每页20所`;
-  $('#schoolLibraryList').innerHTML=rows.map(row=>`<div class="list-item"><strong>${text(row.name)}</strong><p>${text(row.campus)} · ${text(row.school_code)} · ${text(row.district || '')} · ${text(row.ownership || '')}</p><p>待补栏目：${text(row.missing_sections.join('、') || '无')}</p><button class="button small secondary" data-school-library-id="${row.id}">查看档案</button></div>`).join('') || '<div class="empty">未找到对应学校</div>';
-  const pager=document.createElement('div');pager.className='actions';pager.innerHTML=`<button class="button secondary" id="libraryPrev" ${libraryPage===1?'disabled':''}>上一页</button><button class="button secondary" id="libraryNext" ${libraryPage*20>=libraryTotal?'disabled':''}>下一页</button>`;$('#schoolLibraryList').appendChild(pager);
-  $('#libraryPrev').onclick=()=>{libraryPage--;refreshSchoolLibrary()};$('#libraryNext').onclick=()=>{libraryPage++;refreshSchoolLibrary()};
+
+function renderSchoolLibrary() {
+  const rows = libraryRows.map(school => `<tr>
+    <td><strong>${text(school.name)}</strong><p class="muted school-code">${text([school.school_code, school.campus].filter(Boolean).join(' · '))}</p></td>
+    <td>${text(school.district || '待补')}</td><td>${text(school.ownership || '待补')}</td>
+    <td class="muted">${text(school.missing_sections.join('、') || '资料齐全')}</td>
+    <td>${school.has_pending_revision ? '<span class="badge pending_review">有待审修订</span>' : '<span class="badge approved">已发布</span>'}</td>
+    <td><button type="button" class="button text-action" data-school-library-id="${text(school.id)}" aria-label="查看 ${text(school.name)}">查看详情 ›</button></td>
+  </tr>`).join('') || '<tr><td colspan="6" class="library-state">没有符合条件的学校，请调整筛选条件。</td></tr>'
+  const pages = Math.max(1, Math.ceil(libraryTotal / schoolPageSize))
+  const interval = libraryTotal ? `第 ${(libraryPage - 1) * schoolPageSize + 1}–${Math.min(libraryPage * schoolPageSize, libraryTotal)} 条 · 第 ${libraryPage} / ${pages} 页` : '0 条记录'
+  $('#schoolLibrarySummary').textContent = `共 ${libraryTotal} 所学校／校区`
+  $('#schoolLibraryList').innerHTML = `<div class="school-table-scroll"><table class="school-table">
+    <thead><tr><th scope="col">学校／校区</th><th scope="col">区域</th><th scope="col">性质</th><th scope="col">待补资料</th><th scope="col">资料更新</th><th scope="col">操作</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+    <div class="school-pager"><span class="muted">${interval}</span><div class="actions">
+    <button type="button" class="button secondary" id="libraryPrev" ${libraryPage === 1 ? 'disabled' : ''}>上一页</button>
+    <button type="button" class="button secondary" id="libraryNext" ${libraryPage >= pages ? 'disabled' : ''}>下一页</button></div></div>`
+  $('#libraryPrev').onclick = () => { if (libraryPage > 1) { libraryPage--; refreshSchoolLibrary() } }
+  $('#libraryNext').onclick = () => { if (libraryPage < pages) { libraryPage++; refreshSchoolLibrary() } }
 }
-async function openLibrarySchool(id){
-  try{libraryDetail=await dataApi(`school-library/${id}`);renderLibraryDetail();$('#schoolLibraryList').hidden=true;$('#schoolLibraryDetail').hidden=false;$('#schoolLibraryDetail').scrollIntoView({behavior:'smooth'});}catch(error){notice(error.message,true)}
+
+async function openLibrarySchool(id) {
+  const detail = $('#schoolLibraryDetail')
+  const ticket = ++schoolDetailRequest
+  if (!detail.open) {
+    detail.innerHTML = '<header class="school-drawer-header"><h2 id="schoolDrawerTitle">学校档案</h2><button type="button" class="button text-action" id="libraryBack">关闭</button></header><p class="school-drawer-body" role="status">正在读取学校档案…</p>'
+    detail.showModal()
+  }
+  try {
+    const result = await dataApi(`school-library/${encodeURIComponent(id)}`)
+    if (!detail.open || ticket !== schoolDetailRequest) return
+    libraryDetail = result
+    renderLibraryDetail()
+    detail.scrollTop = 0
+  } catch (error) {
+    if (detail.open && ticket === schoolDetailRequest) {
+      detail.innerHTML = '<header class="school-drawer-header"><h2 id="schoolDrawerTitle">学校档案</h2><button type="button" class="button text-action" id="libraryBack">关闭</button></header><p class="school-drawer-body">暂时无法读取学校档案，请关闭后重试。</p>'
+      notice(error.message, true)
+    }
+  }
 }
-function renderLibraryDetail(){
-  const {school,facts,candidates}=libraryDetail;
-  const sections=Object.entries(sectionLabels).map(([key,label])=>{
-    const rows=facts.filter(f=>f.field===(key==='basic'?'学校基本信息':label));
-    return `<section class="panel"><div class="panel-head"><h3>${label}</h3><button class="button small secondary" data-school-revise="${key}">新增/修订</button></div>${rows.map(f=>`<div class="list-item"><p>${f.reference_year}年 · ${text(f.confidence)}</p><dl>${Object.entries(f.value).filter(([k,v])=>v!=='' && v!==null && k!=='school_stage').map(([k,v])=>`<div><dt>${text(schoolFields[key][k] || ({school_code:'学校代码',campus:'校区'})[k] || k)}</dt><dd>${text(Array.isArray(v)?v.join('、'):v)}</dd></div>`).join('')}</dl><button class="button small secondary" data-school-lineage="${f.id}">来源与变更记录</button></div>`).join('') || '<p class="muted">此栏目尚无已发布资料；可从旧资料或新来源整理核对。</p>'}</section>`;
-  }).join('');
-  $('#schoolLibraryDetail').innerHTML=`<button class="button secondary" id="libraryBack">返回学校列表</button><h2>${text(school.name)} · ${text(school.campus)}</h2>${sections}<section class="panel"><h3>招生与录取</h3>${facts.filter(f=>f.fact_type==='admission').map(f=>`<div class="list-item">${f.reference_year}年 ${text(f.field)}：${text(JSON.stringify(f.value))}<button class="button small secondary" data-school-lineage="${f.id}">来源</button></div>`).join('') || '暂无已发布记录'}</section><section class="panel"><h3>待核对资料</h3>${candidates.map(f=>`<div class="list-item"><strong>${text(f.field)} · ${f.year}年</strong><p>${text(JSON.stringify(f.value))}</p><button class="button small secondary" data-school-lineage="${f.id}">原始证据</button><button class="button small secondary" data-school-adopt="${f.id}">整理为修订</button></div>`).join('') || '暂无待核对资料'}</section><section class="panel"><h3>已审核修订</h3>${state.facts.filter(f=>f.scope.school_id===school.id && f.status==='approved').map(f=>`<div class="list-item">${text(f.field)} · ${f.reference_year}年 <button class="button small" data-school-publish="${f.id}">预览发布</button></div>`).join('') || '暂无'}</section>`;
+
+function detailFacts(rows, publishable = false) {
+  return rows.map(fact => `<div class="list-item">
+    <p class="muted">${text(fact.reference_year || fact.year)} 年</p>
+    <div class="school-fact-value">${factValueHtml(fact)}</div>
+    <button type="button" class="button text-action" data-school-lineage="${text(fact.id)}">来源与变更记录</button>
+    ${publishable ? `<button type="button" class="button text-action" data-school-publish="${text(fact.id)}">预览发布</button>` : ''}
+  </div>`).join('')
+}
+
+function renderLibraryDetail() {
+  const { school, facts, candidates, approved_revisions } = libraryDetail
+  const sections = Object.entries(sectionLabels).map(([key, label]) => {
+    const rows = facts.filter(fact => fact.field === (key === 'basic' ? '学校基本信息' : label))
+    return `<section class="panel">
+      <div class="panel-head"><h3>${label}</h3><button type="button" class="button text-action" data-school-revise="${key}">新增／修订</button></div>
+      ${detailFacts(rows) || '<p class="muted">此栏目暂无已发布资料。</p>'}
+    </section>`
+  }).join('')
+  const queue = candidates.map(fact => `<div class="list-item"><strong>${text(fact.field)} · ${text(fact.year)} 年</strong>
+    ${factValueHtml(fact)}
+    <button type="button" class="button text-action" data-school-lineage="${text(fact.id)}">原始证据</button>
+    <button type="button" class="button text-action" data-school-adopt="${text(fact.id)}">整理为修订</button></div>`).join('')
+  $('#schoolLibraryDetail').innerHTML = `
+    <header class="school-drawer-header"><div><h2 id="schoolDrawerTitle">${text(school.name)}</h2><p class="muted">${text([school.school_code, school.campus, school.district].filter(Boolean).join(' · '))}</p></div><button type="button" class="button text-action" id="libraryBack">关闭</button></header>
+    <div class="school-drawer-body">
+      <div class="library-missing"><strong>资料缺口</strong><div>${text(school.missing_sections.join('、') || '资料齐全')}</div></div>
+      ${sections}
+      <section class="panel"><h3>招生与录取</h3>${detailFacts(facts.filter(fact => fact.fact_type === 'admission')) || '暂无已发布记录'}</section>
+      <section class="panel"><h3>待核对资料</h3>${queue || '暂无待核对资料'}</section>
+      <section class="panel"><h3>已审核修订</h3>${detailFacts(approved_revisions || state.facts.filter(fact => fact.scope?.school_id === school.id && fact.status === 'approved' && !facts.some(item => item.id === fact.id)), true) || '暂无待发布修订'}</section>
+    </div>`
+  $('#libraryBack').focus()
 }
 function reviseSchool(section,adopted){
   const detail=libraryDetail,school=detail.school,label=section==='basic'?'学校基本信息':sectionLabels[section];
@@ -50,7 +140,7 @@ function reviseSchool(section,adopted){
 }
 document.addEventListener('click',async event=>{
   const button=event.target.closest('button');if(!button)return;
-  if(button.id==='libraryBack'){$('#schoolLibraryList').hidden=false;$('#schoolLibraryDetail').hidden=true;}
+  if(button.id==='libraryBack') $('#schoolLibraryDetail').close();
   if(button.dataset.schoolLibraryId)await openLibrarySchool(button.dataset.schoolLibraryId);
   if(button.dataset.schoolLineage)await showLineage(button.dataset.schoolLineage);
   if(button.dataset.schoolRevise)reviseSchool(button.dataset.schoolRevise);
@@ -61,6 +151,25 @@ document.addEventListener('click',async event=>{
     document.body.appendChild(dialog);dialog.showModal();dialog.querySelector('[data-cancel]').onclick=()=>{dialog.close();dialog.remove()};dialog.querySelector('[data-confirm]').onclick=async()=>{try{await dataApi(`school-revisions/${id}/publish`,{method:'POST'});dialog.close();dialog.remove();notice('学校资料已发布');await load();await refreshSchoolLibrary();await openLibrarySchool(libraryDetail.school.id);}catch(error){notice(error.message,true)}};
   }catch(error){notice(error.message,true)}}
 });
-$('#refreshSchoolLibrary').onclick=refreshSchoolLibrary;
-['schoolLibraryQuery','schoolLibraryDistrict','schoolLibraryMissing'].forEach(id=>$('#'+id).addEventListener(id==='schoolLibraryQuery'?'change':'change',()=>{libraryPage=1;refreshSchoolLibrary()}));
-document.querySelector('[data-view="data"]').addEventListener('click',refreshSchoolLibrary);
+$('#schoolLibraryFilters').addEventListener('submit', event => {
+  event.preventDefault()
+  schoolFilter = {
+    query: $('#schoolLibraryQuery').value.trim(),
+    district: $('#schoolLibraryDistrict').value,
+    completeness: $('#schoolLibraryMissing').value
+  }
+  libraryPage = 1
+  refreshSchoolLibrary()
+})
+$('#schoolLibraryFilters').addEventListener('reset', () => {
+  schoolFilter = { query: '', district: '', completeness: '' }
+  libraryPage = 1
+  refreshSchoolLibrary()
+})
+$('#schoolLibraryDetail').addEventListener('close', () => { schoolDetailRequest++ })
+$('#libraryIntake').addEventListener('click', () => {
+  document.querySelector('[data-view="capture"]').click()
+  document.querySelector('[data-capture-tab="manual"]').click()
+  document.querySelector('[data-manual-form="quickMaterialForm"]').click()
+  $('#quickMaterialForm').querySelector('[name="title"]').focus()
+})

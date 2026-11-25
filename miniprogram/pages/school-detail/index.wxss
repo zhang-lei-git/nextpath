@@ -2,3 +2,14 @@
 .school-item { margin-bottom: 16rpx; padding: 28rpx; }
 .school-item-name { color: #143F43; font-size: 30rpx; font-weight: 700; }
 .school-item-meta { margin-top: 8rpx; color: #566766; font-size:26rpx; }
+.school-summary,.detail-card { margin:0 0 20rpx; padding:24rpx 26rpx; }
+.school-summary { background:var(--summary-bg); color:var(--brand-strong); font-weight:600; }
+.school-tags { margin-top:8rpx; color:var(--text-secondary); font-size:25rpx; font-weight:400; }
+.detail-title { color:var(--brand-strong); font-weight:700; font-size:33rpx; margin-bottom:12rpx; }
+.detail-title text { color:var(--text-secondary); font-size:25rpx; }
+.detail-row { display:flex; justify-content:space-between; gap:20rpx; padding:10rpx 0; border-bottom:1rpx solid #e4eee7; }
+.detail-row text:first-child { flex:none; max-width:55%; color:var(--text-secondary); }
+.detail-row text:last-child { min-width:0; overflow-wrap:anywhere; text-align:right; }
+.detail-note { color:var(--text-secondary); font-size:25rpx; margin-top:11rpx; }
+.rank-figure { color:var(--brand-action); font-size:34rpx; font-weight:700; }
+.rank-figure text { color:var(--text-secondary); font-weight:400; font-size:23rpx; }

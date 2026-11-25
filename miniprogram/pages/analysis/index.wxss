@@ -1,57 +1,38 @@
-.intro { margin-bottom: 28rpx; }
-.summary {
-  margin-bottom: 36rpx;
-  padding: 32rpx;
-  background: #FFFFFF;
-  border-color: #D1FAE5;
-}
-.summary-label { color:#16766D; font-size:26rpx; font-weight:700; }
-.summary-title { margin: 10rpx 0 22rpx; color: #143F43; font-size: 32rpx; font-weight: 700; line-height:1.5; }
-.summary-item { padding: 20rpx 0 0; border-top: 1rpx solid #D8E1DE; color: #475569; font-size: 26rpx; line-height: 1.6; }
-.summary-item + .summary-item { margin-top: 16rpx; }
-.summary-item text { display: block; margin-bottom: 4rpx; color: #687574; font-size:26rpx; }
+.report-page { min-height:100vh; background:var(--page-bg); padding-bottom:env(safe-area-inset-bottom); }
+.report-hero { margin:24rpx 25rpx 0; padding:28rpx; border:1rpx solid var(--line); border-radius:28rpx; color:var(--brand-strong); background:var(--summary-bg); }
+.hero-meta { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8rpx 16rpx; color:var(--text-secondary); font-size:max(12px,24rpx); }
+.hero-title { font-size:max(20px,43rpx); font-weight:700; line-height:1.35; margin-top:18rpx; }
+.hero-detail { margin-top:17rpx; color:var(--text-secondary); font-size:max(13px,26rpx); }
+.report-nav { position:sticky; top:0; z-index:2; display:flex; padding:0 22rpx; background:var(--page-bg); border-bottom:1rpx solid var(--line); }
+.report-nav button { flex:1; width:auto; max-width:none; min-height:44px; margin:0; padding:0 3rpx; white-space:nowrap; background:none; color:var(--brand-action); font-size:max(11px,23rpx); line-height:44px; text-align:center; }
+.report-main { padding:24rpx 25rpx 54rpx; }
+.scenario { margin:0 0 23rpx; padding:28rpx; border:1rpx solid var(--line); border-radius:28rpx; background:#fff; }
+.report-heading { color:var(--brand-strong); font-size:max(17px,35rpx); line-height:1.4; font-weight:700; }
+.plot-head { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4rpx 16rpx; margin:12rpx 0 4rpx; color:var(--brand-strong); font-weight:650; font-size:max(13px,27rpx); }
+.plot-head text:last-child { color:var(--brand-action); font-size:max(12px,24rpx); }
+.rank-plot { padding-top:8rpx; border-top:1rpx solid var(--line); margin-top:8rpx; }
+.report-note { color:var(--text-secondary); font-size:max(12px,23rpx); line-height:1.55; }
+.report-legend,.report-tags { display:flex; flex-wrap:wrap; gap:12rpx; margin:8rpx 0; color:var(--text-secondary); font-size:max(12px,23rpx); }
+.report-tags text { color:var(--brand-action); background:var(--summary-bg); padding:3rpx 10rpx; border-radius:9rpx; }
+.report-insight { margin-top:12rpx; padding-left:14rpx; border-left:5rpx solid var(--brand-action); font-size:max(13px,25rpx); line-height:1.55; }
+.rate-line { display:flex; justify-content:space-between; padding:8rpx 0; border-bottom:1rpx solid var(--line); font-size:max(12px,24rpx); }
+.report-figures { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13rpx; margin:17rpx 0; }
+.report-figure { min-width:0; padding:14rpx 11rpx; background:var(--summary-bg); border-radius:16rpx; color:var(--text-secondary); font-size:max(11px,22rpx); }
+.report-figure view { color:var(--brand-strong); font-weight:700; font-size:clamp(13px, 4vw, 17px); overflow-wrap:anywhere; }
+.report-figure view text { font-size:max(10px,20rpx); }
+.report-explain { margin-top:7rpx; color:var(--text-secondary); font-size:max(13px,25rpx); line-height:1.6; }
+.report-group { margin-top:18rpx; padding-top:17rpx; border-top:1rpx solid var(--line); }
+.report-group-title { color:var(--brand-strong); font-weight:700; font-size:max(14px,27rpx); }
+.report-tier { display:grid; grid-template-columns:48rpx minmax(0,1fr); gap:12rpx; align-items:start; padding:9rpx 0; border-bottom:1rpx solid var(--line); }
+.report-tier-label { line-height:47rpx; text-align:center; border-radius:9rpx; font-weight:650; }
+.report-tier-label.reach { color:var(--attention); background:var(--attention-bg); }
+.report-tier-label.match { color:var(--info); background:var(--info-bg); }
+.report-tier-label.safe { color:var(--success); background:var(--summary-bg); }
+.report-page button.report-school { display:flex; width:100%; max-width:none; margin:0; justify-content:space-between; align-items:center; gap:10rpx; min-height:44px; color:var(--brand-strong); border-radius:0; text-align:left; }
+.report-school .action-content { flex:1; min-width:0; overflow-wrap:anywhere; }
+.report-school .action-content .report-note { font-weight:400; }
+.report-school > text { flex:none; color:var(--brand-action); }
+.target-bounds { background:var(--summary-bg); padding:14rpx; border-radius:14rpx; font-size:max(12px,24rpx); }
+.target-comparison,.report-action { margin-top:14rpx; padding-top:14rpx; border-top:1rpx solid var(--line); font-size:max(13px,25rpx); }
 
-.section-block { margin-top: 36rpx; }
-.section-block .section-title { margin-top: 0; }
-.scenario {
-  margin-bottom: 20rpx;
-  padding: 30rpx 32rpx;
-}
-.scenario.projection {
-  background: #FFFFFF;
-  border-color: #D8E1DE;
-}
-.scenario.projection.steady {
-  border-color: #16766D;
-  background: #ECFDF5;
-}
-.scenario-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 20rpx;
-  align-items: flex-start;
-  margin-bottom: 18rpx;
-}
-.scenario-label { color:#566766; font-size:26rpx; font-weight:600; }
-.scenario-scope { color:#143F43; font-size:30rpx; font-weight:700; line-height:1.4; text-align:right; }
-.scenario-tag {
-  display: inline-block;
-  margin-bottom: 18rpx;
-  padding: 6rpx 18rpx;
-  background: #ECFDF5;
-  color: #16766D;
-  font-size:26rpx;
-  font-weight: 650;
-  border-radius: 8rpx;
-}
-.scenario-score { color:#143F43; font-family:ui-monospace, Menlo, monospace; font-size:44rpx; font-weight:700; line-height:1.35; }
-.scenario-score text { color:#566766; font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; font-size:26rpx; font-weight:500; }
-.scenario-meta { margin-top:12rpx; color:#566766; font-size:26rpx; line-height:1.55; }
-.scenario-gap { margin-top:16rpx; padding-top:16rpx; border-top:1rpx solid #D8E1DE; color:#D97706; font-size:26rpx; font-weight:600; line-height:1.55; }
-.school-tiers { margin-top:24rpx; padding:18rpx 20rpx; background:#F5F7F5; border-radius:12rpx; }
-.tier-row { display:flex; gap:16rpx; padding:8rpx 0; color:#475569; font-size:26rpx; line-height:1.5; }
-.tier-name { width:56rpx; flex:none; color:#16766D; font-weight:700; }
-.tier-values { display:flex; flex-wrap:wrap; gap:6rpx 18rpx; }
-.school-name { color:#475569; }
-.analysis-actions { margin-top: 44rpx; }
-.report-history { margin-top: 16rpx; }
+.report-group-title.tint { padding:16rpx; background:var(--summary-bg); border-radius:16rpx; }
