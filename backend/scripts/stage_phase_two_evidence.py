@@ -71,6 +71,19 @@ def candidates(bundle, directory):
                 if not scope['admission_type']:scope['missing_fields'].append('招生方式')
                 if school:scope.update(school_code=school.get('school_code'),campus=school.get('campus'))
                 output.append(dict(group='historical-web-'+str(source['year']),url=source['url'],file=None,year=source['year'],field='录取参考线',name=school['name'] if school else row['school_name_raw'],scope=scope,value={'score':score,'reported_name':row['school_name_raw'],'reported_directional_transfer':row.get('reported_directional_transfer'),'evidence_kind':'third_party_reported'},confidence='observation',ready=False))
+    curve_path = bundle / 'historical-curve-source-audit.json'
+    if curve_path.exists():
+        audit = json.loads(curve_path.read_text())
+        for series in audit['series']:
+            scope = {'admission_unit': audit['scope'], 'source_pages': series['pdf_pages'],
+                     'source_sha256': audit['sha256'], 'missing_fields': series['missing_fields']}
+            value = {'points': series['points'], 'candidate_count': series['candidate_count'],
+                     'max_score': series['max_score'], 'reported_percentage_base': series['published_percent_denominator'],
+                     'source': audit['source_type'], 'source_file_name': audit['file_name']}
+            output.append(dict(group='historical-curve-handbook-' + str(series['year']),
+                               url=None, file=None, year=series['year'], field='一分一段参考点',
+                               name='西安城六区', scope=scope, value=value,
+                               confidence='observation', ready=False))
     return output
 
 
