@@ -227,3 +227,8 @@ main select:focus, dialog select:focus { border-color:var(--control-hover); }
 
 .workspace-drawer .school-drawer-body > .form-stack { margin-top:0; }
 .workspace-drawer .dialog-actions { position:sticky; bottom:0; background:white; padding:12px 0 4px; border-top:1px solid var(--line); }
+
+.evidence-picker { min-width:0; }
+.evidence-picker-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.evidence-picker-actions input { flex:1 1 150px; width:auto!important; min-width:0; }
+.evidence-picker-actions .button { min-height:36px; font-size:12px; }

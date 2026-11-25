@@ -125,8 +125,8 @@ function reviseSchool(section,adopted){
   const detail=libraryDetail,school=detail.school,label=section==='basic'?'学校基本信息':sectionLabels[section];
   const current=detail.facts.find(f=>f.field===label),value=adopted ? adopted.value : current?.value || {};
   const dialog=document.createElement('dialog');
-  dialog.innerHTML=`<form class="form-stack"><h2>${text(school.name)} · ${sectionLabels[section]}</h2><p>提交后进入待审核，线上资料保持当前版本。</p><label>资料年度<input name="year" type="number" min="2020" max="2100" value="${adopted?.year || current?.reference_year || 2026}" required></label>${Object.entries(schoolFields[section]).map(([key,label])=>`<label>${text(label)}<textarea name="${key}" rows="2">${text(Array.isArray(value[key])?value[key].join('\n'):value[key] ?? '')}</textarea></label>`).join('')}<label>原始证据<select name="evidence_id" required><option value="">请选择</option>${state.evidence.map(e=>`<option value="${e.id}" ${(adopted?.evidence_ids || current?.evidence_ids || []).includes(e.id)?'selected':''}>${text(e.title)}</option>`).join('')}</select></label><label>修订原因与核对说明<textarea name="reason" required></textarea></label><button class="button">提交修订</button><button type="button" data-cancel class="button secondary">取消</button></form>`;
-  document.body.appendChild(dialog);dialog.showModal();dialog.querySelector('[data-cancel]').onclick=()=>{dialog.close();dialog.remove()};
+  dialog.innerHTML=`<form class="form-stack"><h2>${text(school.name)} · ${sectionLabels[section]}</h2><p>提交后进入待审核，线上资料保持当前版本。</p><label>资料年度<input name="year" type="number" min="2020" max="2100" value="${adopted?.year || current?.reference_year || 2026}" required></label>${Object.entries(schoolFields[section]).map(([key,label])=>`<label>${text(label)}<textarea name="${key}" rows="2">${text(Array.isArray(value[key])?value[key].join('\n'):value[key] ?? '')}</textarea></label>`).join('')}<label>原始证据<select name="evidence_id" required><option value="">请选择</option>${(adopted?.evidence_ids || current?.evidence_ids || []).map(id=>`<option value="${text(id)}" selected>已关联证据</option>`).join('')}</select></label><label>修订原因与核对说明<textarea name="reason" required></textarea></label><button class="button">提交修订</button><button type="button" data-cancel class="button secondary">取消</button></form>`;
+  workspaceDrawer(dialog,school.name+' · '+sectionLabels[section]);attachEvidencePicker(dialog.querySelector('select[name=evidence_id]'));dialog.querySelector('[data-cancel]').onclick=()=>{dialog.close();dialog.remove()};
   dialog.querySelector('form').onsubmit=async event=>{
     event.preventDefault();const form=Object.fromEntries(new FormData(event.currentTarget)),payload={};
     for(const key of Object.keys(schoolFields[section])){
@@ -135,7 +135,7 @@ function reviseSchool(section,adopted){
       else if(key.endsWith('_rate') || ['cohort_year','sample_size','high_score_count'].includes(key)){if(input)payload[key]=Number(input)}
       else payload[key]=input;
     }
-    try{await dataApi(`school-library/${school.id}/revisions`,{method:'POST',body:JSON.stringify({region:'西安',reference_year:Number(form.year),section,source_fact_id:current?.id || null,value:payload,evidence_ids:[form.evidence_id],reason:form.reason})});dialog.close();dialog.remove();notice('已进入待审核；请在审核发布中核对通过');await load();await openLibrarySchool(school.id);}catch(error){notice(error.message,true)}
+    try{await dataApi(`school-library/${school.id}/revisions`,{method:'POST',body:JSON.stringify({region:'西安',reference_year:Number(form.year),section,source_fact_id:current?.id || null,value:payload,evidence_ids:[form.evidence_id],reason:form.reason})});dialog.close();dialog.remove();notice('已进入待审核；请在审核发布中核对通过');await load();await openLibrarySchool(school.id);}catch(error){dialogError(dialog,error.message)}
   };
 }
 document.addEventListener('click',async event=>{

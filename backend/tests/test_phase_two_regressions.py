@@ -89,3 +89,24 @@ def test_admin_account_update_cannot_disable_current_admin(tmp_path,monkeypatch)
         assert c.patch('/api/users/'+str(user['id']),json={'role':'collector','is_active':False}).status_code==200
     with TestClient(admin_app) as c:
         assert c.post('/api/auth/login',json={'username':'viewer_qa','password':'test-password-2'}).status_code==401
+
+
+def test_task_with_run_is_archived_and_history_remains(monkeypatch):
+    import asyncio
+    from app.core.database import SessionLocal
+    from app.domain.models import CollectionRun
+    from app.services.data_service import DataService
+    monkeypatch.setattr(settings,'data_admin_key','p2-archive')
+    monkeypatch.setattr(DataService,'_validate_collect_url',lambda *args:None)
+    h={'X-Data-Admin-Key':'p2-archive'}
+    with TestClient(app) as c:
+        job=c.post('/api/v1/data/collection-jobs',headers=h,json={'name':'隔离归档','target_url':'https://example.com'}).json()
+        async def create_history():
+            async with SessionLocal() as s:
+                run=CollectionRun(job_id=job['id'],status='failed',trigger_type='manual',idempotency_key=uuid4().hex)
+                s.add(run);await s.commit();return run.id
+        identity=asyncio.run(create_history())
+        result=c.delete('/api/v1/data/collection-jobs/'+job['id'],headers=h).json()
+        assert result=={'deleted':False,'archived':True,'runs':1}
+        assert c.get('/api/v1/data/collection-runs/'+identity,headers=h).status_code==200
+        assert c.post('/api/v1/data/collection-jobs/'+job['id']+'/run',headers=h).status_code==409
