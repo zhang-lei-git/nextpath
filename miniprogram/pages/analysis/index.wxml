@@ -8,7 +8,7 @@
     <button data-section="trend" bindtap="section">成绩名次</button>
     <button data-section="subjects" bindtap="section">学科</button>
     <button data-section="forecast" bindtap="section">中考预估</button>
-    <button data-section="schools" bindtap="section" wx:if="{{forecast.prediction_level !== 'unavailable'}}">择校</button>
+    <button data-section="schools" bindtap="section">择校</button>
     <button data-section="actions" bindtap="section" wx:if="{{view.actions.length > 0}}">下一步</button>
   </view>
   <view class="report-main">
@@ -48,13 +48,13 @@
       </view>
       <view class="scenario" id="forecast">
         <view class="report-heading">中考预估</view>
-        <view class="report-figures" wx:if="{{forecast.prediction_level !== 'unavailable' && view.forecastScore && view.forecastRank}}">
-          <view class="report-figure"><text>预计总分</text><view>{{view.forecastScore}}<text> 分</text></view></view>
-          <view class="report-figure"><text>预计{{rankRegion}}排名</text><view>{{view.forecastRank}}<text> 名</text></view></view>
+        <view class="report-figures" wx:if="{{view.forecastScore || view.forecastRank}}">
+          <view class="report-figure" wx:if="{{view.forecastScore}}"><text>预计总分</text><view>{{view.forecastScore}}<text> 分</text></view></view>
+          <view class="report-figure"><text>预计{{rankRegion}}排名</text><view>{{view.forecastRank || '暂无估算'}}<text wx:if="{{view.forecastRank}}"> 名</text></view></view>
         </view>
         <view class="report-explain">{{forecast.prediction_level === 'unavailable' ? forecast.position_note : view.forecastNote}}</view>
       </view>
-      <view class="scenario" id="schools" wx:if="{{forecast.prediction_level !== 'unavailable'}}">
+      <view class="scenario" id="schools">
         <view class="report-heading">可以关注的高中</view>
         <block wx:for="{{groups}}" wx:for-item="group" wx:key="key">
           <view class="report-group" wx:if="{{group.scenario.position_available}}">
@@ -70,7 +70,15 @@
             </view>
             <view class="action-row action-row-end" wx:if="{{group.total > 0}}"><button class="action-link" data-key="{{group.key}}" bindtap="openGroupSchools">查看本组全部 {{group.total}} 所 ›</button></view>
           </view>
+          <view class="report-group" wx:elif="{{group.observed !== null || group.scenario.total_range}}">
+            <view class="report-group-title tint">{{group.title}}</view>
+            <view class="report-explain">这组成绩暂缺可换算的区域位次，冲稳保暂无法判断。</view>
+            <view class="action-row action-row-end"><button class="action-link" data-key="{{group.key}}" bindtap="findHistoricalSchools">按校名查往年统招 ›</button></view>
+          </view>
         </block>
+        <view class="action-row action-row-end" wx:if="{{groups[0].scenario.position_available && groups[1].scenario.position_available}}">
+          <button class="action-link" data-key="current_snapshot" bindtap="findHistoricalSchools">按校名查往年统招 ›</button>
+        </view>
       </view>
       <view class="scenario" wx:if="{{targetSchool}}">
         <view class="action-row"><view class="report-heading action-content">目标高中 · {{targetSchool}}</view><button class="action-link" bindtap="openTarget">详情 ›</button></view>

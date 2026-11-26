@@ -49,13 +49,16 @@
             </view>
           </view>
         </view>
-        <view class="result-unavailable" wx:else>{{dashboard.forecast.position_note || '暂无估算排名，可先查看已保存的成绩。'}}</view>
+        <view class="result-unavailable" wx:else>这组成绩暂缺可换算的区域位次，冲稳保暂无法判断。</view>
         <view class="result-more action-row" wx:if="{{result.count}}">
           <view class="action-content muted">本组 {{result.count}} 所</view>
           <button class="action-link" bindtap="goSchools" data-scenario="{{result.key}}">查看更多 ›</button>
         </view>
         <view class="result-more action-row action-row-end" wx:elif="{{result.groups.length}}">
           <button class="action-link" bindtap="findSchools">查找学校 ›</button>
+        </view>
+        <view class="result-more action-row action-row-end" wx:else>
+          <button class="action-link" data-scenario="{{result.key}}" bindtap="findHistoricalSchools">按校名查往年统招 ›</button>
         </view>
       </view>
       <view class="target-card" wx:if="{{home.hasTarget && dashboard.forecast}}">
@@ -70,7 +73,7 @@
         <view class="target-range home-meta" wx:if="{{home.targetRank}}">该校录取参考排名 {{home.targetRank}} 名</view>
       </view>
       <button class="analysis-action" bindtap="goToAnalysis"><text>查看升学报告</text><text class="home-chevron">›</text></button>
-      <view class="action-row action-row-end"><button class="action-link find-school-link" bindtap="findSchools">查找学校 ›</button></view>
+      <view class="action-row action-row-end"><button class="action-link find-school-link" data-scenario="current" bindtap="findHistoricalSchools">按校名查往年统招 ›</button></view>
     </block>
   </block>
 </view>

@@ -22,12 +22,15 @@
       <view class="school-tags" wx:if="{{detail.overview}}">{{detail.overview}}</view>
     </view>
     <view class="detail-card card">
-      <view class="detail-title">录取参考</view>
+      <view class="detail-title">{{detail.historical ? '往年统招参考' : '录取参考'}}</view>
       <view wx:if="{{detail.rankText}}" class="rank-figure">第 {{detail.rankText}} 名<text> · 城六区参考排名</text></view>
       <view wx:if="{{detail.comparison}}" class="detail-note">{{detail.comparison}}</view>
-      <view class="detail-row" wx:for="{{detail.admissions}}" wx:key="key"><text>{{item.year}} 年 · {{item.label}}</text><text>{{item.score}} 分</text></view>
-      <view class="detail-note" wx:if="{{detail.admissions.length > 0}}">各年录取分数按当年计分口径展示。</view>
-      <view class="detail-note" wx:if="{{detail.admissions.length === 0 && !detail.rankText}}">暂无可展示的录取参考。</view>
+      <block wx:for="{{detail.admissions}}" wx:key="key">
+        <view class="detail-row"><text>{{item.year}} 年 · {{item.label}}</text><text>{{item.score}} 分</text></view>
+        <view class="detail-note" wx:if="{{item.gap}}">{{item.gap}}</view>
+      </block>
+      <view class="detail-note" wx:if="{{detail.admissions.length > 0}}">{{detail.historical ? '分差仅比较相同满分口径的往年统招参考。' : '各年录取分数按当年计分口径展示。'}}</view>
+      <view class="detail-note" wx:if="{{detail.admissions.length === 0 && !detail.rankText}}">{{detail.historical ? '该校暂无可查的往年统招分数。' : '暂无可展示的录取参考。'}}</view>
       <view class="detail-note" wx:if="{{detail.reference}}">2026 年公开预估 {{detail.reference}}<text wx:if="{{detail.referenceDate}}"> · {{detail.referenceDate}}</text>。该区间为当年公开预估。</view>
     </view>
     <view class="detail-card card">

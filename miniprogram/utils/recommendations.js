@@ -38,4 +38,15 @@ function openRecommendations(scenario, context) {
   })
 }
 
-module.exports = { recommendationGroups, openRecommendations }
+function openHistoricalSchools(context) {
+  const { region, year, scenario, score } = context
+  const fullMark = scenario?.total_full_mark
+  const range = score != null ? [score, score] : scenario?.total_range
+  const comparison = fullMark > 0 && range?.length === 2 && range.every(Number.isFinite)
+    ? `&score_range=${range.join(',')}&full_mark=${fullMark}` : ''
+  wx.navigateTo({
+    url: `/pages/schools/index?year=${year || 2027}&region=${encodeURIComponent(admissionRegion(region))}&browse=1&historical=1${comparison}`
+  })
+}
+
+module.exports = { recommendationGroups, openRecommendations, openHistoricalSchools }

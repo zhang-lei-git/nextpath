@@ -1,6 +1,6 @@
 const { request, track } = require('../../utils/request')
 const { admissionRegion } = require('../../utils/navigation')
-const { recommendationGroups, openRecommendations } = require('../../utils/recommendations')
+const { recommendationGroups, openRecommendations, openHistoricalSchools } = require('../../utils/recommendations')
 
 function formatRange(range) {
   if (!range || range.length !== 2) return ''
@@ -77,7 +77,7 @@ Page({
     const cards = [
       { key: 'current', title: '按现在的成绩看', label: examLabel(latest?.name), score: observed, scenario: current },
       { key: 'projection', title: '按中考预估看', label: '预计中考', score: formatRange(projection?.total_range), scenario: projection }
-    ].filter(card => card.key === 'current' ? latest : card.scenario?.position_available)
+    ].filter(card => card.key === 'current' ? latest : card.scenario?.position_available || card.score !== '')
       .map(card => {
         const groups = card.scenario?.position_available ? recommendationGroups(card.scenario, true) : []
         return { ...card, groups, fullList: Boolean(card.scenario?.school_candidates),
@@ -140,6 +140,12 @@ Page({
   findSchools() {
     const { cohort_year: year, admission_region: region } = this.data.dashboard
     wx.navigateTo({ url: `/pages/schools/index?year=${year}&region=${encodeURIComponent(admissionRegion(region))}&browse=1` })
+  },
+  findHistoricalSchools(event) {
+    const card = this.data.home.cards.find(item => item.key === event.currentTarget.dataset.scenario)
+    if (!card) return
+    const { cohort_year: year, admission_region: region } = this.data.dashboard
+    openHistoricalSchools({ region, year, scenario: card.scenario, score: card.key === 'current' ? card.score : null })
   },
   goToScores() { wx.redirectTo({ url: '/pages/scores/index' }) },
   showProfile() {

@@ -1,5 +1,5 @@
 const { request } = require('../../utils/request')
-const { recommendationGroups, openRecommendations } = require('../../utils/recommendations')
+const { recommendationGroups, openRecommendations, openHistoricalSchools } = require('../../utils/recommendations')
 const { buildReportView, schoolLevel } = require('../../utils/report-view')
 Page({
   data: { forecast: null, latest: null, targetSchool: null, schoolDetails:{}, year:2027, region:'西安', loading: true, loadError:false },
@@ -74,5 +74,10 @@ Page({
       label: group.key === 'current_snapshot' ? '本次成绩' : '预计中考',
       score: group.observed ?? group.scenario?.total_range?.join('–')
     })
+  },
+  findHistoricalSchools(event) {
+    const group = this.data.groups.find(item => item.key === event.currentTarget.dataset.key)
+    if (!group) return
+    openHistoricalSchools({ region: this.data.region, year: this.data.year, scenario: group.scenario, score: group.observed })
   }
 })

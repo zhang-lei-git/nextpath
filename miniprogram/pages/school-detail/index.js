@@ -18,11 +18,15 @@ Page({
         const code = decodeOption(options.code)
         const campus = decodeOption(options.campus)
         const position = decodeOption(options.position).split(',').filter(Boolean).map(Number)
+        const historical = options.historical === '1'
+        const scoreRange = decodeOption(options.score_range).split(',').filter(Boolean).map(Number)
         const data = {region, reference_year}
         if (code) data.school_code = code
         if (campus) data.campus = campus
         const result = await request({path:`/data/consumer/schools/${encodeURIComponent(name)}`,data,retryRead:true})
-        this.setData({ facts: result.facts || [], detail:buildSchoolDetail(result,{code,campus,position}), showQuotas:false })
+        this.setData({ facts: result.facts || [], detail:buildSchoolDetail(result,{
+          code, campus, position, historical, scoreRange, year: reference_year, fullMark: Number(options.full_mark),
+        }), showQuotas:false })
 
       }
     } catch (_) { this.setData({failed:true}); wx.showToast({ title: '暂时无法读取学校信息', icon: 'none' }) }

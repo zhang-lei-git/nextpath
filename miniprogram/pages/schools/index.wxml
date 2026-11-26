@@ -22,7 +22,7 @@
     <button class="secondary-button" bindtap="browseSchools">查找其他学校</button>
   </block>
   <block wx:else>
-    <view class="heading">查找学校</view>
+    <view class="heading">{{historical ? '按校名查往年统招' : '查找学校'}}</view>
     <view class="range-bar action-row">
       <view class="action-content">{{rankLow && rankHigh ? '排名第' + rankLow + '—' + rankHigh + '名' : rank ? '排名第' + rank + '名' : '全部学校'}}</view>
       <view class="filter-tools">
@@ -36,9 +36,11 @@
           <view class="filter-select">{{item.index ? item.values[item.index] : item.label}} ▾</view>
         </picker>
       </view>
-      <text>想了解的全区排名</text><input type="number" value="{{rank}}" data-field="rank" bindinput="input" placeholder="输入想了解的排名" />
+      <block wx:if="{{!historical}}">
+        <text>想了解的全区排名</text><input type="number" value="{{rank}}" data-field="rank" bindinput="input" placeholder="输入想了解的排名" />
+      </block>
       <text>学校名称</text><input value="{{query}}" data-field="query" bindinput="input" placeholder="全部学校，或输入名称" />
-      <view class="switch-row"><text>不限附近层次，查看全部</text><switch checked="{{band === 'all'}}" bindchange="changeBand" color="#16766D" /></view>
+      <view class="switch-row" wx:if="{{!historical}}"><text>不限附近层次，查看全部</text><switch checked="{{band === 'all'}}" bindchange="changeBand" color="#16766D" /></view>
       <button class="primary-button" bindtap="search" loading="{{loading}}">查找学校</button>
     </view>
     <view class="note">{{region === '西安' ? '西安城六区' : region}} · {{year}}年</view>
@@ -46,7 +48,7 @@
     <button class="school" wx:for="{{schools}}" wx:if="{{!loading}}" wx:key="name" data-name="{{item.name}}" data-code="{{item.school_code}}" data-campus="{{item.campus}}" bindtap="open">
       <view class="name"><text>{{item.name}}</text><text>›</text></view>
       <view class="muted" wx:if="{{item.district || item.ownership}}">{{item.district}}{{item.district && item.ownership ? ' · ' : ''}}{{item.ownership}}</view>
-      <view class="position" wx:if="{{item.rank_range}}">参考录取位置：第{{item.rank_range[0]}}—{{item.rank_range[1]}}名</view>
+      <view class="position" wx:if="{{!historical && item.rank_range}}">参考录取位置：第{{item.rank_range[0]}}—{{item.rank_range[1]}}名</view>
     </button>
     <view class="action-row action-row-wrap" wx:if="{{!loading && message}}">
       <view class="note action-content">{{message}}</view>

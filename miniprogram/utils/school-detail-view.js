@@ -15,15 +15,31 @@ function buildSchoolDetail(result, identity) {
     basic.school_code || identity.code || legacy.code].filter(Boolean))].join(' · ')
   const admissions = new Map()
   for (const [year,score] of Object.entries(legacy.lines || {})) {
-    if (Number.isFinite(score)) admissions.set(year + ':历史参考', {key:year + ':历史参考', year, label:'历史录取参考', score})
+    if (!identity.historical && Number.isFinite(score)) admissions.set(year + ':历史参考', {key:year + ':历史参考', year, label:'历史录取参考', score})
   }
   for (const fact of facts.filter(row => row.field === '录取参考线')) {
     if (!Number.isFinite(fact.value.score)) continue
     const type = fact.scope?.admission_type || '历史参考'
+    const unified = type === '统招参考' || (type === '统招' && ['正常批', '第一批次', '第二批次'].includes(fact.scope?.batch))
+    if (identity.historical && (!unified || fact.reference_year >= identity.year)) continue
     const key = fact.reference_year + ':' + type
-    admissions.set(key,{key,year:fact.reference_year,label:type === '历史参考' ? '历史录取参考' : type,score:fact.value.score})
+    const observed = fact.value.score_range
+    const validObserved = observed?.length === 2 && observed.every(Number.isFinite) && observed[0] <= observed[1]
+    const score = identity.historical && validObserved && observed[0] !== observed[1] ? observed.join('–') : fact.value.score
+    const entry = {key,year:fact.reference_year,label:type === '历史参考' ? '历史录取参考' : type,score}
+    const {scoreRange, fullMark} = identity
+    if (identity.historical && fullMark > 0 && fullMark === fact.value.full_mark &&
+        scoreRange?.length === 2 && scoreRange.every(value => Number.isFinite(value) && value >= 0 && value <= fullMark)) {
+      const [low, high] = validObserved ? observed : [fact.value.score, fact.value.score]
+      const minGap = Math.round((Math.min(...scoreRange) - high) * 10) / 10
+      const maxGap = Math.round((Math.max(...scoreRange) - low) * 10) / 10
+      if (minGap > 0) entry.gap = '高于往年参考 ' + (minGap === maxGap ? minGap : minGap + '–' + maxGap) + ' 分'
+      else if (maxGap < 0) entry.gap = '低于往年参考 ' + (minGap === maxGap ? -maxGap : -maxGap + '–' + -minGap) + ' 分'
+      else entry.gap = minGap === 0 && maxGap === 0 ? '与往年参考分数相同' : '与往年参考分数有重叠'
+    }
+    admissions.set(key,entry)
   }
-  const ranks = result.school_rank_range
+  const ranks = identity.historical ? null : result.school_rank_range
   const targetRanks = identity.position
   const rankText = ranks?.join('–')
   const comparison = rankText && targetRanks?.[0] > 0 ? (targetRanks[0] > ranks[1]
@@ -62,10 +78,10 @@ function buildSchoolDetail(result, identity) {
     metric('学费',condition.tuition),metric('管理',condition.management),metric('联系电话',condition.phone)])
   const tags = [...new Set([...(basic.tags || []),...(legacy.tags || [])])].filter(Boolean).join(' · ')
   const estimate = legacy.estimate
-  const reference = estimate?.range?.every(Number.isFinite) ? estimate.range.join('–') + ' 分' : ''
+  const reference = !identity.historical && estimate?.range?.every(Number.isFinite) ? estimate.range.join('–') + ' 分' : ''
   const feederQuotas = (legacy.feederQuotas || []).filter(row => row[0] && Number.isFinite(row[1]) && row[1] > 0)
     .map(([name,count]) => ({name,count}))
-  return {info, overview:basic.summary, tags, rankText, comparison,
+  return {info, overview:basic.summary, tags, rankText, comparison, historical:identity.historical,
     admissions:[...admissions.values()].sort((a,b)=>Number(b.year)-Number(a.year)),
     planRows:unique(planRows), planYear, classes, classNote:classData?.note,
     historicalClasses:!publishedClasses && classes.length > 0,
