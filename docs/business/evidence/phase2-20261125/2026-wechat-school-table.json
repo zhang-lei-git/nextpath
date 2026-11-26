@@ -1,0 +1,636 @@
+{
+  "year": 2026,
+  "admission_unit": "西安市城六区",
+  "publisher": "创艺教育美术基础部",
+  "source_url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+  "published_on": "2026-09-28",
+  "score_column": "2026年统招分数线",
+  "batch": "原表未单列",
+  "method": "逐页从公众号城六区原图目视转录，序号1–104。",
+  "rows": [
+    {
+      "row": 1,
+      "school": "西安市铁一中学",
+      "score": 622.0,
+      "reported_rank": 1591
+    },
+    {
+      "row": 2,
+      "school": "西安高新第一中学",
+      "score": 620.0,
+      "reported_rank": 2109
+    },
+    {
+      "row": 3,
+      "school": "西安交通大学附属中学",
+      "score": 620.0,
+      "reported_rank": 2109
+    },
+    {
+      "row": 4,
+      "school": "陕西师范大学附属中学",
+      "score": 616.5,
+      "reported_rank": 3007
+    },
+    {
+      "row": 5,
+      "school": "西安铁一中国际合作学校",
+      "score": 616.0,
+      "reported_rank": 3341
+    },
+    {
+      "row": 6,
+      "school": "西安铁一中滨河高级中学",
+      "score": 616.0,
+      "reported_rank": 3341
+    },
+    {
+      "row": 7,
+      "school": "西安高新一中实验中学",
+      "score": 610.0,
+      "reported_rank": 5666
+    },
+    {
+      "row": 8,
+      "school": "陕西省西安中学",
+      "score": 609.4,
+      "reported_rank": 6062
+    },
+    {
+      "row": 9,
+      "school": "西安市第三中学",
+      "score": 609.1,
+      "reported_rank": 6062
+    },
+    {
+      "row": 10,
+      "school": "铁一中陆港高级中学",
+      "score": 609.0,
+      "reported_rank": 6062
+    },
+    {
+      "row": 11,
+      "school": "西安崇是中学",
+      "score": 606.9,
+      "reported_rank": 7396
+    },
+    {
+      "row": 12,
+      "school": "西安市第一中学",
+      "score": 605.0,
+      "reported_rank": 7859
+    },
+    {
+      "row": 13,
+      "school": "西北工业大学附属中学",
+      "score": 604.0,
+      "reported_rank": 8337
+    },
+    {
+      "row": 14,
+      "school": "西安市第八十五中学",
+      "score": 603.0,
+      "reported_rank": 8827
+    },
+    {
+      "row": 15,
+      "school": "西安市曲江第一中学",
+      "score": 601.0,
+      "reported_rank": 9838
+    },
+    {
+      "row": 16,
+      "school": "西安交大附中航天高级中学",
+      "score": 598.0,
+      "reported_rank": 11311
+    },
+    {
+      "row": 17,
+      "school": "西安市第二中学(三中二分校)",
+      "score": 596.3,
+      "reported_rank": 12289
+    },
+    {
+      "row": 18,
+      "school": "西安市第八十三中学",
+      "score": 596.0,
+      "reported_rank": 12289
+    },
+    {
+      "row": 19,
+      "school": "西安市第二十六中学",
+      "score": 596.0,
+      "reported_rank": 12289
+    },
+    {
+      "row": 20,
+      "school": "西安市经开第一中学",
+      "score": 595.8,
+      "reported_rank": 12795
+    },
+    {
+      "row": 21,
+      "school": "西北大学附属中学",
+      "score": 595.3,
+      "reported_rank": 12795
+    },
+    {
+      "row": 22,
+      "school": "交大附中浐灞右岸学校",
+      "score": 593.9,
+      "reported_rank": 13845
+    },
+    {
+      "row": 23,
+      "school": "西安市庆安高级中学",
+      "score": 592.0,
+      "reported_rank": 14359
+    },
+    {
+      "row": 24,
+      "school": "太乙路中学(二十六中分校)",
+      "score": 591.9,
+      "reported_rank": 14893
+    },
+    {
+      "row": 25,
+      "school": "西安市高新第二高级中学",
+      "score": 591.0,
+      "reported_rank": 14893
+    },
+    {
+      "row": 26,
+      "school": "西安高级中学",
+      "score": 588.2,
+      "reported_rank": 16446
+    },
+    {
+      "row": 27,
+      "school": "西安市第六中学",
+      "score": 587.5,
+      "reported_rank": 16954
+    },
+    {
+      "row": 28,
+      "school": "西安市第八十九中学",
+      "score": 586.0,
+      "reported_rank": 17525
+    },
+    {
+      "row": 29,
+      "school": "西安市第六中学分校",
+      "score": 585.9,
+      "reported_rank": 18064
+    },
+    {
+      "row": 30,
+      "school": "西安电子科技大学附属中学",
+      "score": 584.1,
+      "reported_rank": 18589
+    },
+    {
+      "row": 31,
+      "school": "西安市西光中学",
+      "score": 583.9,
+      "reported_rank": 19147
+    },
+    {
+      "row": 32,
+      "school": "浐灞国际港陕西师范大学陆港学校",
+      "score": 583.5,
+      "reported_rank": 19147
+    },
+    {
+      "row": 33,
+      "school": "西安市第七十五中学",
+      "score": 583.3,
+      "reported_rank": 19147
+    },
+    {
+      "row": 34,
+      "school": "高新区第四完全中学",
+      "score": 583.0,
+      "reported_rank": 19147
+    },
+    {
+      "row": 35,
+      "school": "西安市曲江第二中学",
+      "score": 580.4,
+      "reported_rank": 20707
+    },
+    {
+      "row": 36,
+      "school": "西安高新唐南中学",
+      "score": 580.3,
+      "reported_rank": 20707
+    },
+    {
+      "row": 37,
+      "school": "西安建筑科技大学附属中学",
+      "score": 579.1,
+      "reported_rank": 21229
+    },
+    {
+      "row": 38,
+      "school": "西安市西航一中",
+      "score": 579.1,
+      "reported_rank": 21229
+    },
+    {
+      "row": 39,
+      "school": "西安市第八中学",
+      "score": 578.0,
+      "reported_rank": 21775
+    },
+    {
+      "row": 40,
+      "school": "西安国际港务区实验中学",
+      "score": 576.8,
+      "reported_rank": 22895
+    },
+    {
+      "row": 41,
+      "school": "西安市雁塔区第二中学",
+      "score": 576.0,
+      "reported_rank": 22895
+    },
+    {
+      "row": 42,
+      "school": "陕西师范大学陆港高级中学",
+      "score": 574.8,
+      "reported_rank": 23966
+    },
+    {
+      "row": 43,
+      "school": "西安市第七十二中学(西光分校)",
+      "score": 574.3,
+      "reported_rank": 23966
+    },
+    {
+      "row": 44,
+      "school": "西安市远东第二中学",
+      "score": 574.0,
+      "reported_rank": 23966
+    },
+    {
+      "row": 45,
+      "school": "西安市西大附中浐灞中学",
+      "score": 573.8,
+      "reported_rank": 24522
+    },
+    {
+      "row": 46,
+      "school": "西安市含光中学",
+      "score": 572.4,
+      "reported_rank": 25004
+    },
+    {
+      "row": 47,
+      "school": "西安市远东第一中学",
+      "score": 572.3,
+      "reported_rank": 25004
+    },
+    {
+      "row": 48,
+      "school": "西安高新第三中学",
+      "score": 572.0,
+      "reported_rank": 25004
+    },
+    {
+      "row": 49,
+      "school": "高新一中陆港中学",
+      "score": 571.0,
+      "reported_rank": 25541
+    },
+    {
+      "row": 50,
+      "school": "西安市第八十二中学",
+      "score": 570.8,
+      "reported_rank": 26025
+    },
+    {
+      "row": 51,
+      "school": "西安市第七十中学",
+      "score": 570.0,
+      "reported_rank": 26025
+    },
+    {
+      "row": 52,
+      "school": "西安市经开第三中学",
+      "score": 568.5,
+      "reported_rank": 27048
+    },
+    {
+      "row": 53,
+      "school": "西安市第六十六中学",
+      "score": 568.0,
+      "reported_rank": 27048
+    },
+    {
+      "row": 54,
+      "school": "西安市阳光中学",
+      "score": 567.9,
+      "reported_rank": 27556
+    },
+    {
+      "row": 55,
+      "school": "西安市育才中学",
+      "score": 564.0,
+      "reported_rank": 29041
+    },
+    {
+      "row": 56,
+      "school": "西安市黄河中学",
+      "score": 563.8,
+      "reported_rank": 29538
+    },
+    {
+      "row": 57,
+      "school": "西安雁南中学",
+      "score": 562.5,
+      "reported_rank": 30037
+    },
+    {
+      "row": 58,
+      "school": "西安市华山中学",
+      "score": 562.0,
+      "reported_rank": 30037
+    },
+    {
+      "row": 59,
+      "school": "西安市浐灞第二中学",
+      "score": 561.0,
+      "reported_rank": 30509
+    },
+    {
+      "row": 60,
+      "school": "西安市航天中学",
+      "score": 560.0,
+      "reported_rank": 30996
+    },
+    {
+      "row": 61,
+      "school": "西安市西电中学",
+      "score": 558.0,
+      "reported_rank": 31961
+    },
+    {
+      "row": 62,
+      "school": "西安市经开第二中学",
+      "score": 555.0,
+      "reported_rank": 33389
+    },
+    {
+      "row": 63,
+      "school": "西安市第三十四中学",
+      "score": 554.2,
+      "reported_rank": 33882
+    },
+    {
+      "row": 64,
+      "school": "西安外国语学校",
+      "score": 553.0,
+      "reported_rank": 34367
+    },
+    {
+      "row": 65,
+      "school": "西安市第十一中学",
+      "score": 552.8,
+      "reported_rank": 34843
+    },
+    {
+      "row": 66,
+      "school": "西安市第十中学",
+      "score": 551.8,
+      "reported_rank": 35314
+    },
+    {
+      "row": 67,
+      "school": "西安市第四十八中学",
+      "score": 551.1,
+      "reported_rank": 35314
+    },
+    {
+      "row": 68,
+      "school": "西安市莲湖第一中学",
+      "score": 551.0,
+      "reported_rank": 35314
+    },
+    {
+      "row": 69,
+      "school": "西安市第七十一中学",
+      "score": 550.8,
+      "reported_rank": 35740
+    },
+    {
+      "row": 70,
+      "school": "西安东仪中学",
+      "score": 550.7,
+      "reported_rank": 35740
+    },
+    {
+      "row": 71,
+      "school": "西安锦园中学",
+      "score": 547.0,
+      "reported_rank": 37069
+    },
+    {
+      "row": 72,
+      "school": "西安市第四十三中学",
+      "score": 546.0,
+      "reported_rank": 37522
+    },
+    {
+      "row": 73,
+      "school": "西安市第五十八中学",
+      "score": 544.9,
+      "reported_rank": 38389
+    },
+    {
+      "row": 74,
+      "school": "西安工业大学附中",
+      "score": 544.2,
+      "reported_rank": 38389
+    },
+    {
+      "row": 75,
+      "school": "西安太白学校",
+      "score": 544.1,
+      "reported_rank": 38389
+    },
+    {
+      "row": 76,
+      "school": "西安市中铁中学",
+      "score": 544.0,
+      "reported_rank": 38389
+    },
+    {
+      "row": 77,
+      "school": "西安市第四十六中学",
+      "score": 542.0,
+      "reported_rank": 39264
+    },
+    {
+      "row": 78,
+      "school": "西安市东城第一中学",
+      "score": 541.0,
+      "reported_rank": 39669
+    },
+    {
+      "row": 79,
+      "school": "西安市第八十六中学",
+      "score": 538.1,
+      "reported_rank": 40927
+    },
+    {
+      "row": 80,
+      "school": "西安市第三十中学",
+      "score": 538.0,
+      "reported_rank": 40927
+    },
+    {
+      "row": 81,
+      "school": "长庆二中",
+      "score": 536.8,
+      "reported_rank": 41752
+    },
+    {
+      "row": 82,
+      "school": "西安市第四十五中学",
+      "score": 536.6,
+      "reported_rank": 41752
+    },
+    {
+      "row": 83,
+      "school": "西安市五环中学",
+      "score": 536.0,
+      "reported_rank": 41752
+    },
+    {
+      "row": 84,
+      "school": "西安电子科技中学",
+      "score": 535.1,
+      "reported_rank": 42167
+    },
+    {
+      "row": 85,
+      "school": "西安市宇航中学",
+      "score": 534.8,
+      "reported_rank": 42619
+    },
+    {
+      "row": 86,
+      "school": "西安市汉都新苑中学",
+      "score": 533.3,
+      "reported_rank": 43009
+    },
+    {
+      "row": 87,
+      "school": "西安市第五十五中学",
+      "score": 533.0,
+      "reported_rank": 43009
+    },
+    {
+      "row": 88,
+      "school": "西安市大明宫中学",
+      "score": 532.9,
+      "reported_rank": 43395
+    },
+    {
+      "row": 89,
+      "school": "西安市第三十八中学",
+      "score": 531.5,
+      "reported_rank": 43756
+    },
+    {
+      "row": 90,
+      "school": "西安市第四十二中学",
+      "score": 531.1,
+      "reported_rank": 43756
+    },
+    {
+      "row": 91,
+      "school": "西安市昆仑中学",
+      "score": 531.0,
+      "reported_rank": 43756
+    },
+    {
+      "row": 92,
+      "school": "西安市第四十四中学",
+      "score": 530.0,
+      "reported_rank": 44152
+    },
+    {
+      "row": 93,
+      "school": "西安市东方中学",
+      "score": 529.5,
+      "reported_rank": 44536
+    },
+    {
+      "row": 94,
+      "school": "西安市第五十三中学",
+      "score": 529.3,
+      "reported_rank": 44536
+    },
+    {
+      "row": 95,
+      "school": "西安博迪学校",
+      "score": 528.0,
+      "reported_rank": 44899
+    },
+    {
+      "row": 96,
+      "school": "西安市第二十五中学",
+      "score": 527.1,
+      "reported_rank": 45284
+    },
+    {
+      "row": 97,
+      "school": "西安市第六十二中学",
+      "score": 525.6,
+      "reported_rank": 45984
+    },
+    {
+      "row": 98,
+      "school": "西安市庆华中学",
+      "score": 525.0,
+      "reported_rank": 45984
+    },
+    {
+      "row": 99,
+      "school": "西安藤信高级中学",
+      "score": 521.5,
+      "reported_rank": 47394
+    },
+    {
+      "row": 100,
+      "school": "西安市第十九中学",
+      "score": 520.3,
+      "reported_rank": 47715
+    },
+    {
+      "row": 101,
+      "school": "西安西港花园高级中学",
+      "score": 518.1,
+      "reported_rank": 48354
+    },
+    {
+      "row": 102,
+      "school": "西安市第三十一中学",
+      "score": 518.1,
+      "reported_rank": 48354
+    },
+    {
+      "row": 103,
+      "school": "西安市浐灞丝路学校",
+      "score": 511.8,
+      "reported_rank": 50541
+    },
+    {
+      "row": 104,
+      "school": "西安博爱学校",
+      "score": 507.8,
+      "reported_rank": null
+    }
+  ]
+}

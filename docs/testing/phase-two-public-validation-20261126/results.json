@@ -1,0 +1,4460 @@
+{
+  "status": "offline_public_reference_evaluation",
+  "school": {
+    "observations": 189,
+    "distinct_school_labels": 110,
+    "multi_publisher": 61,
+    "thresholds": {
+      "minimum_publishers": 2,
+      "comparison_spread": 2,
+      "material_conflict_spread": 5
+    },
+    "baseline_snapshot": "9049c5c3587ba1174bd2f5f9f0ec6d61411d5f5ab268695811617b272ede09fc",
+    "metrics": {
+      "samples": 39,
+      "mae": 15.82,
+      "median_absolute_error": 15.9,
+      "bias": -15.82,
+      "interval_count": 39,
+      "center_covered": 0,
+      "any_source_covered": 0,
+      "average_interval_width": 6.48,
+      "mae_lower_bound": 15.73,
+      "mae_upper_bound": 16.03
+    },
+    "strata": {
+      "600及以上": {
+        "samples": 8,
+        "mae": 11.41,
+        "median_absolute_error": 11.18,
+        "bias": -11.41,
+        "interval_count": 8,
+        "center_covered": 0,
+        "any_source_covered": 0,
+        "average_interval_width": 7.3,
+        "mae_lower_bound": 11.19,
+        "mae_upper_bound": 11.85
+      },
+      "570–599.9": {
+        "samples": 13,
+        "mae": 14.95,
+        "median_absolute_error": 15.5,
+        "bias": -14.95,
+        "interval_count": 13,
+        "center_covered": 0,
+        "any_source_covered": 0,
+        "average_interval_width": 5.55,
+        "mae_lower_bound": 14.86,
+        "mae_upper_bound": 15.25
+      },
+      "570以下": {
+        "samples": 18,
+        "mae": 18.41,
+        "median_absolute_error": 18.0,
+        "bias": -18.41,
+        "interval_count": 18,
+        "center_covered": 0,
+        "any_source_covered": 0,
+        "average_interval_width": 6.79,
+        "mae_lower_bound": 18.37,
+        "mae_upper_bound": 18.46
+      }
+    },
+    "decisions": {
+      "conflicting": 15,
+      "identity_or_baseline_unmatched": 17,
+      "single_source": 32,
+      "use_for_public_reference_diagnostic": 39,
+      "wide_reference": 7
+    },
+    "expert_candidates": [
+      "西北工业大学附属中学"
+    ],
+    "comparison_note": "两个发布者为筛选条件，彼此的原始数据链未核实。每校以观察值中位数计中心误差，使用完整观察范围做敏感性分析。",
+    "formal_verified_scores": 0,
+    "formal_observed_ranks": 0,
+    "rows": [
+      {
+        "school": "交大附中浐灞右岸学校",
+        "school_code": null,
+        "observed_range": [
+          593.9,
+          593.9
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 22,
+            "score": 593.9
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "太乙路中学(二十六中分校)",
+        "school_code": null,
+        "observed_range": [
+          591.9,
+          591.9
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 24,
+            "score": 591.9
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "浐灞国际港陕西师范大学陆港学校",
+        "school_code": null,
+        "observed_range": [
+          583.5,
+          583.5
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 32,
+            "score": 583.5
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西北大学附属中学",
+        "school_code": "010119",
+        "observed_range": [
+          595.3,
+          596.7
+        ],
+        "spread": 1.4,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 21,
+            "score": 595.3
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 17,
+            "score": 596.7
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 595.3
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 595.3,
+        "predicted_score": 577.4,
+        "predicted_score_range": [
+          574.6,
+          580.0
+        ],
+        "historical_rank": 14442,
+        "error": -17.9,
+        "error_low": -19.3,
+        "error_high": -17.9,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.4
+      },
+      {
+        "school": "西北工业大学附属中学",
+        "school_code": "010102",
+        "observed_range": [
+          604.0,
+          623.7
+        ],
+        "spread": 19.7,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 13,
+            "score": 604.0
+          },
+          {
+            "source": "新西部教育网",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzA3NDIyMzIxNA==&mid=2650678229&idx=1&sn=bb3dff7ef63d74d95c0e2cd9137fd4b3",
+            "row": 1,
+            "score": 623.3
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 1,
+            "score": 623.7
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 623.3
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": true
+      },
+      {
+        "school": "西安东仪中学",
+        "school_code": "010409",
+        "observed_range": [
+          550.7,
+          550.7
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 70,
+            "score": 550.7
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 550.7
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 550.7,
+        "predicted_score": 530.7,
+        "predicted_score_range": [
+          527.1,
+          534.2
+        ],
+        "historical_rank": 32406,
+        "error": -20.0,
+        "error_low": -20.0,
+        "error_high": -20.0,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.1
+      },
+      {
+        "school": "西安交大附中航天高级中学",
+        "school_code": null,
+        "observed_range": [
+          598.0,
+          598.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 16,
+            "score": 598.0
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安交通大学附属中学",
+        "school_code": "010103",
+        "observed_range": [
+          617.9,
+          620.3
+        ],
+        "spread": 2.4,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 3,
+            "score": 620.0
+          },
+          {
+            "source": "新西部教育网",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzA3NDIyMzIxNA==&mid=2650678229&idx=1&sn=bb3dff7ef63d74d95c0e2cd9137fd4b3",
+            "row": 4,
+            "score": 619.1
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 3,
+            "score": 620.3
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 617.9
+          }
+        ],
+        "decision": "wide_reference",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安交通大学附属中学航天高级中学",
+        "school_code": "010443",
+        "observed_range": [
+          598.3,
+          598.3
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 598.3
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安博爱学校",
+        "school_code": "010521",
+        "observed_range": [
+          507.8,
+          507.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 104,
+            "score": 507.8
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安博迪学校",
+        "school_code": "010425",
+        "observed_range": [
+          528.0,
+          528.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 95,
+            "score": 528.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安国际港务区实验中学",
+        "school_code": "010625",
+        "observed_range": [
+          576.8,
+          576.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 40,
+            "score": 576.8
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安外国语学校",
+        "school_code": "010318",
+        "observed_range": [
+          514.9,
+          553.0
+        ],
+        "spread": 38.1,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 64,
+            "score": 553.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 514.9
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安太白学校",
+        "school_code": "010427",
+        "observed_range": [
+          544.1,
+          555.6
+        ],
+        "spread": 11.5,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 75,
+            "score": 544.1
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 555.6
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安崇是中学",
+        "school_code": "010436",
+        "observed_range": [
+          606.9,
+          607.1
+        ],
+        "spread": 0.2,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 11,
+            "score": 606.9
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 607.1
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 607.0,
+        "predicted_score": 596.7,
+        "predicted_score_range": [
+          593.9,
+          599.7
+        ],
+        "historical_rank": 6176,
+        "error": -10.3,
+        "error_low": -10.4,
+        "error_high": -10.2,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.8
+      },
+      {
+        "school": "西安工业大学附中",
+        "school_code": "010120",
+        "observed_range": [
+          544.2,
+          544.2
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 74,
+            "score": 544.2
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 544.2
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 544.2,
+        "predicted_score": 528.0,
+        "predicted_score_range": [
+          524.5,
+          531.5
+        ],
+        "historical_rank": 33272,
+        "error": -16.2,
+        "error_low": -16.2,
+        "error_high": -16.2,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "西安市东城第一中学",
+        "school_code": "010609",
+        "observed_range": [
+          541.0,
+          541.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 78,
+            "score": 541.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市东方中学",
+        "school_code": "010218",
+        "observed_range": [
+          529.5,
+          529.5
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 93,
+            "score": 529.5
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 529.5
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 529.5,
+        "predicted_score": 511.3,
+        "predicted_score_range": [
+          507.8,
+          514.8
+        ],
+        "historical_rank": 38729,
+        "error": -18.2,
+        "error_low": -18.2,
+        "error_high": -18.2,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "西安市中铁中学",
+        "school_code": "010107",
+        "observed_range": [
+          544.0,
+          559.3
+        ],
+        "spread": 15.3,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 76,
+            "score": 544.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 559.3
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市五环中学",
+        "school_code": "010610",
+        "observed_range": [
+          536.0,
+          536.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 83,
+            "score": 536.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市华山中学",
+        "school_code": "010216",
+        "observed_range": [
+          552.6,
+          562.0
+        ],
+        "spread": 9.4,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 58,
+            "score": 562.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 552.6
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市含光中学",
+        "school_code": "010106",
+        "observed_range": [
+          572.4,
+          572.4
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 46,
+            "score": 572.4
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 572.4
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 572.4,
+        "predicted_score": 560.8,
+        "predicted_score_range": [
+          558.0,
+          563.6
+        ],
+        "historical_rank": 21179,
+        "error": -11.6,
+        "error_low": -11.6,
+        "error_high": -11.6,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.6
+      },
+      {
+        "school": "西安市大明宫中学",
+        "school_code": "010210",
+        "observed_range": [
+          532.9,
+          532.9
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 88,
+            "score": 532.9
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 532.9
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 532.9,
+        "predicted_score": 520.4,
+        "predicted_score_range": [
+          516.9,
+          523.9
+        ],
+        "historical_rank": 35746,
+        "error": -12.5,
+        "error_low": -12.5,
+        "error_high": -12.5,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "西安市宇航中学",
+        "school_code": "010620",
+        "observed_range": [
+          534.8,
+          534.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 85,
+            "score": 534.8
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市庆华中学",
+        "school_code": "010615",
+        "observed_range": [
+          525.0,
+          525.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 98,
+            "score": 525.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市庆安高级中学",
+        "school_code": "010313",
+        "observed_range": [
+          592.0,
+          592.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 23,
+            "score": 592.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市昆仑中学",
+        "school_code": "010217",
+        "observed_range": [
+          531.0,
+          533.3
+        ],
+        "spread": 2.3,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 91,
+            "score": 531.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 533.3
+          }
+        ],
+        "decision": "wide_reference",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市曲江第一中学",
+        "school_code": "010441",
+        "observed_range": [
+          597.9,
+          601.0
+        ],
+        "spread": 3.1,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 15,
+            "score": 601.0
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 14,
+            "score": 597.9
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 597.9
+          }
+        ],
+        "decision": "wide_reference",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市曲江第二中学",
+        "school_code": "010444",
+        "observed_range": [
+          579.9,
+          580.4
+        ],
+        "spread": 0.5,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 35,
+            "score": 580.4
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 579.9
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 580.15,
+        "predicted_score": 569.0,
+        "predicted_score_range": [
+          566.1,
+          571.8
+        ],
+        "historical_rank": 17855,
+        "error": -11.15,
+        "error_low": -11.4,
+        "error_high": -10.9,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.7
+      },
+      {
+        "school": "西安市汉都新苑中学",
+        "school_code": "010511",
+        "observed_range": [
+          533.3,
+          533.3
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 86,
+            "score": 533.3
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 533.3
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 533.3,
+        "predicted_score": 516.3,
+        "predicted_score_range": [
+          512.8,
+          519.8
+        ],
+        "historical_rank": 37098,
+        "error": -17.0,
+        "error_low": -17.0,
+        "error_high": -17.0,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "西安市浐灞丝路学校",
+        "school_code": null,
+        "observed_range": [
+          511.8,
+          511.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 103,
+            "score": 511.8
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市浐灞第二中学",
+        "school_code": "010550",
+        "observed_range": [
+          561.0,
+          561.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 59,
+            "score": 561.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 561
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 561.0,
+        "predicted_score": 543.2,
+        "predicted_score_range": [
+          539.7,
+          546.6
+        ],
+        "historical_rank": 28296,
+        "error": -17.8,
+        "error_low": -17.8,
+        "error_high": -17.8,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 6.9
+      },
+      {
+        "school": "西安市第一中学",
+        "school_code": "010301",
+        "observed_range": [
+          605.0,
+          605.8
+        ],
+        "spread": 0.8,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 12,
+            "score": 605.0
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 10,
+            "score": 605.8
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 605.4
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 605.4,
+        "predicted_score": 593.0,
+        "predicted_score_range": [
+          590.3,
+          595.8
+        ],
+        "historical_rank": 7675,
+        "error": -12.4,
+        "error_low": -12.8,
+        "error_high": -12.0,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.5
+      },
+      {
+        "school": "西安市第七十一中学",
+        "school_code": "010113",
+        "observed_range": [
+          550.8,
+          550.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 69,
+            "score": 550.8
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 550.8
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 550.8,
+        "predicted_score": 533.5,
+        "predicted_score_range": [
+          530.0,
+          537.0
+        ],
+        "historical_rank": 31488,
+        "error": -17.3,
+        "error_low": -17.3,
+        "error_high": -17.3,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "西安市第七十中学",
+        "school_code": "010320",
+        "observed_range": [
+          561.7,
+          570.0
+        ],
+        "spread": 8.3,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 51,
+            "score": 570.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 561.7
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第七十二中学(西光分校)",
+        "school_code": null,
+        "observed_range": [
+          574.3,
+          574.3
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 43,
+            "score": 574.3
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第七十五中学",
+        "school_code": "010506",
+        "observed_range": [
+          583.3,
+          583.3
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 33,
+            "score": 583.3
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 583.3
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 583.3,
+        "predicted_score": 567.4,
+        "predicted_score_range": [
+          564.6,
+          570.3
+        ],
+        "historical_rank": 18487,
+        "error": -15.9,
+        "error_low": -15.9,
+        "error_high": -15.9,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.7
+      },
+      {
+        "school": "西安市第三中学",
+        "school_code": "010104",
+        "observed_range": [
+          609.1,
+          609.4
+        ],
+        "spread": 0.3,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 9,
+            "score": 609.1
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 9,
+            "score": 609.4
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 609.1
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 609.1,
+        "predicted_score": 597.9,
+        "predicted_score_range": [
+          595.0,
+          601.0
+        ],
+        "historical_rank": 5728,
+        "error": -11.2,
+        "error_low": -11.5,
+        "error_high": -11.2,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 6.0
+      },
+      {
+        "school": "西安市第三十一中学",
+        "school_code": null,
+        "observed_range": [
+          518.1,
+          518.1
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 102,
+            "score": 518.1
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第三十中学",
+        "school_code": "010208",
+        "observed_range": [
+          538.0,
+          538.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 80,
+            "score": 538.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第三十八中学",
+        "school_code": "010203",
+        "observed_range": [
+          531.5,
+          531.5
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 89,
+            "score": 531.5
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 531.5
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 531.5,
+        "predicted_score": 515.5,
+        "predicted_score_range": [
+          512.0,
+          519.0
+        ],
+        "historical_rank": 37352,
+        "error": -16.0,
+        "error_low": -16.0,
+        "error_high": -16.0,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "西安市第三十四中学",
+        "school_code": "010602",
+        "observed_range": [
+          554.2,
+          554.2
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 63,
+            "score": 554.2
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第二中学",
+        "school_code": "010108",
+        "observed_range": [
+          596.3,
+          596.3
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 596.3
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第二中学(三中二分校)",
+        "school_code": null,
+        "observed_range": [
+          596.3,
+          596.3
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 17,
+            "score": 596.3
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第二十五中学",
+        "school_code": "010304",
+        "observed_range": [
+          527.1,
+          527.1
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 96,
+            "score": 527.1
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 527.1
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 527.1,
+        "predicted_score": 499.0,
+        "predicted_score_range": [
+          495.4,
+          502.5
+        ],
+        "historical_rank": 42759,
+        "error": -28.1,
+        "error_low": -28.1,
+        "error_high": -28.1,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.1
+      },
+      {
+        "school": "西安市第二十六中学",
+        "school_code": "010112",
+        "observed_range": [
+          596.0,
+          597.3
+        ],
+        "spread": 1.3,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 19,
+            "score": 596.0
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 15,
+            "score": 597.3
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 596
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 596,
+        "predicted_score": 584.4,
+        "predicted_score_range": [
+          581.8,
+          587.1
+        ],
+        "historical_rank": 11343,
+        "error": -11.6,
+        "error_low": -12.9,
+        "error_high": -11.6,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.3
+      },
+      {
+        "school": "西安市第五十三中学",
+        "school_code": "010403",
+        "observed_range": [
+          529.3,
+          529.3
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 94,
+            "score": 529.3
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第五十五中学",
+        "school_code": "010603",
+        "observed_range": [
+          533.0,
+          533.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 87,
+            "score": 533.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第五十八中学",
+        "school_code": "010512",
+        "observed_range": [
+          544.9,
+          544.9
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 73,
+            "score": 544.9
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 544.9
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 544.9,
+        "predicted_score": 520.8,
+        "predicted_score_range": [
+          517.3,
+          524.3
+        ],
+        "historical_rank": 35619,
+        "error": -24.1,
+        "error_low": -24.1,
+        "error_high": -24.1,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "西安市第八中学",
+        "school_code": "010131",
+        "observed_range": [
+          578.0,
+          589.6
+        ],
+        "spread": 11.6,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 39,
+            "score": 578.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 589.6
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第八十三中学",
+        "school_code": "010202",
+        "observed_range": [
+          596.0,
+          604.0
+        ],
+        "spread": 8.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 18,
+            "score": 596.0
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 11,
+            "score": 604.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 603.8
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第八十九中学",
+        "school_code": "010205",
+        "observed_range": [
+          586.0,
+          597.2
+        ],
+        "spread": 11.2,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 28,
+            "score": 586.0
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 16,
+            "score": 597.2
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 595.9
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第八十二中学",
+        "school_code": "010114",
+        "observed_range": [
+          570.8,
+          570.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 50,
+            "score": 570.8
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 570.8
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 570.8,
+        "predicted_score": 559.5,
+        "predicted_score_range": [
+          556.9,
+          562.2
+        ],
+        "historical_rank": 21724,
+        "error": -11.3,
+        "error_low": -11.3,
+        "error_high": -11.3,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.3
+      },
+      {
+        "school": "西安市第八十五中学",
+        "school_code": "010406",
+        "observed_range": [
+          602.5,
+          603.0
+        ],
+        "spread": 0.5,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 14,
+            "score": 603.0
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 13,
+            "score": 602.5
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 602.75,
+        "predicted_score": 589.9,
+        "predicted_score_range": [
+          587.2,
+          592.6
+        ],
+        "historical_rank": 8975,
+        "error": -12.85,
+        "error_low": -13.1,
+        "error_high": -12.6,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.4
+      },
+      {
+        "school": "西安市第八十六中学",
+        "school_code": "010115",
+        "observed_range": [
+          538.1,
+          538.1
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 79,
+            "score": 538.1
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第六中学",
+        "school_code": "010105",
+        "observed_range": [
+          587.5,
+          587.5
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 27,
+            "score": 587.5
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 587.5
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 587.5,
+        "predicted_score": 568.5,
+        "predicted_score_range": [
+          565.7,
+          571.3
+        ],
+        "historical_rank": 18045,
+        "error": -19.0,
+        "error_low": -19.0,
+        "error_high": -19.0,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.6
+      },
+      {
+        "school": "西安市第六中学分校",
+        "school_code": "010145",
+        "observed_range": [
+          585.9,
+          585.9
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 29,
+            "score": 585.9
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 585.9
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 585.9,
+        "predicted_score": 569.4,
+        "predicted_score_range": [
+          566.5,
+          572.2
+        ],
+        "historical_rank": 17697,
+        "error": -16.5,
+        "error_low": -16.5,
+        "error_high": -16.5,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.7
+      },
+      {
+        "school": "西安市第六十二中学",
+        "school_code": "010604",
+        "observed_range": [
+          525.6,
+          525.6
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 97,
+            "score": 525.6
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第六十六中学",
+        "school_code": "010505",
+        "observed_range": [
+          568.0,
+          568.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 53,
+            "score": 568.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第十一中学",
+        "school_code": "010501",
+        "observed_range": [
+          552.8,
+          552.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 65,
+            "score": 552.8
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 552.8
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 552.8,
+        "predicted_score": 531.3,
+        "predicted_score_range": [
+          527.8,
+          534.8
+        ],
+        "historical_rank": 32201,
+        "error": -21.5,
+        "error_low": -21.5,
+        "error_high": -21.5,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "西安市第十中学",
+        "school_code": "010302",
+        "observed_range": [
+          551.8,
+          551.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 66,
+            "score": 551.8
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第十九中学",
+        "school_code": "010601",
+        "observed_range": [
+          520.3,
+          520.3
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 100,
+            "score": 520.3
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第四十三中学",
+        "school_code": "010206",
+        "observed_range": [
+          527.3,
+          546.0
+        ],
+        "spread": 18.7,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 72,
+            "score": 546.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 527.3
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第四十二中学",
+        "school_code": "010305",
+        "observed_range": [
+          531.1,
+          531.1
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 90,
+            "score": 531.1
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 531.1
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 531.1,
+        "predicted_score": 508.3,
+        "predicted_score_range": [
+          504.8,
+          511.8
+        ],
+        "historical_rank": 39699,
+        "error": -22.8,
+        "error_low": -22.8,
+        "error_high": -22.8,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "西安市第四十五中学",
+        "school_code": "010401",
+        "observed_range": [
+          536.6,
+          536.6
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 82,
+            "score": 536.6
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第四十八中学",
+        "school_code": "010503",
+        "observed_range": [
+          551.1,
+          551.1
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 67,
+            "score": 551.1
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 551.1
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 551.1,
+        "predicted_score": 547.1,
+        "predicted_score_range": [
+          544.0,
+          549.6
+        ],
+        "historical_rank": 26896,
+        "error": -4.0,
+        "error_low": -4.0,
+        "error_high": -4.0,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.6
+      },
+      {
+        "school": "西安市第四十六中学",
+        "school_code": "010402",
+        "observed_range": [
+          542.0,
+          542.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 77,
+            "score": 542.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市第四十四中学",
+        "school_code": "010306",
+        "observed_range": [
+          530.0,
+          536.8
+        ],
+        "spread": 6.8,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 92,
+            "score": 530.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 536.8
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市经开第一中学",
+        "school_code": "010531",
+        "observed_range": [
+          595.8,
+          595.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 20,
+            "score": 595.8
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 595.8
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 595.8,
+        "predicted_score": 582.9,
+        "predicted_score_range": [
+          580.3,
+          585.5
+        ],
+        "historical_rank": 12033,
+        "error": -12.9,
+        "error_low": -12.9,
+        "error_high": -12.9,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.2
+      },
+      {
+        "school": "西安市经开第三中学",
+        "school_code": "010535",
+        "observed_range": [
+          568.5,
+          568.5
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 52,
+            "score": 568.5
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 568.5
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 568.5,
+        "predicted_score": 554.2,
+        "predicted_score_range": [
+          550.3,
+          556.5
+        ],
+        "historical_rank": 24260,
+        "error": -14.3,
+        "error_low": -14.3,
+        "error_high": -14.3,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 6.2
+      },
+      {
+        "school": "西安市经开第二中学",
+        "school_code": "010528",
+        "observed_range": [
+          555.0,
+          555.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 62,
+            "score": 555.0
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市育才中学",
+        "school_code": "010405",
+        "observed_range": [
+          560.3,
+          564.0
+        ],
+        "spread": 3.7,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 55,
+            "score": 564.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 560.3
+          }
+        ],
+        "decision": "wide_reference",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市航天中学",
+        "school_code": "010415",
+        "observed_range": [
+          560.0,
+          569.1
+        ],
+        "spread": 9.1,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 60,
+            "score": 560.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 569.1
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市航天城第一中学",
+        "school_code": "010449",
+        "observed_range": [
+          596.1,
+          596.1
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 596.1
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市航天城第二中学",
+        "school_code": "010923",
+        "observed_range": [
+          589,
+          589
+        ],
+        "spread": 0,
+        "observations": [
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 589
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市莲湖第一中学",
+        "school_code": "010321",
+        "observed_range": [
+          551.0,
+          559.5
+        ],
+        "spread": 8.5,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 68,
+            "score": 551.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 559.5
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市西光中学",
+        "school_code": "010215",
+        "observed_range": [
+          583.9,
+          583.9
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 31,
+            "score": 583.9
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 583.9
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 583.9,
+        "predicted_score": 568.4,
+        "predicted_score_range": [
+          565.6,
+          571.3
+        ],
+        "historical_rank": 18076,
+        "error": -15.5,
+        "error_low": -15.5,
+        "error_high": -15.5,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.7
+      },
+      {
+        "school": "西安市西大附中浐灞中学",
+        "school_code": "010532",
+        "observed_range": [
+          573.8,
+          573.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 45,
+            "score": 573.8
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市西电中学",
+        "school_code": "010310",
+        "observed_range": [
+          556.3,
+          558.0
+        ],
+        "spread": 1.7,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 61,
+            "score": 558.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 556.3
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 557.15,
+        "predicted_score": 534.7,
+        "predicted_score_range": [
+          531.2,
+          538.2
+        ],
+        "historical_rank": 31079,
+        "error": -22.45,
+        "error_low": -23.3,
+        "error_high": -21.6,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "西安市西航一中",
+        "school_code": "010510",
+        "observed_range": [
+          579.1,
+          579.1
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 38,
+            "score": 579.1
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 579.1
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 579.1,
+        "predicted_score": 561.2,
+        "predicted_score_range": [
+          558.4,
+          564.0
+        ],
+        "historical_rank": 21019,
+        "error": -17.9,
+        "error_low": -17.9,
+        "error_high": -17.9,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.6
+      },
+      {
+        "school": "西安市远东第一中学",
+        "school_code": "010312",
+        "observed_range": [
+          572.3,
+          572.3
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 47,
+            "score": 572.3
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市远东第二中学",
+        "school_code": "010316",
+        "observed_range": [
+          574.0,
+          574.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 44,
+            "score": 574.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市铁一中学",
+        "school_code": "010118",
+        "observed_range": [
+          622.0,
+          623.3
+        ],
+        "spread": 1.3,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 1,
+            "score": 622.0
+          },
+          {
+            "source": "新西部教育网",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzA3NDIyMzIxNA==&mid=2650678229&idx=1&sn=bb3dff7ef63d74d95c0e2cd9137fd4b3",
+            "row": 2,
+            "score": 622.4
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 2,
+            "score": 623.3
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 622.4
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 622.4,
+        "predicted_score": 610.7,
+        "predicted_score_range": [
+          606.4,
+          617.8
+        ],
+        "historical_rank": 1688,
+        "error": -11.7,
+        "error_low": -12.6,
+        "error_high": -11.3,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 11.4
+      },
+      {
+        "school": "西安市阳光中学",
+        "school_code": null,
+        "observed_range": [
+          567.9,
+          567.9
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 54,
+            "score": 567.9
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市雁塔区第二中学",
+        "school_code": "010451",
+        "observed_range": [
+          576.0,
+          579.9
+        ],
+        "spread": 3.9,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 41,
+            "score": 576.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 579.9
+          }
+        ],
+        "decision": "wide_reference",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市高新第二高级中学",
+        "school_code": "010448",
+        "observed_range": [
+          591.0,
+          591.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 25,
+            "score": 591.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安市黄河中学",
+        "school_code": "010214",
+        "observed_range": [
+          563.8,
+          563.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 56,
+            "score": 563.8
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 563.8
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 563.8,
+        "predicted_score": 548.8,
+        "predicted_score_range": [
+          546.4,
+          551.9
+        ],
+        "historical_rank": 26095,
+        "error": -15.0,
+        "error_low": -15.0,
+        "error_high": -15.0,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.5
+      },
+      {
+        "school": "西安建筑科技大学附属中学",
+        "school_code": "010122",
+        "observed_range": [
+          579.1,
+          579.1
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 37,
+            "score": 579.1
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安电子科技中学",
+        "school_code": "010413",
+        "observed_range": [
+          532.4,
+          535.1
+        ],
+        "spread": 2.7,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 84,
+            "score": 535.1
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 532.4
+          }
+        ],
+        "decision": "wide_reference",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安电子科技大学附属中学",
+        "school_code": "010408",
+        "observed_range": [
+          582.3,
+          584.1
+        ],
+        "spread": 1.8,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 30,
+            "score": 584.1
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 582.3
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 583.2,
+        "predicted_score": 565.1,
+        "predicted_score_range": [
+          562.2,
+          567.9
+        ],
+        "historical_rank": 19435,
+        "error": -18.1,
+        "error_low": -19.0,
+        "error_high": -17.2,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.7
+      },
+      {
+        "school": "西安藤信高级中学",
+        "school_code": "010424",
+        "observed_range": [
+          521.5,
+          521.5
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 99,
+            "score": 521.5
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安西港花园高级中学",
+        "school_code": "010621",
+        "observed_range": [
+          518.1,
+          518.1
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 101,
+            "score": 518.1
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安铁一中国际合作学校",
+        "school_code": "010128",
+        "observed_range": [
+          616.0,
+          616.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 5,
+            "score": 616.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安铁一中滨河高级中学",
+        "school_code": "010618",
+        "observed_range": [
+          615.4,
+          616.0
+        ],
+        "spread": 0.6,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 6,
+            "score": 616.0
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 6,
+            "score": 615.4
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 615.7,
+        "predicted_score": 604.9,
+        "predicted_score_range": [
+          601.4,
+          608.7
+        ],
+        "historical_rank": 3300,
+        "error": -10.8,
+        "error_low": -11.1,
+        "error_high": -10.5,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.3
+      },
+      {
+        "school": "西安锦园中学",
+        "school_code": "010526",
+        "observed_range": [
+          523.2,
+          547.0
+        ],
+        "spread": 23.8,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 71,
+            "score": 547.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 523.2
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安雁南中学",
+        "school_code": "010437",
+        "observed_range": [
+          562.5,
+          562.5
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 57,
+            "score": 562.5
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 562.5
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 562.5,
+        "predicted_score": 543.3,
+        "predicted_score_range": [
+          539.8,
+          546.6
+        ],
+        "historical_rank": 28270,
+        "error": -19.2,
+        "error_low": -19.2,
+        "error_high": -19.2,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 6.8
+      },
+      {
+        "school": "西安高新一中实验中学",
+        "school_code": "010453",
+        "observed_range": [
+          610.0,
+          610.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 7,
+            "score": 610.0
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安高新一中沣东中学",
+        "school_code": null,
+        "observed_range": [
+          603.5,
+          603.5
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 12,
+            "score": 603.5
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安高新唐南中学",
+        "school_code": "010434",
+        "observed_range": [
+          580.3,
+          580.3
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 36,
+            "score": 580.3
+          }
+        ],
+        "decision": "single_source",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安高新第一中学",
+        "school_code": "010430",
+        "observed_range": [
+          619.5,
+          620.8
+        ],
+        "spread": 1.3,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 2,
+            "score": 620.0
+          },
+          {
+            "source": "新西部教育网",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzA3NDIyMzIxNA==&mid=2650678229&idx=1&sn=bb3dff7ef63d74d95c0e2cd9137fd4b3",
+            "row": 3,
+            "score": 620.8
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 4,
+            "score": 619.5
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 619.5
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 619.75,
+        "predicted_score": 608.6,
+        "predicted_score_range": [
+          604.9,
+          614.3
+        ],
+        "historical_rank": 2162,
+        "error": -11.15,
+        "error_low": -12.2,
+        "error_high": -10.9,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 9.4
+      },
+      {
+        "school": "西安高新第三中学",
+        "school_code": "010440",
+        "observed_range": [
+          572.0,
+          589.7
+        ],
+        "spread": 17.7,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 48,
+            "score": 572.0
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 589.7
+          }
+        ],
+        "decision": "conflicting",
+        "potential_expert_case": false
+      },
+      {
+        "school": "西安高级中学",
+        "school_code": "010530",
+        "observed_range": [
+          588.2,
+          588.2
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 26,
+            "score": 588.2
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 588.2
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 588.2,
+        "predicted_score": 573.2,
+        "predicted_score_range": [
+          570.4,
+          576.0
+        ],
+        "historical_rank": 16149,
+        "error": -15.0,
+        "error_low": -15.0,
+        "error_high": -15.0,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 5.6
+      },
+      {
+        "school": "铁一中陆港高级中学",
+        "school_code": null,
+        "observed_range": [
+          609.0,
+          609.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 10,
+            "score": 609.0
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "长庆二中",
+        "school_code": "010529",
+        "observed_range": [
+          536.8,
+          536.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 81,
+            "score": 536.8
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 536.8
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 536.8,
+        "predicted_score": 511.8,
+        "predicted_score_range": [
+          508.3,
+          515.3
+        ],
+        "historical_rank": 38576,
+        "error": -25.0,
+        "error_low": -25.0,
+        "error_high": -25.0,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.0
+      },
+      {
+        "school": "陕西师范大学附属中学",
+        "school_code": "010407",
+        "observed_range": [
+          616.5,
+          616.8
+        ],
+        "spread": 0.3,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 4,
+            "score": 616.5
+          },
+          {
+            "source": "新西部教育网",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzA3NDIyMzIxNA==&mid=2650678229&idx=1&sn=bb3dff7ef63d74d95c0e2cd9137fd4b3",
+            "row": 5,
+            "score": 616.8
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 5,
+            "score": 616.6
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 616.6
+          }
+        ],
+        "decision": "use_for_public_reference_diagnostic",
+        "potential_expert_case": false,
+        "reference_center": 616.6,
+        "predicted_score": 605.7,
+        "predicted_score_range": [
+          602.1,
+          609.7
+        ],
+        "historical_rank": 3063,
+        "error": -10.9,
+        "error_low": -11.1,
+        "error_high": -10.8,
+        "center_covered": false,
+        "any_source_covered": false,
+        "width": 7.6
+      },
+      {
+        "school": "陕西师范大学附属中学长安校区",
+        "school_code": "010418",
+        "observed_range": [
+          613.9,
+          613.9
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 7,
+            "score": 613.9
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "陕西师范大学陆港高级中学",
+        "school_code": null,
+        "observed_range": [
+          574.8,
+          574.8
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 42,
+            "score": 574.8
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "陕西省西安中学",
+        "school_code": "010527",
+        "observed_range": [
+          609.4,
+          611.8
+        ],
+        "spread": 2.4,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 8,
+            "score": 609.4
+          },
+          {
+            "source": "西安学业规划郑燕",
+            "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+            "row": 8,
+            "score": 611.8
+          },
+          {
+            "source": "小红书图表",
+            "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+            "row": null,
+            "score": 609.4
+          }
+        ],
+        "decision": "wide_reference",
+        "potential_expert_case": false
+      },
+      {
+        "school": "高新一中陆港中学",
+        "school_code": null,
+        "observed_range": [
+          571.0,
+          571.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 49,
+            "score": 571.0
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      },
+      {
+        "school": "高新区第四完全中学",
+        "school_code": null,
+        "observed_range": [
+          583.0,
+          583.0
+        ],
+        "spread": 0.0,
+        "observations": [
+          {
+            "source": "创艺教育美术基础部",
+            "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+            "row": 34,
+            "score": 583.0
+          }
+        ],
+        "decision": "identity_or_baseline_unmatched",
+        "potential_expert_case": false
+      }
+    ]
+  },
+  "curve": {
+    "coverage": [
+      511,
+      633
+    ],
+    "population_estimates": [
+      80543,
+      80547
+    ],
+    "max_percentile_difference_pp": 0.00312,
+    "historical_2025_warnings": [
+      "声明的考生人数小于曲线最大累计位次，百分位口径不可用"
+    ],
+    "cross_read_points": 57,
+    "reported_school_ranks": 103,
+    "school_ranks_equal_to_a_distribution_anchor": 103,
+    "same_year_interpolation": {
+      "anchors": 14,
+      "results": {
+        "samples": 109,
+        "mae": 54.68,
+        "median_absolute_error": 30,
+        "bias": 34.57
+      },
+      "covered": 109
+    },
+    "historical_raw_scaling": {
+      "reference_overlap": 102,
+      "evaluation_points": 109,
+      "results": {
+        "samples": 102,
+        "mae": 7988.89,
+        "median_absolute_error": 8751.5,
+        "bias": -7988.89
+      },
+      "note": "只按满分比例缩放分数，原始累计位次不做人口归一化，反映口径和模型的混合偏差。"
+    },
+    "rows": [
+      {
+        "score": 632,
+        "reference_rank": 121,
+        "error": 91,
+        "interval_covered": true,
+        "old_raw_rank_error": null
+      },
+      {
+        "score": 631,
+        "reference_rank": 184,
+        "error": 153,
+        "interval_covered": true,
+        "old_raw_rank_error": null
+      },
+      {
+        "score": 630,
+        "reference_rank": 269,
+        "error": 194,
+        "interval_covered": true,
+        "old_raw_rank_error": null
+      },
+      {
+        "score": 629,
+        "reference_rank": 350,
+        "error": 239,
+        "interval_covered": true,
+        "old_raw_rank_error": null
+      },
+      {
+        "score": 628,
+        "reference_rank": 462,
+        "error": 252,
+        "interval_covered": true,
+        "old_raw_rank_error": null
+      },
+      {
+        "score": 627,
+        "reference_rank": 596,
+        "error": 244,
+        "interval_covered": true,
+        "old_raw_rank_error": null
+      },
+      {
+        "score": 626,
+        "reference_rank": 752,
+        "error": 214,
+        "interval_covered": true,
+        "old_raw_rank_error": null
+      },
+      {
+        "score": 625,
+        "reference_rank": 916,
+        "error": 176,
+        "interval_covered": true,
+        "old_raw_rank_error": -837
+      },
+      {
+        "score": 624,
+        "reference_rank": 1125,
+        "error": 92,
+        "interval_covered": true,
+        "old_raw_rank_error": -996
+      },
+      {
+        "score": 622,
+        "reference_rank": 1591,
+        "error": 63,
+        "interval_covered": true,
+        "old_raw_rank_error": -1365
+      },
+      {
+        "score": 621,
+        "reference_rank": 1845,
+        "error": 120,
+        "interval_covered": true,
+        "old_raw_rank_error": -1570
+      },
+      {
+        "score": 620,
+        "reference_rank": 2109,
+        "error": 168,
+        "interval_covered": true,
+        "old_raw_rank_error": -1765
+      },
+      {
+        "score": 619,
+        "reference_rank": 2407,
+        "error": 181,
+        "interval_covered": true,
+        "old_raw_rank_error": -1973
+      },
+      {
+        "score": 618,
+        "reference_rank": 2714,
+        "error": 185,
+        "interval_covered": true,
+        "old_raw_rank_error": -2191
+      },
+      {
+        "score": 617,
+        "reference_rank": 3007,
+        "error": 203,
+        "interval_covered": true,
+        "old_raw_rank_error": -2394
+      },
+      {
+        "score": 616,
+        "reference_rank": 3341,
+        "error": 180,
+        "interval_covered": true,
+        "old_raw_rank_error": -2599
+      },
+      {
+        "score": 615,
+        "reference_rank": 3690,
+        "error": 143,
+        "interval_covered": true,
+        "old_raw_rank_error": -2792
+      },
+      {
+        "score": 614,
+        "reference_rank": 4072,
+        "error": 72,
+        "interval_covered": true,
+        "old_raw_rank_error": -3018
+      },
+      {
+        "score": 612,
+        "reference_rank": 4852,
+        "error": 40,
+        "interval_covered": true,
+        "old_raw_rank_error": -3443
+      },
+      {
+        "score": 611,
+        "reference_rank": 5267,
+        "error": 62,
+        "interval_covered": true,
+        "old_raw_rank_error": -3639
+      },
+      {
+        "score": 610,
+        "reference_rank": 5666,
+        "error": 101,
+        "interval_covered": true,
+        "old_raw_rank_error": -3818
+      },
+      {
+        "score": 609,
+        "reference_rank": 6062,
+        "error": 142,
+        "interval_covered": true,
+        "old_raw_rank_error": -3995
+      },
+      {
+        "score": 608,
+        "reference_rank": 6510,
+        "error": 131,
+        "interval_covered": true,
+        "old_raw_rank_error": -4158
+      },
+      {
+        "score": 607,
+        "reference_rank": 6947,
+        "error": 131,
+        "interval_covered": true,
+        "old_raw_rank_error": -4291
+      },
+      {
+        "score": 606,
+        "reference_rank": 7396,
+        "error": 119,
+        "interval_covered": true,
+        "old_raw_rank_error": -4436
+      },
+      {
+        "score": 605,
+        "reference_rank": 7859,
+        "error": 94,
+        "interval_covered": true,
+        "old_raw_rank_error": -4595
+      },
+      {
+        "score": 604,
+        "reference_rank": 8337,
+        "error": 53,
+        "interval_covered": true,
+        "old_raw_rank_error": -4750
+      },
+      {
+        "score": 602,
+        "reference_rank": 9322,
+        "error": 7,
+        "interval_covered": true,
+        "old_raw_rank_error": -5083
+      },
+      {
+        "score": 601,
+        "reference_rank": 9838,
+        "error": -7,
+        "interval_covered": true,
+        "old_raw_rank_error": -5273
+      },
+      {
+        "score": 600,
+        "reference_rank": 10307,
+        "error": 25,
+        "interval_covered": true,
+        "old_raw_rank_error": -5373
+      },
+      {
+        "score": 599,
+        "reference_rank": 10768,
+        "error": 66,
+        "interval_covered": true,
+        "old_raw_rank_error": -5464
+      },
+      {
+        "score": 598,
+        "reference_rank": 11311,
+        "error": 25,
+        "interval_covered": true,
+        "old_raw_rank_error": -5638
+      },
+      {
+        "score": 597,
+        "reference_rank": 11779,
+        "error": 59,
+        "interval_covered": true,
+        "old_raw_rank_error": -5733
+      },
+      {
+        "score": 596,
+        "reference_rank": 12289,
+        "error": 51,
+        "interval_covered": true,
+        "old_raw_rank_error": -5835
+      },
+      {
+        "score": 595,
+        "reference_rank": 12795,
+        "error": 46,
+        "interval_covered": true,
+        "old_raw_rank_error": -5932
+      },
+      {
+        "score": 594,
+        "reference_rank": 13313,
+        "error": 30,
+        "interval_covered": true,
+        "old_raw_rank_error": -6042
+      },
+      {
+        "score": 592,
+        "reference_rank": 14359,
+        "error": 16,
+        "interval_covered": true,
+        "old_raw_rank_error": -6262
+      },
+      {
+        "score": 591,
+        "reference_rank": 14893,
+        "error": 12,
+        "interval_covered": true,
+        "old_raw_rank_error": -6379
+      },
+      {
+        "score": 590,
+        "reference_rank": 15419,
+        "error": 17,
+        "interval_covered": true,
+        "old_raw_rank_error": -6488
+      },
+      {
+        "score": 589,
+        "reference_rank": 15915,
+        "error": 51,
+        "interval_covered": true,
+        "old_raw_rank_error": -6563
+      },
+      {
+        "score": 588,
+        "reference_rank": 16446,
+        "error": 50,
+        "interval_covered": true,
+        "old_raw_rank_error": -6659
+      },
+      {
+        "score": 587,
+        "reference_rank": 16954,
+        "error": 72,
+        "interval_covered": true,
+        "old_raw_rank_error": -6733
+      },
+      {
+        "score": 586,
+        "reference_rank": 17525,
+        "error": 31,
+        "interval_covered": true,
+        "old_raw_rank_error": -6870
+      },
+      {
+        "score": 585,
+        "reference_rank": 18064,
+        "error": 23,
+        "interval_covered": true,
+        "old_raw_rank_error": -6972
+      },
+      {
+        "score": 584,
+        "reference_rank": 18589,
+        "error": 28,
+        "interval_covered": true,
+        "old_raw_rank_error": -7056
+      },
+      {
+        "score": 582,
+        "reference_rank": 19696,
+        "error": -12,
+        "interval_covered": true,
+        "old_raw_rank_error": -7280
+      },
+      {
+        "score": 581,
+        "reference_rank": 20197,
+        "error": 25,
+        "interval_covered": true,
+        "old_raw_rank_error": -7340
+      },
+      {
+        "score": 580,
+        "reference_rank": 20707,
+        "error": 53,
+        "interval_covered": true,
+        "old_raw_rank_error": -7407
+      },
+      {
+        "score": 579,
+        "reference_rank": 21229,
+        "error": 68,
+        "interval_covered": true,
+        "old_raw_rank_error": -7487
+      },
+      {
+        "score": 578,
+        "reference_rank": 21775,
+        "error": 59,
+        "interval_covered": true,
+        "old_raw_rank_error": -7591
+      },
+      {
+        "score": 577,
+        "reference_rank": 22334,
+        "error": 38,
+        "interval_covered": true,
+        "old_raw_rank_error": -7728
+      },
+      {
+        "score": 576,
+        "reference_rank": 22895,
+        "error": 15,
+        "interval_covered": true,
+        "old_raw_rank_error": -7884
+      },
+      {
+        "score": 575,
+        "reference_rank": 23469,
+        "error": -22,
+        "interval_covered": true,
+        "old_raw_rank_error": -8053
+      },
+      {
+        "score": 574,
+        "reference_rank": 23966,
+        "error": 18,
+        "interval_covered": true,
+        "old_raw_rank_error": -8145
+      },
+      {
+        "score": 572,
+        "reference_rank": 25004,
+        "error": 20,
+        "interval_covered": true,
+        "old_raw_rank_error": -8372
+      },
+      {
+        "score": 571,
+        "reference_rank": 25541,
+        "error": -16,
+        "interval_covered": true,
+        "old_raw_rank_error": -8504
+      },
+      {
+        "score": 570,
+        "reference_rank": 26025,
+        "error": 2,
+        "interval_covered": true,
+        "old_raw_rank_error": -8583
+      },
+      {
+        "score": 569,
+        "reference_rank": 26551,
+        "error": -23,
+        "interval_covered": true,
+        "old_raw_rank_error": -8705
+      },
+      {
+        "score": 568,
+        "reference_rank": 27048,
+        "error": -18,
+        "interval_covered": true,
+        "old_raw_rank_error": -8798
+      },
+      {
+        "score": 567,
+        "reference_rank": 27556,
+        "error": -24,
+        "interval_covered": true,
+        "old_raw_rank_error": -8902
+      },
+      {
+        "score": 566,
+        "reference_rank": 28066,
+        "error": -33,
+        "interval_covered": true,
+        "old_raw_rank_error": -9008
+      },
+      {
+        "score": 565,
+        "reference_rank": 28539,
+        "error": -4,
+        "interval_covered": true,
+        "old_raw_rank_error": -9076
+      },
+      {
+        "score": 564,
+        "reference_rank": 29041,
+        "error": -5,
+        "interval_covered": true,
+        "old_raw_rank_error": -9173
+      },
+      {
+        "score": 562,
+        "reference_rank": 30037,
+        "error": -16,
+        "interval_covered": true,
+        "old_raw_rank_error": -9358
+      },
+      {
+        "score": 561,
+        "reference_rank": 30509,
+        "error": -5,
+        "interval_covered": true,
+        "old_raw_rank_error": -9420
+      },
+      {
+        "score": 560,
+        "reference_rank": 30996,
+        "error": -9,
+        "interval_covered": true,
+        "old_raw_rank_error": -9496
+      },
+      {
+        "score": 559,
+        "reference_rank": 31496,
+        "error": -26,
+        "interval_covered": true,
+        "old_raw_rank_error": -9586
+      },
+      {
+        "score": 558,
+        "reference_rank": 31961,
+        "error": -9,
+        "interval_covered": true,
+        "old_raw_rank_error": -9635
+      },
+      {
+        "score": 557,
+        "reference_rank": 32418,
+        "error": 17,
+        "interval_covered": true,
+        "old_raw_rank_error": -9580
+      },
+      {
+        "score": 556,
+        "reference_rank": 32901,
+        "error": 17,
+        "interval_covered": true,
+        "old_raw_rank_error": -9550
+      },
+      {
+        "score": 555,
+        "reference_rank": 33389,
+        "error": 12,
+        "interval_covered": true,
+        "old_raw_rank_error": -9525
+      },
+      {
+        "score": 554,
+        "reference_rank": 33882,
+        "error": 2,
+        "interval_covered": true,
+        "old_raw_rank_error": -9538
+      },
+      {
+        "score": 552,
+        "reference_rank": 34843,
+        "error": -29,
+        "interval_covered": true,
+        "old_raw_rank_error": -9917
+      },
+      {
+        "score": 551,
+        "reference_rank": 35314,
+        "error": -52,
+        "interval_covered": true,
+        "old_raw_rank_error": -10096
+      },
+      {
+        "score": 550,
+        "reference_rank": 35740,
+        "error": -30,
+        "interval_covered": true,
+        "old_raw_rank_error": -10189
+      },
+      {
+        "score": 549,
+        "reference_rank": 36178,
+        "error": -21,
+        "interval_covered": true,
+        "old_raw_rank_error": -10160
+      },
+      {
+        "score": 548,
+        "reference_rank": 36631,
+        "error": -27,
+        "interval_covered": true,
+        "old_raw_rank_error": -10146
+      },
+      {
+        "score": 547,
+        "reference_rank": 37069,
+        "error": -17,
+        "interval_covered": true,
+        "old_raw_rank_error": -10117
+      },
+      {
+        "score": 546,
+        "reference_rank": 37522,
+        "error": -22,
+        "interval_covered": true,
+        "old_raw_rank_error": -10149
+      },
+      {
+        "score": 545,
+        "reference_rank": 37939,
+        "error": 8,
+        "interval_covered": true,
+        "old_raw_rank_error": -10234
+      },
+      {
+        "score": 544,
+        "reference_rank": 38389,
+        "error": 5,
+        "interval_covered": true,
+        "old_raw_rank_error": -10352
+      },
+      {
+        "score": 542,
+        "reference_rank": 39264,
+        "error": -5,
+        "interval_covered": true,
+        "old_raw_rank_error": -10565
+      },
+      {
+        "score": 541,
+        "reference_rank": 39669,
+        "error": 6,
+        "interval_covered": true,
+        "old_raw_rank_error": -10643
+      },
+      {
+        "score": 540,
+        "reference_rank": 40097,
+        "error": -5,
+        "interval_covered": true,
+        "old_raw_rank_error": -10744
+      },
+      {
+        "score": 539,
+        "reference_rank": 40518,
+        "error": -9,
+        "interval_covered": true,
+        "old_raw_rank_error": -10838
+      },
+      {
+        "score": 538,
+        "reference_rank": 40927,
+        "error": -1,
+        "interval_covered": true,
+        "old_raw_rank_error": -10921
+      },
+      {
+        "score": 537,
+        "reference_rank": 41312,
+        "error": 30,
+        "interval_covered": true,
+        "old_raw_rank_error": -10980
+      },
+      {
+        "score": 536,
+        "reference_rank": 41752,
+        "error": 7,
+        "interval_covered": true,
+        "old_raw_rank_error": -11094
+      },
+      {
+        "score": 535,
+        "reference_rank": 42167,
+        "error": 9,
+        "interval_covered": true,
+        "old_raw_rank_error": -11183
+      },
+      {
+        "score": 534,
+        "reference_rank": 42619,
+        "error": -27,
+        "interval_covered": true,
+        "old_raw_rank_error": -11308
+      },
+      {
+        "score": 532,
+        "reference_rank": 43395,
+        "error": -17,
+        "interval_covered": true,
+        "old_raw_rank_error": -11430
+      },
+      {
+        "score": 531,
+        "reference_rank": 43756,
+        "error": -8,
+        "interval_covered": true,
+        "old_raw_rank_error": -11464
+      },
+      {
+        "score": 530,
+        "reference_rank": 44152,
+        "error": -35,
+        "interval_covered": true,
+        "old_raw_rank_error": -11533
+      },
+      {
+        "score": 529,
+        "reference_rank": 44536,
+        "error": -49,
+        "interval_covered": true,
+        "old_raw_rank_error": -11590
+      },
+      {
+        "score": 528,
+        "reference_rank": 44899,
+        "error": -43,
+        "interval_covered": true,
+        "old_raw_rank_error": -11626
+      },
+      {
+        "score": 527,
+        "reference_rank": 45284,
+        "error": -59,
+        "interval_covered": true,
+        "old_raw_rank_error": -11685
+      },
+      {
+        "score": 526,
+        "reference_rank": 45625,
+        "error": -30,
+        "interval_covered": true,
+        "old_raw_rank_error": -11699
+      },
+      {
+        "score": 525,
+        "reference_rank": 45984,
+        "error": -20,
+        "interval_covered": true,
+        "old_raw_rank_error": -11731
+      },
+      {
+        "score": 524,
+        "reference_rank": 46333,
+        "error": 1,
+        "interval_covered": true,
+        "old_raw_rank_error": -11753
+      },
+      {
+        "score": 522,
+        "reference_rank": 47051,
+        "error": -27,
+        "interval_covered": true,
+        "old_raw_rank_error": -11818
+      },
+      {
+        "score": 521,
+        "reference_rank": 47394,
+        "error": -49,
+        "interval_covered": true,
+        "old_raw_rank_error": -11835
+      },
+      {
+        "score": 520,
+        "reference_rank": 47715,
+        "error": -49,
+        "interval_covered": true,
+        "old_raw_rank_error": -11830
+      },
+      {
+        "score": 519,
+        "reference_rank": 48023,
+        "error": -36,
+        "interval_covered": true,
+        "old_raw_rank_error": -11811
+      },
+      {
+        "score": 518,
+        "reference_rank": 48354,
+        "error": -46,
+        "interval_covered": true,
+        "old_raw_rank_error": -11816
+      },
+      {
+        "score": 517,
+        "reference_rank": 48679,
+        "error": -49,
+        "interval_covered": true,
+        "old_raw_rank_error": -11814
+      },
+      {
+        "score": 516,
+        "reference_rank": 48981,
+        "error": -30,
+        "interval_covered": true,
+        "old_raw_rank_error": -11789
+      },
+      {
+        "score": 515,
+        "reference_rank": 49304,
+        "error": -32,
+        "interval_covered": true,
+        "old_raw_rank_error": -11785
+      },
+      {
+        "score": 514,
+        "reference_rank": 49632,
+        "error": -39,
+        "interval_covered": true,
+        "old_raw_rank_error": -11786
+      },
+      {
+        "score": 512,
+        "reference_rank": 50232,
+        "error": -4,
+        "interval_covered": true,
+        "old_raw_rank_error": -11732
+      }
+    ]
+  },
+  "score_coordinate_sensitivity": {
+    "note": "把网上两个2025规模线索当作敏感性情景，并使用2026出分后分段表重新换算历史位次；用于定位误差，不能用于考前评价或模型启用。",
+    "scenarios": [
+      {
+        "historical_population_assumption": 73783,
+        "baseline_on_same_rows": {
+          "samples": 39,
+          "mae": 15.82,
+          "median_absolute_error": 15.9,
+          "bias": -15.82
+        },
+        "observed_curve_mapping": {
+          "samples": 39,
+          "mae": 2.87,
+          "median_absolute_error": 2.2,
+          "bias": 0.17
+        },
+        "pairs": [
+          {
+            "school": "西北大学附属中学",
+            "score": 589.3,
+            "baseline_error": -17.9,
+            "mapped_error": -6.0
+          },
+          {
+            "school": "西安东仪中学",
+            "score": 550.9,
+            "baseline_error": -20.0,
+            "mapped_error": 0.2
+          },
+          {
+            "school": "西安崇是中学",
+            "score": 607.5,
+            "baseline_error": -10.3,
+            "mapped_error": 0.5
+          },
+          {
+            "school": "西安工业大学附中",
+            "score": 548.7,
+            "baseline_error": -16.2,
+            "mapped_error": 4.5
+          },
+          {
+            "school": "西安市东方中学",
+            "score": 534.8,
+            "baseline_error": -18.2,
+            "mapped_error": 5.3
+          },
+          {
+            "school": "西安市含光中学",
+            "score": 575.6,
+            "baseline_error": -11.6,
+            "mapped_error": 3.2
+          },
+          {
+            "school": "西安市大明宫中学",
+            "score": 542.6,
+            "baseline_error": -12.5,
+            "mapped_error": 9.7
+          },
+          {
+            "school": "西安市曲江第二中学",
+            "score": 582.4,
+            "baseline_error": -11.15,
+            "mapped_error": 2.25
+          },
+          {
+            "school": "西安市汉都新苑中学",
+            "score": 539.0,
+            "baseline_error": -17.0,
+            "mapped_error": 5.7
+          },
+          {
+            "school": "西安市浐灞第二中学",
+            "score": 560.2,
+            "baseline_error": -17.8,
+            "mapped_error": -0.8
+          },
+          {
+            "school": "西安市第一中学",
+            "score": 603.9,
+            "baseline_error": -12.4,
+            "mapped_error": -1.5
+          },
+          {
+            "school": "西安市第七十一中学",
+            "score": 553.0,
+            "baseline_error": -17.3,
+            "mapped_error": 2.2
+          },
+          {
+            "school": "西安市第七十五中学",
+            "score": 581.0,
+            "baseline_error": -15.9,
+            "mapped_error": -2.3
+          },
+          {
+            "school": "西安市第三中学",
+            "score": 608.6,
+            "baseline_error": -11.2,
+            "mapped_error": -0.5
+          },
+          {
+            "school": "西安市第三十八中学",
+            "score": 538.4,
+            "baseline_error": -16.0,
+            "mapped_error": 6.9
+          },
+          {
+            "school": "西安市第二十五中学",
+            "score": 523.1,
+            "baseline_error": -28.1,
+            "mapped_error": -4.0
+          },
+          {
+            "school": "西安市第二十六中学",
+            "score": 595.8,
+            "baseline_error": -11.6,
+            "mapped_error": -0.2
+          },
+          {
+            "school": "西安市第五十八中学",
+            "score": 542.9,
+            "baseline_error": -24.1,
+            "mapped_error": -2.0
+          },
+          {
+            "school": "西安市第八十二中学",
+            "score": 574.5,
+            "baseline_error": -11.3,
+            "mapped_error": 3.7
+          },
+          {
+            "school": "西安市第八十五中学",
+            "score": 601.1,
+            "baseline_error": -12.85,
+            "mapped_error": -1.65
+          },
+          {
+            "school": "西安市第六中学",
+            "score": 582.0,
+            "baseline_error": -19.0,
+            "mapped_error": -5.5
+          },
+          {
+            "school": "西安市第六中学分校",
+            "score": 582.7,
+            "baseline_error": -16.5,
+            "mapped_error": -3.2
+          },
+          {
+            "school": "西安市第十一中学",
+            "score": 551.3,
+            "baseline_error": -21.5,
+            "mapped_error": -1.5
+          },
+          {
+            "school": "西安市第四十二中学",
+            "score": 532.1,
+            "baseline_error": -22.8,
+            "mapped_error": 1.0
+          },
+          {
+            "school": "西安市第四十八中学",
+            "score": 563.4,
+            "baseline_error": -4.0,
+            "mapped_error": 12.3
+          },
+          {
+            "school": "西安市经开第一中学",
+            "score": 594.3,
+            "baseline_error": -12.9,
+            "mapped_error": -1.5
+          },
+          {
+            "school": "西安市经开第三中学",
+            "score": 569.1,
+            "baseline_error": -14.3,
+            "mapped_error": 0.6
+          },
+          {
+            "school": "西安市西光中学",
+            "score": 581.9,
+            "baseline_error": -15.5,
+            "mapped_error": -2.0
+          },
+          {
+            "school": "西安市西电中学",
+            "score": 553.9,
+            "baseline_error": -22.45,
+            "mapped_error": -3.25
+          },
+          {
+            "school": "西安市西航一中",
+            "score": 575.9,
+            "baseline_error": -17.9,
+            "mapped_error": -3.2
+          },
+          {
+            "school": "西安市铁一中学",
+            "score": 621.0,
+            "baseline_error": -11.7,
+            "mapped_error": -1.4
+          },
+          {
+            "school": "西安市黄河中学",
+            "score": 565.1,
+            "baseline_error": -15.0,
+            "mapped_error": 1.3
+          },
+          {
+            "school": "西安电子科技大学附属中学",
+            "score": 579.0,
+            "baseline_error": -18.1,
+            "mapped_error": -4.2
+          },
+          {
+            "school": "西安铁一中滨河高级中学",
+            "score": 615.3,
+            "baseline_error": -10.8,
+            "mapped_error": -0.4
+          },
+          {
+            "school": "西安雁南中学",
+            "score": 560.3,
+            "baseline_error": -19.2,
+            "mapped_error": -2.2
+          },
+          {
+            "school": "西安高新第一中学",
+            "score": 619.2,
+            "baseline_error": -11.15,
+            "mapped_error": -0.55
+          },
+          {
+            "school": "西安高级中学",
+            "score": 585.8,
+            "baseline_error": -15.0,
+            "mapped_error": -2.4
+          },
+          {
+            "school": "长庆二中",
+            "score": 535.1,
+            "baseline_error": -25.0,
+            "mapped_error": -1.7
+          },
+          {
+            "school": "陕西师范大学附属中学",
+            "score": 616.0,
+            "baseline_error": -10.9,
+            "mapped_error": -0.6
+          }
+        ]
+      },
+      {
+        "historical_population_assumption": 75850,
+        "baseline_on_same_rows": {
+          "samples": 39,
+          "mae": 15.82,
+          "median_absolute_error": 15.9,
+          "bias": -15.82
+        },
+        "observed_curve_mapping": {
+          "samples": 39,
+          "mae": 3.05,
+          "median_absolute_error": 1.5,
+          "bias": 1.6
+        },
+        "pairs": [
+          {
+            "school": "西北大学附属中学",
+            "score": 590.2,
+            "baseline_error": -17.9,
+            "mapped_error": -5.1
+          },
+          {
+            "school": "西安东仪中学",
+            "score": 552.9,
+            "baseline_error": -20.0,
+            "mapped_error": 2.2
+          },
+          {
+            "school": "西安崇是中学",
+            "score": 607.9,
+            "baseline_error": -10.3,
+            "mapped_error": 0.9
+          },
+          {
+            "school": "西安工业大学附中",
+            "score": 551.0,
+            "baseline_error": -16.2,
+            "mapped_error": 6.8
+          },
+          {
+            "school": "西安市东方中学",
+            "score": 537.5,
+            "baseline_error": -18.2,
+            "mapped_error": 8.0
+          },
+          {
+            "school": "西安市含光中学",
+            "score": 576.7,
+            "baseline_error": -11.6,
+            "mapped_error": 4.3
+          },
+          {
+            "school": "西安市大明宫中学",
+            "score": 545.0,
+            "baseline_error": -12.5,
+            "mapped_error": 12.1
+          },
+          {
+            "school": "西安市曲江第二中学",
+            "score": 583.3,
+            "baseline_error": -11.15,
+            "mapped_error": 3.15
+          },
+          {
+            "school": "西安市汉都新苑中学",
+            "score": 541.7,
+            "baseline_error": -17.0,
+            "mapped_error": 8.4
+          },
+          {
+            "school": "西安市浐灞第二中学",
+            "score": 562.0,
+            "baseline_error": -17.8,
+            "mapped_error": 1.0
+          },
+          {
+            "school": "西安市第一中学",
+            "score": 604.4,
+            "baseline_error": -12.4,
+            "mapped_error": -1.0
+          },
+          {
+            "school": "西安市第七十一中学",
+            "score": 554.9,
+            "baseline_error": -17.3,
+            "mapped_error": 4.1
+          },
+          {
+            "school": "西安市第七十五中学",
+            "score": 582.1,
+            "baseline_error": -15.9,
+            "mapped_error": -1.2
+          },
+          {
+            "school": "西安市第三中学",
+            "score": 609.0,
+            "baseline_error": -11.2,
+            "mapped_error": -0.1
+          },
+          {
+            "school": "西安市第三十八中学",
+            "score": 541.0,
+            "baseline_error": -16.0,
+            "mapped_error": 9.5
+          },
+          {
+            "school": "西安市第二十五中学",
+            "score": 526.6,
+            "baseline_error": -28.1,
+            "mapped_error": -0.5
+          },
+          {
+            "school": "西安市第二十六中学",
+            "score": 596.5,
+            "baseline_error": -11.6,
+            "mapped_error": 0.5
+          },
+          {
+            "school": "西安市第五十八中学",
+            "score": 545.3,
+            "baseline_error": -24.1,
+            "mapped_error": 0.4
+          },
+          {
+            "school": "西安市第八十二中学",
+            "score": 575.7,
+            "baseline_error": -11.3,
+            "mapped_error": 4.9
+          },
+          {
+            "school": "西安市第八十五中学",
+            "score": 601.6,
+            "baseline_error": -12.85,
+            "mapped_error": -1.15
+          },
+          {
+            "school": "西安市第六中学",
+            "score": 583.0,
+            "baseline_error": -19.0,
+            "mapped_error": -4.5
+          },
+          {
+            "school": "西安市第六中学分校",
+            "score": 583.6,
+            "baseline_error": -16.5,
+            "mapped_error": -2.3
+          },
+          {
+            "school": "西安市第十一中学",
+            "score": 553.4,
+            "baseline_error": -21.5,
+            "mapped_error": 0.6
+          },
+          {
+            "school": "西安市第四十二中学",
+            "score": 535.0,
+            "baseline_error": -22.8,
+            "mapped_error": 3.9
+          },
+          {
+            "school": "西安市第四十八中学",
+            "score": 565.0,
+            "baseline_error": -4.0,
+            "mapped_error": 13.9
+          },
+          {
+            "school": "西安市经开第一中学",
+            "score": 595.0,
+            "baseline_error": -12.9,
+            "mapped_error": -0.8
+          },
+          {
+            "school": "西安市经开第三中学",
+            "score": 570.5,
+            "baseline_error": -14.3,
+            "mapped_error": 2.0
+          },
+          {
+            "school": "西安市西光中学",
+            "score": 582.9,
+            "baseline_error": -15.5,
+            "mapped_error": -1.0
+          },
+          {
+            "school": "西安市西电中学",
+            "score": 555.8,
+            "baseline_error": -22.45,
+            "mapped_error": -1.35
+          },
+          {
+            "school": "西安市西航一中",
+            "score": 577.0,
+            "baseline_error": -17.9,
+            "mapped_error": -2.1
+          },
+          {
+            "school": "西安市铁一中学",
+            "score": 621.2,
+            "baseline_error": -11.7,
+            "mapped_error": -1.2
+          },
+          {
+            "school": "西安市黄河中学",
+            "score": 566.7,
+            "baseline_error": -15.0,
+            "mapped_error": 2.9
+          },
+          {
+            "school": "西安电子科技大学附属中学",
+            "score": 580.1,
+            "baseline_error": -18.1,
+            "mapped_error": -3.1
+          },
+          {
+            "school": "西安铁一中滨河高级中学",
+            "score": 615.5,
+            "baseline_error": -10.8,
+            "mapped_error": -0.2
+          },
+          {
+            "school": "西安雁南中学",
+            "score": 562.0,
+            "baseline_error": -19.2,
+            "mapped_error": -0.5
+          },
+          {
+            "school": "西安高新第一中学",
+            "score": 619.4,
+            "baseline_error": -11.15,
+            "mapped_error": -0.35
+          },
+          {
+            "school": "西安高级中学",
+            "score": 586.7,
+            "baseline_error": -15.0,
+            "mapped_error": -1.5
+          },
+          {
+            "school": "长庆二中",
+            "score": 537.9,
+            "baseline_error": -25.0,
+            "mapped_error": 1.1
+          },
+          {
+            "school": "陕西师范大学附属中学",
+            "score": 616.3,
+            "baseline_error": -10.9,
+            "mapped_error": -0.3
+          }
+        ]
+      }
+    ]
+  }
+}
