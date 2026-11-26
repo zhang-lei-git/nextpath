@@ -1,0 +1,10 @@
+{
+  "release_id": "20778ce6-16db-4118-9681-e3d2918a3931",
+  "rollback_release_id": "a8907a36-ef9b-478e-9f51-95ed0c3f51d7",
+  "official_history_records_verified": 24,
+  "school_code_routes_verified": 20,
+  "old_siyuan_code_excluded": true,
+  "forecast_2026_facts": 106,
+  "public_api_healthy": true,
+  "production_fingerprints_equal": true
+}

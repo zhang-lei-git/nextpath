@@ -1,0 +1,201 @@
+{
+  "year": 2026,
+  "region": "西安",
+  "admission_unit": "西安市城六区",
+  "source_type": "西安市教育局公告及附件表格",
+  "verified_on": "2026-11-26",
+  "rounds": [
+    {
+      "field": "普通高中第一次征集志愿",
+      "track": "普通高中",
+      "round": 1,
+      "published_on": "2026-08-01",
+      "application_date": "2026-08-02",
+      "application_hours": "08:00–18:00",
+      "threshold": 492,
+      "remaining_seats": 1393,
+      "eligibility": "城六区492分及以上、未被任何学校录取的考生",
+      "url": "https://edu.xa.gov.cn/xwzx/tzgg/2083392782479757314.html",
+      "schools": [
+        {
+          "code": "010208",
+          "school": "西安市第三十中学",
+          "remaining": 136
+        },
+        {
+          "code": "010219",
+          "school": "西安市第八十九中学分校",
+          "remaining": 43
+        },
+        {
+          "code": "010421",
+          "school": "西安曲江德闳学校",
+          "remaining": 47
+        },
+        {
+          "code": "010435",
+          "school": "西安景泓高级中学",
+          "remaining": 294
+        },
+        {
+          "code": "010623",
+          "school": "西安思源中学",
+          "remaining": 279
+        },
+        {
+          "code": "010629",
+          "school": "西安市第六十五中学",
+          "remaining": 107
+        },
+        {
+          "code": "011103",
+          "school": "陕西实验高级中学",
+          "remaining": 30
+        },
+        {
+          "code": "011203",
+          "school": "西安鸿德高级中学",
+          "remaining": 189
+        },
+        {
+          "code": "011408",
+          "school": "西咸新区黄冈泾河中学",
+          "remaining": 268
+        }
+      ]
+    },
+    {
+      "field": "普通高中第二次征集志愿",
+      "track": "普通高中",
+      "round": 2,
+      "published_on": "2026-08-03",
+      "application_date": "2026-08-03",
+      "application_hours": "08:30–16:30",
+      "threshold": 465,
+      "remaining_seats": 570,
+      "eligibility": "城六区465分及以上、未被任何普通高中学校录取的考生",
+      "url": "https://edu.xa.gov.cn/xxgk/wsbs/ptzxjy/2084059802426748930.html",
+      "schools": [
+        {
+          "code": "010421",
+          "school": "西安曲江德闳学校",
+          "remaining": 46
+        },
+        {
+          "code": "010435",
+          "school": "西安景泓高级中学",
+          "remaining": 281
+        },
+        {
+          "code": "011203",
+          "school": "西安鸿德高级中学",
+          "remaining": 121
+        },
+        {
+          "code": "011408",
+          "school": "西咸新区黄冈泾河中学",
+          "remaining": 122
+        }
+      ]
+    },
+    {
+      "field": "试点综合高中班征集志愿",
+      "track": "试点综合高中班",
+      "round": 1,
+      "published_on": "2026-08-04",
+      "application_date": "2026-08-05",
+      "application_hours": "08:00–16:00",
+      "threshold": 465,
+      "remaining_seats": 614,
+      "total_seats": 4700,
+      "already_admitted": 4086,
+      "eligibility": "城六区465分及以上、未被任何学校录取的考生",
+      "url": "https://edu.xa.gov.cn/xxgk/wsbs/ptzxjy/2084456782842327042.html",
+      "schools": [
+        {
+          "code": "010172",
+          "school": "西安领航职业高级中学",
+          "partner": "西安锦园中学",
+          "remaining": 53
+        },
+        {
+          "code": "010482",
+          "school": "西安博雅艺术职业高中有限公司",
+          "partner": "西安蓝田工业园高级中学",
+          "remaining": 49
+        },
+        {
+          "code": "010491",
+          "school": "西安东方职业高级中学",
+          "partner": "西安博迪学校",
+          "remaining": 76
+        },
+        {
+          "code": "010497",
+          "school": "西安华跃职业高级中学",
+          "partner": "西安外国语学校",
+          "remaining": 42
+        },
+        {
+          "code": "010576",
+          "school": "西安工业经济综合职业高中",
+          "partner": "西安锦园中学",
+          "remaining": 9
+        },
+        {
+          "code": "010671",
+          "school": "西安交通职业学校",
+          "partner": "西安西港花园高级中学",
+          "remaining": 135
+        },
+        {
+          "code": "010672",
+          "school": "西安育华职业高中",
+          "partner": "西安思源中学",
+          "remaining": 84
+        },
+        {
+          "code": "010676",
+          "school": "西安铁道职业学校",
+          "partner": "西安锦园中学",
+          "remaining": 57
+        },
+        {
+          "code": "010677",
+          "school": "西安新高教职业高中",
+          "partner": "西安太白学校",
+          "remaining": 26
+        },
+        {
+          "code": "011459",
+          "school": "西安涉外职业高中",
+          "partner": "西咸泾河泾华学校",
+          "remaining": 48
+        },
+        {
+          "code": "011460",
+          "school": "西咸新区丝路艺术职业学校",
+          "partner": "西安外国语学校",
+          "remaining": 35
+        }
+      ]
+    }
+  ],
+  "distribution_search": {
+    "source_url": "https://baijiahao.baidu.com/s?id=1876575624176012254",
+    "reported_candidates": 128105,
+    "reported_candidates_scope": "西安市全市",
+    "usable_new_points": 0
+  },
+  "identity_notes": [
+    {
+      "school": "西安思源中学",
+      "announcement_code": "010623",
+      "directory_code": "010133",
+      "decision": "保留公告代码和公告名称；现有目录不跨码关联。"
+    },
+    {
+      "decision": "试点综合高中班的学校代码属于主办校，合作校名称保存在附属字段，按主办校保存行。"
+    }
+  ]
+}

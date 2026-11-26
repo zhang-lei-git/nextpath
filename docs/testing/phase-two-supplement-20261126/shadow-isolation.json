@@ -1,0 +1,138 @@
+{
+  "isolated_candidate_output_equal_before_after": true,
+  "qualification_assessed": false,
+  "historical_score_only_comparison_490_5": [
+    {
+      "track": "普通高中",
+      "round": 1,
+      "threshold": 492,
+      "score_at_or_above_historical_threshold": false,
+      "remaining_seats": 1393
+    },
+    {
+      "track": "普通高中",
+      "round": 2,
+      "threshold": 465,
+      "score_at_or_above_historical_threshold": true,
+      "remaining_seats": 570
+    },
+    {
+      "track": "试点综合高中班",
+      "round": 1,
+      "threshold": 465,
+      "score_at_or_above_historical_threshold": true,
+      "remaining_seats": 614
+    }
+  ],
+  "fixed_input_replays": [
+    {
+      "case": 1,
+      "groups": {
+        "current": {
+          "scores": [
+            515.0,
+            515.0
+          ],
+          "ranks": [
+            42859,
+            55747
+          ],
+          "position_available": true,
+          "recommendation_counts": {
+            "reach": 2,
+            "match": 1,
+            "safe": 0
+          }
+        },
+        "projected": {
+          "scores": [
+            512.4,
+            546.6
+          ],
+          "ranks": [
+            37229,
+            50116
+          ],
+          "position_available": true,
+          "recommendation_counts": {
+            "reach": 1,
+            "match": 6,
+            "safe": 0
+          }
+        }
+      },
+      "replay_equal": true
+    },
+    {
+      "case": 2,
+      "groups": {
+        "current": {
+          "scores": [
+            529.5,
+            529.5
+          ],
+          "ranks": [
+            37897,
+            50785
+          ],
+          "position_available": true,
+          "recommendation_counts": {
+            "reach": 1,
+            "match": 7,
+            "safe": 0
+          }
+        },
+        "projected": {
+          "scores": [
+            523.2,
+            559.2
+          ],
+          "ranks": [
+            31397,
+            46629
+          ],
+          "position_available": true,
+          "recommendation_counts": {
+            "reach": 5,
+            "match": 1,
+            "safe": 0
+          }
+        }
+      },
+      "replay_equal": true
+    },
+    {
+      "case": 3,
+      "groups": {
+        "current": {
+          "scores": [
+            490.5,
+            490.5
+          ],
+          "ranks": [
+            0,
+            0
+          ],
+          "position_available": false,
+          "recommendation_counts": {},
+          "discovery_message": "目前的历史分段参考覆盖 511–633 分，这个成绩范围暂缺可换算的区域位次。可以先按学校名称查看历年资料。"
+        },
+        "projected": {
+          "scores": [
+            490.5,
+            490.5
+          ],
+          "ranks": [
+            0,
+            0
+          ],
+          "position_available": false,
+          "recommendation_counts": {},
+          "discovery_message": "目前的历史分段参考覆盖 511–633 分，这个成绩范围暂缺可换算的区域位次。可以先按学校名称查看历年资料。"
+        }
+      },
+      "replay_equal": true
+    }
+  ],
+  "passes_model_release_gate": false
+}
