@@ -1,0 +1,1515 @@
+{
+  "version": "2026 西安城六区公开历史参考 v1",
+  "year": 2026,
+  "region": "西安",
+  "admission_unit": "西安市城六区",
+  "scope": "公开统招历史参考，原表未逐校确认正常批次",
+  "curve": {
+    "points": [
+      [
+        633,
+        86
+      ],
+      [
+        632,
+        121
+      ],
+      [
+        631,
+        184
+      ],
+      [
+        630,
+        269
+      ],
+      [
+        629,
+        350
+      ],
+      [
+        628,
+        462
+      ],
+      [
+        627,
+        596
+      ],
+      [
+        626,
+        752
+      ],
+      [
+        625,
+        916
+      ],
+      [
+        624,
+        1125
+      ],
+      [
+        623,
+        1343
+      ],
+      [
+        622,
+        1591
+      ],
+      [
+        621,
+        1845
+      ],
+      [
+        620,
+        2109
+      ],
+      [
+        619,
+        2407
+      ],
+      [
+        618,
+        2714
+      ],
+      [
+        617,
+        3007
+      ],
+      [
+        616,
+        3341
+      ],
+      [
+        615,
+        3690
+      ],
+      [
+        614,
+        4072
+      ],
+      [
+        613,
+        4455
+      ],
+      [
+        612,
+        4852
+      ],
+      [
+        611,
+        5267
+      ],
+      [
+        610,
+        5666
+      ],
+      [
+        609,
+        6062
+      ],
+      [
+        608,
+        6510
+      ],
+      [
+        607,
+        6947
+      ],
+      [
+        606,
+        7396
+      ],
+      [
+        605,
+        7859
+      ],
+      [
+        604,
+        8337
+      ],
+      [
+        603,
+        8827
+      ],
+      [
+        602,
+        9322
+      ],
+      [
+        601,
+        9838
+      ],
+      [
+        600,
+        10307
+      ],
+      [
+        599,
+        10768
+      ],
+      [
+        598,
+        11311
+      ],
+      [
+        597,
+        11779
+      ],
+      [
+        596,
+        12289
+      ],
+      [
+        595,
+        12795
+      ],
+      [
+        594,
+        13313
+      ],
+      [
+        593,
+        13845
+      ],
+      [
+        592,
+        14359
+      ],
+      [
+        591,
+        14893
+      ],
+      [
+        590,
+        15419
+      ],
+      [
+        589,
+        15915
+      ],
+      [
+        588,
+        16446
+      ],
+      [
+        587,
+        16954
+      ],
+      [
+        586,
+        17525
+      ],
+      [
+        585,
+        18064
+      ],
+      [
+        584,
+        18589
+      ],
+      [
+        583,
+        19147
+      ],
+      [
+        582,
+        19696
+      ],
+      [
+        581,
+        20197
+      ],
+      [
+        580,
+        20707
+      ],
+      [
+        579,
+        21229
+      ],
+      [
+        578,
+        21775
+      ],
+      [
+        577,
+        22334
+      ],
+      [
+        576,
+        22895
+      ],
+      [
+        575,
+        23469
+      ],
+      [
+        574,
+        23966
+      ],
+      [
+        573,
+        24522
+      ],
+      [
+        572,
+        25004
+      ],
+      [
+        571,
+        25541
+      ],
+      [
+        570,
+        26025
+      ],
+      [
+        569,
+        26551
+      ],
+      [
+        568,
+        27048
+      ],
+      [
+        567,
+        27556
+      ],
+      [
+        566,
+        28066
+      ],
+      [
+        565,
+        28539
+      ],
+      [
+        564,
+        29041
+      ],
+      [
+        563,
+        29538
+      ],
+      [
+        562,
+        30037
+      ],
+      [
+        561,
+        30509
+      ],
+      [
+        560,
+        30996
+      ],
+      [
+        559,
+        31496
+      ],
+      [
+        558,
+        31961
+      ],
+      [
+        557,
+        32418
+      ],
+      [
+        556,
+        32901
+      ],
+      [
+        555,
+        33389
+      ],
+      [
+        554,
+        33882
+      ],
+      [
+        553,
+        34367
+      ],
+      [
+        552,
+        34843
+      ],
+      [
+        551,
+        35314
+      ],
+      [
+        550,
+        35740
+      ],
+      [
+        549,
+        36178
+      ],
+      [
+        548,
+        36631
+      ],
+      [
+        547,
+        37069
+      ],
+      [
+        546,
+        37522
+      ],
+      [
+        545,
+        37939
+      ],
+      [
+        544,
+        38389
+      ],
+      [
+        543,
+        38842
+      ],
+      [
+        542,
+        39264
+      ],
+      [
+        541,
+        39669
+      ],
+      [
+        540,
+        40097
+      ],
+      [
+        539,
+        40518
+      ],
+      [
+        538,
+        40927
+      ],
+      [
+        537,
+        41312
+      ],
+      [
+        536,
+        41752
+      ],
+      [
+        535,
+        42167
+      ],
+      [
+        534,
+        42619
+      ],
+      [
+        533,
+        43009
+      ],
+      [
+        532,
+        43395
+      ],
+      [
+        531,
+        43756
+      ],
+      [
+        530,
+        44152
+      ],
+      [
+        529,
+        44536
+      ],
+      [
+        528,
+        44899
+      ],
+      [
+        527,
+        45284
+      ],
+      [
+        526,
+        45625
+      ],
+      [
+        525,
+        45984
+      ],
+      [
+        524,
+        46333
+      ],
+      [
+        523,
+        46703
+      ],
+      [
+        522,
+        47051
+      ],
+      [
+        521,
+        47394
+      ],
+      [
+        520,
+        47715
+      ],
+      [
+        519,
+        48023
+      ],
+      [
+        518,
+        48354
+      ],
+      [
+        517,
+        48679
+      ],
+      [
+        516,
+        48981
+      ],
+      [
+        515,
+        49304
+      ],
+      [
+        514,
+        49632
+      ],
+      [
+        513,
+        49914
+      ],
+      [
+        512,
+        50232
+      ],
+      [
+        511,
+        50541
+      ]
+    ],
+    "max_score": 640,
+    "candidate_count": 80547,
+    "population_basis": "estimated_from_reference_table",
+    "source": "2026年城六区公开分段参考（考生规模约8.05万）",
+    "public_url": "https://www.51eduu.com/xa/news-131440",
+    "public_overlap_points": 57,
+    "legacy_count_estimate": 80543
+  },
+  "schools": [
+    {
+      "school": "西北大学附属中学",
+      "code": "010119",
+      "campus": "本部",
+      "score": 595.3,
+      "range": [
+        595.3,
+        596.7
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 21,
+          "score": 595.3
+        },
+        {
+          "source": "西安学业规划郑燕",
+          "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+          "row": 17,
+          "score": 596.7
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 595.3
+        }
+      ]
+    },
+    {
+      "school": "西安东仪中学",
+      "code": "010409",
+      "campus": "本部",
+      "score": 550.7,
+      "range": [
+        550.7,
+        550.7
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 70,
+          "score": 550.7
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 550.7
+        }
+      ]
+    },
+    {
+      "school": "西安崇是中学",
+      "code": "010436",
+      "campus": "本部",
+      "score": 607.0,
+      "range": [
+        606.9,
+        607.1
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 11,
+          "score": 606.9
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 607.1
+        }
+      ]
+    },
+    {
+      "school": "西安工业大学附中",
+      "code": "010120",
+      "campus": "本部",
+      "score": 544.2,
+      "range": [
+        544.2,
+        544.2
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 74,
+          "score": 544.2
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 544.2
+        }
+      ]
+    },
+    {
+      "school": "西安市东方中学",
+      "code": "010218",
+      "campus": "本部",
+      "score": 529.5,
+      "range": [
+        529.5,
+        529.5
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 93,
+          "score": 529.5
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 529.5
+        }
+      ]
+    },
+    {
+      "school": "西安市含光中学",
+      "code": "010106",
+      "campus": "本部",
+      "score": 572.4,
+      "range": [
+        572.4,
+        572.4
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 46,
+          "score": 572.4
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 572.4
+        }
+      ]
+    },
+    {
+      "school": "西安市大明宫中学",
+      "code": "010210",
+      "campus": "本部",
+      "score": 532.9,
+      "range": [
+        532.9,
+        532.9
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 88,
+          "score": 532.9
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 532.9
+        }
+      ]
+    },
+    {
+      "school": "西安市曲江第二中学",
+      "code": "010444",
+      "campus": "本部",
+      "score": 580.15,
+      "range": [
+        579.9,
+        580.4
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 35,
+          "score": 580.4
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 579.9
+        }
+      ]
+    },
+    {
+      "school": "西安市汉都新苑中学",
+      "code": "010511",
+      "campus": "本部",
+      "score": 533.3,
+      "range": [
+        533.3,
+        533.3
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 86,
+          "score": 533.3
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 533.3
+        }
+      ]
+    },
+    {
+      "school": "西安市浐灞第二中学",
+      "code": "010550",
+      "campus": "本部",
+      "score": 561.0,
+      "range": [
+        561.0,
+        561.0
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 59,
+          "score": 561.0
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 561
+        }
+      ]
+    },
+    {
+      "school": "西安市第一中学",
+      "code": "010301",
+      "campus": "本部",
+      "score": 605.4,
+      "range": [
+        605.0,
+        605.8
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 12,
+          "score": 605.0
+        },
+        {
+          "source": "西安学业规划郑燕",
+          "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+          "row": 10,
+          "score": 605.8
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 605.4
+        }
+      ]
+    },
+    {
+      "school": "西安市第七十一中学",
+      "code": "010113",
+      "campus": "本部",
+      "score": 550.8,
+      "range": [
+        550.8,
+        550.8
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 69,
+          "score": 550.8
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 550.8
+        }
+      ]
+    },
+    {
+      "school": "西安市第七十五中学",
+      "code": "010506",
+      "campus": "本部",
+      "score": 583.3,
+      "range": [
+        583.3,
+        583.3
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 33,
+          "score": 583.3
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 583.3
+        }
+      ]
+    },
+    {
+      "school": "西安市第三中学",
+      "code": "010104",
+      "campus": "本部",
+      "score": 609.1,
+      "range": [
+        609.1,
+        609.4
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 9,
+          "score": 609.1
+        },
+        {
+          "source": "西安学业规划郑燕",
+          "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+          "row": 9,
+          "score": 609.4
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 609.1
+        }
+      ]
+    },
+    {
+      "school": "西安市第三十八中学",
+      "code": "010203",
+      "campus": "本部",
+      "score": 531.5,
+      "range": [
+        531.5,
+        531.5
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 89,
+          "score": 531.5
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 531.5
+        }
+      ]
+    },
+    {
+      "school": "西安市第二十五中学",
+      "code": "010304",
+      "campus": "本部",
+      "score": 527.1,
+      "range": [
+        527.1,
+        527.1
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 96,
+          "score": 527.1
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 527.1
+        }
+      ]
+    },
+    {
+      "school": "西安市第二十六中学",
+      "code": "010112",
+      "campus": "本部",
+      "score": 596,
+      "range": [
+        596.0,
+        597.3
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 19,
+          "score": 596.0
+        },
+        {
+          "source": "西安学业规划郑燕",
+          "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+          "row": 15,
+          "score": 597.3
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 596
+        }
+      ]
+    },
+    {
+      "school": "西安市第五十八中学",
+      "code": "010512",
+      "campus": "本部",
+      "score": 544.9,
+      "range": [
+        544.9,
+        544.9
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 73,
+          "score": 544.9
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 544.9
+        }
+      ]
+    },
+    {
+      "school": "西安市第八十二中学",
+      "code": "010114",
+      "campus": "本部",
+      "score": 570.8,
+      "range": [
+        570.8,
+        570.8
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 50,
+          "score": 570.8
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 570.8
+        }
+      ]
+    },
+    {
+      "school": "西安市第八十五中学",
+      "code": "010406",
+      "campus": "本部",
+      "score": 602.75,
+      "range": [
+        602.5,
+        603.0
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 14,
+          "score": 603.0
+        },
+        {
+          "source": "西安学业规划郑燕",
+          "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+          "row": 13,
+          "score": 602.5
+        }
+      ]
+    },
+    {
+      "school": "西安市第六中学",
+      "code": "010105",
+      "campus": "本部",
+      "score": 587.5,
+      "range": [
+        587.5,
+        587.5
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 27,
+          "score": 587.5
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 587.5
+        }
+      ]
+    },
+    {
+      "school": "西安市第六中学分校",
+      "code": "010145",
+      "campus": "分校",
+      "score": 585.9,
+      "range": [
+        585.9,
+        585.9
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 29,
+          "score": 585.9
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 585.9
+        }
+      ]
+    },
+    {
+      "school": "西安市第十一中学",
+      "code": "010501",
+      "campus": "本部",
+      "score": 552.8,
+      "range": [
+        552.8,
+        552.8
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 65,
+          "score": 552.8
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 552.8
+        }
+      ]
+    },
+    {
+      "school": "西安市第四十二中学",
+      "code": "010305",
+      "campus": "本部",
+      "score": 531.1,
+      "range": [
+        531.1,
+        531.1
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 90,
+          "score": 531.1
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 531.1
+        }
+      ]
+    },
+    {
+      "school": "西安市第四十八中学",
+      "code": "010503",
+      "campus": "本部",
+      "score": 551.1,
+      "range": [
+        551.1,
+        551.1
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 67,
+          "score": 551.1
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 551.1
+        }
+      ]
+    },
+    {
+      "school": "西安市经开第一中学",
+      "code": "010531",
+      "campus": "本部",
+      "score": 595.8,
+      "range": [
+        595.8,
+        595.8
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 20,
+          "score": 595.8
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 595.8
+        }
+      ]
+    },
+    {
+      "school": "西安市经开第三中学",
+      "code": "010535",
+      "campus": "本部",
+      "score": 568.5,
+      "range": [
+        568.5,
+        568.5
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 52,
+          "score": 568.5
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 568.5
+        }
+      ]
+    },
+    {
+      "school": "西安市西光中学",
+      "code": "010215",
+      "campus": "本部",
+      "score": 583.9,
+      "range": [
+        583.9,
+        583.9
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 31,
+          "score": 583.9
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 583.9
+        }
+      ]
+    },
+    {
+      "school": "西安市西电中学",
+      "code": "010310",
+      "campus": "本部",
+      "score": 557.15,
+      "range": [
+        556.3,
+        558.0
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 61,
+          "score": 558.0
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 556.3
+        }
+      ]
+    },
+    {
+      "school": "西安市西航一中",
+      "code": "010510",
+      "campus": "本部",
+      "score": 579.1,
+      "range": [
+        579.1,
+        579.1
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 38,
+          "score": 579.1
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 579.1
+        }
+      ]
+    },
+    {
+      "school": "西安市铁一中学",
+      "code": "010118",
+      "campus": "本部",
+      "score": 622.4,
+      "range": [
+        622.0,
+        623.3
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 1,
+          "score": 622.0
+        },
+        {
+          "source": "新西部教育网",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzA3NDIyMzIxNA==&mid=2650678229&idx=1&sn=bb3dff7ef63d74d95c0e2cd9137fd4b3",
+          "row": 2,
+          "score": 622.4
+        },
+        {
+          "source": "西安学业规划郑燕",
+          "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+          "row": 2,
+          "score": 623.3
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 622.4
+        }
+      ]
+    },
+    {
+      "school": "西安市黄河中学",
+      "code": "010214",
+      "campus": "本部",
+      "score": 563.8,
+      "range": [
+        563.8,
+        563.8
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 56,
+          "score": 563.8
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 563.8
+        }
+      ]
+    },
+    {
+      "school": "西安电子科技大学附属中学",
+      "code": "010408",
+      "campus": "本部",
+      "score": 583.2,
+      "range": [
+        582.3,
+        584.1
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 30,
+          "score": 584.1
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 582.3
+        }
+      ]
+    },
+    {
+      "school": "西安铁一中滨河高级中学",
+      "code": "010618",
+      "campus": "滨河",
+      "score": 615.7,
+      "range": [
+        615.4,
+        616.0
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 6,
+          "score": 616.0
+        },
+        {
+          "source": "西安学业规划郑燕",
+          "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+          "row": 6,
+          "score": 615.4
+        }
+      ]
+    },
+    {
+      "school": "西安雁南中学",
+      "code": "010437",
+      "campus": "本部",
+      "score": 562.5,
+      "range": [
+        562.5,
+        562.5
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 57,
+          "score": 562.5
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 562.5
+        }
+      ]
+    },
+    {
+      "school": "西安高新第一中学",
+      "code": "010430",
+      "campus": "本部",
+      "score": 619.75,
+      "range": [
+        619.5,
+        620.8
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 2,
+          "score": 620.0
+        },
+        {
+          "source": "新西部教育网",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzA3NDIyMzIxNA==&mid=2650678229&idx=1&sn=bb3dff7ef63d74d95c0e2cd9137fd4b3",
+          "row": 3,
+          "score": 620.8
+        },
+        {
+          "source": "西安学业规划郑燕",
+          "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+          "row": 4,
+          "score": 619.5
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 619.5
+        }
+      ]
+    },
+    {
+      "school": "西安高级中学",
+      "code": "010530",
+      "campus": "本部",
+      "score": 588.2,
+      "range": [
+        588.2,
+        588.2
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 26,
+          "score": 588.2
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 588.2
+        }
+      ]
+    },
+    {
+      "school": "长庆二中",
+      "code": "010529",
+      "campus": "本部",
+      "score": 536.8,
+      "range": [
+        536.8,
+        536.8
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 81,
+          "score": 536.8
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 536.8
+        }
+      ]
+    },
+    {
+      "school": "陕西师范大学附属中学",
+      "code": "010407",
+      "campus": "本部",
+      "score": 616.6,
+      "range": [
+        616.5,
+        616.8
+      ],
+      "observations": [
+        {
+          "source": "创艺教育美术基础部",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+          "row": 4,
+          "score": 616.5
+        },
+        {
+          "source": "新西部教育网",
+          "url": "https://mp.weixin.qq.com/s?__biz=MzA3NDIyMzIxNA==&mid=2650678229&idx=1&sn=bb3dff7ef63d74d95c0e2cd9137fd4b3",
+          "row": 5,
+          "score": 616.8
+        },
+        {
+          "source": "西安学业规划郑燕",
+          "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+          "row": 5,
+          "score": 616.6
+        },
+        {
+          "source": "小红书图表",
+          "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+          "row": null,
+          "score": 616.6
+        }
+      ]
+    }
+  ],
+  "review_counts": {
+    "conflicting": 15,
+    "identity_or_baseline_unmatched": 17,
+    "single_source": 32,
+    "use_for_public_reference_diagnostic": 39,
+    "wide_reference": 7
+  }
+}

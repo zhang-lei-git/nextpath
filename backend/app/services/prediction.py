@@ -89,6 +89,8 @@ class BaselinePredictionEngine:
         annual_curve = self._annual_curve(input_data)
         historical_base = self.reference_data.candidate_count if self.reference_data else None
         target_base = annual_curve.candidate_count if annual_curve else historical_base
+        if not annual_curve and self._requires_compatible_curve:
+            target_base = None
         current_total = self._projected_total_range(input_data)
         current_bridge = self._score_bridge(input_data, current_total)
         current_score_percentile = self._score_percentile(current_bridge, current_total, annual_curve)
@@ -164,7 +166,7 @@ class BaselinePredictionEngine:
         current_percentile = fused_position.center
         target = self._find_school_reference(input_data.target_school)
         target_boundary = self._school_boundary(input_data.target_school, target_base)
-        historical_target_rank = self._rank_for_score(target[1]) if target else None
+        historical_target_rank = self._rank_for_score(target[1]) if target and not self._requires_compatible_curve else None
         target_percentile = (
             round(sum(target_boundary.percentile_range) / 2, 2)
             if target_boundary
@@ -540,10 +542,14 @@ class BaselinePredictionEngine:
     ) -> tuple[float, float] | None:
         if annual_curve:
             ranks = [annual_curve.estimate(total, self.position_parameters).rank for total in target_total]
+            if self._requires_compatible_curve and any(rank is None for rank in ranks):
+                return None
             ranks = [rank for rank in ranks if rank is not None]
             if ranks:
                 values = [rank / annual_curve.candidate_count * 100 for rank in ranks]
                 return (round(max(0.1, min(values)), 2), round(min(99.9, max(values)), 2))
+        if self._requires_compatible_curve:
+            return None
         if not self.reference_data or not self.reference_data.rank_points or not bridge:
             return None
         ranks = [self._rank_for_score(total) for total in bridge.target_equivalent_range]
@@ -555,6 +561,10 @@ class BaselinePredictionEngine:
         lower, upper = min(values), max(values)
         return (round(max(0.1, lower), 2), round(min(99.9, upper), 2))
 
+    @property
+    def _requires_compatible_curve(self) -> bool:
+        return self.annual_distribution.parameters.get('require_compatible_curve') is True
+
     def _annual_curve(self, input_data: PredictionInput) -> AnnualDistributionProjection | None:
         if not self.reference_data or not input_data.analysis_year:
             return None
@@ -564,8 +574,18 @@ class BaselinePredictionEngine:
         if not historical_full_mark or not historical_candidates or not target_scheme:
             return None
         coordinate_only = self.reference_data.candidate_count_confidence == 'rank_coordinate_only'
+        population_pending = (
+            self.reference_data.candidate_count_confidence == 'historical_working_estimate'
+            and self.reference_data.target_candidate_count is None
+        )
+        if self._requires_compatible_curve:
+            history_scheme = scoring_scheme_for_region(input_data.admission_region, self.reference_data.reference_year)
+            if (coordinate_only or self.reference_data.reference_year >= input_data.analysis_year
+                or not history_scheme or history_scheme.total_full_mark != historical_full_mark
+                or history_scheme.counted_subjects != target_scheme.counted_subjects):
+                return None
         distribution = self.annual_distribution
-        if coordinate_only:
+        if coordinate_only or (population_pending and self._requires_compatible_curve):
             distribution = AnnualDistributionModel(
                 {**distribution.parameters, 'candidate_count_multiplier': 1.0}, distribution.version
             )
@@ -581,7 +601,7 @@ class BaselinePredictionEngine:
             target_full_mark=target_scheme.total_full_mark,
             source_release_id=self.reference_data.release_id,
         )
-        return replace(projection, candidate_count_range=None) if projection and coordinate_only else projection
+        return replace(projection, candidate_count_range=None) if projection and (coordinate_only or population_pending) else projection
 
     @staticmethod
     def _missing_inputs(
@@ -757,6 +777,11 @@ class BaselinePredictionEngine:
     def _lowest_public_school_percentile(self, candidate_count: int | None) -> float | None:
         if not self.reference_data or not candidate_count:
             return None
+        if self._requires_compatible_curve:
+            names = {reference.name for reference in self.reference_data.school_references}
+            boundaries = [self._school_boundary(name, candidate_count) for name in names]
+            centers = [sum(boundary.percentile_range) / 2 for boundary in boundaries if boundary]
+            return min(99.5, round(max(centers), 2)) if centers else None
         ranks = [reference.rank for reference in self.reference_data.school_references if reference.rank and reference.rank > 0]
         if not ranks:
             return None
@@ -769,19 +794,28 @@ class BaselinePredictionEngine:
     def _find_school_reference(self, name: str | None) -> tuple[str, float, str] | None:
         if not (self.reference_data and name):
             return None
-        normalized = name.replace(" ", "")
-        match = next((item for item in self.reference_data.school_references
-                      if item.name.replace(" ", "") == normalized), None)
+        match = next(iter(self._matching_school_references(name)), None)
         return (match.name, match.score, match.source) if match else None
 
-    def _school_boundary(self, name: str | None, target_candidate_count: int | None) -> SchoolBoundary | None:
-        if not self.reference_data or not name or not target_candidate_count:
-            return None
+    def _matching_school_references(self, name: str):
         normalized = name.replace(" ", "")
         matches = [
             item for item in self.reference_data.school_references
             if item.name.replace(" ", "") == normalized
         ]
+        if self._requires_compatible_curve:
+            matches = [
+                item for item in matches
+                if item.reference_year == self.reference_data.reference_year
+                and item.admission_type == '统招' and item.school_code and item.campus
+                and item.candidate_count == self.reference_data.candidate_count
+            ]
+        return matches
+
+    def _school_boundary(self, name: str | None, target_candidate_count: int | None) -> SchoolBoundary | None:
+        if not self.reference_data or not name or not target_candidate_count:
+            return None
+        matches = self._matching_school_references(name)
         verified = [item for item in matches if item.admission_type == '统招' and item.rank and item.candidate_count]
         if verified:
             matches = verified
@@ -919,7 +953,9 @@ class BaselinePredictionEngine:
 
     def _historical_basis(self) -> str:
         quality = getattr(self.reference_data, 'candidate_count_confidence', '')
-        note = "考生人数和招生计划发布后，会用于更新预估。" if quality in {'lower_bound_estimate', 'rank_coordinate_only'} else ''
+        note = "考生人数和招生计划发布后，会用于更新预估。" if quality in {
+            'lower_bound_estimate', 'rank_coordinate_only', 'historical_working_estimate',
+        } else ''
         return f"结合 {self._reference_year()} 年及更早的中考、学校录取资料进行预估（{self._rank_reference_source()}）；不使用本年度一分一段表或录取结果。{note}"
 
     @staticmethod

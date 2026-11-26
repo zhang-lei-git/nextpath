@@ -481,7 +481,9 @@ class StudentService:
                 "reference_year": profile.cohort_year,
                 "reason": "缺少历史分数位次曲线或目标年度规模估计",
             }))
-        elif getattr(reference_data, 'candidate_count_confidence', '') in {'lower_bound_estimate','rank_coordinate_only'}:
+        elif (reference_data.candidate_count_confidence in {'lower_bound_estimate', 'rank_coordinate_only'}
+              or (reference_data.candidate_count_confidence == 'historical_working_estimate'
+                  and reference_data.target_candidate_count is None)):
             gaps.append(("annual_distribution", {
                 "reference_year": profile.cohort_year,
                 "reason": "历史累计位次可用；全体人数及跨届规模变化待核验，不得用曲线末位乘固定系数推算",

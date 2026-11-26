@@ -1,0 +1,315 @@
+{
+  "year": 2026,
+  "publisher": "康世",
+  "published_on": "2026-08-04",
+  "url": "https://baijiahao.baidu.com/s?id=1872542599745989584",
+  "source_note": "正文称来自家长圈、升学机构。底稿未公开，合并范围不当作独立原始记录。正文混用统招、定向及未注明渠道的数字，按原文是否明确记录。",
+  "rows": [
+    {
+      "school": "西北工业大学附属中学",
+      "reported_range": [
+        623.3,
+        625.0
+      ],
+      "route": "统招",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西北工业大学附属中学",
+      "reported_range": [
+        603.0,
+        603.0
+      ],
+      "route": "定向",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安市铁一中学",
+      "reported_range": [
+        622.0,
+        622.5
+      ],
+      "route": "统招",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安高新第一中学",
+      "reported_range": [
+        620.6,
+        620.8
+      ],
+      "route": "统招",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安交通大学附属中学",
+      "reported_range": [
+        619.1,
+        620.3
+      ],
+      "route": "统招",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "陕西师范大学附属中学",
+      "reported_range": [
+        616.5,
+        616.8
+      ],
+      "route": "统招",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安铁一中滨河高级中学",
+      "reported_range": [
+        615.0,
+        616.5
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "陕西省西安中学",
+      "reported_range": [
+        611.4,
+        611.8
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安高级中学",
+      "reported_range": [
+        622.0,
+        622.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安市第八十三中学",
+      "reported_range": [
+        603.5,
+        604.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安高新一中沣东中学",
+      "reported_range": [
+        603.0,
+        603.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安市第八十五中学",
+      "reported_range": [
+        602.5,
+        602.5
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安市曲江第一中学",
+      "reported_range": [
+        597.7,
+        597.7
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安市第二十六中学",
+      "reported_range": [
+        597.3,
+        597.3
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安市第八十九中学",
+      "reported_range": [
+        597.0,
+        597.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安交大附中航天高级中学",
+      "reported_range": [
+        597.0,
+        597.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安市莲湖第一中学",
+      "reported_range": [
+        597.0,
+        597.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西北大学附属中学",
+      "reported_range": [
+        595.3,
+        595.3
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安市育才中学",
+      "reported_range": [
+        595.8,
+        595.8
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安市第六中学",
+      "reported_range": [
+        588.3,
+        588.3
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安市第七十五中学",
+      "reported_range": [
+        583.3,
+        583.3
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安电子科技大学附属中学",
+      "reported_range": [
+        582.0,
+        582.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安高新第三中学",
+      "reported_range": [
+        582.0,
+        582.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安建筑科技大学附属中学",
+      "reported_range": [
+        581.0,
+        581.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安市远东第一中学",
+      "reported_range": [
+        573.0,
+        574.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安市西航一中",
+      "reported_range": [
+        579.1,
+        579.1
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安市东城第一中学",
+      "reported_range": [
+        576.8,
+        576.8
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安铁一中国际合作学校",
+      "reported_range": [
+        617.5,
+        617.5
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "铁一中陆港高级中学",
+      "reported_range": [
+        608.0,
+        608.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安市第三十八中学",
+      "reported_range": [
+        607.3,
+        607.3
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "高新一中陆港中学",
+      "reported_range": [
+        602.6,
+        602.6
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安崇是中学",
+      "reported_range": [
+        602.5,
+        602.5
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    },
+    {
+      "school": "西安市五环中学",
+      "reported_range": [
+        567.0,
+        567.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": false
+    },
+    {
+      "school": "西安市浐灞第二中学",
+      "reported_range": [
+        561.0,
+        561.0
+      ],
+      "route": "正文未逐校明示",
+      "used_in_previous_diagnostic": true
+    }
+  ]
+}

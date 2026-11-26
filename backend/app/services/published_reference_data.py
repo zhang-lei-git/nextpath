@@ -43,6 +43,7 @@ class PublishedReferenceData:
     target_candidate_count: int | None = None
     population_evidence_ids: tuple[str, ...] = ()
     school_plans: tuple[dict, ...] = ()
+    population_basis: str | None = None
 
     @property
     def has_any_fact(self) -> bool:
@@ -83,6 +84,8 @@ class PublishedReferenceDataService:
         declared = curve_source.candidate_count
         if declared and declared >= max_rank:
             candidate_count, count_range, confidence = declared, (declared, declared), "declared"
+            if curve_source.population_basis == 'estimated_from_reference_table':
+                count_range, confidence = None, 'historical_working_estimate'
         else:
             # This is a numerical rank-axis normalizer, NOT an estimate of the
             # entire cohort. A truncated curve supplies a lower bound only;
@@ -183,6 +186,7 @@ class PublishedReferenceDataService:
             target_candidate_count=target_population,
             population_evidence_ids=tuple(dict.fromkeys(population_evidence_ids)),
             school_plans=tuple(plans),
+            population_basis=curve_source.population_basis,
         )
 
     async def _from_release(self, release, reference_year: int) -> PublishedReferenceData | None:
@@ -192,6 +196,7 @@ class PublishedReferenceDataService:
         rank_source: str | None = None
         rank_full_mark: float | None = None
         candidate_count: int | None = None
+        population_basis: str | None = None
         school_references: list[PublishedSchoolReference] = []
         plan_by_school: dict[tuple, tuple[int | None, int | None]] = {}
         school_plans = []
@@ -209,6 +214,7 @@ class PublishedReferenceDataService:
                 rank_full_mark = float(max_score) if isinstance(max_score, (float, int)) else None
                 base = fact.value.get("candidate_count")
                 candidate_count = int(base) if isinstance(base, (float, int)) else None
+                population_basis = fact.value.get("population_basis")
             elif fact.field == "招生计划":
                 if fact.scope.get('admission_type') == '统招' and fact.scope.get('school_code') and fact.scope.get('campus'):
                     count = fact.value.get('plan')
@@ -221,18 +227,27 @@ class PublishedReferenceDataService:
                 )
 
         allowed_batches = ('第一批次', '第二批次', '正常批', '普通批')
+        def scoped_unified(fact):
+            return fact.scope.get('admission_type') == '统招' and (
+                fact.scope.get('batch') in allowed_batches
+                or (fact.scope.get('evidence_kind') == 'cross_checked_public_reference'
+                    and fact.scope.get('school_code') and fact.scope.get('campus'))
+            )
         verified_names = {fact.entity_name for fact in admissions
                           if fact.field == '录取参考线' and 'score' in fact.value
-                          and fact.scope.get('admission_type') == '统招' and fact.scope.get('batch') in allowed_batches}
+                          and scoped_unified(fact)}
         for fact in admissions:
             admission_type = fact.scope.get('admission_type')
             if fact.field == "录取参考线" and "score" in fact.value and (
-                (admission_type == '统招' and fact.scope.get('batch') in allowed_batches)
+                scoped_unified(fact)
                 or (not admission_type and fact.entity_name not in verified_names)
             ):
                 score = float(fact.value["score"])
                 rank = None
-                if fact.scope.get("admission_type") == "统招" and fact.value.get("rank_kind") == "verified_actual" and fact.confidence in ("official", "verified") and isinstance(fact.value.get("rank"),int) and fact.value["rank"] > 0 and (not candidate_count or fact.value["rank"] <= candidate_count):
+                if (fact.scope.get("admission_type") == "统招" and fact.scope.get('batch') in allowed_batches
+                    and fact.value.get("rank_kind") == "verified_actual" and fact.confidence in ("official", "verified")
+                    and isinstance(fact.value.get("rank"), int) and fact.value["rank"] > 0
+                    and (not candidate_count or fact.value["rank"] <= candidate_count)):
                     rank=fact.value["rank"]
                     rank_kind="verified_actual"
                 elif len(rank_points) >= 2:
@@ -279,5 +294,6 @@ class PublishedReferenceDataService:
             rank_full_mark=rank_full_mark,
             candidate_count=candidate_count,
             school_plans=tuple(school_plans),
+            population_basis=population_basis,
         )
         return data if data.has_any_fact else None

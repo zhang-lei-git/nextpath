@@ -127,6 +127,9 @@ class AnalysisModelService:
         if not model:
             raise HTTPException(status_code=404, detail="未找到分析模型")
         merged_parameters = {**model.parameters, **payload.parameters}
+        if model.analysis_type == 'annual_distribution' and 'require_compatible_curve' in merged_parameters:
+            if not isinstance(merged_parameters['require_compatible_curve'], bool):
+                raise HTTPException(status_code=422, detail='计分口径一致性开关须为布尔值')
         from math import isfinite
         for key, value in merged_parameters.items():
             if isinstance(value, (int,float)) and not isinstance(value,bool) and not isfinite(value):
