@@ -96,3 +96,14 @@ def test_supplement_keeps_curve_and_removes_only_disputed_prior_references():
     assert prior - current == set(v2['withdrawn_prior_references']) == {'西安市东方中学', '西安市第五十八中学'}
     assert v2['curve'] == v1['curve']
     assert len(current) == 41 and len({row['code'] for row in v2['schools']}) == 41
+
+
+def test_parent_report_rank_note_states_estimate_and_unavailable_scope():
+    from types import SimpleNamespace
+    from app.services.report_service import StudentReportService
+
+    note = StudentReportService._scenario_rank_note
+    available = SimpleNamespace(position_available=True, estimated_rank_range=(42859, 55747))
+    assert note(available, 2026) == '参照 2026 年历史资料，估算全区约第 42,859–55,747 名。'
+    missing = SimpleNamespace(position_available=False, estimated_rank_range=(0, 0))
+    assert note(missing, 2026) == '区域位次资料不足，暂无法判断冲稳保。'

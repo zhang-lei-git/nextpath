@@ -1,0 +1,1184 @@
+{
+  "year": 2025,
+  "admission_unit": "西安城六区",
+  "published_on": "2025-07-18",
+  "notice": "https://edu.xa.gov.cn/xwzx/tzgg/1946019907845533697.html",
+  "sources": [
+    {
+      "source_file": "2025-xian-six-public-plans.pdf",
+      "ownership": "公办",
+      "url": "https://edu.xa.gov.cn/web_files/edu/file/2025/07/18/202507181020451855206.pdf",
+      "sha256": "6bdc60ee7eef5f30257ec2bfb805ffcceb621aed36bbe6a049a924ac160720e5",
+      "rows": [
+        {
+          "ordinal": 1,
+          "page": 1,
+          "school_name_raw": "西北工业大学附属中学(省示范)",
+          "plan_district": "碑林区",
+          "total": 1000,
+          "unified_category": 500,
+          "special_curriculum_within_unified": 400,
+          "directional_category": 500
+        },
+        {
+          "ordinal": 2,
+          "page": 1,
+          "school_name_raw": "西安交通大学附属中学(省示范)",
+          "plan_district": "碑林区",
+          "total": 850,
+          "unified_category": 387,
+          "special_curriculum_within_unified": 225,
+          "directional_category": 388
+        },
+        {
+          "ordinal": 3,
+          "page": 1,
+          "school_name_raw": "西安市第三中学(省示范)",
+          "plan_district": "碑林区",
+          "total": 420,
+          "unified_category": 210,
+          "special_curriculum_within_unified": 45,
+          "directional_category": 210
+        },
+        {
+          "ordinal": 4,
+          "page": 1,
+          "school_name_raw": "西安市第六中学(省示范)",
+          "plan_district": "碑林区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 5,
+          "page": 1,
+          "school_name_raw": "西安市含光中学(省标)",
+          "plan_district": "碑林区",
+          "total": 430,
+          "unified_category": 215,
+          "special_curriculum_within_unified": null,
+          "directional_category": 215
+        },
+        {
+          "ordinal": 6,
+          "page": 1,
+          "school_name_raw": "西安市中铁中学(省标)",
+          "plan_district": "碑林区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 7,
+          "page": 1,
+          "school_name_raw": "西安市第二中学(省标)",
+          "plan_district": "碑林区",
+          "total": 300,
+          "unified_category": 150,
+          "special_curriculum_within_unified": null,
+          "directional_category": 150
+        },
+        {
+          "ordinal": 8,
+          "page": 1,
+          "school_name_raw": "西安市第二十六中学(省示范)",
+          "plan_district": "碑林区",
+          "total": 370,
+          "unified_category": 185,
+          "special_curriculum_within_unified": null,
+          "directional_category": 185
+        },
+        {
+          "ordinal": 9,
+          "page": 1,
+          "school_name_raw": "西安市第七十一中学(省标)",
+          "plan_district": "碑林区",
+          "total": 300,
+          "unified_category": 150,
+          "special_curriculum_within_unified": null,
+          "directional_category": 150
+        },
+        {
+          "ordinal": 10,
+          "page": 2,
+          "school_name_raw": "西安市第八十二中学(省标)",
+          "plan_district": "碑林区",
+          "total": 330,
+          "unified_category": 165,
+          "special_curriculum_within_unified": null,
+          "directional_category": 165
+        },
+        {
+          "ordinal": 11,
+          "page": 2,
+          "school_name_raw": "西安市第八十六中学(省标)",
+          "plan_district": "碑林区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 12,
+          "page": 2,
+          "school_name_raw": "西安市太乙路中学(省标)",
+          "plan_district": "碑林区",
+          "total": 100,
+          "unified_category": 50,
+          "special_curriculum_within_unified": null,
+          "directional_category": 50
+        },
+        {
+          "ordinal": 13,
+          "page": 2,
+          "school_name_raw": "西安市铁一中学(省示范)",
+          "plan_district": "碑林区",
+          "total": 720,
+          "unified_category": 310,
+          "special_curriculum_within_unified": 170,
+          "directional_category": 310
+        },
+        {
+          "ordinal": 14,
+          "page": 2,
+          "school_name_raw": "西北大学附属中学(省示范)",
+          "plan_district": "碑林区",
+          "total": 320,
+          "unified_category": 135,
+          "special_curriculum_within_unified": null,
+          "directional_category": 135
+        },
+        {
+          "ordinal": 15,
+          "page": 2,
+          "school_name_raw": "西安工业大学附中(省标)",
+          "plan_district": "碑林区",
+          "total": 270,
+          "unified_category": 135,
+          "special_curriculum_within_unified": null,
+          "directional_category": 135
+        },
+        {
+          "ordinal": 16,
+          "page": 2,
+          "school_name_raw": "西安建筑科技大学附属中学(省示范)",
+          "plan_district": "碑林区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 17,
+          "page": 2,
+          "school_name_raw": "西安市第八中学(省标)",
+          "plan_district": "碑林区",
+          "total": 380,
+          "unified_category": 190,
+          "special_curriculum_within_unified": null,
+          "directional_category": 190
+        },
+        {
+          "ordinal": 18,
+          "page": 2,
+          "school_name_raw": "西安市第六中学分校(省标)",
+          "plan_district": "碑林区",
+          "total": 270,
+          "unified_category": 135,
+          "special_curriculum_within_unified": null,
+          "directional_category": 135
+        },
+        {
+          "ordinal": 19,
+          "page": 2,
+          "school_name_raw": "西安市第八十三中学(省示范)",
+          "plan_district": "新城区",
+          "total": 490,
+          "unified_category": 236,
+          "special_curriculum_within_unified": 180,
+          "directional_category": 237
+        },
+        {
+          "ordinal": 20,
+          "page": 2,
+          "school_name_raw": "西安市第三十八中学(省标)",
+          "plan_district": "新城区",
+          "total": 380,
+          "unified_category": 190,
+          "special_curriculum_within_unified": null,
+          "directional_category": 190
+        },
+        {
+          "ordinal": 21,
+          "page": 2,
+          "school_name_raw": "西安市第八十九中学(省示范)",
+          "plan_district": "新城区",
+          "total": 560,
+          "unified_category": 280,
+          "special_curriculum_within_unified": 90,
+          "directional_category": 280
+        },
+        {
+          "ordinal": 22,
+          "page": 3,
+          "school_name_raw": "西安市第四十三中学(省标)",
+          "plan_district": "新城区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 23,
+          "page": 3,
+          "school_name_raw": "西安市第三十中学(省标)",
+          "plan_district": "新城区",
+          "total": 300,
+          "unified_category": 150,
+          "special_curriculum_within_unified": null,
+          "directional_category": 150
+        },
+        {
+          "ordinal": 24,
+          "page": 3,
+          "school_name_raw": "西安市第七十二中学(省标)",
+          "plan_district": "新城区",
+          "total": 300,
+          "unified_category": 150,
+          "special_curriculum_within_unified": null,
+          "directional_category": 150
+        },
+        {
+          "ordinal": 25,
+          "page": 3,
+          "school_name_raw": "西安市大明宫中学(省标)",
+          "plan_district": "新城区",
+          "total": 380,
+          "unified_category": 190,
+          "special_curriculum_within_unified": null,
+          "directional_category": 190
+        },
+        {
+          "ordinal": 26,
+          "page": 3,
+          "school_name_raw": "西安市黄河中学(省标)",
+          "plan_district": "新城区",
+          "total": 450,
+          "unified_category": 225,
+          "special_curriculum_within_unified": 40,
+          "directional_category": 225
+        },
+        {
+          "ordinal": 27,
+          "page": 3,
+          "school_name_raw": "西安市西光中学(省示范)",
+          "plan_district": "新城区",
+          "total": 470,
+          "unified_category": 235,
+          "special_curriculum_within_unified": null,
+          "directional_category": 235
+        },
+        {
+          "ordinal": 28,
+          "page": 3,
+          "school_name_raw": "西安市华山中学(省标)",
+          "plan_district": "新城区",
+          "total": 450,
+          "unified_category": 225,
+          "special_curriculum_within_unified": null,
+          "directional_category": 225
+        },
+        {
+          "ordinal": 29,
+          "page": 3,
+          "school_name_raw": "西安市昆仑中学(省标)",
+          "plan_district": "新城区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 30,
+          "page": 3,
+          "school_name_raw": "西安市东方中学(省标)",
+          "plan_district": "新城区",
+          "total": 400,
+          "unified_category": 200,
+          "special_curriculum_within_unified": null,
+          "directional_category": 200
+        },
+        {
+          "ordinal": 31,
+          "page": 3,
+          "school_name_raw": "西安市第八十九中学分校(普高)",
+          "plan_district": "新城区",
+          "total": 350,
+          "unified_category": 350,
+          "special_curriculum_within_unified": null,
+          "directional_category": null
+        },
+        {
+          "ordinal": 32,
+          "page": 3,
+          "school_name_raw": "西安市第一中学(省示范)",
+          "plan_district": "莲湖区",
+          "total": 480,
+          "unified_category": 240,
+          "special_curriculum_within_unified": 130,
+          "directional_category": 240
+        },
+        {
+          "ordinal": 33,
+          "page": 3,
+          "school_name_raw": "西安市第十中学(省标)",
+          "plan_district": "莲湖区",
+          "total": 360,
+          "unified_category": 180,
+          "special_curriculum_within_unified": null,
+          "directional_category": 180
+        },
+        {
+          "ordinal": 34,
+          "page": 3,
+          "school_name_raw": "西安市第二十五中学(省标)",
+          "plan_district": "莲湖区",
+          "total": 270,
+          "unified_category": 135,
+          "special_curriculum_within_unified": null,
+          "directional_category": 135
+        },
+        {
+          "ordinal": 35,
+          "page": 3,
+          "school_name_raw": "西安市第四十二中学(省标)",
+          "plan_district": "莲湖区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 36,
+          "page": 3,
+          "school_name_raw": "西安市第四十四中学(省标)",
+          "plan_district": "莲湖区",
+          "total": 360,
+          "unified_category": 180,
+          "special_curriculum_within_unified": null,
+          "directional_category": 180
+        },
+        {
+          "ordinal": 37,
+          "page": 4,
+          "school_name_raw": "西安市西电中学(省标)",
+          "plan_district": "莲湖区",
+          "total": 420,
+          "unified_category": 210,
+          "special_curriculum_within_unified": null,
+          "directional_category": 210
+        },
+        {
+          "ordinal": 38,
+          "page": 4,
+          "school_name_raw": "西安市远东第一中学(省示范)",
+          "plan_district": "莲湖区",
+          "total": 450,
+          "unified_category": 225,
+          "special_curriculum_within_unified": null,
+          "directional_category": 225
+        },
+        {
+          "ordinal": 39,
+          "page": 4,
+          "school_name_raw": "西安市庆安高级中学(省示范)",
+          "plan_district": "莲湖区",
+          "total": 510,
+          "unified_category": 255,
+          "special_curriculum_within_unified": null,
+          "directional_category": 255
+        },
+        {
+          "ordinal": 40,
+          "page": 4,
+          "school_name_raw": "西安市远东第二中学(省示范)",
+          "plan_district": "莲湖区",
+          "total": 530,
+          "unified_category": 265,
+          "special_curriculum_within_unified": null,
+          "directional_category": 265
+        },
+        {
+          "ordinal": 41,
+          "page": 4,
+          "school_name_raw": "西安市第七十中学(省示范)",
+          "plan_district": "莲湖区",
+          "total": 510,
+          "unified_category": 255,
+          "special_curriculum_within_unified": null,
+          "directional_category": 255
+        },
+        {
+          "ordinal": 42,
+          "page": 4,
+          "school_name_raw": "西安市莲湖第一中学(普高)",
+          "plan_district": "莲湖区",
+          "total": 220,
+          "unified_category": 220,
+          "special_curriculum_within_unified": null,
+          "directional_category": null
+        },
+        {
+          "ordinal": 43,
+          "page": 4,
+          "school_name_raw": "西安市第四十五中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 44,
+          "page": 4,
+          "school_name_raw": "西安市第四十六中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 45,
+          "page": 4,
+          "school_name_raw": "西安市第五十三中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 46,
+          "page": 4,
+          "school_name_raw": "西安市育才中学(省示范)",
+          "plan_district": "雁塔区",
+          "total": 420,
+          "unified_category": 210,
+          "special_curriculum_within_unified": null,
+          "directional_category": 210
+        },
+        {
+          "ordinal": 47,
+          "page": 4,
+          "school_name_raw": "西安市第八十五中学(省示范)",
+          "plan_district": "雁塔区",
+          "total": 420,
+          "unified_category": 210,
+          "special_curriculum_within_unified": 120,
+          "directional_category": 210
+        },
+        {
+          "ordinal": 48,
+          "page": 5,
+          "school_name_raw": "陕西师范大学附属中学(省示范)",
+          "plan_district": "雁塔区",
+          "total": 596,
+          "unified_category": 248,
+          "special_curriculum_within_unified": null,
+          "directional_category": 248
+        },
+        {
+          "ordinal": 49,
+          "page": 5,
+          "school_name_raw": "西安电子科技大学附属中学(省示范)",
+          "plan_district": "雁塔区",
+          "total": 312,
+          "unified_category": 156,
+          "special_curriculum_within_unified": null,
+          "directional_category": 156
+        },
+        {
+          "ordinal": 50,
+          "page": 5,
+          "school_name_raw": "西安东仪中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 51,
+          "page": 5,
+          "school_name_raw": "西安市航天中学(省示范)",
+          "plan_district": "雁塔区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": 40,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 52,
+          "page": 5,
+          "school_name_raw": "西安高新第三中学(省示范)",
+          "plan_district": "雁塔区",
+          "total": 440,
+          "unified_category": 220,
+          "special_curriculum_within_unified": null,
+          "directional_category": 220
+        },
+        {
+          "ordinal": 53,
+          "page": 5,
+          "school_name_raw": "西安市曲江第一中学(省示范)",
+          "plan_district": "雁塔区",
+          "total": 477,
+          "unified_category": 238,
+          "special_curriculum_within_unified": null,
+          "directional_category": 239
+        },
+        {
+          "ordinal": 54,
+          "page": 5,
+          "school_name_raw": "西安市曲江第二中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 477,
+          "unified_category": 238,
+          "special_curriculum_within_unified": null,
+          "directional_category": 239
+        },
+        {
+          "ordinal": 55,
+          "page": 5,
+          "school_name_raw": "西安市雁塔区第二中学(普高)",
+          "plan_district": "雁塔区",
+          "total": 330,
+          "unified_category": 300,
+          "special_curriculum_within_unified": null,
+          "directional_category": 30
+        },
+        {
+          "ordinal": 56,
+          "page": 5,
+          "school_name_raw": "西安市阳光中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 315,
+          "unified_category": 157,
+          "special_curriculum_within_unified": null,
+          "directional_category": 158
+        },
+        {
+          "ordinal": 57,
+          "page": 5,
+          "school_name_raw": "西安高新一中实验中学(普高)",
+          "plan_district": "雁塔区",
+          "total": 500,
+          "unified_category": 475,
+          "special_curriculum_within_unified": null,
+          "directional_category": 25
+        },
+        {
+          "ordinal": 58,
+          "page": 5,
+          "school_name_raw": "西安高新区第四完全中学(普高)",
+          "plan_district": "雁塔区",
+          "total": 200,
+          "unified_category": 200,
+          "special_curriculum_within_unified": null,
+          "directional_category": null
+        },
+        {
+          "ordinal": 59,
+          "page": 5,
+          "school_name_raw": "西安高新区第五高级中学(普高)",
+          "plan_district": "雁塔区",
+          "total": 225,
+          "unified_category": 215,
+          "special_curriculum_within_unified": null,
+          "directional_category": 10
+        },
+        {
+          "ordinal": 60,
+          "page": 5,
+          "school_name_raw": "西安市航天城第二中学(普高)",
+          "plan_district": "雁塔区",
+          "total": 116,
+          "unified_category": 110,
+          "special_curriculum_within_unified": null,
+          "directional_category": 6
+        },
+        {
+          "ordinal": 61,
+          "page": 6,
+          "school_name_raw": "西安市高新第二高级中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 500,
+          "unified_category": 250,
+          "special_curriculum_within_unified": null,
+          "directional_category": 250
+        },
+        {
+          "ordinal": 62,
+          "page": 6,
+          "school_name_raw": "西安市航天城第一中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 116,
+          "unified_category": 58,
+          "special_curriculum_within_unified": null,
+          "directional_category": 58
+        },
+        {
+          "ordinal": 63,
+          "page": 6,
+          "school_name_raw": "西安市第十一中学(省标)",
+          "plan_district": "未央区",
+          "total": 330,
+          "unified_category": 165,
+          "special_curriculum_within_unified": null,
+          "directional_category": 165
+        },
+        {
+          "ordinal": 64,
+          "page": 6,
+          "school_name_raw": "西安市第四十八中学(省标)",
+          "plan_district": "未央区",
+          "total": 330,
+          "unified_category": 165,
+          "special_curriculum_within_unified": null,
+          "directional_category": 165
+        },
+        {
+          "ordinal": 65,
+          "page": 6,
+          "school_name_raw": "西安市第六十六中学(省示范)",
+          "plan_district": "未央区",
+          "total": 450,
+          "unified_category": 225,
+          "special_curriculum_within_unified": null,
+          "directional_category": 225
+        },
+        {
+          "ordinal": 66,
+          "page": 6,
+          "school_name_raw": "西安市第七十五中学(省示范)",
+          "plan_district": "未央区",
+          "total": 500,
+          "unified_category": 250,
+          "special_curriculum_within_unified": null,
+          "directional_category": 250
+        },
+        {
+          "ordinal": 67,
+          "page": 6,
+          "school_name_raw": "西安市西航一中(省示范)",
+          "plan_district": "未央区",
+          "total": 420,
+          "unified_category": 210,
+          "special_curriculum_within_unified": null,
+          "directional_category": 210
+        },
+        {
+          "ordinal": 68,
+          "page": 6,
+          "school_name_raw": "陕西省西安中学(省示范)",
+          "plan_district": "未央区",
+          "total": 1245,
+          "unified_category": 571,
+          "special_curriculum_within_unified": 200,
+          "directional_category": 572
+        },
+        {
+          "ordinal": 69,
+          "page": 6,
+          "school_name_raw": "长庆二中(省标)",
+          "plan_district": "未央区",
+          "total": 330,
+          "unified_category": 165,
+          "special_curriculum_within_unified": null,
+          "directional_category": 165
+        },
+        {
+          "ordinal": 70,
+          "page": 6,
+          "school_name_raw": "西安高级中学(省示范)",
+          "plan_district": "未央区",
+          "total": 510,
+          "unified_category": 246,
+          "special_curriculum_within_unified": 30,
+          "directional_category": 247
+        },
+        {
+          "ordinal": 71,
+          "page": 6,
+          "school_name_raw": "西安市经开第一中学(省示范)",
+          "plan_district": "未央区",
+          "total": 430,
+          "unified_category": 215,
+          "special_curriculum_within_unified": null,
+          "directional_category": 215
+        },
+        {
+          "ordinal": 72,
+          "page": 6,
+          "school_name_raw": "西安市西大附中浐灞中学(省标)",
+          "plan_district": "未央区",
+          "total": 720,
+          "unified_category": 360,
+          "special_curriculum_within_unified": null,
+          "directional_category": 360
+        },
+        {
+          "ordinal": 73,
+          "page": 7,
+          "school_name_raw": "西安市经开第三中学(省标)",
+          "plan_district": "未央区",
+          "total": 430,
+          "unified_category": 215,
+          "special_curriculum_within_unified": null,
+          "directional_category": 215
+        },
+        {
+          "ordinal": 74,
+          "page": 7,
+          "school_name_raw": "西安市浐灞第二中学(普高)",
+          "plan_district": "未央区",
+          "total": 440,
+          "unified_category": 440,
+          "special_curriculum_within_unified": null,
+          "directional_category": null
+        },
+        {
+          "ordinal": 75,
+          "page": 7,
+          "school_name_raw": "西安市经开第二中学(省标)",
+          "plan_district": "未央区",
+          "total": 400,
+          "unified_category": 200,
+          "special_curriculum_within_unified": null,
+          "directional_category": 200
+        },
+        {
+          "ordinal": 76,
+          "page": 7,
+          "school_name_raw": "西安市汉都新苑中学(普高)",
+          "plan_district": "未央区",
+          "total": 330,
+          "unified_category": 312,
+          "special_curriculum_within_unified": null,
+          "directional_category": 18
+        },
+        {
+          "ordinal": 77,
+          "page": 7,
+          "school_name_raw": "西安市第五十八中学(普高)",
+          "plan_district": "未央区",
+          "total": 330,
+          "unified_category": 315,
+          "special_curriculum_within_unified": null,
+          "directional_category": 15
+        },
+        {
+          "ordinal": 78,
+          "page": 7,
+          "school_name_raw": "西安市第十九中学(省标)",
+          "plan_district": "灞桥区",
+          "total": 300,
+          "unified_category": 150,
+          "special_curriculum_within_unified": null,
+          "directional_category": 150
+        },
+        {
+          "ordinal": 79,
+          "page": 7,
+          "school_name_raw": "西安市第三十四中学(省标)",
+          "plan_district": "灞桥区",
+          "total": 440,
+          "unified_category": 220,
+          "special_curriculum_within_unified": null,
+          "directional_category": 220
+        },
+        {
+          "ordinal": 80,
+          "page": 7,
+          "school_name_raw": "西安市第五十五中学(省标)",
+          "plan_district": "灞桥区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 81,
+          "page": 7,
+          "school_name_raw": "西安市第六十二中学(省标)",
+          "plan_district": "灞桥区",
+          "total": 320,
+          "unified_category": 160,
+          "special_curriculum_within_unified": null,
+          "directional_category": 160
+        },
+        {
+          "ordinal": 82,
+          "page": 7,
+          "school_name_raw": "西安国际港务区实验中学(省标)",
+          "plan_district": "灞桥区",
+          "total": 315,
+          "unified_category": 157,
+          "special_curriculum_within_unified": null,
+          "directional_category": 158
+        },
+        {
+          "ordinal": 83,
+          "page": 7,
+          "school_name_raw": "西安市东城第一中学(省示范)",
+          "plan_district": "灞桥区",
+          "total": 435,
+          "unified_category": 217,
+          "special_curriculum_within_unified": null,
+          "directional_category": 218
+        },
+        {
+          "ordinal": 84,
+          "page": 7,
+          "school_name_raw": "西安市五环中学(省标)",
+          "plan_district": "灞桥区",
+          "total": 435,
+          "unified_category": 217,
+          "special_curriculum_within_unified": null,
+          "directional_category": 218
+        },
+        {
+          "ordinal": 85,
+          "page": 7,
+          "school_name_raw": "西安市浐灞国际港陕西师范大学陆港中学(普高)",
+          "plan_district": "灞桥区",
+          "total": 200,
+          "unified_category": 200,
+          "special_curriculum_within_unified": null,
+          "directional_category": null
+        },
+        {
+          "ordinal": 86,
+          "page": 7,
+          "school_name_raw": "西安市庆华中学(省标)",
+          "plan_district": "灞桥区",
+          "total": 330,
+          "unified_category": 165,
+          "special_curriculum_within_unified": null,
+          "directional_category": 165
+        },
+        {
+          "ordinal": 87,
+          "page": 7,
+          "school_name_raw": "西安国际港务区铁一中陆港高级中学(普高)",
+          "plan_district": "灞桥区",
+          "total": 560,
+          "unified_category": 514,
+          "special_curriculum_within_unified": null,
+          "directional_category": 46
+        },
+        {
+          "ordinal": 88,
+          "page": 7,
+          "school_name_raw": "西安市宇航中学(省标)",
+          "plan_district": "灞桥区",
+          "total": 300,
+          "unified_category": 150,
+          "special_curriculum_within_unified": null,
+          "directional_category": 150
+        },
+        {
+          "ordinal": 89,
+          "page": 8,
+          "school_name_raw": "西安国际港务区高新一中陆港中学(普高)",
+          "plan_district": "灞桥区",
+          "total": 315,
+          "unified_category": 305,
+          "special_curriculum_within_unified": null,
+          "directional_category": 10
+        },
+        {
+          "ordinal": 90,
+          "page": 8,
+          "school_name_raw": "西安市车辆中学(省示范)",
+          "plan_district": "西咸新区",
+          "total": 150,
+          "unified_category": 75,
+          "special_curriculum_within_unified": null,
+          "directional_category": 75
+        },
+        {
+          "ordinal": 91,
+          "page": 8,
+          "school_name_raw": "陕西省西咸新区秦汉中学(省示范)",
+          "plan_district": "西咸新区",
+          "total": 300,
+          "unified_category": 150,
+          "special_curriculum_within_unified": null,
+          "directional_category": 150
+        },
+        {
+          "ordinal": 92,
+          "page": 8,
+          "school_name_raw": "西咸新区空港实验高级中学（西安交通大学附属中学空港高级中学）(普高)",
+          "plan_district": "西咸新区",
+          "total": 275,
+          "unified_category": 275,
+          "special_curriculum_within_unified": null,
+          "directional_category": null
+        },
+        {
+          "ordinal": 93,
+          "page": 8,
+          "school_name_raw": "西咸新区泾河新城第一中学(普高)",
+          "plan_district": "西咸新区",
+          "total": 100,
+          "unified_category": 97,
+          "special_curriculum_within_unified": null,
+          "directional_category": 3
+        },
+        {
+          "ordinal": 94,
+          "page": 8,
+          "school_name_raw": "西安市创新港中学（创新港西安交通大学附属中学）(普高)",
+          "plan_district": "西咸新区",
+          "total": 330,
+          "unified_category": 317,
+          "special_curriculum_within_unified": null,
+          "directional_category": 13
+        },
+        {
+          "ordinal": 95,
+          "page": 8,
+          "school_name_raw": "西咸新区铁一中金湾中学(普高)",
+          "plan_district": "西咸新区",
+          "total": 220,
+          "unified_category": 220,
+          "special_curriculum_within_unified": null,
+          "directional_category": null
+        },
+        {
+          "ordinal": 96,
+          "page": 8,
+          "school_name_raw": "西咸新区沣东第一高级中学(普高)",
+          "plan_district": "西咸新区",
+          "total": 200,
+          "unified_category": 200,
+          "special_curriculum_within_unified": null,
+          "directional_category": null
+        }
+      ]
+    },
+    {
+      "source_file": "2025-xian-six-private-plans.pdf",
+      "ownership": "民办",
+      "url": "https://edu.xa.gov.cn/web_files/edu/file/2025/07/18/202507181020453109104.pdf",
+      "sha256": "49ce82ba6e4309311370cdd792091239d198f0f2ddef0c5ec8f8b5ed0a62d8f2",
+      "rows": [
+        {
+          "ordinal": 1,
+          "page": 1,
+          "school_name_raw": "西安铁一中国际合作学校(省标)",
+          "plan_district": "碑林区",
+          "total": 660,
+          "unified_category": 255,
+          "special_curriculum_within_unified": 180,
+          "directional_category": 255
+        },
+        {
+          "ordinal": 2,
+          "page": 1,
+          "school_name_raw": "西安电子科技中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 440,
+          "unified_category": 220,
+          "special_curriculum_within_unified": null,
+          "directional_category": 220
+        },
+        {
+          "ordinal": 3,
+          "page": 1,
+          "school_name_raw": "西安博迪学校(省标)",
+          "plan_district": "雁塔区",
+          "total": 1000,
+          "unified_category": 485,
+          "special_curriculum_within_unified": null,
+          "directional_category": 485
+        },
+        {
+          "ordinal": 4,
+          "page": 1,
+          "school_name_raw": "西安太白学校(省标)",
+          "plan_district": "雁塔区",
+          "total": 310,
+          "unified_category": 155,
+          "special_curriculum_within_unified": null,
+          "directional_category": 155
+        },
+        {
+          "ordinal": 5,
+          "page": 1,
+          "school_name_raw": "西安高新第一中学(省示范)",
+          "plan_district": "雁塔区",
+          "total": 1160,
+          "unified_category": 487,
+          "special_curriculum_within_unified": 360,
+          "directional_category": 488
+        },
+        {
+          "ordinal": 6,
+          "page": 1,
+          "school_name_raw": "西安高新唐南中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 420,
+          "unified_category": 210,
+          "special_curriculum_within_unified": null,
+          "directional_category": 210
+        },
+        {
+          "ordinal": 7,
+          "page": 1,
+          "school_name_raw": "西安崇是中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 220,
+          "unified_category": 110,
+          "special_curriculum_within_unified": null,
+          "directional_category": 110
+        },
+        {
+          "ordinal": 8,
+          "page": 1,
+          "school_name_raw": "西安雁南中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 410,
+          "unified_category": 205,
+          "special_curriculum_within_unified": null,
+          "directional_category": 205
+        },
+        {
+          "ordinal": 9,
+          "page": 1,
+          "school_name_raw": "西安交通大学附属中学航天高级中学(省标)",
+          "plan_district": "雁塔区",
+          "total": 742,
+          "unified_category": 371,
+          "special_curriculum_within_unified": null,
+          "directional_category": 371
+        },
+        {
+          "ordinal": 10,
+          "page": 1,
+          "school_name_raw": "西安景泓高级中学(普高，营利性)",
+          "plan_district": "雁塔区",
+          "total": 400,
+          "unified_category": 400,
+          "special_curriculum_within_unified": null,
+          "directional_category": null
+        },
+        {
+          "ordinal": 11,
+          "page": 1,
+          "school_name_raw": "西安藤信高级中学(普高)",
+          "plan_district": "雁塔区",
+          "total": 400,
+          "unified_category": 388,
+          "special_curriculum_within_unified": null,
+          "directional_category": 12
+        },
+        {
+          "ordinal": 12,
+          "page": 1,
+          "school_name_raw": "西安博爱学校(省标)",
+          "plan_district": "未央区",
+          "total": 616,
+          "unified_category": 308,
+          "special_curriculum_within_unified": null,
+          "directional_category": 308
+        },
+        {
+          "ordinal": 13,
+          "page": 1,
+          "school_name_raw": "西安锦园中学(省标)",
+          "plan_district": "未央区",
+          "total": 330,
+          "unified_category": 165,
+          "special_curriculum_within_unified": null,
+          "directional_category": 165
+        },
+        {
+          "ordinal": 14,
+          "page": 1,
+          "school_name_raw": "西安外国语学校(省标)",
+          "plan_district": "未央区",
+          "total": 515,
+          "unified_category": 257,
+          "special_curriculum_within_unified": 150,
+          "directional_category": 258
+        },
+        {
+          "ordinal": 15,
+          "page": 1,
+          "school_name_raw": "西安铁一中滨河高级中学(省示范)",
+          "plan_district": "灞桥区",
+          "total": 530,
+          "unified_category": 265,
+          "special_curriculum_within_unified": 50,
+          "directional_category": 265
+        },
+        {
+          "ordinal": 16,
+          "page": 1,
+          "school_name_raw": "西安西港花园高级中学(省标)",
+          "plan_district": "灞桥区",
+          "total": 580,
+          "unified_category": 290,
+          "special_curriculum_within_unified": null,
+          "directional_category": 290
+        },
+        {
+          "ordinal": 17,
+          "page": 2,
+          "school_name_raw": "西安思源中学(省标)",
+          "plan_district": "灞桥区",
+          "total": 730,
+          "unified_category": 365,
+          "special_curriculum_within_unified": null,
+          "directional_category": 365
+        },
+        {
+          "ordinal": 18,
+          "page": 2,
+          "school_name_raw": "西安高新一中沣东中学(省示范)",
+          "plan_district": "西咸新区",
+          "total": 220,
+          "unified_category": 110,
+          "special_curriculum_within_unified": null,
+          "directional_category": 110
+        },
+        {
+          "ordinal": 19,
+          "page": 2,
+          "school_name_raw": "西咸泾河泾华学校(省标)",
+          "plan_district": "西咸新区",
+          "total": 80,
+          "unified_category": 40,
+          "special_curriculum_within_unified": null,
+          "directional_category": 40
+        },
+        {
+          "ordinal": 20,
+          "page": 2,
+          "school_name_raw": "西咸新区黄冈泾河中学(省标)",
+          "plan_district": "西咸新区",
+          "total": 635,
+          "unified_category": 317,
+          "special_curriculum_within_unified": null,
+          "directional_category": 318
+        }
+      ]
+    }
+  ]
+}

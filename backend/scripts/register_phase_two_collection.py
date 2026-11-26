@@ -19,6 +19,7 @@ SOURCE_NAME = '西安市教育局公开发布'
 TARGETS = (
     ('西安市教育局普通高中公开资料跟踪', 'https://edu.xa.gov.cn/xxgk/wsbs/ptzxjy/1.html', 'web_list'),
     ('2026年城六区普高控制线原件', 'https://edu.xa.gov.cn/xwzx/tzgg/2077952493749297153.html', 'web_page'),
+    ('2026年西安普高分学校招生计划原件', 'https://edu.xa.gov.cn/xwzx/tzgg/2077576360413937666.html', 'web_page'),
 )
 ACTOR = 'phase-two-deploy'
 

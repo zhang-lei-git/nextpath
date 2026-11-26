@@ -1,0 +1,127 @@
+{
+  "cases": [
+    {
+      "case": 1,
+      "candidate_count_basis": "rank_coordinate_only",
+      "historical_reference_year": 2025,
+      "groups": [
+        {
+          "scenario": "current_snapshot",
+          "reported_score_range": [
+            490.5,
+            490.5
+          ],
+          "estimated_rank_range": [
+            41472,
+            49542
+          ],
+          "position_available": true,
+          "school_counts": {
+            "reach": 0,
+            "match": 3,
+            "safe": 0
+          }
+        },
+        {
+          "scenario": "reasonable_projection",
+          "reported_score_range": [
+            478.0,
+            502.9
+          ],
+          "estimated_rank_range": [
+            41472,
+            49542
+          ],
+          "position_available": true,
+          "school_counts": {
+            "reach": 0,
+            "match": 3,
+            "safe": 0
+          }
+        }
+      ]
+    },
+    {
+      "case": 2,
+      "candidate_count_basis": "rank_coordinate_only",
+      "historical_reference_year": 2025,
+      "groups": [
+        {
+          "scenario": "current_snapshot",
+          "reported_score_range": [
+            515.0,
+            515.0
+          ],
+          "estimated_rank_range": [
+            33482,
+            41552
+          ],
+          "position_available": true,
+          "school_counts": {
+            "reach": 3,
+            "match": 3,
+            "safe": 3
+          }
+        },
+        {
+          "scenario": "reasonable_projection",
+          "reported_score_range": [
+            513.6,
+            545.8
+          ],
+          "estimated_rank_range": [
+            27439,
+            37976
+          ],
+          "position_available": true,
+          "school_counts": {
+            "reach": 3,
+            "match": 3,
+            "safe": 3
+          }
+        }
+      ]
+    },
+    {
+      "case": 3,
+      "candidate_count_basis": "rank_coordinate_only",
+      "historical_reference_year": 2025,
+      "groups": [
+        {
+          "scenario": "current_snapshot",
+          "reported_score_range": [
+            529.5,
+            529.5
+          ],
+          "estimated_rank_range": [
+            28746,
+            36816
+          ],
+          "position_available": true,
+          "school_counts": {
+            "reach": 3,
+            "match": 3,
+            "safe": 3
+          }
+        },
+        {
+          "scenario": "reasonable_projection",
+          "reported_score_range": [
+            523.2,
+            559.2
+          ],
+          "estimated_rank_range": [
+            21830,
+            34844
+          ],
+          "position_available": true,
+          "school_counts": {
+            "reach": 3,
+            "match": 3,
+            "safe": 3
+          }
+        }
+      ]
+    }
+  ]
+}

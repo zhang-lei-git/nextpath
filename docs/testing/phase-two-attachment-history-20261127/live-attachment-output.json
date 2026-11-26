@@ -1,0 +1,61 @@
+{
+  "model": "qwen-plus",
+  "duration_ms": 26342,
+  "source_page": 1,
+  "url": "https://edu.xa.gov.cn/web_files/edu/file/2026/07/16/202607161006028510798.pdf",
+  "rows": [
+    {
+      "school": "西北工业大学附属中学",
+      "total": 1000.0
+    },
+    {
+      "school": "西安市第三中学",
+      "total": 420.0
+    },
+    {
+      "school": "西安市第六中学",
+      "total": 330.0
+    },
+    {
+      "school": "西安市含光中学",
+      "total": 440.0
+    },
+    {
+      "school": "西安市中铁中学",
+      "total": 350.0
+    },
+    {
+      "school": "西安市第二中学",
+      "total": 300.0
+    },
+    {
+      "school": "西安市第二十六中学",
+      "total": 400.0
+    },
+    {
+      "school": "西安市第七十一中学",
+      "total": 350.0
+    },
+    {
+      "school": "西安市第八十二中学",
+      "total": 410.0
+    },
+    {
+      "school": "西安市第八十六中学",
+      "total": 400.0
+    },
+    {
+      "school": "西安市太乙路中学",
+      "total": 200.0
+    },
+    {
+      "school": "西安市铁一中学",
+      "total": 720.0
+    }
+  ],
+  "expected_rows": 13,
+  "accepted_rows": 12,
+  "omitted_schools": [
+    "西安交通大学附属中学"
+  ]
+}

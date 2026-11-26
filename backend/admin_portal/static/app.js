@@ -80,7 +80,7 @@ function badge(status) { return `<span class="badge ${status}">${({pending_revie
 function collectionStatus(status) { return ({running:"运行中",pending_review:"待审核",normalized:"已治理",unchanged:"无变化",failed:"失败"})[status] || status; }
 function triggerType(value) { return ({scheduled:"定时",manual:"手动",retry:"重试",reprocess:"重新治理"})[value] || value; }
 function changeType(value) { return ({new:"首次采集",changed:"内容有变化",unchanged:"内容无变化"})[value] || value; }
-function stepName(value) { return ({capture:"采集快照",extract:"提取内容",normalize:"治理标准化",public_admissions_extraction:"大模型核对"})[value] || value; }
+function stepName(value) { return ({capture:"采集快照",extract:"提取内容",normalize:"治理标准化",public_admissions_extraction:"大模型核对",public_admissions_attachment_extraction:"附件逐页提取"})[value] || value; }
 function gapType(value) { return ({annual_distribution:"年度分数位次曲线",scoring_scheme:"年度计分方案",policy:"中招政策",school_boundary:"高中录取边界",junior_school_mapping:"初中排名映射",class_type_mapping:"班型映射",assessment_calibration:"模考校准样本"})[value] || value; }
 function modelType(value) { return ({position:"学生位置",annual_distribution:"年度分布",school_boundary:"学校边界",current_level:'当前水平',school_mapping:'校内映射',exam_scenarios:'中考发展预估',score_forecast:'中考分数校准'})[value] || value; }
 

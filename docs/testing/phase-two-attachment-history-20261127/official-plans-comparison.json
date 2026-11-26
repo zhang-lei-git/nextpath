@@ -1,0 +1,1749 @@
+{
+  "summary": {
+    "matched_names_and_ownership": 116,
+    "unified_changed": 81,
+    "direction_disagreements": 4
+  },
+  "rows": [
+    {
+      "school": "西北大学附属中学",
+      "prior": {
+        "all": 320,
+        "unified": 135,
+        "featured": null
+      },
+      "next": {
+        "all": 350,
+        "unified": 150,
+        "featured": null
+      },
+      "total_change": 30,
+      "unified_change": 15
+    },
+    {
+      "school": "西北工业大学附属中学",
+      "prior": {
+        "all": 1000,
+        "unified": 500,
+        "featured": 400
+      },
+      "next": {
+        "all": 1000,
+        "unified": 500,
+        "featured": 400
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西咸新区沣东第一高级中学",
+      "prior": {
+        "all": 200,
+        "unified": 200,
+        "featured": null
+      },
+      "next": {
+        "all": 150,
+        "unified": 150,
+        "featured": null
+      },
+      "total_change": -50,
+      "unified_change": -50
+    },
+    {
+      "school": "西咸新区泾河新城第一中学",
+      "prior": {
+        "all": 100,
+        "unified": 97,
+        "featured": null
+      },
+      "next": {
+        "all": 100,
+        "unified": 85,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": -12
+    },
+    {
+      "school": "西咸新区空港实验高级中学（西安交通大学附属中学空港高级中学）",
+      "prior": {
+        "all": 275,
+        "unified": 275,
+        "featured": null
+      },
+      "next": {
+        "all": 195,
+        "unified": 187,
+        "featured": null
+      },
+      "total_change": -80,
+      "unified_change": -88
+    },
+    {
+      "school": "西咸新区铁一中金湾中学",
+      "prior": {
+        "all": 220,
+        "unified": 220,
+        "featured": null
+      },
+      "next": {
+        "all": 180,
+        "unified": 174,
+        "featured": null
+      },
+      "total_change": -40,
+      "unified_change": -46
+    },
+    {
+      "school": "西咸新区黄冈泾河中学",
+      "prior": {
+        "all": 635,
+        "unified": 317,
+        "featured": null
+      },
+      "next": {
+        "all": 900,
+        "unified": 450,
+        "featured": null
+      },
+      "total_change": 265,
+      "unified_change": 133
+    },
+    {
+      "school": "西咸泾河泾华学校",
+      "prior": {
+        "all": 80,
+        "unified": 40,
+        "featured": null
+      },
+      "next": {
+        "all": 200,
+        "unified": 100,
+        "featured": null
+      },
+      "total_change": 120,
+      "unified_change": 60
+    },
+    {
+      "school": "西安东仪中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安交通大学附属中学",
+      "prior": {
+        "all": 850,
+        "unified": 387,
+        "featured": 225
+      },
+      "next": {
+        "all": 870,
+        "unified": 394,
+        "featured": 225
+      },
+      "total_change": 20,
+      "unified_change": 7
+    },
+    {
+      "school": "西安交通大学附属中学航天高级中学",
+      "prior": {
+        "all": 742,
+        "unified": 371,
+        "featured": null
+      },
+      "next": {
+        "all": 700,
+        "unified": 350,
+        "featured": null
+      },
+      "total_change": -42,
+      "unified_change": -21
+    },
+    {
+      "school": "西安博爱学校",
+      "prior": {
+        "all": 616,
+        "unified": 308,
+        "featured": null
+      },
+      "next": {
+        "all": 750,
+        "unified": 375,
+        "featured": null
+      },
+      "total_change": 134,
+      "unified_change": 67
+    },
+    {
+      "school": "西安博迪学校",
+      "prior": {
+        "all": 1000,
+        "unified": 485,
+        "featured": null
+      },
+      "next": {
+        "all": 1000,
+        "unified": 485,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安国际港务区实验中学",
+      "prior": {
+        "all": 315,
+        "unified": 157,
+        "featured": null
+      },
+      "next": {
+        "all": 350,
+        "unified": 175,
+        "featured": null
+      },
+      "total_change": 35,
+      "unified_change": 18
+    },
+    {
+      "school": "西安国际港务区铁一中陆港高级中学",
+      "prior": {
+        "all": 560,
+        "unified": 514,
+        "featured": null
+      },
+      "next": {
+        "all": 590,
+        "unified": 530,
+        "featured": null
+      },
+      "total_change": 30,
+      "unified_change": 16
+    },
+    {
+      "school": "西安国际港务区高新一中陆港中学",
+      "prior": {
+        "all": 315,
+        "unified": 305,
+        "featured": null
+      },
+      "next": {
+        "all": 355,
+        "unified": 344,
+        "featured": null
+      },
+      "total_change": 40,
+      "unified_change": 39
+    },
+    {
+      "school": "西安外国语学校",
+      "prior": {
+        "all": 515,
+        "unified": 257,
+        "featured": 150
+      },
+      "next": {
+        "all": 560,
+        "unified": 280,
+        "featured": 150
+      },
+      "total_change": 45,
+      "unified_change": 23
+    },
+    {
+      "school": "西安太白学校",
+      "prior": {
+        "all": 310,
+        "unified": 155,
+        "featured": null
+      },
+      "next": {
+        "all": 310,
+        "unified": 155,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安崇是中学",
+      "prior": {
+        "all": 220,
+        "unified": 110,
+        "featured": null
+      },
+      "next": {
+        "all": 220,
+        "unified": 110,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安工业大学附中",
+      "prior": {
+        "all": 270,
+        "unified": 135,
+        "featured": null
+      },
+      "next": {
+        "all": 270,
+        "unified": 135,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市东城第一中学",
+      "prior": {
+        "all": 435,
+        "unified": 217,
+        "featured": null
+      },
+      "next": {
+        "all": 510,
+        "unified": 255,
+        "featured": null
+      },
+      "total_change": 75,
+      "unified_change": 38
+    },
+    {
+      "school": "西安市东方中学",
+      "prior": {
+        "all": 400,
+        "unified": 200,
+        "featured": null
+      },
+      "next": {
+        "all": 400,
+        "unified": 200,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市中铁中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 350,
+        "unified": 175,
+        "featured": null
+      },
+      "total_change": 30,
+      "unified_change": 15
+    },
+    {
+      "school": "西安市五环中学",
+      "prior": {
+        "all": 435,
+        "unified": 217,
+        "featured": null
+      },
+      "next": {
+        "all": 510,
+        "unified": 255,
+        "featured": null
+      },
+      "total_change": 75,
+      "unified_change": 38
+    },
+    {
+      "school": "西安市创新港中学（创新港西安交通大学附属中学）",
+      "prior": {
+        "all": 330,
+        "unified": 317,
+        "featured": null
+      },
+      "next": {
+        "all": 225,
+        "unified": 194,
+        "featured": null
+      },
+      "total_change": -105,
+      "unified_change": -123
+    },
+    {
+      "school": "西安市华山中学",
+      "prior": {
+        "all": 450,
+        "unified": 225,
+        "featured": null
+      },
+      "next": {
+        "all": 450,
+        "unified": 225,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市含光中学",
+      "prior": {
+        "all": 430,
+        "unified": 215,
+        "featured": null
+      },
+      "next": {
+        "all": 440,
+        "unified": 220,
+        "featured": null
+      },
+      "total_change": 10,
+      "unified_change": 5
+    },
+    {
+      "school": "西安市大明宫中学",
+      "prior": {
+        "all": 380,
+        "unified": 190,
+        "featured": null
+      },
+      "next": {
+        "all": 380,
+        "unified": 190,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市太乙路中学",
+      "prior": {
+        "all": 100,
+        "unified": 50,
+        "featured": null
+      },
+      "next": {
+        "all": 200,
+        "unified": 100,
+        "featured": null
+      },
+      "total_change": 100,
+      "unified_change": 50
+    },
+    {
+      "school": "西安市宇航中学",
+      "prior": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "next": {
+        "all": 330,
+        "unified": 165,
+        "featured": null
+      },
+      "total_change": 30,
+      "unified_change": 15
+    },
+    {
+      "school": "西安市庆华中学",
+      "prior": {
+        "all": 330,
+        "unified": 165,
+        "featured": null
+      },
+      "next": {
+        "all": 420,
+        "unified": 210,
+        "featured": null
+      },
+      "total_change": 90,
+      "unified_change": 45
+    },
+    {
+      "school": "西安市庆安高级中学",
+      "prior": {
+        "all": 510,
+        "unified": 255,
+        "featured": null
+      },
+      "next": {
+        "all": 510,
+        "unified": 255,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市昆仑中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 340,
+        "unified": 170,
+        "featured": null
+      },
+      "total_change": 20,
+      "unified_change": 10
+    },
+    {
+      "school": "西安市曲江第一中学",
+      "prior": {
+        "all": 477,
+        "unified": 238,
+        "featured": null
+      },
+      "next": {
+        "all": 650,
+        "unified": 325,
+        "featured": null
+      },
+      "total_change": 173,
+      "unified_change": 87
+    },
+    {
+      "school": "西安市曲江第二中学",
+      "prior": {
+        "all": 477,
+        "unified": 238,
+        "featured": null
+      },
+      "next": {
+        "all": 650,
+        "unified": 325,
+        "featured": null
+      },
+      "total_change": 173,
+      "unified_change": 87
+    },
+    {
+      "school": "西安市汉都新苑中学",
+      "prior": {
+        "all": 330,
+        "unified": 312,
+        "featured": null
+      },
+      "next": {
+        "all": 430,
+        "unified": 390,
+        "featured": null
+      },
+      "total_change": 100,
+      "unified_change": 78
+    },
+    {
+      "school": "西安市浐灞国际港陕西师范大学陆港中学",
+      "prior": {
+        "all": 200,
+        "unified": 200,
+        "featured": null
+      },
+      "next": {
+        "all": 240,
+        "unified": 240,
+        "featured": null
+      },
+      "total_change": 40,
+      "unified_change": 40
+    },
+    {
+      "school": "西安市浐灞第二中学",
+      "prior": {
+        "all": 440,
+        "unified": 440,
+        "featured": null
+      },
+      "next": {
+        "all": 510,
+        "unified": 501,
+        "featured": null
+      },
+      "total_change": 70,
+      "unified_change": 61
+    },
+    {
+      "school": "西安市第一中学",
+      "prior": {
+        "all": 480,
+        "unified": 240,
+        "featured": 130
+      },
+      "next": {
+        "all": 500,
+        "unified": 250,
+        "featured": 130
+      },
+      "total_change": 20,
+      "unified_change": 10
+    },
+    {
+      "school": "西安市第七十一中学",
+      "prior": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "next": {
+        "all": 350,
+        "unified": 175,
+        "featured": null
+      },
+      "total_change": 50,
+      "unified_change": 25
+    },
+    {
+      "school": "西安市第七十中学",
+      "prior": {
+        "all": 510,
+        "unified": 255,
+        "featured": null
+      },
+      "next": {
+        "all": 510,
+        "unified": 255,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第七十二中学",
+      "prior": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "next": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第七十五中学",
+      "prior": {
+        "all": 500,
+        "unified": 250,
+        "featured": null
+      },
+      "next": {
+        "all": 520,
+        "unified": 260,
+        "featured": null
+      },
+      "total_change": 20,
+      "unified_change": 10
+    },
+    {
+      "school": "西安市第三中学",
+      "prior": {
+        "all": 420,
+        "unified": 210,
+        "featured": 45
+      },
+      "next": {
+        "all": 420,
+        "unified": 210,
+        "featured": 45
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第三十中学",
+      "prior": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "next": {
+        "all": 400,
+        "unified": 200,
+        "featured": null
+      },
+      "total_change": 100,
+      "unified_change": 50
+    },
+    {
+      "school": "西安市第三十八中学",
+      "prior": {
+        "all": 380,
+        "unified": 190,
+        "featured": null
+      },
+      "next": {
+        "all": 400,
+        "unified": 200,
+        "featured": null
+      },
+      "total_change": 20,
+      "unified_change": 10
+    },
+    {
+      "school": "西安市第三十四中学",
+      "prior": {
+        "all": 440,
+        "unified": 220,
+        "featured": null
+      },
+      "next": {
+        "all": 480,
+        "unified": 240,
+        "featured": null
+      },
+      "total_change": 40,
+      "unified_change": 20
+    },
+    {
+      "school": "西安市第二中学",
+      "prior": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "next": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第二十五中学",
+      "prior": {
+        "all": 270,
+        "unified": 135,
+        "featured": null
+      },
+      "next": {
+        "all": 270,
+        "unified": 135,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第二十六中学",
+      "prior": {
+        "all": 370,
+        "unified": 185,
+        "featured": null
+      },
+      "next": {
+        "all": 400,
+        "unified": 200,
+        "featured": null
+      },
+      "total_change": 30,
+      "unified_change": 15
+    },
+    {
+      "school": "西安市第五十三中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 355,
+        "unified": 177,
+        "featured": null
+      },
+      "total_change": 35,
+      "unified_change": 17
+    },
+    {
+      "school": "西安市第五十五中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 350,
+        "unified": 175,
+        "featured": null
+      },
+      "total_change": 30,
+      "unified_change": 15
+    },
+    {
+      "school": "西安市第五十八中学",
+      "prior": {
+        "all": 330,
+        "unified": 315,
+        "featured": null
+      },
+      "next": {
+        "all": 400,
+        "unified": 370,
+        "featured": null
+      },
+      "total_change": 70,
+      "unified_change": 55
+    },
+    {
+      "school": "西安市第八中学",
+      "prior": {
+        "all": 380,
+        "unified": 190,
+        "featured": null
+      },
+      "next": {
+        "all": 420,
+        "unified": 210,
+        "featured": null
+      },
+      "total_change": 40,
+      "unified_change": 20
+    },
+    {
+      "school": "西安市第八十三中学",
+      "prior": {
+        "all": 490,
+        "unified": 236,
+        "featured": 180
+      },
+      "next": {
+        "all": 500,
+        "unified": 240,
+        "featured": 180
+      },
+      "total_change": 10,
+      "unified_change": 4
+    },
+    {
+      "school": "西安市第八十九中学",
+      "prior": {
+        "all": 560,
+        "unified": 280,
+        "featured": 90
+      },
+      "next": {
+        "all": 560,
+        "unified": 280,
+        "featured": 90
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第八十九中学分校",
+      "prior": {
+        "all": 350,
+        "unified": 350,
+        "featured": null
+      },
+      "next": {
+        "all": 400,
+        "unified": 400,
+        "featured": null
+      },
+      "total_change": 50,
+      "unified_change": 50
+    },
+    {
+      "school": "西安市第八十二中学",
+      "prior": {
+        "all": 330,
+        "unified": 165,
+        "featured": null
+      },
+      "next": {
+        "all": 410,
+        "unified": 205,
+        "featured": null
+      },
+      "total_change": 80,
+      "unified_change": 40
+    },
+    {
+      "school": "西安市第八十五中学",
+      "prior": {
+        "all": 420,
+        "unified": 210,
+        "featured": 120
+      },
+      "next": {
+        "all": 500,
+        "unified": 247,
+        "featured": 140
+      },
+      "total_change": 80,
+      "unified_change": 37
+    },
+    {
+      "school": "西安市第八十六中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 400,
+        "unified": 200,
+        "featured": null
+      },
+      "total_change": 80,
+      "unified_change": 40
+    },
+    {
+      "school": "西安市第六中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 330,
+        "unified": 165,
+        "featured": null
+      },
+      "total_change": 10,
+      "unified_change": 5
+    },
+    {
+      "school": "西安市第六中学分校",
+      "prior": {
+        "all": 270,
+        "unified": 135,
+        "featured": null
+      },
+      "next": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "total_change": 30,
+      "unified_change": 15
+    },
+    {
+      "school": "西安市第六十二中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 350,
+        "unified": 175,
+        "featured": null
+      },
+      "total_change": 30,
+      "unified_change": 15
+    },
+    {
+      "school": "西安市第六十六中学",
+      "prior": {
+        "all": 450,
+        "unified": 225,
+        "featured": null
+      },
+      "next": {
+        "all": 550,
+        "unified": 275,
+        "featured": null
+      },
+      "total_change": 100,
+      "unified_change": 50
+    },
+    {
+      "school": "西安市第十一中学",
+      "prior": {
+        "all": 330,
+        "unified": 165,
+        "featured": null
+      },
+      "next": {
+        "all": 330,
+        "unified": 165,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第十中学",
+      "prior": {
+        "all": 360,
+        "unified": 180,
+        "featured": null
+      },
+      "next": {
+        "all": 360,
+        "unified": 180,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第十九中学",
+      "prior": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "next": {
+        "all": 330,
+        "unified": 165,
+        "featured": null
+      },
+      "total_change": 30,
+      "unified_change": 15
+    },
+    {
+      "school": "西安市第四十三中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第四十二中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第四十五中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市第四十八中学",
+      "prior": {
+        "all": 330,
+        "unified": 165,
+        "featured": null
+      },
+      "next": {
+        "all": 425,
+        "unified": 212,
+        "featured": null
+      },
+      "total_change": 95,
+      "unified_change": 47
+    },
+    {
+      "school": "西安市第四十六中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 355,
+        "unified": 177,
+        "featured": null
+      },
+      "total_change": 35,
+      "unified_change": 17
+    },
+    {
+      "school": "西安市第四十四中学",
+      "prior": {
+        "all": 360,
+        "unified": 180,
+        "featured": null
+      },
+      "next": {
+        "all": 360,
+        "unified": 180,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市经开第一中学",
+      "prior": {
+        "all": 430,
+        "unified": 215,
+        "featured": null
+      },
+      "next": {
+        "all": 525,
+        "unified": 262,
+        "featured": null
+      },
+      "total_change": 95,
+      "unified_change": 47
+    },
+    {
+      "school": "西安市经开第三中学",
+      "prior": {
+        "all": 430,
+        "unified": 215,
+        "featured": null
+      },
+      "next": {
+        "all": 525,
+        "unified": 262,
+        "featured": null
+      },
+      "total_change": 95,
+      "unified_change": 47
+    },
+    {
+      "school": "西安市经开第二中学",
+      "prior": {
+        "all": 400,
+        "unified": 200,
+        "featured": null
+      },
+      "next": {
+        "all": 410,
+        "unified": 205,
+        "featured": null
+      },
+      "total_change": 10,
+      "unified_change": 5
+    },
+    {
+      "school": "西安市育才中学",
+      "prior": {
+        "all": 420,
+        "unified": 210,
+        "featured": null
+      },
+      "next": {
+        "all": 455,
+        "unified": 225,
+        "featured": null
+      },
+      "total_change": 35,
+      "unified_change": 15
+    },
+    {
+      "school": "西安市航天中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": 40
+      },
+      "next": {
+        "all": 355,
+        "unified": 177,
+        "featured": 40
+      },
+      "total_change": 35,
+      "unified_change": 17
+    },
+    {
+      "school": "西安市航天城第一中学",
+      "prior": {
+        "all": 116,
+        "unified": 58,
+        "featured": null
+      },
+      "next": {
+        "all": 103,
+        "unified": 51,
+        "featured": null
+      },
+      "total_change": -13,
+      "unified_change": -7
+    },
+    {
+      "school": "西安市航天城第二中学",
+      "prior": {
+        "all": 116,
+        "unified": 110,
+        "featured": null
+      },
+      "next": {
+        "all": 103,
+        "unified": 97,
+        "featured": null
+      },
+      "total_change": -13,
+      "unified_change": -13
+    },
+    {
+      "school": "西安市莲湖第一中学",
+      "prior": {
+        "all": 220,
+        "unified": 220,
+        "featured": null
+      },
+      "next": {
+        "all": 260,
+        "unified": 253,
+        "featured": null
+      },
+      "total_change": 40,
+      "unified_change": 33
+    },
+    {
+      "school": "西安市西光中学",
+      "prior": {
+        "all": 470,
+        "unified": 235,
+        "featured": null
+      },
+      "next": {
+        "all": 500,
+        "unified": 250,
+        "featured": null
+      },
+      "total_change": 30,
+      "unified_change": 15
+    },
+    {
+      "school": "西安市西大附中浐灞中学",
+      "prior": {
+        "all": 720,
+        "unified": 360,
+        "featured": null
+      },
+      "next": {
+        "all": 720,
+        "unified": 360,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市西电中学",
+      "prior": {
+        "all": 420,
+        "unified": 210,
+        "featured": null
+      },
+      "next": {
+        "all": 420,
+        "unified": 210,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市西航一中",
+      "prior": {
+        "all": 420,
+        "unified": 210,
+        "featured": null
+      },
+      "next": {
+        "all": 500,
+        "unified": 250,
+        "featured": null
+      },
+      "total_change": 80,
+      "unified_change": 40
+    },
+    {
+      "school": "西安市车辆中学",
+      "prior": {
+        "all": 150,
+        "unified": 75,
+        "featured": null
+      },
+      "next": {
+        "all": 125,
+        "unified": 62,
+        "featured": null
+      },
+      "total_change": -25,
+      "unified_change": -13
+    },
+    {
+      "school": "西安市远东第一中学",
+      "prior": {
+        "all": 450,
+        "unified": 225,
+        "featured": null
+      },
+      "next": {
+        "all": 450,
+        "unified": 225,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市远东第二中学",
+      "prior": {
+        "all": 530,
+        "unified": 265,
+        "featured": null
+      },
+      "next": {
+        "all": 530,
+        "unified": 265,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市铁一中学",
+      "prior": {
+        "all": 720,
+        "unified": 310,
+        "featured": 170
+      },
+      "next": {
+        "all": 720,
+        "unified": 360,
+        "featured": 270
+      },
+      "total_change": 0,
+      "unified_change": 50
+    },
+    {
+      "school": "西安市阳光中学",
+      "prior": {
+        "all": 315,
+        "unified": 157,
+        "featured": null
+      },
+      "next": {
+        "all": 315,
+        "unified": 157,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安市雁塔区第二中学",
+      "prior": {
+        "all": 330,
+        "unified": 300,
+        "featured": null
+      },
+      "next": {
+        "all": 330,
+        "unified": 285,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": -15
+    },
+    {
+      "school": "西安市高新第二高级中学",
+      "prior": {
+        "all": 500,
+        "unified": 250,
+        "featured": null
+      },
+      "next": {
+        "all": 690,
+        "unified": 345,
+        "featured": null
+      },
+      "total_change": 190,
+      "unified_change": 95
+    },
+    {
+      "school": "西安市黄河中学",
+      "prior": {
+        "all": 450,
+        "unified": 225,
+        "featured": 40
+      },
+      "next": {
+        "all": 470,
+        "unified": 235,
+        "featured": 40
+      },
+      "total_change": 20,
+      "unified_change": 10
+    },
+    {
+      "school": "西安建筑科技大学附属中学",
+      "prior": {
+        "all": 320,
+        "unified": 160,
+        "featured": null
+      },
+      "next": {
+        "all": 340,
+        "unified": 170,
+        "featured": null
+      },
+      "total_change": 20,
+      "unified_change": 10
+    },
+    {
+      "school": "西安思源中学",
+      "prior": {
+        "all": 730,
+        "unified": 365,
+        "featured": null
+      },
+      "next": {
+        "all": 750,
+        "unified": 375,
+        "featured": null
+      },
+      "total_change": 20,
+      "unified_change": 10
+    },
+    {
+      "school": "西安景泓高级中学",
+      "prior": {
+        "all": 400,
+        "unified": 400,
+        "featured": null
+      },
+      "next": {
+        "all": 450,
+        "unified": 450,
+        "featured": null
+      },
+      "total_change": 50,
+      "unified_change": 50
+    },
+    {
+      "school": "西安电子科技中学",
+      "prior": {
+        "all": 440,
+        "unified": 220,
+        "featured": null
+      },
+      "next": {
+        "all": 440,
+        "unified": 220,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安电子科技大学附属中学",
+      "prior": {
+        "all": 312,
+        "unified": 156,
+        "featured": null
+      },
+      "next": {
+        "all": 312,
+        "unified": 156,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安藤信高级中学",
+      "prior": {
+        "all": 400,
+        "unified": 388,
+        "featured": null
+      },
+      "next": {
+        "all": 580,
+        "unified": 562,
+        "featured": null
+      },
+      "total_change": 180,
+      "unified_change": 174
+    },
+    {
+      "school": "西安西港花园高级中学",
+      "prior": {
+        "all": 580,
+        "unified": 290,
+        "featured": null
+      },
+      "next": {
+        "all": 700,
+        "unified": 350,
+        "featured": null
+      },
+      "total_change": 120,
+      "unified_change": 60
+    },
+    {
+      "school": "西安铁一中国际合作学校",
+      "prior": {
+        "all": 660,
+        "unified": 255,
+        "featured": 180
+      },
+      "next": {
+        "all": 660,
+        "unified": 255,
+        "featured": 180
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安铁一中滨河高级中学",
+      "prior": {
+        "all": 530,
+        "unified": 265,
+        "featured": 50
+      },
+      "next": {
+        "all": 580,
+        "unified": 290,
+        "featured": 50
+      },
+      "total_change": 50,
+      "unified_change": 25
+    },
+    {
+      "school": "西安锦园中学",
+      "prior": {
+        "all": 330,
+        "unified": 165,
+        "featured": null
+      },
+      "next": {
+        "all": 350,
+        "unified": 175,
+        "featured": null
+      },
+      "total_change": 20,
+      "unified_change": 10
+    },
+    {
+      "school": "西安雁南中学",
+      "prior": {
+        "all": 410,
+        "unified": 205,
+        "featured": null
+      },
+      "next": {
+        "all": 410,
+        "unified": 205,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安高新一中实验中学",
+      "prior": {
+        "all": 500,
+        "unified": 475,
+        "featured": null
+      },
+      "next": {
+        "all": 700,
+        "unified": 660,
+        "featured": null
+      },
+      "total_change": 200,
+      "unified_change": 185
+    },
+    {
+      "school": "西安高新一中沣东中学",
+      "prior": {
+        "all": 220,
+        "unified": 110,
+        "featured": null
+      },
+      "next": {
+        "all": 230,
+        "unified": 115,
+        "featured": null
+      },
+      "total_change": 10,
+      "unified_change": 5
+    },
+    {
+      "school": "西安高新区第五高级中学",
+      "prior": {
+        "all": 225,
+        "unified": 215,
+        "featured": null
+      },
+      "next": {
+        "all": 315,
+        "unified": 292,
+        "featured": null
+      },
+      "total_change": 90,
+      "unified_change": 77
+    },
+    {
+      "school": "西安高新区第四完全中学",
+      "prior": {
+        "all": 200,
+        "unified": 200,
+        "featured": null
+      },
+      "next": {
+        "all": 425,
+        "unified": 419,
+        "featured": null
+      },
+      "total_change": 225,
+      "unified_change": 219
+    },
+    {
+      "school": "西安高新唐南中学",
+      "prior": {
+        "all": 420,
+        "unified": 210,
+        "featured": null
+      },
+      "next": {
+        "all": 420,
+        "unified": 210,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安高新第一中学",
+      "prior": {
+        "all": 1160,
+        "unified": 487,
+        "featured": 360
+      },
+      "next": {
+        "all": 1160,
+        "unified": 487,
+        "featured": 360
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "西安高新第三中学",
+      "prior": {
+        "all": 440,
+        "unified": 220,
+        "featured": null
+      },
+      "next": {
+        "all": 500,
+        "unified": 250,
+        "featured": null
+      },
+      "total_change": 60,
+      "unified_change": 30
+    },
+    {
+      "school": "西安高级中学",
+      "prior": {
+        "all": 510,
+        "unified": 246,
+        "featured": 30
+      },
+      "next": {
+        "all": 735,
+        "unified": 357,
+        "featured": 30
+      },
+      "total_change": 225,
+      "unified_change": 111
+    },
+    {
+      "school": "长庆二中",
+      "prior": {
+        "all": 330,
+        "unified": 165,
+        "featured": null
+      },
+      "next": {
+        "all": 380,
+        "unified": 190,
+        "featured": null
+      },
+      "total_change": 50,
+      "unified_change": 25
+    },
+    {
+      "school": "陕西师范大学附属中学",
+      "prior": {
+        "all": 596,
+        "unified": 248,
+        "featured": null
+      },
+      "next": {
+        "all": 596,
+        "unified": 248,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "陕西省西咸新区秦汉中学",
+      "prior": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "next": {
+        "all": 300,
+        "unified": 150,
+        "featured": null
+      },
+      "total_change": 0,
+      "unified_change": 0
+    },
+    {
+      "school": "陕西省西安中学",
+      "prior": {
+        "all": 1245,
+        "unified": 571,
+        "featured": 200
+      },
+      "next": {
+        "all": 1245,
+        "unified": 569,
+        "featured": 200
+      },
+      "total_change": 0,
+      "unified_change": -2
+    }
+  ]
+}

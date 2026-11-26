@@ -83,3 +83,69 @@ def test_live_path_with_provider_transport_and_failure(monkeypatch):
         assert asyncio.run(model.run_once()) == 'failed'
         assert client.get(f'/api/v1/data/ops/material/{invalid}', headers=headers).json()['facts'] == []
         assert client.get('/api/health').status_code == 200
+
+
+def test_official_pdf_pages_are_evidence_linked_and_advance(monkeypatch, tmp_path):
+    import hashlib
+    from pathlib import Path
+
+    monkeypatch.setattr(settings, 'data_admin_key', 'llm-test')
+    monkeypatch.setattr(settings, 'dashscope_api_key', 'test-only-token')
+    monkeypatch.setattr(settings, 'upload_dir', tmp_path)
+    headers = {'X-Data-Admin-Key': 'llm-test'}
+    path = Path(__file__).parents[2] / 'docs/business/evidence/phase2-20261125/2025-xian-six-public-plans.pdf'
+    blob = path.read_bytes()
+    digest = hashlib.sha256(blob).hexdigest()
+    saved = tmp_path / 'data-attachments' / (digest + '.pdf')
+    saved.parent.mkdir()
+    saved.write_bytes(blob)
+    url = 'https://edu.xa.gov.cn/web_files/edu/file/2025/07/18/202507181020451855206.pdf'
+
+    async def attach(identity):
+        async with SessionLocal() as session:
+            snapshot = await session.scalar(select(SourceSnapshot).where(SourceSnapshot.evidence_id == identity))
+            snapshot.diff_summary = {'attachments': [
+                {'url': url.replace('edu.xa.gov.cn', 'other.test'), 'storage_path': f'data-attachments/{digest}.pdf', 'content_hash': digest},
+                {'url': url, 'storage_path': f'data-attachments/{digest}.pdf', 'content_hash': digest},
+            ]}
+            await session.commit()
+
+    async def reply(config, source):
+        if '西北工业' not in source:
+            return model.ModelReply(rows=[]), {}, None
+        quote = next(line for line in source.splitlines() if '西北工业' in line).strip()
+        entity = '西北工业大学附属中学'
+        return model.ModelReply(rows=[
+            model.Observation(year=2025, entity=entity, field='招生计划', number=1000, quote=quote[:240]),
+            model.Observation(year=2025, entity=entity, field='招生计划', number=500, quote=quote[:240]),
+        ]), {'prompt_tokens': 100, 'completion_tokens': 20}, 'fixture-pdf'
+
+    monkeypatch.setattr(model, 'ask_model', reply)
+    with TestClient(app) as client:
+        client.post('/api/v1/data/ops/model-service', headers=headers, json={'enabled': True, 'daily_limit': 100})
+        identity = asyncio.run(seed())
+        asyncio.run(attach(identity))
+        for _ in range(5):
+            assert asyncio.run(model.run_once()) == 'succeeded'
+            status = client.get('/api/v1/data/ops/model-service', headers=headers).json()['latest_attempt']
+            if status['candidate_ids']:
+                break
+        assert status['source_page'] == 1
+        assert status['source_checked'] == 1
+        candidate = client.get(f"/api/v1/data/facts/{status['candidate_ids'][0]}/lineage", headers=headers).json()
+        assert candidate['fact']['value']['reported_number'] == 1000
+        assert len(candidate['evidence']) == 2 and candidate['evidence'][1]['url'] == url
+        assert asyncio.run(model.run_once()) == 'succeeded'
+        next_status = client.get('/api/v1/data/ops/model-service', headers=headers).json()['latest_attempt']
+        assert next_status['source_page'] == 2
+
+
+def test_plan_total_must_match_first_number_after_school_name():
+    source = '2025年西安市普通高中招生计划\n西北工业大学附属中学(省示范) 1000 500'
+    reply = model.ModelReply(rows=[
+        model.Observation(year=2025, entity='西北工业大学附属中学', field='招生计划', number=500,
+                          quote='西北工业大学附属中学(省示范) 1000 500'),
+        model.Observation(year=2025, entity='西北工业大学附属中学', field='招生计划', number=1000,
+                          quote='西北工业大学附属中学(省示范) 1000 500'),
+    ])
+    assert [item.number for item in model.checked_rows(reply, source)] == [1000]

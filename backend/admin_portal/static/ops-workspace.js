@@ -42,6 +42,7 @@ async function loadModelService() {
       latest.status === 'succeeded' ? '完成' : latest.status === 'running' ? '处理中' : (latest.error || '失败'),
       latest.duration_ms != null ? latest.duration_ms + ' 毫秒' : '',
       latest.candidate_ids ? '新增候选 ' + latest.candidate_ids.length + ' 条' : '',
+      latest.source_page ? '附件第 ' + latest.source_page + ' 页' : '',
     ].filter(Boolean).join(' · ') : '暂无大模型执行记录。';
   } catch (error) {
     form.hidden = true;
@@ -228,11 +229,57 @@ async function loadCapture(){
   target.querySelectorAll('[data-work-run]').forEach(b=>b.onclick=()=>openRunDialog(b.dataset.workRun));target.querySelectorAll('[data-work-evidence]').forEach(b=>b.onclick=()=>openMaterial(b.dataset.workEvidence));pager(target,result,p=>{workspacePages[kind]=p;loadCapture()});
 }
 
-async function openRunDialog(id){
+async function openRunDialog(id) {
   const opener = document.activeElement;
-  const run=await dataApi('collection-runs/'+id);const dialog=document.createElement('dialog');
-  dialog.innerHTML=`<h2>运行详情 · ${collectionStatus(run.status)}</h2><p>${triggerType(run.trigger_type)} · ${formatDate(run.started_at)}</p><p>${text(run.error_message || '')}</p>${run.steps.map(s=>`<div class="list-item"><strong>${text(stepName(s.step_name))} · ${s.status==='succeeded'?'完成':'失败'}</strong><p>${text(s.error_message || '')}</p><p>${text(JSON.stringify(s.output_payload))}</p></div>`).join('')}${run.status==='failed'?'<button class="button" data-retry>重试本次采集</button>':''}${run.snapshots?.length?'<button class="button secondary" data-reprocess>原件重新治理</button>':''}<button class="button secondary" data-close>关闭</button>`;
-  workspaceDrawer(dialog, '运行详情 · '+collectionStatus(run.status), opener);dialog.querySelector('[data-close]').onclick=()=>dialog.close();if(dialog.querySelector('[data-retry]'))dialog.querySelector('[data-retry]').onclick=async()=>{try{await dataApi('collection-runs/'+id+'/retry',{method:'POST'});dialog.close();await loadCapture()}catch(error){dialogError(dialog,error.message)}};if(dialog.querySelector('[data-reprocess]'))dialog.querySelector('[data-reprocess]').onclick=async()=>{await reprocessCollectionRun(id);dialog.close()};
+  try {
+    const run = await dataApi('collection-runs/' + id);
+    const dialog = document.createElement('dialog');
+    const steps = run.steps.map(step => {
+      const status = {succeeded:'完成', running:'处理中', failed:'失败'}[step.status] || step.status;
+      return `<div class="list-item"><strong>${text(stepName(step.step_name))} · ${text(status)}</strong>
+        <p>${text(step.error_message || '')}</p>
+        <pre class="technical-json">${text(JSON.stringify(step.output_payload, null, 2))}</pre></div>`;
+    }).join('');
+    dialog.innerHTML = `<p>${text(triggerType(run.trigger_type))} · ${formatDate(run.started_at)}</p>
+      <p>${text(run.error_message || '')}</p>${steps}
+      ${run.status === 'failed' ? '<button class="button" data-retry>重试本次采集</button>' : ''}
+      ${run.snapshots?.some(snapshot => snapshot.evidence_id) ? '<button class="button secondary" data-reprocess>原件重新治理</button>' : ''}
+      <button class="button secondary" data-close>关闭</button>`;
+    workspaceDrawer(dialog, '运行详情 · ' + collectionStatus(run.status), opener);
+    dialog.querySelector('[data-close]').onclick = () => dialog.close();
+    const reprocess = dialog.querySelector('[data-reprocess]');
+    if (reprocess) {
+      const field = document.createElement('label');
+      field.textContent = '治理规则版本';
+      const input = document.createElement('input');
+      input.name = 'reprocessVersion';
+      input.placeholder = '留空时使用任务当前版本';
+      field.appendChild(input);
+      dialog.querySelector('.dialog-actions').before(field);
+    }
+    for (const action of ['retry', 'reprocess']) {
+      const button = dialog.querySelector('[data-' + action + ']');
+      if (!button) continue;
+      button.onclick = async () => {
+        button.disabled = true;
+        try {
+          await dataApi(`collection-runs/${id}/${action}`, {
+            method:'POST', ...(action === 'reprocess' ? {
+              body:JSON.stringify({governance_rule_version: dialog.querySelector('[name="reprocessVersion"]').value.trim() || null}),
+            } : {}),
+          });
+          await loadCapture();
+          dialog.close();
+          $('#collectionRunList [data-work-run]')?.focus();
+        } catch (error) {
+          dialogError(dialog, error.message);
+          button.disabled = false;
+        }
+      };
+    }
+  } catch (error) {
+    notice(error.message, true);
+  }
 }
 async function openMaterial(evidenceId){
   const opener = document.activeElement;

@@ -415,7 +415,7 @@ class StudentReportService:
                 {
                     "title": "按现在的成绩看" if item is current_scenario else "按中考预估看",
                     "score": f"{inclusive_total:g} 分" if item is current_scenario else self._scenario_total(item),
-                    "rank": f"预估全区排名：约第 {item.estimated_rank_range[0]:,}–{item.estimated_rank_range[1]:,} 名" if item.estimated_rank_range != (0, 0) else "位置仍需观察",
+                    "rank": self._scenario_rank_note(item, context.forecast.reference_year),
                     "scope": item.school_scope or "学校范围仍需观察",
                     "target": "",
                     "groups": [{"key":key,"label":label,"schools":item.school_tiers.get(key,[])} for key,label in (("reach","冲"),("match","稳"),("safe","保"))],
@@ -691,6 +691,14 @@ class StudentReportService:
     def _rank_size(exams: list[Exam]) -> int:
         sizes = [exam.grade_size for exam in exams if exam.grade_size]
         return max(sizes) if sizes else 1
+
+    @staticmethod
+    def _scenario_rank_note(scenario, reference_year: int) -> str:
+        low, high = scenario.estimated_rank_range
+        if not scenario.position_available or (low, high) == (0, 0):
+            return "区域位次资料不足，暂无法判断冲稳保。"
+        reference = f"参照 {reference_year} 年历史资料，" if reference_year else ""
+        return f"{reference}估算全区约第 {low:,}–{high:,} 名。"
 
     @staticmethod
     def _rank_value(forecast: Forecast) -> str:

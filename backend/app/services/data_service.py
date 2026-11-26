@@ -1049,7 +1049,7 @@ class DataService:
         if payload.decision == 'approved' and fact.scope.get('model_collection_key'):
             corrected = payload.corrected
             if (not corrected or corrected.scope.get('needs_entity_review') or corrected.scope.get('missing_fields')
-                or not set(fact.evidence_ids).intersection(corrected.evidence_ids) or not (payload.note or '').strip()):
+                or not set(fact.evidence_ids).issubset(corrected.evidence_ids) or not (payload.note or '').strip()):
                 raise HTTPException(422, '请关联原件并填写核对说明，完成业务口径核对后再通过')
         if payload.corrected:
             if fact.status != 'pending_review':
