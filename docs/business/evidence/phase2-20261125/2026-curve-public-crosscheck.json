@@ -1,0 +1,311 @@
+{
+  "researched_on": "2026-11-26",
+  "admission_unit": "西安市城六区",
+  "year": 2026,
+  "status": "working_reference_candidate",
+  "public_source": {
+    "url": "https://www.51eduu.com/xa/news-131440",
+    "published_on": "2026-07-17",
+    "publisher": "西安学大教育／51教育网",
+    "provenance": "网页声称据官方整理，未见原始公告链接；与用户旧图表可能同源"
+  },
+  "legacy_file": "legacy-reference-candidates.json",
+  "legacy_points": 123,
+  "legacy_complete_score_range": [
+    511,
+    633
+  ],
+  "overlap_count": 57,
+  "matching_overlap_count": 57,
+  "legacy_reported_denominator": 80543,
+  "denominator_from_published_rounded_percentages": 80547,
+  "denominator_method": "使57条累计人数除以候选分母并四舍五入到0.01个百分点一致的整数；该数解释网页比例，并非直接取得独立实考总数",
+  "working_population_approx": 80500,
+  "observations": [
+    {
+      "score": 633,
+      "cumulative": 86,
+      "percent": ".11"
+    },
+    {
+      "score": 632,
+      "cumulative": 121,
+      "percent": ".15"
+    },
+    {
+      "score": 631,
+      "cumulative": 184,
+      "percent": ".23"
+    },
+    {
+      "score": 630,
+      "cumulative": 269,
+      "percent": ".33"
+    },
+    {
+      "score": 629,
+      "cumulative": 350,
+      "percent": ".43"
+    },
+    {
+      "score": 628,
+      "cumulative": 462,
+      "percent": ".57"
+    },
+    {
+      "score": 627,
+      "cumulative": 596,
+      "percent": ".74"
+    },
+    {
+      "score": 626,
+      "cumulative": 752,
+      "percent": ".93"
+    },
+    {
+      "score": 625,
+      "cumulative": 916,
+      "percent": "1.14"
+    },
+    {
+      "score": 624,
+      "cumulative": 1125,
+      "percent": "1.40"
+    },
+    {
+      "score": 623,
+      "cumulative": 1343,
+      "percent": "1.67"
+    },
+    {
+      "score": 622,
+      "cumulative": 1591,
+      "percent": "1.98"
+    },
+    {
+      "score": 621,
+      "cumulative": 1845,
+      "percent": "2.29"
+    },
+    {
+      "score": 620,
+      "cumulative": 2109,
+      "percent": "2.62"
+    },
+    {
+      "score": 619,
+      "cumulative": 2407,
+      "percent": "2.99"
+    },
+    {
+      "score": 618,
+      "cumulative": 2714,
+      "percent": "3.37"
+    },
+    {
+      "score": 617,
+      "cumulative": 3007,
+      "percent": "3.73"
+    },
+    {
+      "score": 616,
+      "cumulative": 3341,
+      "percent": "4.15"
+    },
+    {
+      "score": 615,
+      "cumulative": 3690,
+      "percent": "4.58"
+    },
+    {
+      "score": 592,
+      "cumulative": 14359,
+      "percent": "17.83"
+    },
+    {
+      "score": 591,
+      "cumulative": 14893,
+      "percent": "18.49"
+    },
+    {
+      "score": 590,
+      "cumulative": 15419,
+      "percent": "19.14"
+    },
+    {
+      "score": 589,
+      "cumulative": 15915,
+      "percent": "19.76"
+    },
+    {
+      "score": 588,
+      "cumulative": 16446,
+      "percent": "20.42"
+    },
+    {
+      "score": 587,
+      "cumulative": 16954,
+      "percent": "21.05"
+    },
+    {
+      "score": 586,
+      "cumulative": 17525,
+      "percent": "21.76"
+    },
+    {
+      "score": 585,
+      "cumulative": 18064,
+      "percent": "22.43"
+    },
+    {
+      "score": 584,
+      "cumulative": 18589,
+      "percent": "23.08"
+    },
+    {
+      "score": 583,
+      "cumulative": 19147,
+      "percent": "23.77"
+    },
+    {
+      "score": 582,
+      "cumulative": 19696,
+      "percent": "24.45"
+    },
+    {
+      "score": 581,
+      "cumulative": 20197,
+      "percent": "25.07"
+    },
+    {
+      "score": 580,
+      "cumulative": 20707,
+      "percent": "25.71"
+    },
+    {
+      "score": 579,
+      "cumulative": 21229,
+      "percent": "26.36"
+    },
+    {
+      "score": 578,
+      "cumulative": 21775,
+      "percent": "27.03"
+    },
+    {
+      "score": 577,
+      "cumulative": 22334,
+      "percent": "27.73"
+    },
+    {
+      "score": 576,
+      "cumulative": 22895,
+      "percent": "28.42"
+    },
+    {
+      "score": 575,
+      "cumulative": 23469,
+      "percent": "29.14"
+    },
+    {
+      "score": 574,
+      "cumulative": 23966,
+      "percent": "29.75"
+    },
+    {
+      "score": 551,
+      "cumulative": 35314,
+      "percent": "43.84"
+    },
+    {
+      "score": 550,
+      "cumulative": 35740,
+      "percent": "44.37"
+    },
+    {
+      "score": 549,
+      "cumulative": 36178,
+      "percent": "44.92"
+    },
+    {
+      "score": 548,
+      "cumulative": 36631,
+      "percent": "45.48"
+    },
+    {
+      "score": 547,
+      "cumulative": 37069,
+      "percent": "46.02"
+    },
+    {
+      "score": 546,
+      "cumulative": 37522,
+      "percent": "46.58"
+    },
+    {
+      "score": 545,
+      "cumulative": 37939,
+      "percent": "47.10"
+    },
+    {
+      "score": 544,
+      "cumulative": 38389,
+      "percent": "47.66"
+    },
+    {
+      "score": 543,
+      "cumulative": 38842,
+      "percent": "48.22"
+    },
+    {
+      "score": 542,
+      "cumulative": 39264,
+      "percent": "48.75"
+    },
+    {
+      "score": 541,
+      "cumulative": 39669,
+      "percent": "49.25"
+    },
+    {
+      "score": 540,
+      "cumulative": 40097,
+      "percent": "49.78"
+    },
+    {
+      "score": 539,
+      "cumulative": 40518,
+      "percent": "50.30"
+    },
+    {
+      "score": 538,
+      "cumulative": 40927,
+      "percent": "50.81"
+    },
+    {
+      "score": 537,
+      "cumulative": 41312,
+      "percent": "51.29"
+    },
+    {
+      "score": 536,
+      "cumulative": 41752,
+      "percent": "51.84"
+    },
+    {
+      "score": 535,
+      "cumulative": 42167,
+      "percent": "52.35"
+    },
+    {
+      "score": 534,
+      "cumulative": 42619,
+      "percent": "52.91"
+    },
+    {
+      "score": 533,
+      "cumulative": 43009,
+      "percent": "53.40"
+    }
+  ]
+}
