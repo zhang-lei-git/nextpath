@@ -35,12 +35,28 @@ from app.domain.schemas import (
     OperationAlertUpdate,
 )
 from app.services.data_service import DataService
+from app.services import model_assisted_collection as model_collection
 from fastapi import HTTPException
 from fastapi.responses import FileResponse
 from app.domain.models import DataEvidence
 from app.core.config import settings
 
 router = APIRouter(prefix="/data", tags=["data operations"])
+
+
+@router.get('/ops/model-service')
+async def model_service_status(_: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)):
+    config = await model_collection.load_config(session)
+    return {'config': config, 'provider': '阿里云百炼',
+            'credential_ready': model_collection.credential_ready(),
+            'latest_attempt': await model_collection.latest_attempt(session)}
+
+
+@router.post('/ops/model-service')
+async def update_model_service(config: model_collection.ModelCollectionConfig, actor: str = Depends(current_data_admin),
+                               session: AsyncSession = Depends(get_session)):
+    await model_collection.save_config(session, config, actor)
+    return {'config': config, 'credential_ready': model_collection.credential_ready()}
 
 from pydantic import BaseModel,Field
 from typing import Literal
@@ -203,7 +219,7 @@ async def usage_ledger(owner_id: str | None = None, operation: str | None = None
     if operation:statement=statement.where(UsageEvent.operation==operation)
     rows=list(await session.scalars(statement.order_by(UsageEvent.created_at.desc()).limit(limit)))
     return {'items':[dict(id=r.id,operation=r.operation,provider=r.provider,request_id=r.request_id,
-        owner_id=r.owner_id,created_at=r.created_at,status=r.status,input_units=r.input_units,unit_type=r.unit_type,
+        owner_id=r.owner_id,created_at=r.created_at,status=r.status,input_units=r.input_units,output_units=r.output_units,unit_type=r.unit_type,
         estimated_cost=r.estimated_cost if r.price_version else None,price_version=r.price_version,
         duration_ms=r.metadata_json.get('duration_ms'),billing_status=r.metadata_json.get('billing_status','unknown_pending_reconciliation'),
         cost_scope=r.metadata_json.get('cost_scope','family' if r.owner_id else 'shared_operations')) for r in rows],

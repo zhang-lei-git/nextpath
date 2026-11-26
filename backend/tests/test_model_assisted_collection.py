@@ -1,0 +1,85 @@
+import asyncio
+from uuid import uuid4
+
+import httpx
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app.core.config import settings
+from app.core.database import SessionLocal
+from app.domain.models import CollectionJob, CollectionRun, DataEvidence, DataFact, DataIngestion, DataSource, SourceSnapshot, UsageEvent
+from app.main import app
+from app.services import model_assisted_collection as model
+
+
+async def seed():
+    async with SessionLocal() as session:
+        source = DataSource(name='公开官方资料', source_type='official')
+        session.add(source)
+        await session.flush()
+        job = CollectionJob(name='隔离调度', source_id=source.id, parser_key=model.TASK,
+                            target_url='https://edu.xa.gov.cn/example.html', region='西安')
+        evidence = DataEvidence(title='2026通知', url=job.target_url, created_by='data-scheduler')
+        session.add_all([job, evidence])
+        await session.flush()
+        run = CollectionRun(job_id=job.id, status='normalized', trigger_type='scheduled',
+                            idempotency_key=uuid4().hex)
+        session.add(run)
+        await session.flush()
+        session.add_all([
+            SourceSnapshot(run_id=run.id, evidence_id=evidence.id, source_url=job.target_url,
+                           final_url=job.target_url, change_type='new'),
+            DataIngestion(ingestion_type='web', title='2026通知', evidence_id=evidence.id,
+                          extraction_text='2026年西安市 普高控制线为492.0分。', created_by='data-scheduler'),
+        ])
+        await session.commit()
+        return evidence.id
+
+
+def test_live_path_with_provider_transport_and_failure(monkeypatch):
+    monkeypatch.setattr(settings, 'data_admin_key', 'llm-test')
+    monkeypatch.setattr(settings, 'dashscope_api_key', None)
+    headers = {'X-Data-Admin-Key': 'llm-test'}
+    with TestClient(app) as client:
+        assert client.get('/api/v1/data/ops/model-service').status_code == 403
+        response = client.post('/api/v1/data/ops/model-service', headers=headers, json={'enabled': True})
+        assert response.status_code == 200
+        assert asyncio.run(model.run_once()) == 'missing_key'
+        forbidden_edit = client.post('/api/v1/data/governance-rules', headers=headers,
+                                     json={'name': '大模型服务', 'version': 'not-a-config'})
+        assert forbidden_edit.status_code == 422
+        evidence = asyncio.run(seed())
+        monkeypatch.setattr(settings, 'dashscope_api_key', 'test-only-token')
+
+        async def reply(config, source):
+            assert config.model == 'qwen-plus'
+            return model.ModelReply(rows=[
+                model.Observation(year=2026, entity='西安市', field='普高录取控制线',
+                                  number=492, quote='普高控制线为492.0分'),
+                model.Observation(year=2026, entity='西安市', field='普高录取控制线',
+                                  number=489, quote='普高控制线为492.0分'),
+                model.Observation(year=2027, entity='西安市', field='普高录取控制线',
+                                  number=492, quote='普高控制线为492.0分'),
+            ]), {'prompt_tokens': 70, 'completion_tokens': 22}, 'qa-request-id'
+
+        monkeypatch.setattr(model, 'ask_model', reply)
+        assert asyncio.run(model.run_once()) == 'succeeded'
+        assert asyncio.run(model.run_once()) == 'idle'
+        view = client.get('/api/v1/data/ops/model-service', headers=headers).json()
+        assert view['credential_ready'] is True and 'test-only-token' not in str(view)
+        assert view['latest_attempt']['source_checked'] == 1
+        assert client.get('/api/v1/data/consumer/admissions?region=西安&reference_year=2026').json()['facts'] == []
+        facts = client.get(f'/api/v1/data/ops/material/{evidence}', headers=headers).json()['facts']
+        assert len(facts) == 1 and facts[0]['status'] == 'pending_review'
+        assert client.post(f"/api/v1/data/facts/{facts[0]['id']}/review", headers=headers,
+                           json={'decision': 'approved'}).status_code == 422
+        ledger = client.get(f'/api/v1/data/usage-ledger?operation={model.OPERATION}', headers=headers).json()
+        assert (ledger['items'][0]['input_units'], ledger['items'][0]['output_units']) == (70, 22)
+
+        async def timeout(*args):
+            raise httpx.ReadTimeout('untrusted provider exception')
+        monkeypatch.setattr(model, 'ask_model', timeout)
+        invalid = asyncio.run(seed())
+        assert asyncio.run(model.run_once()) == 'failed'
+        assert client.get(f'/api/v1/data/ops/material/{invalid}', headers=headers).json()['facts'] == []
+        assert client.get('/api/health').status_code == 200

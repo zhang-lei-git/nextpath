@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for new public admissions snapshots
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=nextpath-model-collection.service
+
+[Install]
+WantedBy=timers.target

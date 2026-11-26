@@ -29,7 +29,7 @@ async function dataApi(path, options = {}) { return api(`data/${path}`, options)
 $('#loadUsageLedger').addEventListener('click',async()=>{
   try {
     const result=await dataApi('usage-ledger?'+new URLSearchParams({...( $('#usageOwner').value ? {owner_id:$('#usageOwner').value} : {})}));
-    $('#usageLedger').innerHTML=`<p>${text(result.note)} 未定价${result.unpriced_calls}次。</p>`+result.items.map(row=>`<div class="list-item"><strong>${text(row.operation)} · ${text(row.status)}</strong><p>${row.cost_scope==='family'?'家庭直接成本':'公共资料运营成本'} · ${text(formatDate(row.created_at))} · ${row.duration_ms ?? '-'}毫秒</p><p>${row.estimated_cost===null?'单价待配置':row.estimated_cost+'元（估算）'} · ${text(row.request_id)}</p></div>`).join('');
+    $('#usageLedger').innerHTML=`<p>${text(result.note)} 未定价${result.unpriced_calls}次。</p>`+result.items.map(row=>`<div class="list-item"><strong>${text(row.operation)} · ${text(row.status)}</strong><p>${row.cost_scope==='family'?'家庭直接成本':'公共资料运营成本'} · ${text(formatDate(row.created_at))} · ${row.duration_ms ?? '-'}毫秒</p><p>${row.estimated_cost===null?'单价待配置':row.estimated_cost+'元（估算）'} · ${text(row.request_id)}</p>${row.unit_type==='token' ? '<p>输入 '+text(row.input_units)+' · 输出 '+text(row.output_units)+' token</p>' : ''}</div>`).join('');
   } catch(error){notice(error.message,true)}
 });
 $('#refreshReplayRuns').addEventListener('click',async()=>{
@@ -80,7 +80,7 @@ function badge(status) { return `<span class="badge ${status}">${({pending_revie
 function collectionStatus(status) { return ({running:"运行中",pending_review:"待审核",normalized:"已治理",unchanged:"无变化",failed:"失败"})[status] || status; }
 function triggerType(value) { return ({scheduled:"定时",manual:"手动",retry:"重试",reprocess:"重新治理"})[value] || value; }
 function changeType(value) { return ({new:"首次采集",changed:"内容有变化",unchanged:"内容无变化"})[value] || value; }
-function stepName(value) { return ({capture:"采集快照",extract:"提取内容",normalize:"治理标准化"})[value] || value; }
+function stepName(value) { return ({capture:"采集快照",extract:"提取内容",normalize:"治理标准化",public_admissions_extraction:"大模型核对"})[value] || value; }
 function gapType(value) { return ({annual_distribution:"年度分数位次曲线",scoring_scheme:"年度计分方案",policy:"中招政策",school_boundary:"高中录取边界",junior_school_mapping:"初中排名映射",class_type_mapping:"班型映射",assessment_calibration:"模考校准样本"})[value] || value; }
 function modelType(value) { return ({position:"学生位置",annual_distribution:"年度分布",school_boundary:"学校边界",current_level:'当前水平',school_mapping:'校内映射',exam_scenarios:'中考发展预估',score_forecast:'中考分数校准'})[value] || value; }
 
@@ -410,15 +410,16 @@ function editCandidate(fact) {
     return;
   }
   const dialog = document.createElement('dialog');
+  const modelCandidate = Boolean(fact.scope?.model_collection_key);
   const admission = fact.field === '录取参考线';
   const plan = fact.field === '招生计划';
   const fields = admission ? [
     ['entity_name','学校',fact.entity_name], ['year','年度',fact.reference_year], ['region','招生区域',fact.region],
-    ['score','分数',fact.value.score ?? ''], ['full_mark','满分',fact.value.full_mark ?? ''],
+    ['score','分数',fact.value.score ?? fact.value.reported_number ?? ''], ['full_mark','满分',fact.value.full_mark ?? ''],
     ['school_code','招生代码',fact.scope.school_code ?? ''], ['campus','校区',fact.scope.campus ?? ''], ['batch','批次',fact.scope.batch ?? ''],
     ['admission_type','招生方式',fact.scope.admission_type ?? ''], ['published_on','资料发布日期',fact.value.published_on ?? ''],
   ] : plan ? [['entity_name','学校',fact.entity_name],['year','年度',fact.reference_year],['region','招生区域',fact.region],['school_code','招生代码',fact.scope.school_code??''],['campus','校区',fact.scope.campus??''],['plan','统招生类计划',fact.value.plan??''],['enrollment','招生总计划',fact.value.enrollment??fact.value.total_plan??'']] : [['entity_name','对象',fact.entity_name],['year','年度',fact.reference_year],['region','招生区域',fact.region],['summary','资料摘要',fact.value.summary ?? '']];
-  dialog.innerHTML = `<form class="form-stack"><h2>核对候选资料</h2><p>请先查看追溯及原始资料。修改保留审计，审核通过后仍须另行发布。</p>${fields.map(([key,label,value])=>`<label>${label}<input name="${key}" value="${text(value)}" required></label>`).join('')}<label>审核说明<textarea name="note" required></textarea></label><div class="actions"><button type="submit" class="button">保存修改并审核通过</button><button type="button" class="button secondary" data-cancel>取消</button></div></form>`;
+  dialog.innerHTML = `<form class="form-stack"><h2>核对候选资料</h2><p>请先查看追溯及原始资料。修改保留审计，审核通过后仍须另行发布。</p>${modelCandidate ? '<blockquote>'+text(fact.value.source_quote)+'</blockquote><label>核实的招生单元<input name="admission_unit" required></label>' : ''}${fields.map(([key,label,value])=>`<label>${label}<input name="${key}" value="${text(value)}" required></label>`).join('')}<label>审核说明<textarea name="note" required></textarea></label><div class="actions"><button type="submit" class="button">保存修改并审核通过</button><button type="button" class="button secondary" data-cancel>取消</button></div></form>`;
   workspaceDrawer(dialog,'核对候选资料');
   dialog.querySelector('[data-cancel]').onclick = () => {dialog.close(); dialog.remove()};
   dialog.querySelector('form').onsubmit = async event => {
@@ -433,6 +434,8 @@ function editCandidate(fact) {
       const count=Number(values.plan),total=Number(values.enrollment);if(!Number.isInteger(count)||!Number.isInteger(total)||count<0||count>total)return dialogError(dialog,'请核对统招生类及总计划');
       corrected.value={...corrected.value,plan:count,unified:count,total_plan:total,enrollment:total};corrected.scope={...corrected.scope,school_code:values.school_code,campus:values.campus,missing_fields:[],needs_entity_review:false};
     } else corrected.value.summary = values.summary;
+    if (modelCandidate) corrected.scope = {...corrected.scope, admission_unit:values.admission_unit,
+      missing_fields:[], needs_entity_review:false};
     try {await dataApi(`facts/${fact.id}/review`,{method:'POST',body:JSON.stringify({decision:'approved',note:values.note,corrected})}); dialog.close(); dialog.remove(); notice('修改与审核已保存，请在已通过列表发布'); await load()}
     catch(error) {dialogError(dialog,error.message)}
   };

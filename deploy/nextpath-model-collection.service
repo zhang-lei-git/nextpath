@@ -1,0 +1,19 @@
+[Unit]
+Description=NextPath model-assisted public admissions extraction
+After=network-online.target nextpath-api.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/nextpath-api
+Environment=PYTHONUNBUFFERED=1
+Environment=DATABASE_URL=sqlite+aiosqlite:////var/lib/nextpath/nextpath.db
+Environment=UPLOAD_DIR=/var/lib/nextpath/uploads
+EnvironmentFile=-/etc/nextpath/nextpath-api.env
+ExecStart=/opt/nextpath-api/.venv/bin/python -m app.workers.model_collection
+TimeoutStartSec=75
+Nice=10
+NoNewPrivileges=true
+PrivateTmp=true

@@ -104,6 +104,8 @@ class DataService:
     async def create_governance_rule(
         self, payload: GovernanceRuleCreate, actor: str
     ) -> GovernanceRuleRead:
+        if payload.name == '大模型服务':
+            raise HTTPException(status_code=422, detail='请在发布与技术配置中维护大模型服务')
         self._validate_governance_rules(payload.rules)
         try:
             rule = await self.repository.add_governance_rule(GovernanceRuleVersion(
@@ -633,7 +635,7 @@ class DataService:
                         continue
                     child = await self.create_collection_job(CollectionJobCreate(name=title[:160], target_url=url,
                         source_id=job.source_id, region=job.region, is_active=False,
-                        governance_rule_version=job.governance_rule_version))
+                        parser_key=job.parser_key, governance_rule_version=job.governance_rule_version))
                     try:
                         await self.run_collection_job(child.id, actor)
                     except HTTPException:
@@ -1044,6 +1046,11 @@ class DataService:
         fact = await self.repository.get_fact(fact_id)
         if not fact:
             raise HTTPException(status_code=404, detail="未找到候选事实")
+        if payload.decision == 'approved' and fact.scope.get('model_collection_key'):
+            corrected = payload.corrected
+            if (not corrected or corrected.scope.get('needs_entity_review') or corrected.scope.get('missing_fields')
+                or not set(fact.evidence_ids).intersection(corrected.evidence_ids) or not (payload.note or '').strip()):
+                raise HTTPException(422, '请关联原件并填写核对说明，完成业务口径核对后再通过')
         if payload.corrected:
             if fact.status != 'pending_review':
                 raise HTTPException(status_code=409, detail="已审核事实不可原地修改，请新建修正候选")

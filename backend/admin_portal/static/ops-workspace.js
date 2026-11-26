@@ -26,7 +26,49 @@ for(const id of ['operationsHealth','pricingForm','usageLedger'])technicalOvervi
 technicalPanels.appendChild(technicalOverview);
 let technicalTab='releases';
 function showTechnicalTab(tab){technicalTab=tab;$$('[data-technical-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.technicalTab===tab)));$$('[data-technical-pane]').forEach(pane=>pane.hidden=pane.dataset.technicalPane!==tab)}
-$$('[data-technical-tab]').forEach(button=>button.onclick=()=>showTechnicalTab(button.dataset.technicalTab));
+async function loadModelService() {
+  const form = $('#modelServiceForm');
+  const status = $('#modelServiceStatus');
+  const run = $('#modelServiceRun');
+  try {
+    const result = await dataApi('ops/model-service');
+    const slot = result.config.enabled ? '定时提取已启用' : '定时提取已关闭';
+    status.textContent = slot + ' · ' + (result.credential_ready ? '服务端凭据已配置' : '服务端凭据待配置');
+    for (const [key, value] of Object.entries(result.config)) form.elements[key].value = String(value);
+    form.hidden = false;
+    const latest = result.latest_attempt;
+    run.textContent = latest ? [
+      '最近执行 ' + formatDate(latest.at), latest.job, latest.model || result.config.model,
+      latest.status === 'succeeded' ? '完成' : latest.status === 'running' ? '处理中' : (latest.error || '失败'),
+      latest.duration_ms != null ? latest.duration_ms + ' 毫秒' : '',
+      latest.candidate_ids ? '新增候选 ' + latest.candidate_ids.length + ' 条' : '',
+    ].filter(Boolean).join(' · ') : '暂无大模型执行记录。';
+  } catch (error) {
+    form.hidden = true;
+    status.textContent = error.message;
+  }
+}
+$('#modelServiceForm').onsubmit = async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('[type="submit"]');
+  const values = new FormData(form);
+  const payload = {enabled: values.get('enabled') === 'true', model: values.get('model').trim(),
+    timeout_seconds: Number(values.get('timeout_seconds')), daily_limit: Number(values.get('daily_limit'))};
+  button.disabled = true;
+  try {
+    await dataApi('ops/model-service', {method:'POST', body:JSON.stringify(payload)});
+    await loadModelService();
+  } catch (error) {
+    $('#modelServiceStatus').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+$$('[data-technical-tab]').forEach(button=>button.onclick=()=>{
+  showTechnicalTab(button.dataset.technicalTab);
+  if (technicalTab === 'model-service') loadModelService();
+});
 $$('[data-user-tab]').forEach(button=>button.onclick=()=>{$$('[data-user-tab]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));$$('[data-user-pane]').forEach(pane=>pane.hidden=pane.dataset.userPane!==button.dataset.userTab)});
 $('#addUser').onclick=()=>$('#userEditor').showModal();$('#closeUserEditor').onclick=()=>$('#userEditor').close();
 $('#factList').closest('section').hidden=true;
@@ -122,7 +164,7 @@ async function loadWorkspace(view){
     renderModels();
     if($('#modelDetail').open && state.selectedModelId){await loadValidations();renderModelDetail();}return;
   }
-  if(view==='technical'){showTechnicalTab(technicalTab);state.releases=await dataApi('releases');state.governanceRules=await dataApi('governance-rules');await renderReleaseHistory();renderLegacyQuality();return;}
+  if(view==='technical'){showTechnicalTab(technicalTab);if(technicalTab==='model-service')await loadModelService();state.releases=await dataApi('releases');state.governanceRules=await dataApi('governance-rules');await renderReleaseHistory();renderLegacyQuality();return;}
   if(view==='users'){state.users=await api('users');renderUsers();}
 }
 

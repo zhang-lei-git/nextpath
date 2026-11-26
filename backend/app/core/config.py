@@ -28,6 +28,7 @@ class Settings:
     aliyun_ocr_instance_id = os.getenv("ALIYUN_OCR_INSTANCE_ID")
     ocr_price_per_image = float(os.environ['OCR_PRICE_PER_IMAGE']) if os.getenv('OCR_PRICE_PER_IMAGE') else None
     ocr_price_version = os.getenv('OCR_PRICE_VERSION', 'unconfigured')
+    dashscope_api_key = os.getenv("DASHSCOPE_API_KEY")
     ocr_daily_call_limit = int(os.getenv('OCR_DAILY_CALL_LIMIT', '200'))
 
 
