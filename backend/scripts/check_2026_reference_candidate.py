@@ -34,6 +34,7 @@ def summarized(forecast):
             'ranks': group['estimated_rank_range'],
             'position_available': group['position_available'],
             'recommendation_counts': {tier: len(names) for tier, names in (group['school_candidates'] or {}).items()},
+            **({'discovery_message': group['school_discovery_message']} if not group['position_available'] else {}),
         }
         for title, group in [('current', forecast['current_snapshot']), ('projected', forecast['reasonable_projection'])]
     }
@@ -106,7 +107,7 @@ async def run(holdout_source):
         engine = BaselinePredictionEngine(candidate_reference, annual_distribution_parameters=parameters)
         base_curve = engine._annual_curve(test_input)
         cases = {}
-        for score in (490, 510, 511, 550, 600, 633, 634):
+        for score in (490.5, 492, 500, 510, 511, 515, 529.5, 550, 600, 633, 634):
             forecast = engine.predict(replace(test_input, total_score=score))
             cases[str(score)] = {'direct_rank': base_curve.estimate(score).rank,
                                  'current_position_available': forecast.current_snapshot.position_available,

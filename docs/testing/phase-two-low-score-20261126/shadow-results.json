@@ -1,0 +1,440 @@
+{
+  "status": "shadow_only",
+  "active_annual_model": "annual-curve-v1-西安",
+  "candidate_parameters": {
+    "engine_contract": "annual-distribution-target-curve-v1",
+    "candidate_count_multiplier": 1.0,
+    "target_score_shift": 0.0,
+    "rank_interval_ratio": 0.08,
+    "minimum_rank_interval": 600,
+    "require_compatible_curve": true
+  },
+  "artifact": "fbae284e826e12a32798c5b3bc6a2f64ddd5d05ef6965f833a5a58e226595014",
+  "fixed_input_replays": [
+    {
+      "case": 1,
+      "prior_reference": {
+        "reference_year": 2025,
+        "groups": {
+          "current": {
+            "scores": [
+              515.0,
+              515.0
+            ],
+            "ranks": [
+              33482,
+              41552
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 4,
+              "match": 7,
+              "safe": 4
+            }
+          },
+          "projected": {
+            "scores": [
+              513.6,
+              545.8
+            ],
+            "ranks": [
+              27439,
+              37976
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 6,
+              "match": 8,
+              "safe": 8
+            }
+          }
+        },
+        "population_basis": "rank_coordinate_only"
+      },
+      "2026_data_only": {
+        "reference_year": 2026,
+        "groups": {
+          "current": {
+            "scores": [
+              515.0,
+              515.0
+            ],
+            "ranks": [
+              42859,
+              55747
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 5,
+              "match": 7,
+              "safe": 6
+            }
+          },
+          "projected": {
+            "scores": [
+              512.4,
+              546.6
+            ],
+            "ranks": [
+              37229,
+              50116
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 3,
+              "match": 9,
+              "safe": 8
+            }
+          }
+        },
+        "population_basis": "historical_working_estimate"
+      },
+      "candidate": {
+        "reference_year": 2026,
+        "groups": {
+          "current": {
+            "scores": [
+              515.0,
+              515.0
+            ],
+            "ranks": [
+              42859,
+              55747
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 2,
+              "match": 1,
+              "safe": 0
+            }
+          },
+          "projected": {
+            "scores": [
+              512.4,
+              546.6
+            ],
+            "ranks": [
+              37229,
+              50116
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 1,
+              "match": 6,
+              "safe": 0
+            }
+          }
+        },
+        "population_basis": "historical_working_estimate"
+      },
+      "replay_equal": true,
+      "saved_baseline_ranks_match": true
+    },
+    {
+      "case": 2,
+      "prior_reference": {
+        "reference_year": 2025,
+        "groups": {
+          "current": {
+            "scores": [
+              529.5,
+              529.5
+            ],
+            "ranks": [
+              28746,
+              36816
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 7,
+              "match": 6,
+              "safe": 11
+            }
+          },
+          "projected": {
+            "scores": [
+              523.2,
+              559.2
+            ],
+            "ranks": [
+              21830,
+              34844
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 3,
+              "match": 6,
+              "safe": 13
+            }
+          }
+        },
+        "population_basis": "rank_coordinate_only"
+      },
+      "2026_data_only": {
+        "reference_year": 2026,
+        "groups": {
+          "current": {
+            "scores": [
+              529.5,
+              529.5
+            ],
+            "ranks": [
+              37897,
+              50785
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 2,
+              "match": 11,
+              "safe": 9
+            }
+          },
+          "projected": {
+            "scores": [
+              523.2,
+              559.2
+            ],
+            "ranks": [
+              31397,
+              46629
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 8,
+              "match": 7,
+              "safe": 8
+            }
+          }
+        },
+        "population_basis": "historical_working_estimate"
+      },
+      "candidate": {
+        "reference_year": 2026,
+        "groups": {
+          "current": {
+            "scores": [
+              529.5,
+              529.5
+            ],
+            "ranks": [
+              37897,
+              50785
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 1,
+              "match": 7,
+              "safe": 0
+            }
+          },
+          "projected": {
+            "scores": [
+              523.2,
+              559.2
+            ],
+            "ranks": [
+              31397,
+              46629
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 5,
+              "match": 1,
+              "safe": 0
+            }
+          }
+        },
+        "population_basis": "historical_working_estimate"
+      },
+      "replay_equal": true,
+      "saved_baseline_ranks_match": true
+    },
+    {
+      "case": 3,
+      "prior_reference": {
+        "reference_year": 2025,
+        "groups": {
+          "current": {
+            "scores": [
+              490.5,
+              490.5
+            ],
+            "ranks": [
+              41472,
+              49542
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 0,
+              "match": 3,
+              "safe": 0
+            }
+          },
+          "projected": {
+            "scores": [
+              478.0,
+              502.9
+            ],
+            "ranks": [
+              41472,
+              49542
+            ],
+            "position_available": true,
+            "recommendation_counts": {
+              "reach": 0,
+              "match": 3,
+              "safe": 0
+            }
+          }
+        },
+        "population_basis": "rank_coordinate_only"
+      },
+      "2026_data_only": {
+        "reference_year": 2026,
+        "groups": {
+          "current": {
+            "scores": [
+              490.5,
+              490.5
+            ],
+            "ranks": [
+              0,
+              0
+            ],
+            "position_available": false,
+            "recommendation_counts": {},
+            "discovery_message": "先完成升学位置估算，也可以通过学校名称了解高中。"
+          },
+          "projected": {
+            "scores": [
+              490.5,
+              490.5
+            ],
+            "ranks": [
+              0,
+              0
+            ],
+            "position_available": false,
+            "recommendation_counts": {},
+            "discovery_message": "先完成升学位置估算，也可以通过学校名称了解高中。"
+          }
+        },
+        "population_basis": "historical_working_estimate"
+      },
+      "candidate": {
+        "reference_year": 2026,
+        "groups": {
+          "current": {
+            "scores": [
+              490.5,
+              490.5
+            ],
+            "ranks": [
+              0,
+              0
+            ],
+            "position_available": false,
+            "recommendation_counts": {},
+            "discovery_message": "目前的历史分段参考覆盖 511–633 分，这个成绩范围暂缺可换算的区域位次。可以先按学校名称查看历年资料。"
+          },
+          "projected": {
+            "scores": [
+              490.5,
+              490.5
+            ],
+            "ranks": [
+              0,
+              0
+            ],
+            "position_available": false,
+            "recommendation_counts": {},
+            "discovery_message": "目前的历史分段参考覆盖 511–633 分，这个成绩范围暂缺可换算的区域位次。可以先按学校名称查看历年资料。"
+          }
+        },
+        "population_basis": "historical_working_estimate"
+      },
+      "replay_equal": true,
+      "saved_baseline_ranks_match": true
+    }
+  ],
+  "curve_range_cases": {
+    "490.5": {
+      "direct_rank": null,
+      "current_position_available": false,
+      "projected_position_available": false
+    },
+    "492": {
+      "direct_rank": null,
+      "current_position_available": false,
+      "projected_position_available": false
+    },
+    "500": {
+      "direct_rank": null,
+      "current_position_available": false,
+      "projected_position_available": false
+    },
+    "510": {
+      "direct_rank": null,
+      "current_position_available": false,
+      "projected_position_available": false
+    },
+    "511": {
+      "direct_rank": 50541,
+      "current_position_available": true,
+      "projected_position_available": true
+    },
+    "515": {
+      "direct_rank": 49304,
+      "current_position_available": true,
+      "projected_position_available": true
+    },
+    "529.5": {
+      "direct_rank": 44344,
+      "current_position_available": true,
+      "projected_position_available": true
+    },
+    "550": {
+      "direct_rank": 35740,
+      "current_position_available": true,
+      "projected_position_available": true
+    },
+    "600": {
+      "direct_rank": 10307,
+      "current_position_available": true,
+      "projected_position_available": true
+    },
+    "633": {
+      "direct_rank": 86,
+      "current_position_available": true,
+      "projected_position_available": true
+    },
+    "634": {
+      "direct_rank": null,
+      "current_position_available": false,
+      "projected_position_available": false
+    }
+  },
+  "population_sensitivity_550": {
+    "historical_normalizer": 80547,
+    "historical_rank": 35740,
+    "scenario_population": 85000,
+    "scenario_rank": 37716,
+    "scenario_population_range": [
+      83500,
+      86500
+    ]
+  },
+  "holdout": {
+    "source": "https://baijiahao.baidu.com/s?id=1872542599745989584",
+    "new_source_claims": 34,
+    "outside_previous_school_diagnostic": 18,
+    "outside_previous_with_explicit_unified_route": 2,
+    "evidence_independence_verified": false,
+    "actual_rank_samples": 0,
+    "paired_student_samples": 0,
+    "candidate_2025_to_2026_supported": false,
+    "2027_outcomes_available": false,
+    "passes_release_gate": false
+  },
+  "candidate_version": "annual-curve-v1-西安.r2"
+}

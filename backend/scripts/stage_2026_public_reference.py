@@ -29,10 +29,11 @@ DEFAULT_BUNDLE = ROOT / 'docs/business/evidence/phase2-20261125'
 DEFAULT_RESULTS = ROOT / 'docs/testing/phase-two-public-validation-20261126/results.json'
 ACTOR = 'phase-two-public-review'
 VERSION = '2026 西安城六区公开历史参考 v1'
+SUPPLEMENTED_VERSION = '2026 西安城六区公开历史参考 v2'
 NOTE = '同校身份对齐，至少两位发布者的读数跨度不超过2分；按公开参考留存，底稿的独立性尚未确认。'
 
 
-def build_package(bundle, results_path):
+def build_package(bundle, results_path, supplement_path=None):
     def read(file):
         return json.loads((bundle / file).read_text())
 
@@ -66,13 +67,41 @@ def build_package(bundle, results_path):
             'school': row['school'], 'code': identity['matched_code'], 'campus': identity['matched_campus'],
             'score': row['reference_center'], 'range': row['observed_range'], 'observations': row['observations'],
         })
-    return {'version': VERSION, 'year': 2026, 'region': '西安', 'admission_unit': audit['admission_unit'],
+    withdrawn = []
+    if supplement_path:
+        supplement = json.loads(supplement_path.read_text())
+        if supplement['year'] != 2026 or supplement['unit'] != audit['admission_unit']:
+            raise ValueError('Supplement belongs to a different cohort or admission unit')
+        for row in supplement['school_candidates']:
+            if row['decision'] in {'conflict', 'wide_range'} and any(item['school'] == row['school'] for item in rows):
+                withdrawn.append(row['school'])
+                rows = [item for item in rows if item['school'] != row['school']]
+                continue
+            if row['decision'] != 'use_as_public_reference':
+                continue
+            identity = identities[row['school']]
+            observations = [
+                {'source': supplement['sources'][item['source_id']]['name'],
+                 'url': supplement['sources'][item['source_id']]['url'],
+                 'row': None, 'score': item['score']}
+                for item in row['observations']
+            ]
+            scores = [item['score'] for item in observations]
+            if (len({item['source'] for item in observations}) < 2 or max(scores) - min(scores) > 2
+                or not points[-1][0] <= min(scores) <= max(scores) <= points[0][0]
+                or any(item['code'] == identity['matched_code'] for item in rows)):
+                raise ValueError(f'Invalid supplemental school reference: {row["school"]}')
+            rows.append({'school': row['school'], 'code': identity['matched_code'], 'campus': identity['matched_campus'],
+                         'score': median(scores), 'range': [min(scores), max(scores)], 'observations': observations})
+    return {'version': SUPPLEMENTED_VERSION if supplement_path else VERSION,
+            'year': 2026, 'region': '西安', 'admission_unit': audit['admission_unit'],
             'scope': '公开统招历史参考，原表未逐校确认正常批次',
             'curve': {'points': points, 'max_score': 640, 'candidate_count': denominator,
                       'population_basis': 'estimated_from_reference_table', 'source': '2026年城六区公开分段参考（考生规模约8.05万）',
                       'public_url': audit['public_source']['url'], 'public_overlap_points': len(audit['observations']),
                       'legacy_count_estimate': audit['legacy_reported_denominator']},
-            'schools': rows, 'review_counts': {state: sum(row['decision'] == state for row in schools)
+            'schools': rows, **({'withdrawn_prior_references': withdrawn} if supplement_path else {}),
+            'review_counts': {state: sum(row['decision'] == state for row in schools)
                                              for state in sorted({row['decision'] for row in schools})}}
 
 
@@ -135,9 +164,15 @@ async def stage(session, package, *, display):
                  and item.environment == 'production' and item.data_purpose == purpose), None)
     if not base:
         raise ValueError(f'2026 base release missing for {purpose}')
+    withdrawn = package.get('withdrawn_prior_references', [])
+    removed = [
+        fact.id for fact in await service.repository.all_facts_in_release(base.id)
+        if fact.field == '录取参考线' and fact.entity_name in withdrawn
+        and fact.created_by == ACTOR and fact.scope.get('evidence_kind') == 'cross_checked_public_reference'
+    ] if withdrawn else []
     response = await service.publish_release(DataReleaseCreate(
         name=name, region='西安', reference_year=2026, fact_ids=[fact.id for fact in new_facts],
-        base_release_id=base.id, data_purpose=purpose, usable_for_prediction=not display,
+        base_release_id=base.id, remove_fact_ids=removed, data_purpose=purpose, usable_for_prediction=not display,
         notes=f'数据包SHA256 {digest}',
     ), ACTOR)
     return response.id
@@ -157,6 +192,11 @@ async def apply(package, *, display, shadow):
                 if len(matches) != 1 or matches[0].value['score'] != round(school['score'], 1):
                     raise ValueError(f'School detail cannot read display fact: {school["school"]}')
             result['school_details_verified'] = len(package['schools'])
+            for school in package.get('withdrawn_prior_references', []):
+                detail = await service.consume('school', '西安', 2027, school)
+                if any(fact.reference_year == 2026 and fact.field == '录取参考线'
+                       and fact.scope.get('admission_type') == '统招参考' for fact in detail.facts):
+                    raise ValueError(f'Conflicting public reference is still in school detail: {school}')
             unchanged = await PublishedReferenceDataService(session).load_historical_bundle('西安', 2027)
             if before != unchanged:
                 raise ValueError('School display release interferes with forecast inputs')
@@ -178,11 +218,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle', type=Path, default=DEFAULT_BUNDLE)
     parser.add_argument('--results', type=Path, default=DEFAULT_RESULTS)
+    parser.add_argument('--supplement', type=Path)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--publish-school-detail', action='store_true')
     parser.add_argument('--isolated-forecast', type=Path, metavar='TMP_DB')
     args = parser.parse_args()
-    package = build_package(args.bundle, args.results)
+    package = build_package(args.bundle, args.results, args.supplement)
     if args.output:
         args.output.write_text(json.dumps(package, ensure_ascii=False, indent=2) + '\n')
     if args.isolated_forecast:

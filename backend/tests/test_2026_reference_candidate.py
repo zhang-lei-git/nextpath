@@ -1,5 +1,7 @@
 from dataclasses import replace
 from datetime import date
+from pathlib import Path
+from runpy import run_path
 
 import pytest
 
@@ -72,4 +74,25 @@ def test_population_estimate_preserves_missing_target_and_replays(monkeypatch, t
 @pytest.mark.parametrize('score,available', [(510, False), (511, True), (633, True), (634, False)])
 def test_truncated_reference_has_explicit_score_bounds(score, available):
     candidate = BaselinePredictionEngine(reference(), annual_distribution_parameters={'require_compatible_curve': True})
-    assert candidate.predict(inputs(score)).current_snapshot.position_available is available
+    forecast = candidate.predict(inputs(score))
+    assert forecast.current_snapshot.position_available is available
+    if not available:
+        assert '511–633' in forecast.position_note
+        assert '按学校名称查看' in forecast.current_snapshot.school_discovery_message
+        assert forecast.current_snapshot.estimated_rank_range == (0, 0)
+        assert not any(forecast.current_snapshot.school_tiers.values())
+
+
+def test_supplement_keeps_curve_and_removes_only_disputed_prior_references():
+    root = Path(__file__).resolve().parents[2]
+    staging = run_path(str(root / 'backend/scripts/stage_2026_public_reference.py'))
+    build = staging['build_package']
+    v1 = build(staging['DEFAULT_BUNDLE'], staging['DEFAULT_RESULTS'])
+    v2 = build(staging['DEFAULT_BUNDLE'], staging['DEFAULT_RESULTS'],
+               root / 'docs/testing/phase-two-low-score-20261126/evidence.json')
+    prior = {school['school'] for school in v1['schools']}
+    current = {school['school'] for school in v2['schools']}
+    assert current - prior == {'西安西港花园高级中学', '西安市第五十三中学', '西安市第十中学', '西安市第六十二中学'}
+    assert prior - current == set(v2['withdrawn_prior_references']) == {'西安市东方中学', '西安市第五十八中学'}
+    assert v2['curve'] == v1['curve']
+    assert len(current) == 41 and len({row['code'] for row in v2['schools']}) == 41

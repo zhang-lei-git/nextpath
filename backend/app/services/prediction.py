@@ -231,6 +231,11 @@ class BaselinePredictionEngine:
             if scenario.position_available:
                 scenario.representative_schools = self._representative_schools(scenario.estimated_rank_range, target_base)
             scenario.school_discovery_message = self._school_discovery_message(scenario)
+            if not scenario.position_available:
+                coverage_note = self._outside_reference_note(scenario.total_range, annual_curve)
+                if coverage_note:
+                    scenario.school_discovery_message = coverage_note + "可以先按学校名称查看历年资料。"
+                    scenario.parent_reasons.append(coverage_note)
             if scenario.position_available and not scenario.range_usable:
                 scenario.parent_reasons.append("可以先了解这些学校，后续模考成绩和招生信息更新后，再细化匹配关系。")
         for scenario in (current_snapshot, reasonable_projection):
@@ -240,7 +245,10 @@ class BaselinePredictionEngine:
 
         if current_percentile is None:
             tier = "先补全年级位置，再看升学范围"
-            position_note = "本次模考成绩已计入体育分，但缺少可换算的历史数据。补全年级排名和年级人数后，系统会先估算校内位置。"
+            coverage_note = self._outside_reference_note(current_total, annual_curve)
+            if coverage_note:
+                tier = "区域位次暂缺参考"
+            position_note = coverage_note or "本次模考成绩已计入体育分，但缺少可换算的历史数据。补全年级排名和年级人数后，系统会先估算校内位置。"
         else:
             tier = self._tier(current_percentile)
             position_note = self._position_note(percentile_range, method, input_data)
@@ -564,6 +572,14 @@ class BaselinePredictionEngine:
     @property
     def _requires_compatible_curve(self) -> bool:
         return self.annual_distribution.parameters.get('require_compatible_curve') is True
+
+    def _outside_reference_note(self, scores, curve: AnnualDistributionProjection | None) -> str | None:
+        if not self._requires_compatible_curve or not curve or not scores:
+            return None
+        minimum, maximum = curve.points[-1][0], curve.points[0][0]
+        if min(scores) < minimum or max(scores) > maximum:
+            return f"目前的历史分段参考覆盖 {minimum:g}–{maximum:g} 分，这个成绩范围暂缺可换算的区域位次。"
+        return None
 
     def _annual_curve(self, input_data: PredictionInput) -> AnnualDistributionProjection | None:
         if not self.reference_data or not input_data.analysis_year:

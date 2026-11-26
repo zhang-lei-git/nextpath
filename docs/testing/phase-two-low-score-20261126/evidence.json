@@ -1,0 +1,459 @@
+{
+  "year": 2026,
+  "unit": "西安市城六区",
+  "sources": {
+    "planner": {
+      "name": "西安学业规划郑燕",
+      "url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+      "published_on": "2026-11-14",
+      "note": "录取后整理，长图显示统招线及顺延线，本轮只读取统招列，补录标签单列。"
+    },
+    "wechat": {
+      "name": "创艺教育美术基础部",
+      "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+      "published_on": "2026-09-28"
+    },
+    "xhs": {
+      "name": "小红书图表",
+      "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a"
+    },
+    "distribution_wechat": {
+      "name": "陕西高中一点通",
+      "url": "https://mp.weixin.qq.com/s?__biz=MzI0NTg2MzgwMw==&mid=2247530272&idx=1&sn=16c667f3c868831879742caca00c557f",
+      "published_on": "2026-09-11",
+      "note": "2026图标题城六区，633–511分，511分累计50541。"
+    },
+    "distribution_toutiao": {
+      "name": "终南校尉",
+      "url": "https://www.toutiao.com/article/7663395106841494058/",
+      "note": "2026图为同口径照片，633–511分，末行累计50541。"
+    },
+    "distribution_commentary": {
+      "name": "大雯聊学业",
+      "url": "https://baijiahao.baidu.com/s?id=1870950541202565001",
+      "published_on": "2026-07-17",
+      "note": "复述511分50541，500–520择校为考后出分、录取前预估。502分4.8万为留言示例，且与511分累计矛盾。"
+    },
+    "control": {
+      "name": "西安市教育局",
+      "url": "https://edu.xa.gov.cn/xwzx/tzgg/2077952493749297153.html",
+      "published_on": "2026-07-17"
+    },
+    "supplement": {
+      "name": "西安市教育局",
+      "url": "https://edu.xa.gov.cn/xwzx/tzgg/2083392782479757314.html",
+      "published_on": "2026-08-01"
+    },
+    "first_round": {
+      "name": "西安市教育局",
+      "url": "https://edu.xa.gov.cn/xwzx/tzgg/2082391280450064386.html",
+      "published_on": "2026-07-29"
+    },
+    "second_round": {
+      "name": "西安市教育局",
+      "url": "https://edu.xa.gov.cn/xwzx/tzgg/2083117485936123905.html",
+      "published_on": "2026-07-31"
+    }
+  },
+  "distribution": {
+    "verified_existing_range": [
+      511,
+      633
+    ],
+    "lowest_score": 511,
+    "lowest_cumulative": 50541,
+    "new_cumulative_points": [],
+    "general_high_school_control_score": 492,
+    "comprehensive_class_control_score": 465,
+    "round_1_admitted": 19262,
+    "round_2_admitted": 35847,
+    "note": "两个录取批次合计55109人为录取统计，不能代作492分累计人数。历史政策线比较不代表2027的资格。"
+  },
+  "school_candidates": [
+    {
+      "school": "西安西港花园高级中学",
+      "decision": "use_as_public_reference",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 518.9
+        },
+        {
+          "source_id": "wechat",
+          "score": 518.1
+        }
+      ]
+    },
+    {
+      "school": "西安市第五十三中学",
+      "decision": "use_as_public_reference",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 528.6
+        },
+        {
+          "source_id": "wechat",
+          "score": 529.3
+        },
+        {
+          "source_id": "xhs",
+          "score": 528.6
+        }
+      ]
+    },
+    {
+      "school": "西安市第十中学",
+      "decision": "use_as_public_reference",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 553.3
+        },
+        {
+          "source_id": "wechat",
+          "score": 551.8
+        }
+      ],
+      "note": "低分段附近补校，官方代码与最新学校目录可对齐；旧基线无该校名称，不作新旧精度样本。"
+    },
+    {
+      "school": "西安博爱学校",
+      "decision": "await_same_channel_and_curve",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 510.2
+        },
+        {
+          "source_id": "wechat",
+          "score": 507.8
+        }
+      ],
+      "note": "差2.4分且低于已知区域位次曲线；小红书未央第17行507.8的校名不可辨认。"
+    },
+    {
+      "school": "西安思源中学",
+      "decision": "supplement_separate",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 501.0
+        }
+      ],
+      "note": "规划师首轮参考与官方另有征集计划并存；仍需统一校名、校区和代码，官方征集代码010623，旧目录匹配010133。"
+    },
+    {
+      "school": "西咸泾河泾华学校",
+      "decision": "single_source_outside_curve",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 510.9
+        }
+      ],
+      "note": "同图顺延线为503.8，按不同渠道保留。"
+    },
+    {
+      "school": "西咸新区沣西第一高级中学",
+      "decision": "school_identity_unresolved",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 511.9
+        }
+      ]
+    },
+    {
+      "school": "西安市浐灞丝路学校",
+      "decision": "school_identity_unresolved",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 511.3
+        },
+        {
+          "source_id": "wechat",
+          "score": 511.8
+        }
+      ]
+    },
+    {
+      "school": "西安市第三十一中学",
+      "decision": "school_identity_unresolved",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 518.0
+        },
+        {
+          "source_id": "wechat",
+          "score": 518.1
+        }
+      ]
+    },
+    {
+      "school": "西安市第三十中学",
+      "decision": "conflict",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 518.5
+        },
+        {
+          "source_id": "wechat",
+          "score": 538
+        }
+      ],
+      "note": "官方同期还有征集计划136，不能用于解释为对应分数。"
+    },
+    {
+      "school": "西安博迪学校",
+      "decision": "conflict",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 519.5
+        },
+        {
+          "source_id": "wechat",
+          "score": 528
+        }
+      ]
+    },
+    {
+      "school": "西安藤信高级中学",
+      "decision": "conflict",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 551.8
+        },
+        {
+          "source_id": "wechat",
+          "score": 521.5
+        }
+      ]
+    },
+    {
+      "school": "西安外国语学校",
+      "decision": "conflict",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 517.8
+        },
+        {
+          "source_id": "wechat",
+          "score": 553.0
+        },
+        {
+          "source_id": "xhs",
+          "score": 514.9
+        }
+      ]
+    },
+    {
+      "school": "西安市第十九中学",
+      "decision": "conflict",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 525.1
+        },
+        {
+          "source_id": "wechat",
+          "score": 520.3
+        }
+      ]
+    },
+    {
+      "school": "西安市第六十二中学",
+      "decision": "use_as_public_reference",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 524.3
+        },
+        {
+          "source_id": "wechat",
+          "score": 525.6
+        }
+      ]
+    },
+    {
+      "school": "西安市第四十六中学",
+      "decision": "conflict",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 531.0
+        },
+        {
+          "source_id": "wechat",
+          "score": 542
+        },
+        {
+          "source_id": "xhs",
+          "score": 531.0
+        }
+      ],
+      "note": "两个数值一致的平台可能同源，缺正常批或渠道原件。"
+    },
+    {
+      "school": "西安市第四十三中学",
+      "decision": "conflict",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 527.7
+        },
+        {
+          "source_id": "wechat",
+          "score": 546
+        },
+        {
+          "source_id": "xhs",
+          "score": 527.3
+        }
+      ],
+      "note": "两个接近的平台可能同源，保留明显差异。"
+    },
+    {
+      "school": "西安市东方中学",
+      "decision": "wide_range",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 532.4
+        },
+        {
+          "source_id": "wechat",
+          "score": 529.5
+        },
+        {
+          "source_id": "xhs",
+          "score": 529.5
+        }
+      ]
+    },
+    {
+      "school": "西安市庆华中学",
+      "decision": "conflict",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 548.0
+        },
+        {
+          "source_id": "wechat",
+          "score": 525.0
+        }
+      ]
+    },
+    {
+      "school": "西安市宇航中学",
+      "decision": "conflict",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 543.7
+        },
+        {
+          "source_id": "wechat",
+          "score": 534.8
+        }
+      ]
+    },
+    {
+      "school": "西安市第五十八中学",
+      "decision": "conflict",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 537.2
+        },
+        {
+          "source_id": "wechat",
+          "score": 544.9
+        },
+        {
+          "source_id": "xhs",
+          "score": 544.9
+        }
+      ],
+      "note": "新来源与原展示值差7.7分，暂停旧版展示并保留原值供后续复核。"
+    },
+    {
+      "school": "西安市昆仑中学",
+      "decision": "wide_range",
+      "observations": [
+        {
+          "source_id": "planner",
+          "score": 532.1
+        },
+        {
+          "source_id": "wechat",
+          "score": 531.0
+        },
+        {
+          "source_id": "xhs",
+          "score": 533.3
+        }
+      ]
+    }
+  ],
+  "official_supplement": {
+    "route": "第二批次征集志愿补录",
+    "source_id": "supplement",
+    "minimum_score": 492,
+    "total_remaining": 1393,
+    "rows": [
+      {
+        "code": "010208",
+        "school": "西安市第三十中学",
+        "remaining": 136
+      },
+      {
+        "code": "010219",
+        "school": "西安市第八十九中学分校",
+        "remaining": 43
+      },
+      {
+        "code": "010421",
+        "school": "西安曲江德闳学校",
+        "remaining": 47
+      },
+      {
+        "code": "010435",
+        "school": "西安景泓高级中学",
+        "remaining": 294
+      },
+      {
+        "code": "010623",
+        "school": "西安思源中学",
+        "remaining": 279
+      },
+      {
+        "code": "010629",
+        "school": "西安市第六十五中学",
+        "remaining": 107
+      },
+      {
+        "code": "011103",
+        "school": "陕西实验高级中学",
+        "remaining": 30
+      },
+      {
+        "code": "011203",
+        "school": "西安鸿德高级中学",
+        "remaining": 189
+      },
+      {
+        "code": "011408",
+        "school": "西咸新区黄冈泾河中学",
+        "remaining": 268
+      }
+    ]
+  }
+}
