@@ -1,0 +1,12 @@
+.outcome-page { padding-bottom: 56rpx; }
+.outcome-intro { color: #4e6060; margin: 16rpx 0 24rpx; line-height: 1.6; }
+.outcome-summary, .outcome-form { padding: 28rpx 32rpx; margin-bottom: 24rpx; }
+.outcome-summary .secondary-button { margin-top: 20rpx; }
+.outcome-form .field { padding: 14rpx 0 20rpx; }
+.outcome-form .label { margin-bottom: 12rpx; font-weight: 600; }
+.outcome-form .label text { color: #586866; font-weight: 400; margin-left: 8rpx; }
+.outcome-form input, .outcome-select { padding: 18rpx 22rpx; border: 1px solid #c7d8d0; border-radius: 12rpx; line-height: 1.5; }
+.outcome-consent { display: flex; gap: 12rpx; align-items: flex-start; line-height: 1.6; font-size: 26rpx; padding-top: 12rpx; }
+.outcome-consent checkbox { flex: none; }
+.outcome-actions { display: grid; gap: 16rpx; }
+.outcome-error { color: #a13d31; margin: 20rpx 0; }

@@ -41,6 +41,7 @@ def test_operator_roles_and_audit_enforce_server_side_permissions(monkeypatch,tm
             data={'username':'new-user','password':'valid-password'} if path=='/api/users' else {}
             assert client.post(path,json=data).status_code==403
         assert len(client.get('/api/users').json())==1
+        assert client.get('/api/analysis/family-outcomes').status_code==403
         assert client.get('/api/audit').status_code==403
         client.post('/api/auth/login',json={'username':'qa-admin','password':'qa-test-password'})
         audit=client.get('/api/audit').json()

@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import current_data_admin
@@ -8,6 +10,7 @@ from app.domain.schemas import (
     PositionCalibrationSampleCreate, PositionCalibrationSampleRead, PositionCalibrationSampleReview,
 )
 from app.services.analysis_model_service import AnalysisModelService
+from app.services.family_outcome_service import FamilyOutcomeService, OutcomeReview
 from pydantic import BaseModel, Field
 
 class EvaluationCase(BaseModel):
@@ -187,3 +190,17 @@ async def sample_page(page:int=1,query:str='',_:str=Depends(current_data_admin),
     total=await session.scalar(select(func.count()).select_from(statement.subquery()))
     items=await session.scalars(statement.order_by(PositionCalibrationSample.created_at.desc(),PositionCalibrationSample.id).offset((page-1)*20).limit(20))
     return dict(items=[PositionCalibrationSampleRead.model_validate(item) for item in items],total=total,page=page,page_size=20)
+
+
+@router.get('/family-outcomes')
+async def list_family_outcomes(response: Response, page: int = Query(1, ge=1), year: int | None = Query(None, ge=2020, le=2100),
+                               status: Literal['pending_review', 'approved', 'rejected'] | None = None,
+                               _: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)):
+    response.headers['Cache-Control'] = 'private, no-store'
+    return await FamilyOutcomeService(session).review_page(page, year, status)
+
+
+@router.post('/family-outcomes/{identity}/review')
+async def review_family_outcome(identity: str, payload: OutcomeReview, _: str = Depends(current_data_admin),
+                                session: AsyncSession = Depends(get_session)):
+    return await FamilyOutcomeService(session).review(identity, payload)

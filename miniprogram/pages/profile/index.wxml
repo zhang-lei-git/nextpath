@@ -27,6 +27,7 @@
   </view>
   <button class="primary-button save" bindtap="save" loading="{{saving}}">保存档案</button>
   <view class="card profile-actions">
+    <view class="action-row" wx:if="{{canShareOutcome}}"><view class="action-content">中考结果回填（自愿）</view><button class="action-link" bindtap="openOutcome">查看 ›</button></view>
     <view class="action-row"><view class="action-content">孩子的数据</view><button class="action-link" bindtap="exportData">导出数据 ›</button></view>
     <view class="action-row"><view class="action-content">隐私说明</view><button class="action-link" bindtap="showPrivacy">查看说明 ›</button></view>
     <view class="action-row"><view class="action-content">孩子的全部档案、成绩和报告</view><button class="action-link delete-data" bindtap="deleteData">删除数据</button></view>

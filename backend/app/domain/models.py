@@ -384,6 +384,7 @@ class OutcomeSample(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     anonymous_student_id: Mapped[str] = mapped_column(String(64), index=True)
     consent_id: Mapped[str | None] = mapped_column(ForeignKey("consent_records.id"), nullable=True, index=True)
+    exam_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     region: Mapped[str] = mapped_column(String(80), index=True)
     junior_school: Mapped[str] = mapped_column(String(128), index=True)
     class_type_standard: Mapped[str] = mapped_column(String(24), default="未知", index=True)
@@ -395,10 +396,12 @@ class OutcomeSample(Base):
     grade_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
     grade_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
     final_total_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    final_full_mark: Mapped[float | None] = mapped_column(Float, nullable=True)
     final_city_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
     final_candidate_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(String(24), default="pending_review", index=True)
     evidence_ids: Mapped[list[str]] = mapped_column(JSON, default=list)
+    review_note: Mapped[str | None] = mapped_column(String(1000), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

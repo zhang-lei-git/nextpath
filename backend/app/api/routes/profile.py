@@ -1,19 +1,41 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, Response, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import current_owner_id
 from app.core.database import get_session
 from app.domain.schemas import AdmissionScoringSchemeRead, StudentProfileRead, StudentProfileUpdate
 from app.services.scoring_scheme import scoring_scheme_for_region
+from app.services.family_outcome_service import FamilyOutcomeService, OutcomeSubmission
 from app.services.student_service import StudentService
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
 @router.get('/export')
 async def export_profile_data(owner_id:str=Depends(current_owner_id),session:AsyncSession=Depends(get_session)):
-    from fastapi.responses import JSONResponse
     data=await StudentService(session).export_account_data(owner_id)
+    outcomes = await FamilyOutcomeService(session).export(owner_id)
+    data['shared_outcomes'] = jsonable_encoder(outcomes)
     return JSONResponse(data,headers={'Cache-Control':'private, no-store','Content-Disposition':'attachment; filename="nextpath-data.json"'})
+
+
+@router.get('/outcome')
+async def read_outcome(response: Response, owner_id: str = Depends(current_owner_id), session: AsyncSession = Depends(get_session)):
+    response.headers['Cache-Control'] = 'private, no-store'
+    return await FamilyOutcomeService(session).family_view(owner_id)
+
+
+@router.put('/outcome')
+async def submit_outcome(payload: OutcomeSubmission, response: Response, owner_id: str = Depends(current_owner_id),
+                         session: AsyncSession = Depends(get_session)):
+    response.headers['Cache-Control'] = 'private, no-store'
+    return await FamilyOutcomeService(session).submit(owner_id, payload)
+
+
+@router.delete('/outcome', status_code=204)
+async def remove_outcome(owner_id: str = Depends(current_owner_id), session: AsyncSession = Depends(get_session)):
+    await FamilyOutcomeService(session).revoke(owner_id)
 
 
 @router.get("", response_model=StudentProfileRead)

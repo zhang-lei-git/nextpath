@@ -1,0 +1,21 @@
+{
+  "cohort_year": 2027,
+  "admission_unit": "西安城六区",
+  "kind": "offline_sensitivity",
+  "historical_reference_denominator": 80547,
+  "historical_reference_year": 2026,
+  "valid_historical_score_range": [511, 633],
+  "historical_examples": {"550": 35740, "511": 50541},
+  "method": "同一历史百分位下，round(历史累计位次 × 情景人数 ÷ 80547)。人数情景取约8.05万不增长、8.5万温和增长和8.8万较快增长。情景用于压力测试，未估计概率或置信区间。",
+  "hypotheses": [
+    {"population": 80500, "rank_at_550": 35719, "rank_at_511": 50512},
+    {"population": 85000, "rank_at_550": 37716, "rank_at_511": 53335},
+    {"population": 88000, "rank_at_550": 39047, "rank_at_511": 55218}
+  ],
+  "evidence": [
+    {"url": "https://www.xa.gov.cn/zzzb/xwdt/bmdt/2068951527703203841.html", "count": 128105, "year": 2026, "metric": "全市九年级参加考试"},
+    {"url": "https://www.xa.gov.cn/xw/zwzx/qxrd/2069230964608401410.html", "count": 16561, "year": 2026, "cohort_year": 2027, "metric": "灞桥区八年级报名"},
+    {"url": "https://baijiahao.baidu.com/s?id=1835533902066997065", "count": 135017, "year": 2025, "cohort_year": 2026, "metric": "全市八年级报名"}
+  ],
+  "production_denominator": null
+}

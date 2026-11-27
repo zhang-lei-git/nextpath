@@ -560,10 +560,99 @@ load().catch(error=>notice(error.message,true));
 
 async function loadSampleWorkspace(){
   const node=$('#samplePanels');node.innerHTML='<section class="panel"><h2>历史映射资料</h2><div class="workspace-tabs"><button class="workspace-tab" id="sampleLeadTab">收集线索</button><button class="workspace-tab" id="samplePairTab">匿名配对样本</button><button class="workspace-tab" id="sampleDatasetTab">数据集版本</button></div><div id="sampleBody"></div></section>';
+  if (['admin', 'analyst'].includes(state.operatorRole)) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'sampleOutcomeTab';
+    button.className = 'workspace-tab';
+    button.textContent = '家庭回填';
+    button.onclick = renderSampleOutcomes;
+    node.querySelector('.workspace-tabs').append(button);
+  }
   $('#sampleLeadTab').onclick=renderSampleLead;$('#samplePairTab').onclick=renderSamplePairs;$('#sampleDatasetTab').onclick=renderSampleDatasets;
   await renderSamplePairs();
 }
-function selectSampleTab(id){for(const key of ['sampleLeadTab','samplePairTab','sampleDatasetTab'])$('#'+key)?.setAttribute('aria-pressed',String(key===id))}
+function selectSampleTab(id){for(const key of ['sampleLeadTab','samplePairTab','sampleDatasetTab','sampleOutcomeTab'])$('#'+key)?.setAttribute('aria-pressed',String(key===id))}
+
+function renderSampleOutcomes() {
+  selectSampleTab('sampleOutcomeTab');
+  const body = $('#sampleBody');
+  body.innerHTML = `<p class="muted">核对实际中考成绩、模考和计分口径后，可将回填标记为留出评估样本。</p>
+    <form class="data-filter"><label>中考届别<input name="year" type="number" min="2020" max="2100" placeholder="全部届别"></label>
+    <label>状态<select name="status"><option value="">全部</option><option value="pending_review">待审核</option><option value="approved">已核验</option><option value="rejected">已驳回</option></select></label>
+    <button class="button query">查询</button></form><div data-outcomes aria-live="polite"></div>`;
+  const form = body.querySelector('form');
+  const list = body.querySelector('[data-outcomes]');
+  let latestRequest = 0;
+  async function load(page, filters) {
+    const currentRequest = ++latestRequest;
+    try {
+      const params = new URLSearchParams({page, ...filters});
+      const result = await analysisApi('family-outcomes?' + params);
+      if (!list.isConnected || currentRequest !== latestRequest) return;
+      function position(rank, count) { return `${text(rank ?? '—')} / ${text(count ?? '—')}`; }
+      list.innerHTML = workspaceTable(['初中／班型','届别','模考','模考年级排名','中考成绩','中考城六区排名','状态','操作'], result.items.map((row,index) => [
+        `<strong>${text(row.junior_school)}</strong><div class="muted">${text(row.class_type_standard)}</div>`, text(row.cohort_year),
+        `${text(row.assessment_stage)} · ${text(row.assessment_date)}<br>${position(row.mock_total_score, row.mock_full_mark)} 分`,
+        position(row.grade_rank, row.grade_size), position(row.final_total_score, row.final_full_mark) + ' 分',
+        position(row.final_city_rank, row.final_candidate_count), badge(['pending_review','approved','rejected'].includes(row.status) ? row.status : 'pending_review'),
+        workspaceAction(row.status === 'pending_review' ? '核验' : '详情','data-outcome-review',index),
+      ]), '暂无家庭回填记录。');
+      list.querySelectorAll('[data-outcome-review]').forEach(button => {
+        button.onclick = () => reviewFamilyOutcome(result.items[Number(button.dataset.outcomeReview)], button, () => load(page, filters));
+      });
+      pager(list, result, next => load(next, filters));
+    } catch (error) {
+      if (currentRequest === latestRequest) list.textContent = error.message;
+    }
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    load(1, Object.fromEntries([...new FormData(form)].filter(([,value]) => value)));
+  };
+  return load(1, {});
+}
+
+function reviewFamilyOutcome(row, opener, refresh) {
+  const dialog = document.createElement('dialog');
+  dialog.innerHTML = `<p>${text(row.junior_school)} · ${text(row.cohort_year)} 届 · ${text(row.assessment_stage)}</p>
+    <p>模考 ${text(row.mock_total_score)} / ${text(row.mock_full_mark)} 分 · 中考 ${text(row.final_total_score)} / ${text(row.final_full_mark)} 分</p>
+    <p class="muted">回填时间 ${text(formatDate(row.created_at))}</p>`;
+  if (row.status !== 'pending_review') {
+    dialog.innerHTML += `<p>${text(row.review_note)}</p>`;
+    for (const identity of row.evidence_ids || []) {
+      const button = document.createElement('button');
+      button.className = 'button secondary';
+      button.textContent = '查看脱敏核验资料';
+      button.onclick = () => openMaterial(identity);
+      dialog.append(button);
+    }
+    return workspaceDrawer(dialog,'回填详情',opener);
+  }
+  dialog.innerHTML += `<form class="form-stack"><label>结果<select name="decision"><option value="approved">通过</option><option value="rejected">驳回</option></select></label>
+    <div data-outcome-evidence><label>核验资料<select name="evidence_id"><option value="">请选择脱敏原件</option></select></label></div>
+    <label>核验说明<textarea name="note" required maxlength="1000" placeholder="记录核对依据，避免填写姓名或联系方式"></textarea></label><button class="button">保存核验</button></form>`;
+  workspaceDrawer(dialog,'核验家庭回填',opener);
+  const form = dialog.querySelector('form');
+  attachEvidencePicker(form.elements.evidence_id);
+  form.elements.decision.onchange = () => { form.querySelector('[data-outcome-evidence]').hidden = form.elements.decision.value === 'rejected'; };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const payload = formData(form);
+    if (!payload.note.trim()) return dialogError(dialog,'请填写核验说明');
+    if (payload.decision === 'approved' && !payload.evidence_id) return dialogError(dialog,'请关联已核对的脱敏原件');
+    const save = form.querySelector('button:last-of-type');
+    save.disabled = true;
+    try {
+      await analysisApi(`family-outcomes/${encodeURIComponent(row.id)}/review`, {method:'POST',body:JSON.stringify({
+        ...payload, evidence_id:payload.evidence_id || null, submitted_at:row.created_at,
+      })});
+      dialog.close();
+      await refresh();
+    } catch (error) { dialogError(dialog,error.message); }
+    finally { save.disabled = false; }
+  };
+}
 async function renderSampleLead(){
   selectSampleTab('sampleLeadTab');
   const body=$('#sampleBody');body.innerHTML=`<h3>先登记不完整线索</h3><p>适合社交帖子、截图转录或人工访谈。保留“约”“范围”和缺项，核实后再录成配对样本。这里不会直接进入预测。</p><form id="sampleLeadForm" class="form-stack"><label>标题<input name="title" required placeholder="学校 · 届别 · 阶段"></label><label>原文链接（有则填）<input name="url" type="url"></label><label>学校、班型、阶段、约数或范围、来源与待核实项<textarea name="excerpt" rows="7" required></textarea></label><button class="button">保存待核验线索</button></form><button class="button secondary" id="leadLibrary">查看业务资料目录</button>`;

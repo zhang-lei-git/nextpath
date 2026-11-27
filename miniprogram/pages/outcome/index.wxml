@@ -1,0 +1,27 @@
+<view class="page outcome-page">
+  <view class="page-title">中考结果回填</view>
+  <view wx:if="{{loading}}" class="status-card">正在读取可配对的模考</view>
+  <block wx:elif="{{result}}">
+    <view wx:if="{{result.submission}}" class="card outcome-summary">
+      <view class="section-title">{{result.submission.status === 'approved' ? '已核验' : result.submission.status === 'rejected' ? '核验未通过' : '已提交核验'}}</view>
+      <view>{{result.submission.cohort_year}} 届 · 中考 {{result.submission.final_total_score}} / {{result.submission.final_full_mark}} 分</view>
+      <button class="secondary-button" disabled="{{busy}}" bindtap="revoke">撤回回填</button>
+    </view>
+    <block wx:if="{{options.length}}">
+      <view class="outcome-intro">选一场已保存的模考，和这次中考成绩配对。回填是自愿的，用来核对升学预测准不准。</view>
+      <view class="card outcome-form">
+        <view class="field"><view class="label">模考记录</view><picker range="{{options}}" value="{{examIndex < 0 ? 0 : examIndex}}" disabled="{{busy}}" bindchange="examChange"><view class="outcome-select">{{examIndex < 0 ? '请选择' : options[examIndex]}} ›</view></picker></view>
+        <view class="field"><view class="label">中考总分</view><input type="digit" maxlength="7" disabled="{{busy}}" value="{{score}}" placeholder="含体育，满分 {{result.final_full_mark}}" data-key="score" bindinput="input" /></view>
+        <view class="field"><view class="label">城六区排名 <text>选填</text></view><input type="number" maxlength="7" disabled="{{busy}}" value="{{rank}}" placeholder="知道就填写" data-key="rank" bindinput="input" /></view>
+        <view class="field"><view class="label">城六区参考人数 <text>选填</text></view><input type="number" maxlength="7" disabled="{{busy}}" value="{{count}}" placeholder="知道就填写" data-key="count" bindinput="input" /></view>
+        <checkbox-group bindchange="consentChange"><label class="outcome-consent"><checkbox value="agree" checked="{{agreed}}" disabled="{{busy}}" color="#16766D" /><text>我作为监护人或已获监护人授权，同意提供这场模考及中考成绩、填写的排名、初中、届别和班型，用于核对与改进预测。可以随时撤回。</text></label></checkbox-group>
+      </view>
+    </block>
+    <view wx:elif="{{!result.submission}}" class="card outcome-summary">档案下暂时没有适合配对的模考成绩。</view>
+  </block>
+  <view wx:if="{{error}}" class="outcome-error" role="alert">{{error}}</view>
+  <view wx:if="{{!loading}}" class="outcome-actions">
+    <button wx:if="{{options.length}}" class="primary-button" loading="{{busy}}" disabled="{{busy}}" bindtap="submit">{{result.submission ? '更新回填' : '提交回填'}}</button>
+    <button class="secondary-button" bindtap="goBack">{{result.submission || !options.length ? '返回档案' : '暂不填写'}}</button>
+  </view>
+</view>

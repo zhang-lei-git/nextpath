@@ -10,6 +10,7 @@
     "pages/school-detail/index",
     "pages/schools/index",
     "pages/profile/index",
+    "pages/outcome/index",
     "pages/privacy/index"
   ],
   "window": {

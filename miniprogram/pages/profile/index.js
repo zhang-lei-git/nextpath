@@ -5,10 +5,17 @@ Page({
     form: { student_name: '', junior_school: '', grade: '初三', cohort_year: 2027, class_type_raw: '', class_type_standard: '未知', target_school: '' },
     grades: ['初一', '初二', '初三'], gradeIndex: 2, saving: false,
     regions: ['西安城六区', '西咸新区', '周边县区'], regionIndex: 0,
-    cohorts: [2027, 2028, 2029], cohortIndex: 0,
+    cohorts: [2025, 2026, 2027, 2028, 2029], cohortIndex: 2,
     classTypes: ['未知', '创新', '重点', '平行'], classTypeIndex: 0,
     juniorMatches: [], targetMatches: []
   },
+  async onShow() {
+    try {
+      const result = await request({path:'/profile/outcome'})
+      this.setData({canShareOutcome: Boolean(result.submission || result.exams.length)})
+    } catch (_) {}
+  },
+  openOutcome() { wx.navigateTo({url:'/pages/outcome/index'}) },
   async onLoad() {
     try {
       const profile = await request({ path: '/profile' })
@@ -90,7 +97,7 @@ Page({
   deleteData() {
     wx.showModal({
       title: '删除孩子数据',
-      content: '将删除档案、成绩、报告和成绩图片，删除后无法恢复。',
+      content: '将删除档案、成绩、报告、成绩图片和已回填的中考结果，删除后无法恢复。',
       confirmText: '确认删除',
       confirmColor: '#B42318',
       success: async ({ confirm }) => {

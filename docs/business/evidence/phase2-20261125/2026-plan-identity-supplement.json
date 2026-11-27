@@ -1,0 +1,49 @@
+{
+  "year": 2026,
+  "reviewed_on": "2026-11-27",
+  "item_count": 3,
+  "schools": [
+    {
+      "name": "西安市第六十五中学",
+      "code": "010629",
+      "ownership": "公办",
+      "district": "灞桥区",
+      "ordinary_plan_total": 240,
+      "ordinary_plan_unified_category": 240,
+      "plan_url": "https://edu.xa.gov.cn/web_files/edu/file/2026/07/16/202607161006028510798.pdf",
+      "plan_page": 7,
+      "plan_row": 95,
+      "identity_url": "https://edu.xa.gov.cn/xwzx/tzgg/2083392782479757314.html",
+      "identity_kind": "同一年度同名官方公告显示招生代码",
+      "next": "正式学校档案待补；征集公告不作为正常批统招实录"
+    },
+    {
+      "name": "西安曲江德闳学校",
+      "code": "010421",
+      "ownership": "民办",
+      "district": "雁塔区",
+      "ordinary_plan_total": 50,
+      "ordinary_plan_unified_category": 50,
+      "plan_url": "https://edu.xa.gov.cn/web_files/edu/file/2026/07/16/202607161006095103689.pdf",
+      "plan_page": 1,
+      "plan_row": 3,
+      "identity_url": "https://edu.xa.gov.cn/xwzx/tzgg/2083392782479757314.html",
+      "identity_kind": "同一年度同名官方公告显示招生代码",
+      "next": "正式学校档案待补；征集公告不作为正常批统招实录"
+    },
+    {
+      "name": "西安景泓高级中学",
+      "code": "010435",
+      "ownership": "民办",
+      "district": "雁塔区",
+      "ordinary_plan_total": 450,
+      "ordinary_plan_unified_category": 450,
+      "plan_url": "https://edu.xa.gov.cn/web_files/edu/file/2026/07/16/202607161006095103689.pdf",
+      "plan_page": 1,
+      "plan_row": 11,
+      "identity_url": "https://edu.xa.gov.cn/xwzx/tzgg/2083392782479757314.html",
+      "identity_kind": "同一年度同名官方公告显示招生代码",
+      "next": "正式学校档案待补；征集公告不作为正常批统招实录"
+    }
+  ]
+}

@@ -334,7 +334,7 @@ async def proxy_data(path: str, request: Request, _: str = Depends(current_user)
 
 @app.api_route("/api/analysis/{path:path}", methods=["GET", "POST", "PUT"])
 async def proxy_analysis(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
-    if request.method != 'GET':require_role(_,{'analyst'})
+    if request.method != 'GET' or path.rstrip('/') == 'family-outcomes':require_role(_,{'analyst'})
     return await proxy_to_nextpath(os.getenv("NEXT_PATH_ANALYSIS_API_BASE", "http://127.0.0.1:8000/api/v1/analysis"), path, request)
 
 @app.get('/api/audit')
@@ -371,5 +371,8 @@ async def proxy_to_nextpath(api_base: str, path: str, request: Request) -> JSONR
         payload = response.json()
     except ValueError:
         payload = {"detail": "数据服务返回了无法识别的内容"}
-    headers = {'Cache-Control': 'private, no-store'} if path.startswith('ops/model-service') else None
-    return JSONResponse(status_code=response.status_code, content=payload, headers=headers)
+    cache_control = response.headers.get('cache-control')
+    if path.startswith('ops/model-service'):
+        cache_control = 'private, no-store'
+    return JSONResponse(status_code=response.status_code, content=payload,
+                        headers={'Cache-Control': cache_control} if cache_control else None)
