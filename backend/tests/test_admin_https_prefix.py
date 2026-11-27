@@ -36,7 +36,8 @@ def test_operator_roles_and_audit_enforce_server_side_permissions(monkeypatch,tm
             db.execute('insert into admin_users (username,password_hash,role,created_at,updated_at) values (?,?,?,?,?)',
                 ('qa-reader',module.password_hash('qa-password'),'viewer',1,1))
         assert client.post('/api/auth/login',json={'username':'qa-reader','password':'qa-password'}).status_code==200
-        for path in ('/api/users','/api/data/releases','/api/data/facts/id/review','/api/analysis/models/id/activate'):
+        for path in ('/api/users','/api/data/releases','/api/data/facts/id/review','/api/analysis/models/id/activate',
+                     '/api/data/ops/model-service','/api/data/ops/model-service/credential','/api/data/ops/model-service/check'):
             data={'username':'new-user','password':'valid-password'} if path=='/api/users' else {}
             assert client.post(path,json=data).status_code==403
         assert len(client.get('/api/users').json())==1

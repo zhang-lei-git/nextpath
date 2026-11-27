@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>NextPath 数据运营台</title>
-    <link rel="stylesheet" href="/assets/styles.css?v=20261127-5">
+    <link rel="stylesheet" href="/assets/styles.css?v=20261127-6">
   </head>
   <body>
     <aside class="sidebar">
@@ -40,7 +40,14 @@
         <details class="panel"><summary>服务运行状态</summary><button id="loadOperationsHealth" class="button secondary">检查任务和磁盘</button><div id="operationsHealth"></div></details>
         <div class="metrics" id="metrics"></div>
         <details class="panel"><summary>配置服务成本单价</summary><form id="pricingForm" class="form-stack"><label>阿里云OCR每张单价（元）<input name="ocr_price_per_image" type="number" min="0" max="10" step="any" required></label><label>单价依据/套餐及生效说明<textarea name="basis" required></textarea></label><button type="submit" class="button">保存新计价版本</button></form><p>以实际账户套餐和账单为准；历史调用保留当时价格，尚未配置的费用不计为免费。</p></details>
-        <details class="panel"><summary>逐次外部调用账本</summary><label>家庭内部标识（可留空）<input id="usageOwner"></label><button id="loadUsageLedger" class="button secondary">查看最近100条</button><div id="usageLedger" class="list"></div></details>
+        <details class="panel"><summary>逐次外部调用账本</summary>
+          <form id="usageFilters" class="data-filter">
+            <label>服务<select name="provider"><option value="">全部</option><option value="aliyun-bailian">阿里云百炼</option><option value="aliyun-general">阿里云 OCR</option></select></label>
+            <label>状态<select name="status"><option value="">全部</option><option value="succeeded">成功</option><option value="failed">失败</option></select></label>
+            <label>家庭内部标识<input id="usageOwner" name="owner_id" placeholder="可留空"></label>
+            <button id="loadUsageLedger" class="button query">查询</button>
+          </form><div id="usageLedger" class="list" aria-live="polite"></div>
+        </details>
         <div class="grid-two">
           <section class="panel"><div class="panel-head"><h2>最近发布</h2><span>家长端正在使用</span></div><div id="releaseList" class="list"></div></section>
           <section class="panel"><div class="panel-head"><h2>待审核数据</h2><span>需要核对证据</span></div><div id="pendingPreview" class="list"></div></section>
@@ -255,21 +262,47 @@
         </dialog>
       </section>
       <section id="technical" class="view technical-page"><div class="workspace-tabs" aria-label="技术配置"><button type="button" class="workspace-tab" data-technical-tab="releases" aria-pressed="true">数据发布历史</button><button type="button" class="workspace-tab" data-technical-tab="rules" aria-pressed="false">治理规则</button><button type="button" class="workspace-tab" data-technical-tab="operations" aria-pressed="false">运行与费用</button><button type="button" class="workspace-tab" data-technical-tab="model-service" aria-pressed="false">大模型服务</button></div><div id="technicalPanels">
-          <section class="panel form-panel" data-technical-pane="model-service" hidden>
-            <div class="panel-head"><h2>大模型服务</h2></div>
-            <p class="muted">阿里云百炼 · 公开中招资料自动治理</p>
-            <p id="modelServiceStatus" role="status" aria-live="polite"></p>
-            <form id="modelServiceForm" class="form-stack" hidden>
-              <label>定时提取<select name="enabled"><option value="false">关闭</option><option value="true">启用</option></select></label>
-              <label>模型<input name="model" required pattern="qwen-[a-z0-9-]+"></label>
-              <div class="form-row">
-                <label>调用超时（秒）<input name="timeout_seconds" type="number" min="5" max="30" required></label>
-                <label>每日调用上限<input name="daily_limit" type="number" min="1" max="100" required></label>
-              </div>
-              <div class="actions"><button type="submit" class="button">保存配置</button></div>
-            </form>
-            <div id="modelServiceRun"></div>
-          </section>
+          <div class="model-service-layout" data-technical-pane="model-service" hidden>
+            <section class="panel">
+              <div class="panel-head"><h2>阿里云百炼</h2><span>公开中招资料自动提取</span></div>
+              <p id="modelServiceStatus" role="status"></p>
+              <p id="modelServiceLastSuccess" class="muted"></p>
+              <form id="modelServiceForm" class="form-stack" hidden>
+                <div class="form-row">
+                  <label>定时提取<select name="enabled"><option value="false">关闭</option><option value="true">启用</option></select></label>
+                  <label>模型<input name="model" required pattern="qwen-[a-z0-9\-]+" maxlength="60"></label>
+                </div>
+                <div class="form-row">
+                  <label>调用超时（秒）<input name="timeout_seconds" type="number" min="5" max="30" required></label>
+                  <label>每日提取调用上限<input name="daily_limit" type="number" min="1" max="100" required></label>
+                </div>
+                <div class="actions"><button id="saveModelService" type="submit" class="button">保存配置</button></div>
+              </form>
+              <p id="modelServiceFeedback" role="status"></p>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h2>API Key</h2></div>
+              <p id="modelCredentialStatus" role="status"></p>
+              <form id="modelServiceCredential" class="form-stack" autocomplete="off" hidden>
+                <label>新 API Key<input name="api_key" type="password" autocomplete="new-password" required minlength="10" maxlength="256" aria-describedby="modelCredentialHelp"></label>
+                <small id="modelCredentialHelp" class="muted">新 Key 验证通过后生效。已保存的 Key 不会显示。</small>
+                <div class="actions">
+                  <button type="submit" class="button">验证并保存</button>
+                  <button type="button" class="button secondary" id="checkModelCredential" disabled>测试当前连接</button>
+                </div>
+              </form>
+              <p id="modelCredentialFeedback" role="status"></p>
+            </section>
+            <section class="panel model-call-history">
+              <div class="panel-head"><h2>自动提取日志</h2></div>
+              <form id="modelCallFilters" class="data-filter">
+                <label>状态<select name="status"><option value="">全部</option><option value="succeeded">成功</option><option value="failed">失败</option><option value="running">运行中</option></select></label>
+                <label>类型<select name="operation"><option value="">全部</option><option value="public_admissions_extraction">正文提取</option><option value="public_admissions_attachment_extraction">附件提取</option></select></label>
+                <button class="button query">查询</button>
+              </form>
+              <div id="modelCallHistory" aria-live="polite"></div>
+            </section>
+          </div>
         </div></section>
       <section id="samples" class="view technical-page"><div id="samplePanels"></div></section>
       <section id="businessDocs" class="view technical-page"><div id="businessDocsWorkspace"></div></section>
@@ -279,8 +312,8 @@
       <div id="lineageContent"></div>
     </dialog>
     <script src="/assets/admission-import.js"></script>
-    <script src="/assets/app.js?v=20261127-5"></script>
-    <script src="/assets/school-library.js?v=20261127-5"></script>
-    <script src="/assets/ops-workspace.js?v=20261127-5"></script>
+    <script src="/assets/app.js?v=20261127-6"></script>
+    <script src="/assets/school-library.js?v=20261127-6"></script>
+    <script src="/assets/ops-workspace.js?v=20261127-6"></script>
   </body>
 </html>

@@ -28,47 +28,171 @@ let technicalTab='releases';
 function showTechnicalTab(tab){technicalTab=tab;$$('[data-technical-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.technicalTab===tab)));$$('[data-technical-pane]').forEach(pane=>pane.hidden=pane.dataset.technicalPane!==tab)}
 async function loadModelService() {
   const form = $('#modelServiceForm');
-  const status = $('#modelServiceStatus');
-  const run = $('#modelServiceRun');
   try {
     const result = await dataApi('ops/model-service');
-    const slot = result.config.enabled ? '定时提取已启用' : '定时提取已关闭';
-    status.textContent = slot + ' · ' + (result.credential_ready ? '服务端凭据已配置' : '服务端凭据待配置');
-    for (const [key, value] of Object.entries(result.config)) form.elements[key].value = String(value);
+    const canEdit = state.operatorRole === 'admin';
+    $('#modelServiceStatus').textContent = result.config.enabled ? '定时提取已启用' : '定时提取已关闭';
+    $('#modelServiceLastSuccess').textContent = result.last_success
+      ? `最近提取成功 · ${formatDate(result.last_success.at)}` : '暂无成功提取记录';
+    const credentialStatus = {environment: '已配置 · 服务器环境变量', managed: '已配置 · 管理员维护', unavailable: '凭据文件无法读取'};
+    $('#modelCredentialStatus').textContent = credentialStatus[result.credential_source] || '待配置';
+    for (const [key, value] of Object.entries(result.config)) {
+      form.elements[key].value = String(value);
+      form.elements[key].disabled = !canEdit;
+    }
+    $('#saveModelService').hidden = !canEdit;
+    $('#modelServiceCredential').hidden = !canEdit;
+    $('#checkModelCredential').disabled = !result.credential_ready;
     form.hidden = false;
-    const latest = result.latest_attempt;
-    run.textContent = latest ? [
-      '最近执行 ' + formatDate(latest.at), latest.job, latest.model || result.config.model,
-      latest.status === 'succeeded' ? '完成' : latest.status === 'running' ? '处理中' : (latest.error || '失败'),
-      latest.duration_ms != null ? latest.duration_ms + ' 毫秒' : '',
-      latest.candidate_ids ? '新增候选 ' + latest.candidate_ids.length + ' 条' : '',
-      latest.source_page ? '附件第 ' + latest.source_page + ' 页' : '',
-    ].filter(Boolean).join(' · ') : '暂无大模型执行记录。';
   } catch (error) {
     form.hidden = true;
-    status.textContent = error.message;
+    $('#modelServiceCredential').hidden = true;
+    $('#modelServiceStatus').textContent = error.message;
   }
 }
+
 $('#modelServiceForm').onsubmit = async event => {
   event.preventDefault();
   const form = event.currentTarget;
-  const button = form.querySelector('[type="submit"]');
+  const button = $('#saveModelService');
+  const feedback = $('#modelServiceFeedback');
   const values = new FormData(form);
   const payload = {enabled: values.get('enabled') === 'true', model: values.get('model').trim(),
     timeout_seconds: Number(values.get('timeout_seconds')), daily_limit: Number(values.get('daily_limit'))};
   button.disabled = true;
+  feedback.textContent = '正在保存…';
   try {
     await dataApi('ops/model-service', {method:'POST', body:JSON.stringify(payload)});
     await loadModelService();
+    feedback.textContent = '配置已保存';
   } catch (error) {
-    $('#modelServiceStatus').textContent = error.message;
+    feedback.textContent = error.message;
   } finally {
     button.disabled = false;
   }
 };
+
+async function submitModelCredential(event, replace) {
+  event.preventDefault();
+  const form = $('#modelServiceCredential');
+  const save = form.querySelector('[type="submit"]');
+  const check = $('#checkModelCredential');
+  const checkWasDisabled = check.disabled;
+  const feedback = $('#modelCredentialFeedback');
+  const key = replace ? form.elements.api_key.value.trim() : '';
+  save.disabled = check.disabled = form.elements.api_key.disabled = true;
+  if (replace) form.reset();
+  feedback.textContent = '正在连接百炼…';
+  let saved = false;
+  try {
+    const endpoint = replace ? 'credential' : 'check';
+    const result = await dataApi('ops/model-service/' + endpoint, {
+      method: 'POST', ...(replace ? {body:JSON.stringify({api_key:key})} : {}),
+    });
+    const duration = result.duration_ms == null ? '' : `（${result.duration_ms} 毫秒）`;
+    saved = replace && result.ok;
+    feedback.textContent = (saved ? '连接成功，已保存新 Key' : result.message) + duration;
+    if (saved) $('#modelCredentialStatus').textContent = '已配置 · 管理员维护';
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    save.disabled = form.elements.api_key.disabled = false;
+    check.disabled = saved ? false : checkWasDisabled;
+  }
+}
+$('#modelServiceCredential').onsubmit = event => submitModelCredential(event, true);
+$('#checkModelCredential').onclick = event => submitModelCredential(event, false);
+
+const callOperations = {
+  public_admissions_extraction:'正文提取', public_admissions_attachment_extraction:'附件提取',
+  model_service_connection_test:'连接测试', official_attachment_ocr:'附件识别',
+};
+const callProviders = {'aliyun-bailian':'阿里云百炼', 'aliyun-general':'阿里云 OCR'};
+function callStatus(status) {
+  return status === 'succeeded' ? '<span class="badge approved">成功</span>'
+    : ['failed','running'].includes(status) ? badge(status) : text(status || '—');
+}
+function callDuration(row) {
+  return row.duration_ms == null ? '—' : `${row.duration_ms} 毫秒`;
+}
+function callDetails(row) {
+  const extraction = Boolean(row.at);
+  const fields = [
+    ['时间', formatDate(row.at || row.created_at)], ['状态', {succeeded:'成功', failed:'失败', running:'运行中'}[row.status] || row.status],
+    ['调用类型', callOperations[row.operation] || row.operation], ['模型', row.model],
+    ['耗时', callDuration(row)], ['失败原因', row.error || row.error_message],
+    ['错误代码', row.error_code], ['服务商请求 ID', row.request_id],
+    ['输入 Token', row.unit_type === 'token' || extraction ? row.input_units : null],
+    ['输出 Token', row.unit_type === 'token' || extraction ? row.output_units : null],
+    ...(extraction ? [['采集任务', row.job], ['附件页码', row.source_page], ['采集记录 ID', row.run_id],
+      ['模型返回', row.returned], ['原文校验通过', row.source_checked], ['新增候选', row.candidate_count]]
+      : [['服务', callProviders[row.provider] || row.provider], ['费用归属', row.cost_scope === 'family' ? '家庭直接成本' : '公共资料运营成本'],
+        ['估算费用', row.estimated_cost == null ? '单价待配置' : `${row.estimated_cost} 元`]]),
+  ];
+  const dialog = document.createElement('dialog');
+  dialog.innerHTML = '<dl class="call-detail">' + fields.filter(([,value]) => value != null)
+    .map(([label,value]) => `<div><dt>${text(label)}</dt><dd>${text(value)}</dd></div>`).join('') + '</dl>';
+  workspaceDrawer(dialog, '调用详情');
+}
+
+async function loadCallPage(forModel, page = 1) {
+  const form = forModel ? $('#modelCallFilters') : $('#usageFilters');
+  const panel = forModel ? $('#modelCallHistory') : $('#usageLedger');
+  const query = new URLSearchParams({page, page_size:20});
+  for (const [key, value] of new FormData(form)) {
+    if (value.trim()) query.set(key, value.trim());
+  }
+  const endpoint = forModel ? 'ops/model-service/attempts' : 'usage-ledger';
+  const request = new AbortController();
+  const previous = callPageRequests.get(panel);
+  previous?.abort();
+  callPageRequests.set(panel, request);
+  panel.setAttribute('aria-busy', 'true');
+  try {
+    const result = await dataApi(endpoint + '?' + query, {signal:request.signal});
+    if (request.signal.aborted) return;
+    const headers = forModel ? ['时间','采集任务','类型','模型','状态','耗时','新增候选','操作']
+      : ['时间','服务','调用类型','状态','耗时','估算费用','操作'];
+    const rows = result.items.map((row, index) => {
+      const operation = text(callOperations[row.operation] || row.operation);
+      const cells = forModel ? [text(row.job), operation + (row.source_page ? ` · 第 ${text(row.source_page)} 页` : ''), text(row.model)]
+        : [text(callProviders[row.provider] || row.provider), operation];
+      return [text(formatDate(row.at || row.created_at)), ...cells, callStatus(row.status), text(callDuration(row)),
+        forModel ? text(row.candidate_count ?? '—') : (row.estimated_cost == null ? '待定价' : text(row.estimated_cost) + ' 元'),
+        workspaceAction('详情','data-call-detail',index)];
+    });
+    panel.innerHTML = workspaceTable(headers, rows, '没有符合条件的记录。');
+    if (!forModel && rows.length) {
+      const cost = document.createElement('p');
+      cost.className = 'muted';
+      cost.textContent = `${result.note} 本页 ${result.unpriced_calls} 次待定价。`;
+      panel.append(cost);
+    }
+    panel.querySelectorAll('[data-call-detail]').forEach(button => {
+      button.onclick = () => callDetails(result.items[Number(button.dataset.callDetail)]);
+    });
+    pager(panel, result, next => loadCallPage(forModel, next));
+  } catch (error) {
+    if (!request.signal.aborted) panel.textContent = error.message;
+  } finally {
+    if (callPageRequests.get(panel) === request) {
+      callPageRequests.delete(panel);
+      panel.removeAttribute('aria-busy');
+    }
+  }
+}
+const callPageRequests = new Map();
+$('#modelCallFilters').onsubmit = event => { event.preventDefault(); loadCallPage(true); };
+$('#usageFilters').onsubmit = event => { event.preventDefault(); loadCallPage(false); };
+$('#usageLedger').closest('details').addEventListener('toggle', event => {
+  if (event.currentTarget.open && !$('#usageLedger').hasChildNodes()) loadCallPage(false);
+});
+function refreshModelService() {
+  return Promise.all([loadModelService(), loadCallPage(true)]);
+}
 $$('[data-technical-tab]').forEach(button=>button.onclick=()=>{
   showTechnicalTab(button.dataset.technicalTab);
-  if (technicalTab === 'model-service') loadModelService();
+  if (technicalTab === 'model-service') refreshModelService();
 });
 $$('[data-user-tab]').forEach(button=>button.onclick=()=>{$$('[data-user-tab]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));$$('[data-user-pane]').forEach(pane=>pane.hidden=pane.dataset.userPane!==button.dataset.userTab)});
 $('#addUser').onclick=()=>$('#userEditor').showModal();$('#closeUserEditor').onclick=()=>$('#userEditor').close();
@@ -165,7 +289,7 @@ async function loadWorkspace(view){
     renderModels();
     if($('#modelDetail').open && state.selectedModelId){await loadValidations();renderModelDetail();}return;
   }
-  if(view==='technical'){showTechnicalTab(technicalTab);if(technicalTab==='model-service')await loadModelService();state.releases=await dataApi('releases');state.governanceRules=await dataApi('governance-rules');await renderReleaseHistory();renderLegacyQuality();return;}
+  if(view==='technical'){showTechnicalTab(technicalTab);if(technicalTab==='model-service')await refreshModelService();state.releases=await dataApi('releases');state.governanceRules=await dataApi('governance-rules');await renderReleaseHistory();renderLegacyQuality();return;}
   if(view==='users'){state.users=await api('users');renderUsers();}
 }
 

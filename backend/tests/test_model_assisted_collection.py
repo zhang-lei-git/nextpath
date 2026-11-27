@@ -82,7 +82,63 @@ def test_live_path_with_provider_transport_and_failure(monkeypatch):
         invalid = asyncio.run(seed())
         assert asyncio.run(model.run_once()) == 'failed'
         assert client.get(f'/api/v1/data/ops/material/{invalid}', headers=headers).json()['facts'] == []
+        endpoint = '/api/v1/data/ops/model-service/attempts'
+        page_one = client.get(endpoint, headers=headers, params={'page_size': 1}).json()
+        page_two = client.get(endpoint, headers=headers, params={'page_size': 1, 'page': 2}).json()
+        assert page_one['total'] == page_two['total'] == 2
+        assert page_one['items'][0]['id'] != page_two['items'][0]['id']
+        assert page_one['items'][0]['error_code'] == 'timeout'
+        failed = client.get(endpoint, headers=headers, params={'status': 'failed', 'operation': model.OPERATION}).json()
+        assert failed['total'] == 1 and failed['items'][0]['error'] == '大模型请求超时'
+        assert client.get(endpoint, headers=headers, params={'operation': model.ATTACHMENT_OPERATION}).json()['total'] == 0
         assert client.get('/api/health').status_code == 200
+
+
+def test_model_credential_is_write_only_and_replaced_after_success(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, 'upload_dir', tmp_path / 'uploads')
+    monkeypatch.setattr(settings, 'data_admin_key', 'llm-test')
+    monkeypatch.setattr(settings, 'dashscope_api_key', 'sk-qa-environment')
+    headers = {'X-Data-Admin-Key': 'llm-test'}
+    base = '/api/v1/data/ops/model-service'
+    accepted_key = 'sk-qa-accepted'
+    rejected_key = 'sk-qa-rejected'
+
+    async def request(payload, key, timeout):
+        assert payload['model'] == 'qwen-plus' and payload['max_tokens'] == 8
+        if key == rejected_key:
+            provider_request = httpx.Request('POST', model.ENDPOINT)
+            raise httpx.HTTPStatusError(key, request=provider_request,
+                                        response=httpx.Response(401, request=provider_request))
+        assert key in (settings.dashscope_api_key, accepted_key)
+        return httpx.Response(200, json={'id': 'qa-connection', 'usage': {'prompt_tokens': 4, 'completion_tokens': 1},
+                                        'choices': [{'message': {'content': 'OK'}}]})
+
+    monkeypatch.setattr(model, 'request_model', request)
+    with TestClient(app) as client:
+        assert client.post(base + '/check').status_code == 403
+        assert client.post(base + '/credential', json={'api_key': accepted_key}).status_code == 403
+        assert client.get(base, headers=headers).json()['credential_source'] == 'environment'
+        invalid = client.post(base + '/credential', headers=headers, json={'api_key': 'secret invalid example'})
+        assert invalid.status_code == 422 and 'secret invalid example' not in invalid.text
+        assert client.post(base + '/check', headers=headers).json()['ok']
+        error = client.post(base + '/credential', headers=headers, json={'api_key': rejected_key}).json()
+        assert error['ok'] is False and 'HTTP 401' in error['message'] and rejected_key not in str(error)
+        assert not model.credential_path().exists()
+        result = client.post(base + '/credential', headers=headers, json={'api_key': accepted_key}).json()
+        assert result['ok'] and accepted_key not in str(result)
+        assert model.credential_path().parent.parent == tmp_path
+        assert model.credential_path().stat().st_mode & 0o777 == 0o600
+        assert model.credential() == (accepted_key, 'managed')
+        assert client.post(base + '/credential', headers=headers, json={'api_key': rejected_key}).json()['ok'] is False
+        assert model.credential() == (accepted_key, 'managed')
+        assert accepted_key not in client.get(base, headers=headers).text
+        ledger = '/api/v1/data/usage-ledger'
+        params = {'status': 'failed', 'provider': model.PROVIDER, 'operation': model.CONNECTION_OPERATION, 'page_size': 1}
+        first = client.get(ledger, headers=headers, params=params).json()
+        second = client.get(ledger, headers=headers, params={**params, 'page': 2}).json()
+        assert first['total'] == second['total'] == 2
+        assert first['items'][0]['id'] != second['items'][0]['id']
+        assert first['items'][0]['error_code'] == 'http_401' and rejected_key not in str(first)
 
 
 def test_official_pdf_pages_are_evidence_linked_and_advance(monkeypatch, tmp_path):

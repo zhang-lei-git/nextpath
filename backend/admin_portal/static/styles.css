@@ -172,6 +172,16 @@ main select, dialog select {
 /* Technical workspaces share the school library controls and drawers. */
 .view.technical-page.active { display: grid; gap: 16px; }
 .technical-page > .panel, .technical-page .panel { min-width: 0; }
+.model-service-layout { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.model-service-layout[hidden] { display: none; }
+.model-call-history { grid-column: 1 / -1; }
+.call-detail { margin: 0; }
+.call-detail div { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr); gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.call-detail dt { color: var(--muted); }
+.call-detail dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  .model-service-layout { grid-template-columns: minmax(0, 1fr); }
+}
 .workspace-title { padding: 16px 16px 0; }
 .workspace-title h2 { margin: 0; color: var(--teal-dark); font-size: 18px; }
 .workspace-title p { margin: 4px 0 0; }

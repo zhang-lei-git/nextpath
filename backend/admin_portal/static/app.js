@@ -26,12 +26,6 @@ async function api(path, options = {}) {
   return payload;
 }
 async function dataApi(path, options = {}) { return api(`data/${path}`, options); }
-$('#loadUsageLedger').addEventListener('click',async()=>{
-  try {
-    const result=await dataApi('usage-ledger?'+new URLSearchParams({...( $('#usageOwner').value ? {owner_id:$('#usageOwner').value} : {})}));
-    $('#usageLedger').innerHTML=`<p>${text(result.note)} 未定价${result.unpriced_calls}次。</p>`+result.items.map(row=>`<div class="list-item"><strong>${text(row.operation)} · ${text(row.status)}</strong><p>${row.cost_scope==='family'?'家庭直接成本':'公共资料运营成本'} · ${text(formatDate(row.created_at))} · ${row.duration_ms ?? '-'}毫秒</p><p>${row.estimated_cost===null?'单价待配置':row.estimated_cost+'元（估算）'} · ${text(row.request_id)}</p>${row.unit_type==='token' ? '<p>输入 '+text(row.input_units)+' · 输出 '+text(row.output_units)+' token</p>' : ''}</div>`).join('');
-  } catch(error){notice(error.message,true)}
-});
 $('#refreshReplayRuns').addEventListener('click',async()=>{
   try {
     const runs=await api('analysis/runs');
@@ -87,6 +81,7 @@ function modelType(value) { return ({position:"学生位置",annual_distribution
 async function load() {
   const active=document.querySelector('.nav-item.active')?.dataset.view || 'overview';
   const [me]=await Promise.all([api('auth/me')]);
+  state.operatorRole = me.role;
   $('#currentUser').textContent=me.username;
   if(typeof loadWorkspace==='function') { await loadWorkspace(active); return; }
 }

@@ -323,11 +323,12 @@ async def reset_password(user_id: int, payload: PasswordReset, _: str = Depends(
 
 @app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])
 async def proxy_data(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
-    if path == 'ops/model-service' and request.method != 'GET':
-        require_role(_, set())
     if request.method != 'GET':
-        role='publisher' if path.startswith('releases') or path.endswith('/publish') or path in {'ops/release-apply','ops/release-preview'} else 'reviewer' if path.endswith('/review') or path=='ops/batch-review' else 'admin' if path=='service-pricing' else 'collector'
-        require_role(_,{role})
+        if path == 'ops/model-service' or path.startswith('ops/model-service/'):
+            require_role(_, set())
+        else:
+            role='publisher' if path.startswith('releases') or path.endswith('/publish') or path in {'ops/release-apply','ops/release-preview'} else 'reviewer' if path.endswith('/review') or path=='ops/batch-review' else 'admin' if path=='service-pricing' else 'collector'
+            require_role(_,{role})
     return await proxy_to_nextpath(os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"), path, request)
 
 
@@ -370,4 +371,5 @@ async def proxy_to_nextpath(api_base: str, path: str, request: Request) -> JSONR
         payload = response.json()
     except ValueError:
         payload = {"detail": "数据服务返回了无法识别的内容"}
-    return JSONResponse(status_code=response.status_code, content=payload)
+    headers = {'Cache-Control': 'private, no-store'} if path.startswith('ops/model-service') else None
+    return JSONResponse(status_code=response.status_code, content=payload, headers=headers)

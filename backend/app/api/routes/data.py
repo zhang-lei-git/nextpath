@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+import re
+from typing import Literal
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import func, select
 from app.domain.models import UsageEvent
@@ -36,7 +39,6 @@ from app.domain.schemas import (
 )
 from app.services.data_service import DataService
 from app.services import model_assisted_collection as model_collection
-from fastapi import HTTPException
 from fastapi.responses import FileResponse
 from app.domain.models import DataEvidence
 from app.core.config import settings
@@ -47,9 +49,11 @@ router = APIRouter(prefix="/data", tags=["data operations"])
 @router.get('/ops/model-service')
 async def model_service_status(_: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)):
     config = await model_collection.load_config(session)
+    key, source = model_collection.credential()
     return {'config': config, 'provider': '阿里云百炼',
-            'credential_ready': model_collection.credential_ready(),
-            'latest_attempt': await model_collection.latest_attempt(session)}
+            'credential_ready': bool(key), 'credential_source': source,
+            'latest_attempt': await model_collection.latest_attempt(session),
+            'last_success': await model_collection.latest_attempt(session, 'succeeded')}
 
 
 @router.post('/ops/model-service')
@@ -58,8 +62,48 @@ async def update_model_service(config: model_collection.ModelCollectionConfig, a
     await model_collection.save_config(session, config, actor)
     return {'config': config, 'credential_ready': model_collection.credential_ready()}
 
+
+@router.get('/ops/model-service/attempts')
+async def model_service_attempts(
+    page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100),
+    status: Literal['running', 'succeeded', 'failed'] | None = None,
+    operation: str | None = None,
+    _: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session),
+):
+    if operation is not None and operation not in model_collection.EXTRACTION_OPERATIONS:
+        raise HTTPException(422, '未知的提取类型')
+    return await model_collection.attempt_history(session, page, page_size, status, operation)
+
+
+@router.post('/ops/model-service/check')
+async def check_model_service(_: str = Depends(current_data_admin), session: AsyncSession = Depends(get_session)):
+    key, source = model_collection.credential()
+    if not key:
+        return {'ok': False, 'message': '凭据文件无法读取' if source == 'unavailable' else '请先配置 API Key'}
+    return await model_collection.test_connection(session, await model_collection.load_config(session), key)
+
+
+@router.post('/ops/model-service/credential')
+async def replace_model_credential(request: Request, _: str = Depends(current_data_admin),
+                                   session: AsyncSession = Depends(get_session)):
+    try:
+        payload = await request.json()
+    except (ValueError, UnicodeError):
+        raise HTTPException(422, '请填写有效格式的百炼 API Key') from None
+    key = payload.get('api_key') if isinstance(payload, dict) else None
+    if not isinstance(key, str) or not re.fullmatch(r'sk-[A-Za-z0-9._-]{7,253}', key):
+        raise HTTPException(422, '请填写有效格式的百炼 API Key')
+    config = await model_collection.load_config(session)
+    result = await model_collection.test_connection(session, config, key)
+    if result['ok']:
+        try:
+            model_collection.store_credential(key)
+        except OSError:
+            raise HTTPException(503, '连接成功，服务端暂时无法写入凭据') from None
+    return result
+
+
 from pydantic import BaseModel,Field
-from typing import Literal
 
 class BatchReview(BaseModel):
     fact_ids:list[str]=Field(min_length=1,max_length=200)
@@ -213,19 +257,28 @@ async def usage_summary(_: str = Depends(current_data_admin), session: AsyncSess
 
 @router.get('/usage-ledger')
 async def usage_ledger(owner_id: str | None = None, operation: str | None = None,
+    provider: str | None = None, status: Literal['succeeded', 'failed'] | None = None,
+    page: int = Query(1, ge=1), page_size: int | None = Query(None, ge=1, le=100),
     limit: int = Query(default=100,ge=1,le=500), _:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
+    size = page_size or limit
     statement=select(UsageEvent).where(UsageEvent.provider!='internal')
     if owner_id:statement=statement.where(UsageEvent.owner_id==owner_id)
     if operation:statement=statement.where(UsageEvent.operation==operation)
-    rows=list(await session.scalars(statement.order_by(UsageEvent.created_at.desc()).limit(limit)))
+    if provider:statement=statement.where(UsageEvent.provider==provider)
+    if status:statement=statement.where(UsageEvent.status==status)
+    total = await session.scalar(select(func.count()).select_from(statement.subquery()))
+    rows=list(await session.scalars(statement.order_by(UsageEvent.created_at.desc(), UsageEvent.id.desc())
+                                   .offset((page - 1) * size).limit(size)))
     return {'items':[dict(id=r.id,operation=r.operation,provider=r.provider,request_id=r.request_id,
         owner_id=r.owner_id,created_at=r.created_at,status=r.status,input_units=r.input_units,output_units=r.output_units,unit_type=r.unit_type,
         estimated_cost=r.estimated_cost if r.price_version else None,price_version=r.price_version,
         duration_ms=r.metadata_json.get('duration_ms'),billing_status=r.metadata_json.get('billing_status','unknown_pending_reconciliation'),
+        model=r.metadata_json.get('model'),error_code=r.metadata_json.get('error_code'),error_message=r.metadata_json.get('error_message'),
         cost_scope=r.metadata_json.get('cost_scope','family' if r.owner_id else 'shared_operations')) for r in rows],
+        'total':total,'page':page,'page_size':size,
         'estimated_total':sum(r.estimated_cost for r in rows if r.price_version),
         'unpriced_calls':sum(r.price_version is None for r in rows),
-        'note':'所选记录的估算，失败调用计费待账单核对；不含云主机等固定成本。'}
+        'note':'本页费用为估算，失败调用以服务商账单为准。'}
 
 
 @router.get("/consumer/school-options")
