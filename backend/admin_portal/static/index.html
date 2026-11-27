@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>NextPath 数据运营台</title>
-    <link rel="stylesheet" href="/assets/styles.css?v=20261127-7">
+    <link rel="stylesheet" href="/assets/styles.css?v=20261128-1">
   </head>
   <body>
     <aside class="sidebar">
@@ -246,7 +246,7 @@
 
       <section id="models" class="view technical-page model-page">
         <section class="school-table-panel">
-          <div class="workspace-title"><h2>模型版本</h2><p class="muted">按模型类型查看生效及候选版本。</p></div>
+          <div class="workspace-title workspace-actions"><h2>模型版本</h2><button id="openForecastScenarios" class="button secondary" type="button" hidden>考前情景对照</button></div>
           <div class="school-filters model-filters"><label>模型类型<select id="modelTypeSelect"></select></label><label>区域<select id="modelRegionSelect"><option value="">全部区域</option></select></label><label>状态<select id="modelStatusSelect"><option value="">全部状态</option><option value="active">已启用</option><option value="candidate">候选版本</option><option value="inactive">未启用</option></select></label><div class="actions"><button id="modelReset" class="button text-action">重置</button></div></div>
           <p id="modelPurpose" class="muted model-purpose"></p><div id="modelList"></div>
         </section>
@@ -312,8 +312,9 @@
       <div id="lineageContent"></div>
     </dialog>
     <script src="/assets/admission-import.js"></script>
-    <script src="/assets/app.js?v=20261127-7"></script>
-    <script src="/assets/school-library.js?v=20261127-7"></script>
-    <script src="/assets/ops-workspace.js?v=20261127-7"></script>
+    <script src="/assets/app.js?v=20261128-1"></script>
+    <script src="/assets/school-library.js?v=20261128-1"></script>
+    <script src="/assets/ops-workspace.js?v=20261128-1"></script>
+    <script src="/assets/forecast-scenarios.js?v=20261128-1"></script>
   </body>
 </html>

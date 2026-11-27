@@ -283,6 +283,7 @@ async function loadWorkspace(view){
   if(view==='businessDocs'){await loadBusinessDocuments();return;}
   if(view==='samples'){await loadSampleWorkspace();return;}
   if(view==='models'){
+    $('#openForecastScenarios').hidden=!['admin','analyst'].includes(state.operatorRole);
     state.models=await analysisApi('models');
     const region=$('#modelRegionSelect'), selectedRegion=region.value;
     region.innerHTML='<option value="">全部区域</option>'+[...new Set(state.models.map(m=>m.region))].map(name=>`<option value="${text(name)}">${text(name)}</option>`).join('');region.value=selectedRegion;

@@ -226,6 +226,15 @@ async def me(username: str = Depends(current_user)) -> dict[str, str]:
     return {"username": username, "role":operator_role(username)}
 
 
+@app.get('/api/forecast-scenarios')
+async def forecast_scenarios(username: str = Depends(current_user)) -> FileResponse:
+    require_role(username, {'analyst'})
+    path = admin_db_path().parent / 'forecast-scenarios.json'
+    if not path.is_file():
+        raise HTTPException(404, '暂无已发布的情景对照')
+    return FileResponse(path, media_type='application/json', headers={'Cache-Control': 'private, no-store'})
+
+
 @app.api_route("/tools/{tool}/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 @app.api_route("/tools/{tool}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 async def proxy_internal_tool(tool: str, request: Request, path: str = "", _: str = Depends(current_user)) -> Response:
