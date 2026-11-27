@@ -1,0 +1,1100 @@
+{
+  "year": 2026,
+  "reviewed_on": "2026-11-27",
+  "admission_unit": "西安城六区",
+  "primary_image": {
+    "article_url": "https://baijiahao.baidu.com/s?id=1881794902075216560",
+    "image_url": "https://pics3.baidu.com/feed/6f061d950a7b0208578134837feb69c1562cc8c8.jpeg",
+    "image_sha256": "7b757d61551eab56324a322a9571ab48eac28bb6892b52d9ac232f4aa15cf35d",
+    "image_pixels": [
+      731,
+      4096
+    ],
+    "title": "2026西安125所高中录取分数梯队总表",
+    "columns_as_printed": [
+      "统招线",
+      "顺延线"
+    ],
+    "provenance": "规划师自媒体原图；该表原作者的逐校统计底稿未取得。原图列头为顺延线，正文描述为定转统，留存列名与口径分别核对。行号按图中学校顺序计，图中没有印行号。"
+  },
+  "sources": {
+    "city-batch-1": {
+      "url": "https://edu.xa.gov.cn/xwzx/tzgg/2082391280450064386.html",
+      "review": "原文读取，只有批次录取规模19262与查询时间"
+    },
+    "city-batch-2": {
+      "url": "https://edu.xa.gov.cn/xwzx/tzgg/2083117485936123905.html",
+      "review": "原文读取，只有批次录取规模35847与查询时间"
+    },
+    "city-recruit": {
+      "url": "https://edu.xa.gov.cn/xwzx/tzgg/2083392782479757314.html",
+      "review": "原文读取，可用于身份与征集口径核对"
+    },
+    "public-photo-xhs": {
+      "url": "https://www.xiaohongshu.com/explore/6acb48ed000000001a02940a",
+      "review": "本次公开地址不可读，使用既有归档旧参考进行交叉核查"
+    },
+    "public-img-chuangyi": {
+      "url": "https://mp.weixin.qq.com/s?__biz=MzI4NjU0OTExMg==&mid=2247489898&idx=1&sn=d8f4c509fe3ea8473b35f500a7d18641",
+      "review": "本次网页未取正文，既有长图转录可核对"
+    },
+    "public-article-wechat": {
+      "url": "https://mp.weixin.qq.com/s?__biz=MzA3NDIyMzIxNA==&mid=2650678229&idx=1&sn=bb3dff7ef63d74d95c0e2cd9137fd4b3",
+      "review": "本次网页未取正文，既有文字归档可核对"
+    },
+    "public-article-kang": {
+      "url": "https://baijiahao.baidu.com/s?id=1872542599745989584",
+      "review": "原文读取，正文称来自家长圈及升学机构，含统招、定向和未逐校标渠道的混合数字"
+    },
+    "public-account-weibo": {
+      "url": "https://weibo.com/5982359708/RsJgEcLtO",
+      "review": "本次公开网页未取正文"
+    },
+    "public-anecdote": {
+      "url": "https://baijiahao.baidu.com/s?id=1882848925429787558",
+      "review": "本次页面需正常交互才能查看，既有摘录只具模考名次与录取去向"
+    }
+  },
+  "summary": {
+    "all_matched": {
+      "schools": 41,
+      "new_observations": 28,
+      "scorable_schools": 40,
+      "mae_against_previous_reference": 15.76,
+      "mae_against_transcribed_unified_column": 17.3
+    },
+    "within_prior_range": {
+      "schools": 24,
+      "new_observations": 11,
+      "scorable_schools": 23,
+      "mae_against_previous_reference": 15.39,
+      "mae_against_transcribed_unified_column": 15.49
+    },
+    "diagnostic_within_2": {
+      "schools": 31,
+      "new_observations": 18,
+      "scorable_schools": 30,
+      "mae_against_previous_reference": 15.72,
+      "mae_against_transcribed_unified_column": 15.71
+    },
+    "conflicting_over_2": {
+      "schools": 10,
+      "new_observations": 10,
+      "scorable_schools": 10,
+      "mae_against_previous_reference": 15.89,
+      "mae_against_transcribed_unified_column": 22.08
+    },
+    "conflicting_at_least_5": {
+      "schools": 5,
+      "new_observations": 5,
+      "scorable_schools": 5,
+      "mae_against_previous_reference": 13.48,
+      "mae_against_transcribed_unified_column": 23.84
+    }
+  },
+  "baseline": {
+    "artifact_sha256": "9049c5c3587ba1174bd2f5f9f0ec6d61411d5f5ab268695811617b272ede09fc",
+    "historical_release_imported_after_exam": true,
+    "status": "public_reference_diagnostic_only"
+  },
+  "eligible_independent_school_boundaries": 0,
+  "eligible_student_score_pairs": 0,
+  "eligible_student_rank_pairs": 0,
+  "school_rows": [
+    {
+      "school": "西安市铁一中学",
+      "school_code": "010118",
+      "campus": "本部",
+      "previous_reference_range": [
+        622.0,
+        623.3
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "新西部教育网",
+        "西安学业规划郑燕",
+        "小红书图表"
+      ],
+      "previous_selected_score": 622.4,
+      "row": 2,
+      "source_image_y": 224,
+      "unified": 623.3,
+      "continuation": 622.0,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 610.7,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安高新第一中学",
+      "school_code": "010430",
+      "campus": "本部",
+      "previous_reference_range": [
+        619.5,
+        620.8
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "新西部教育网",
+        "西安学业规划郑燕",
+        "小红书图表"
+      ],
+      "previous_selected_score": 619.75,
+      "row": 4,
+      "source_image_y": 282,
+      "unified": 619.5,
+      "continuation": 615.7,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 608.6,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "陕西师范大学附属中学",
+      "school_code": "010407",
+      "campus": "本部",
+      "previous_reference_range": [
+        616.5,
+        616.8
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "新西部教育网",
+        "西安学业规划郑燕",
+        "小红书图表"
+      ],
+      "previous_selected_score": 616.6,
+      "row": 5,
+      "source_image_y": 312,
+      "unified": 616.6,
+      "continuation": 616.3,
+      "distance_from_previous_range": 0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 605.7,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安铁一中滨河高级中学",
+      "school_code": "010618",
+      "campus": "滨河",
+      "previous_reference_range": [
+        615.4,
+        616.0
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "西安学业规划郑燕"
+      ],
+      "previous_selected_score": 615.7,
+      "row": 6,
+      "source_image_y": 343,
+      "unified": 615.4,
+      "continuation": 614.7,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 604.9,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第三中学",
+      "school_code": "010104",
+      "campus": "本部",
+      "previous_reference_range": [
+        609.1,
+        609.4
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "西安学业规划郑燕",
+        "小红书图表"
+      ],
+      "previous_selected_score": 609.1,
+      "row": 8,
+      "source_image_y": 440,
+      "unified": 609.4,
+      "continuation": 608.8,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 597.9,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第一中学",
+      "school_code": "010301",
+      "campus": "本部",
+      "previous_reference_range": [
+        605.0,
+        605.8
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "西安学业规划郑燕",
+        "小红书图表"
+      ],
+      "previous_selected_score": 605.4,
+      "row": 9,
+      "source_image_y": 471,
+      "unified": 605.8,
+      "continuation": 605.4,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 593.0,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第八十五中学",
+      "school_code": "010406",
+      "campus": "本部",
+      "previous_reference_range": [
+        602.5,
+        603.0
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "西安学业规划郑燕"
+      ],
+      "previous_selected_score": 602.75,
+      "row": 12,
+      "source_image_y": 561,
+      "unified": 602.5,
+      "continuation": 602.0,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 589.9,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第二十六中学",
+      "school_code": "010112",
+      "campus": "本部",
+      "previous_reference_range": [
+        596.0,
+        597.3
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "西安学业规划郑燕",
+        "小红书图表"
+      ],
+      "previous_selected_score": 596,
+      "row": 14,
+      "source_image_y": 629,
+      "unified": 597.3,
+      "continuation": 596.0,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 584.4,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西北大学附属中学",
+      "school_code": "010119",
+      "campus": "本部",
+      "previous_reference_range": [
+        595.3,
+        596.7
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "西安学业规划郑燕",
+        "小红书图表"
+      ],
+      "previous_selected_score": 595.3,
+      "row": 16,
+      "source_image_y": 689,
+      "unified": 596.7,
+      "continuation": 596.0,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 577.4,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市经开第一中学",
+      "school_code": "010531",
+      "campus": "本部",
+      "previous_reference_range": [
+        595.8,
+        595.8
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 595.8,
+      "row": 17,
+      "source_image_y": 718,
+      "unified": 595.4,
+      "continuation": 595.2,
+      "distance_from_previous_range": 0.4,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 582.9,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第六中学",
+      "school_code": "010105",
+      "campus": "本部",
+      "previous_reference_range": [
+        587.5,
+        587.5
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 587.5,
+      "row": 20,
+      "source_image_y": 809,
+      "unified": 588.3,
+      "continuation": 588.0,
+      "distance_from_previous_range": 0.8,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 568.5,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安高级中学",
+      "school_code": "010530",
+      "campus": "本部",
+      "previous_reference_range": [
+        588.2,
+        588.2
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 588.2,
+      "row": 21,
+      "source_image_y": 838,
+      "unified": 588.2,
+      "continuation": 587.0,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 573.2,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第七十五中学",
+      "school_code": "010506",
+      "campus": "本部",
+      "previous_reference_range": [
+        583.3,
+        583.3
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 583.3,
+      "row": 23,
+      "source_image_y": 907,
+      "unified": 583.3,
+      "continuation": 583.0,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 567.4,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安电子科技大学附属中学",
+      "school_code": "010408",
+      "campus": "本部",
+      "previous_reference_range": [
+        582.3,
+        584.1
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 583.2,
+      "row": 24,
+      "source_image_y": 937,
+      "unified": 582.3,
+      "continuation": 580.1,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 565.1,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市西光中学",
+      "school_code": "010215",
+      "campus": "本部",
+      "previous_reference_range": [
+        583.9,
+        583.9
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 583.9,
+      "row": 25,
+      "source_image_y": 968,
+      "unified": 582.0,
+      "continuation": 580.8,
+      "distance_from_previous_range": 1.9,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 568.4,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市西航一中",
+      "school_code": "010510",
+      "campus": "本部",
+      "previous_reference_range": [
+        579.1,
+        579.1
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 579.1,
+      "row": 26,
+      "source_image_y": 997,
+      "unified": 579.1,
+      "continuation": 578.1,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 561.2,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安崇是中学",
+      "school_code": "010436",
+      "campus": "本部",
+      "previous_reference_range": [
+        606.9,
+        607.1
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 607.0,
+      "row": 38,
+      "source_image_y": 1403,
+      "unified": 607.1,
+      "continuation": null,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 596.7,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第六中学分校",
+      "school_code": "010145",
+      "campus": "分校",
+      "previous_reference_range": [
+        585.9,
+        585.9
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 585.9,
+      "row": 47,
+      "source_image_y": 1672,
+      "unified": 593.8,
+      "continuation": 582.8,
+      "distance_from_previous_range": 7.9,
+      "new_against_earlier_review": true,
+      "review": "hold_for_source_conflict",
+      "baseline_score": 569.4,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市含光中学",
+      "school_code": "010106",
+      "campus": "本部",
+      "previous_reference_range": [
+        572.4,
+        572.4
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 572.4,
+      "row": 54,
+      "source_image_y": 1890,
+      "unified": 583.3,
+      "continuation": 573.0,
+      "distance_from_previous_range": 10.9,
+      "new_against_earlier_review": true,
+      "review": "hold_for_source_conflict",
+      "baseline_score": 560.8,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市曲江第二中学",
+      "school_code": "010444",
+      "campus": "本部",
+      "previous_reference_range": [
+        579.9,
+        580.4
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 580.15,
+      "row": 57,
+      "source_image_y": 1979,
+      "unified": 579.9,
+      "continuation": null,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 569.0,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第八十二中学",
+      "school_code": "010114",
+      "campus": "本部",
+      "previous_reference_range": [
+        570.8,
+        570.8
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 570.8,
+      "row": 66,
+      "source_image_y": 2248,
+      "unified": 571.0,
+      "continuation": 570.0,
+      "distance_from_previous_range": 0.2,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 559.5,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市经开第三中学",
+      "school_code": "010535",
+      "campus": "本部",
+      "previous_reference_range": [
+        568.5,
+        568.5
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 568.5,
+      "row": 67,
+      "source_image_y": 2278,
+      "unified": 568.5,
+      "continuation": 568.5,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 554.2,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第四十八中学",
+      "school_code": "010503",
+      "campus": "本部",
+      "previous_reference_range": [
+        551.1,
+        551.1
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 551.1,
+      "row": 69,
+      "source_image_y": 2336,
+      "unified": 565.5,
+      "continuation": null,
+      "distance_from_previous_range": 14.4,
+      "new_against_earlier_review": true,
+      "review": "hold_for_source_conflict",
+      "baseline_score": 547.1,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市黄河中学",
+      "school_code": "010214",
+      "campus": "本部",
+      "previous_reference_range": [
+        563.8,
+        563.8
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 563.8,
+      "row": 70,
+      "source_image_y": 2366,
+      "unified": 564.1,
+      "continuation": null,
+      "distance_from_previous_range": 0.3,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 548.8,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安雁南中学",
+      "school_code": "010437",
+      "campus": "本部",
+      "previous_reference_range": [
+        562.5,
+        562.5
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 562.5,
+      "row": 71,
+      "source_image_y": 2406,
+      "unified": 562.5,
+      "continuation": 562.1,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 543.3,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市浐灞第二中学",
+      "school_code": "010550",
+      "campus": "本部",
+      "previous_reference_range": [
+        561.0,
+        561.0
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 561.0,
+      "row": 73,
+      "source_image_y": 2466,
+      "unified": 561.0,
+      "continuation": null,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 543.2,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市西电中学",
+      "school_code": "010310",
+      "campus": "本部",
+      "previous_reference_range": [
+        556.3,
+        558.0
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 557.15,
+      "row": 77,
+      "source_image_y": 2586,
+      "unified": 556.2,
+      "continuation": 555.0,
+      "distance_from_previous_range": 0.1,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 534.7,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第七十一中学",
+      "school_code": "010113",
+      "campus": "本部",
+      "previous_reference_range": [
+        550.8,
+        550.8
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 550.8,
+      "row": 80,
+      "source_image_y": 2674,
+      "unified": 555.3,
+      "continuation": null,
+      "distance_from_previous_range": 4.5,
+      "new_against_earlier_review": true,
+      "review": "hold_for_source_conflict",
+      "baseline_score": 533.5,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第十中学",
+      "school_code": "010302",
+      "campus": "本部",
+      "previous_reference_range": [
+        551.8,
+        553.3
+      ],
+      "prior_sources": [
+        "西安学业规划郑燕",
+        "创艺教育美术基础部"
+      ],
+      "previous_selected_score": 552.55,
+      "row": 81,
+      "source_image_y": 2714,
+      "unified": 553.3,
+      "continuation": null,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": null,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第十一中学",
+      "school_code": "010501",
+      "campus": "本部",
+      "previous_reference_range": [
+        552.8,
+        552.8
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 552.8,
+      "row": 82,
+      "source_image_y": 2744,
+      "unified": 552.3,
+      "continuation": null,
+      "distance_from_previous_range": 0.5,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 531.3,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安东仪中学",
+      "school_code": "010409",
+      "campus": "本部",
+      "previous_reference_range": [
+        550.7,
+        550.7
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 550.7,
+      "row": 85,
+      "source_image_y": 2833,
+      "unified": 550.7,
+      "continuation": 549.6,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 530.7,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安工业大学附中",
+      "school_code": "010120",
+      "campus": "本部",
+      "previous_reference_range": [
+        544.2,
+        544.2
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 544.2,
+      "row": 89,
+      "source_image_y": 2952,
+      "unified": 546.9,
+      "continuation": 542.7,
+      "distance_from_previous_range": 2.7,
+      "new_against_earlier_review": true,
+      "review": "hold_for_source_conflict",
+      "baseline_score": 528.0,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市大明宫中学",
+      "school_code": "010210",
+      "campus": "本部",
+      "previous_reference_range": [
+        532.9,
+        532.9
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 532.9,
+      "row": 90,
+      "source_image_y": 2982,
+      "unified": 546.0,
+      "continuation": null,
+      "distance_from_previous_range": 13.1,
+      "new_against_earlier_review": true,
+      "review": "hold_for_source_conflict",
+      "baseline_score": 520.4,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市汉都新苑中学",
+      "school_code": "010511",
+      "campus": "本部",
+      "previous_reference_range": [
+        533.3,
+        533.3
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 533.3,
+      "row": 96,
+      "source_image_y": 3162,
+      "unified": 536.8,
+      "continuation": null,
+      "distance_from_previous_range": 3.5,
+      "new_against_earlier_review": true,
+      "review": "hold_for_source_conflict",
+      "baseline_score": 516.3,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第四十二中学",
+      "school_code": "010305",
+      "campus": "本部",
+      "previous_reference_range": [
+        531.1,
+        531.1
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 531.1,
+      "row": 97,
+      "source_image_y": 3191,
+      "unified": 536.6,
+      "continuation": 536.3,
+      "distance_from_previous_range": 5.5,
+      "new_against_earlier_review": true,
+      "review": "hold_for_source_conflict",
+      "baseline_score": 508.3,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第三十八中学",
+      "school_code": "010203",
+      "campus": "本部",
+      "previous_reference_range": [
+        531.5,
+        531.5
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 531.5,
+      "row": 98,
+      "source_image_y": 3220,
+      "unified": 534.7,
+      "continuation": null,
+      "distance_from_previous_range": 3.2,
+      "new_against_earlier_review": true,
+      "review": "hold_for_source_conflict",
+      "baseline_score": 515.5,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "长庆二中",
+      "school_code": "010529",
+      "campus": "本部",
+      "previous_reference_range": [
+        536.8,
+        536.8
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 536.8,
+      "row": 99,
+      "source_image_y": 3250,
+      "unified": 533.0,
+      "continuation": 532.8,
+      "distance_from_previous_range": 3.8,
+      "new_against_earlier_review": true,
+      "review": "hold_for_source_conflict",
+      "baseline_score": 511.8,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第五十三中学",
+      "school_code": "010403",
+      "campus": "本部",
+      "previous_reference_range": [
+        528.6,
+        529.3
+      ],
+      "prior_sources": [
+        "西安学业规划郑燕",
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 528.6,
+      "row": 104,
+      "source_image_y": 3400,
+      "unified": 528.6,
+      "continuation": 525.8,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 509.4,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第二十五中学",
+      "school_code": "010304",
+      "campus": "本部",
+      "previous_reference_range": [
+        527.1,
+        527.1
+      ],
+      "prior_sources": [
+        "创艺教育美术基础部",
+        "小红书图表"
+      ],
+      "previous_selected_score": 527.1,
+      "row": 106,
+      "source_image_y": 3458,
+      "unified": 527.1,
+      "continuation": 526.2,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": true,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 499.0,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安市第六十二中学",
+      "school_code": "010604",
+      "campus": "本部",
+      "previous_reference_range": [
+        524.3,
+        525.6
+      ],
+      "prior_sources": [
+        "西安学业规划郑燕",
+        "创艺教育美术基础部"
+      ],
+      "previous_selected_score": 524.95,
+      "row": 108,
+      "source_image_y": 3518,
+      "unified": 524.3,
+      "continuation": null,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 501.0,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    },
+    {
+      "school": "西安西港花园高级中学",
+      "school_code": "010621",
+      "campus": "本部",
+      "previous_reference_range": [
+        518.1,
+        518.9
+      ],
+      "prior_sources": [
+        "西安学业规划郑燕",
+        "创艺教育美术基础部"
+      ],
+      "previous_selected_score": 518.5,
+      "row": 111,
+      "source_image_y": 3616,
+      "unified": 518.9,
+      "continuation": 512.2,
+      "distance_from_previous_range": 0.0,
+      "new_against_earlier_review": false,
+      "review": "public_reference_diagnostic",
+      "baseline_score": 505.9,
+      "eligible_for_independent_validation": false,
+      "continuation_column_note": "与统招分开，/或无法可靠读取时记为空"
+    }
+  ]
+}
