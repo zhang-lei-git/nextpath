@@ -1,11 +1,35 @@
 const { request, uploadScoreImage, track } = require('../../utils/request')
 
+const DEFAULT_PE = 60
+
+function roundScore(value) {
+  return Math.round(value * 100) / 100
+}
+
+function cultureFromTotal(total, includesPe, physicalScore) {
+  if (total === '' || total == null) return ''
+  if (!includesPe) return String(total)
+  if (physicalScore == null) return ''
+  const culture = roundScore(Number(total) - Number(physicalScore))
+  return culture >= 0 ? String(culture) : ''
+}
+
+function asCultureForm(record) {
+  const { total_score, score_includes_pe, physical_score, ...fields } = record
+  const recordedPe = record.scores?.pe ?? physical_score
+  return {
+    ...fields,
+    culture_total: record.culture_total ?? cultureFromTotal(total_score, score_includes_pe, recordedPe),
+    scores: { ...record.scores, pe: String(recordedPe ?? DEFAULT_PE) }
+  }
+}
+
 Page({
   data: {
-    form: { name: '', exam_date: '', total_score: '', score_includes_pe: false, class_rank: '', grade_rank: '', grade_size: '', comparison_mode: 'standard', scores: { pe: '60' } },
+    form: { name: '', exam_date: '', culture_total: '', class_rank: '', grade_rank: '', grade_size: '', comparison_mode: 'standard', scores: { pe: String(DEFAULT_PE) } },
     subjects: [],
     examFullMark: null,
-    totalFromSubjects: false, originalTotal: null,
+    totalFromSubjects: false, cultureReview: '',
     uploading: false,
     saving: false,
     examId: '',
@@ -22,70 +46,63 @@ Page({
     this.setData({ 'form.exam_date': date, 'form.name': this.shortExamName('', date) })
     await this.loadScoringScheme()
     if (!options.id) await this.loadProfileDefaults()
-    if (draft) this.restoreDraft(draft)
     if (options.id) {
       try {
         const exam = await request({ path: `/exams/${options.id}` })
-        const physical = exam.scores && exam.scores.pe !== undefined ? exam.scores.pe : (exam.physical_score === null || exam.physical_score === undefined ? 60 : exam.physical_score)
-        const scores = { ...(exam.scores || {}), pe: String(physical) }
-        const total = exam.total_score
+        const form = asCultureForm(exam)
+        const sum = this.calculatedCulture(form.scores)
         this.setData({
           examId: exam.id,
-          form: { ...exam, total_score: String(total), scores, class_rank: exam.class_rank || '', grade_rank: exam.grade_rank || '', grade_size: exam.grade_size || '' },
+          form: { ...form, class_rank: exam.class_rank || '', grade_rank: exam.grade_rank || '', grade_size: exam.grade_size || '' },
           examFullMark: exam.total_full_mark || this.data.examFullMark,
-          showSubjects:false
+          showSubjects:false,
+          cultureReview: this.cultureReview(form.culture_total, sum, exam.total_score, '原记录')
         })
-        if (draft) this.restoreDraft(draft)
         wx.setNavigationBarTitle({ title: '修改成绩' })
       } catch (error) { wx.showToast({ title: error.message, icon: 'none' }) }
     }
+    if (draft) this.restoreDraft(draft)
     this.refreshPreview()
   },
   restoreDraft(draft) {
-    const { specialPrompt, specialFullMark, showSubjects, ocrReady, originalTotal, manualTotal } = draft.confirmation || {}
-    this.manualTotal = manualTotal ?? draft.form.total_score
+    const { specialPrompt, specialFullMark, showSubjects, ocrReady, cultureReview, manualTotal } = draft.confirmation || {}
+    const form = asCultureForm(draft.form)
+    const pe = draft.form.scores?.pe ?? draft.form.physical_score
+    this.manualTotal = manualTotal === undefined ? form.culture_total : cultureFromTotal(manualTotal, draft.form.score_includes_pe, pe)
     this.setData({
-      form: { ...draft.form, name: draft.form.name || this.shortExamName('', draft.form.exam_date, draft.form.comparison_mode === 'special') },
+      form: { ...form, name: form.name || this.shortExamName('', form.exam_date, form.comparison_mode === 'special') },
       specialPrompt: Boolean(specialPrompt), specialFullMark: specialFullMark || '', showSubjects: Boolean(showSubjects),
-      ocrReady: Boolean(ocrReady), originalTotal: originalTotal ?? null,
-      totalFromSubjects: manualTotal !== undefined && this.isCompleteSubjectSet(draft.form.scores)
+      ocrReady: Boolean(ocrReady), cultureReview: cultureReview || '',
+      totalFromSubjects: manualTotal !== undefined && this.isCompleteSubjectSet(form.scores)
     })
   },
   onHide() { this.saveDraft() },
   onUnload() { this.saveDraft() },
   saveDraft() {
-    const { form, specialPrompt, specialFullMark, showSubjects, ocrReady, originalTotal } = this.data
+    const { form, specialPrompt, specialFullMark, showSubjects, ocrReady, cultureReview } = this.data
     if (!this.saved && this.draftKey) wx.setStorageSync(this.draftKey, {
       form, submissionKey: this.submissionKey,
-      confirmation: { specialPrompt, specialFullMark, showSubjects, ocrReady, originalTotal, manualTotal: this.manualTotal }
+      confirmation: { specialPrompt, specialFullMark, showSubjects, ocrReady, cultureReview, manualTotal: this.manualTotal }
     })
   },
   updateField(event) {
     const key = event.currentTarget.dataset.key
     const value = event.detail.value
-    if (key === 'total_score' && this.data.totalFromSubjects) return
-    if (key === 'total_score' && !this.manualTracked) {
+    if (key === 'culture_total' && this.data.totalFromSubjects) return
+    if (key === 'culture_total' && !this.manualTracked) {
       track('method_manual')
       this.manualTracked = true
     }
     const values = { [`form.${key}`]: value, warnings: [] }
+    if (key === 'culture_total') values.cultureReview = ''
     if (key === 'exam_date' && this.data.form.name === this.shortExamName('', this.data.form.exam_date, this.data.form.comparison_mode === 'special')) values['form.name'] = this.shortExamName('', value, this.data.form.comparison_mode === 'special')
     this.setData(values)
     this.refreshPreview()
   },
-  correctPeMode() {
-    wx.showActionSheet({
-      itemList: ['总分已含体育', '总分不含体育'],
-      success: ({ tapIndex }) => {
-        this.setData({ 'form.score_includes_pe': tapIndex === 0, warnings: [] })
-        this.refreshPreview()
-      }
-    })
-  },
   updateSubject(event) {
     const key = event.currentTarget.dataset.key
     const scores = { ...this.data.form.scores, [key]: event.detail.value }
-    this.setData({ 'form.scores': scores, warnings: [] })
+    this.setData({ 'form.scores': scores, warnings: [], ...(key !== 'pe' ? {cultureReview: ''} : {}) })
     this.refreshPreview()
   },
   chooseImage() {
@@ -113,8 +130,8 @@ Page({
     if (this.data.saving || this.data.uploading) return
     this.refreshPreview()
     const form = this.data.form
-    if (!form.exam_date || form.total_score === '') {
-      wx.showToast({ title: '请填写考试日期和总分', icon: 'none' })
+    if (!form.exam_date || form.culture_total === '') {
+      wx.showToast({ title: '请填写考试日期和文化课总分', icon: 'none' })
       return
     }
     const warnings = this.validateAnomalies()
@@ -126,18 +143,18 @@ Page({
     this.setData({ saving: true })
     try {
       const hasSubjectScores = this.hasAcademicScores(form.scores)
-      const totalScore = Number(form.total_score)
+      const { culture_total, ...examFields } = form
       const physicalScore = this.physicalScore(form.scores)
       const savedExam = await request({
         path: this.data.examId ? `/exams/${this.data.examId}` : '/exams', method: this.data.examId ? 'PUT' : 'POST',
         data: {
-          ...form,
+          ...examFields,
           name: form.name.trim() || this.shortExamName('', form.exam_date, form.comparison_mode === 'special'),
           submission_key: this.submissionKey,
-          total_score: totalScore,
+          total_score: Number(culture_total),
           total_full_mark: form.comparison_mode === 'special' ? Number(this.data.specialFullMark || form.total_full_mark) || null : this.data.examFullMark,
           physical_score: physicalScore,
-          score_includes_pe: Boolean(form.score_includes_pe),
+          score_includes_pe: false,
           class_rank: form.class_rank ? Number(form.class_rank) : null,
           grade_rank: form.grade_rank ? Number(form.grade_rank) : null,
           grade_size: form.grade_size ? Number(form.grade_size) : null,
@@ -159,15 +176,12 @@ Page({
     const warnings = []
     if (this.data.specialPrompt) warnings.push('请确认专项考试口径')
     if (form.comparison_mode === 'special' && !Number(this.data.specialFullMark || form.total_full_mark)) warnings.push('请填写本次特殊考试满分')
-    const total = Number(form.total_score)
-    if (!Number.isFinite(total)) warnings.push('请填写有效总分')
-    const calculated = this.calculatedTotal(form)
-    if (calculated !== null && Math.abs(calculated - total) > 1e-6) warnings.push('成绩单总分与完整分科合计不一致')
+    const total = Number(form.culture_total)
+    if (!Number.isFinite(total) || total < 0) warnings.push('请填写有效的文化课总分')
     const pe = this.physicalScore(form.scores)
     const fullMark = form.comparison_mode === 'special' ? Number(this.data.specialFullMark || form.total_full_mark) : this.data.examFullMark
-    if (fullMark && total + (form.score_includes_pe ? 0 : pe) > fullMark) warnings.push('含体育总分超过本次满分，请核对考试口径')
-    if (!Number.isFinite(pe) || pe < 0 || pe > (this.data.subjects.find(({key}) => key === 'pe')?.fullMark ?? 60)) warnings.push('请核对体育成绩')
-    if (total < 0) warnings.push('总分不能为负数')
+    if (fullMark && roundScore(total + pe) > fullMark) warnings.push('文化课和体育合计超过本次满分，请核对')
+    if (!Number.isFinite(pe) || pe < 0 || pe > (this.data.subjects.find(({key}) => key === 'pe')?.fullMark ?? DEFAULT_PE)) warnings.push('请核对体育成绩')
     this.data.subjects.forEach((subject) => {
       const value = Number(form.scores[subject.key])
       if (form.scores[subject.key] !== '' && form.scores[subject.key] !== undefined && (!Number.isFinite(value) || value < 0)) warnings.push(`${subject.name}请填写有效分数`)
@@ -184,25 +198,31 @@ Page({
   toggleSubjects() { this.setData({showSubjects:!this.data.showSubjects}) },
   updateSpecialFullMark(event) { this.setData({specialFullMark:event.detail.value}) },
   physicalScore(scores) {
-    return scores.pe === '' || scores.pe == null ? 60 : Number(scores.pe)
+    return scores.pe === '' || scores.pe == null ? DEFAULT_PE : Number(scores.pe)
   },
-  calculatedTotal(form) {
-    if (!this.isCompleteSubjectSet(form.scores)) return null
+  calculatedCulture(scores) {
+    if (!this.isCompleteSubjectSet(scores)) return null
     const academicTotal = this.data.subjects.filter(({key}) => key !== 'pe')
-      .reduce((total, {key}) => total + Number(form.scores[key]), 0)
-    return Math.round((academicTotal + (form.score_includes_pe ? this.physicalScore(form.scores) : 0)) * 100) / 100
+      .reduce((total, {key}) => total + Number(scores[key]), 0)
+    return roundScore(academicTotal)
+  },
+  cultureReview(culture, sum, sourceTotal, source = '原图') {
+    if (culture !== '' && sum !== null && Number(culture) !== sum) {
+      return `按原总分换算为 ${culture} 分，按文化课分科合计为 ${sum} 分，请核对。`
+    }
+    if (culture === '' && sum === null) return `${source}总分为 ${sourceTotal} 分，请核对并填写文化课总分。`
+    return ''
   },
   refreshPreview() {
     const form = this.data.form
-    const calculated = this.calculatedTotal(form)
+    const calculated = this.calculatedCulture(form.scores)
     const values = { totalFromSubjects: calculated !== null }
-    if (calculated !== null && !this.data.totalFromSubjects) this.manualTotal = form.total_score
-    if (calculated !== null) values['form.total_score'] = String(calculated)
-    else if (this.data.totalFromSubjects) values['form.total_score'] = this.manualTotal ?? ''
-    const total = values['form.total_score'] ?? form.total_score
-    values.originalTotalDiffers = calculated !== null && this.data.originalTotal !== null && calculated !== this.data.originalTotal
-    const inclusive = Number(total) + (form.score_includes_pe ? 0 : this.physicalScore(form.scores))
-    values.inclusivePreview = total !== '' && Number.isFinite(inclusive) ? String(Math.round(inclusive * 100) / 100) : ''
+    if (calculated !== null && !this.data.totalFromSubjects) this.manualTotal = form.culture_total
+    if (calculated !== null) values['form.culture_total'] = String(calculated)
+    else if (this.data.totalFromSubjects) values['form.culture_total'] = this.manualTotal ?? ''
+    const culture = values['form.culture_total'] ?? form.culture_total
+    const inclusive = Number(culture) + this.physicalScore(form.scores)
+    values.inclusivePreview = culture !== '' && Number.isFinite(inclusive) ? String(roundScore(inclusive)) : ''
     this.setData(values)
   },
   dismissWarning() {
@@ -225,7 +245,7 @@ Page({
       const scheme = await request({ path: '/profile/scoring-scheme' })
       const labels = { chinese: '语文', math: '数学', english: '英语', physics: '物理', history: '历史', politics: '道法', chemistry: '化学', biology: '生物', geography: '地理', pe: '体育' }
       const scores = { ...this.data.form.scores }
-      if (scores.pe === undefined) scores.pe = '60'
+      if (scores.pe === undefined) scores.pe = String(DEFAULT_PE)
       this.setData({
         examFullMark: scheme.total_full_mark,
         subjects: Object.keys(scheme.counted_subjects).map((key) => ({ key, name: labels[key] || key, fullMark: scheme.counted_subjects[key] })),
@@ -247,27 +267,29 @@ Page({
     const current = this.data.form
     const scores = { ...(extraction.scores || {}) }
     const detectedPe = recognition.pe_detected ?? (scores.pe != null || extraction.physical_score != null)
-    scores.pe = String(detectedPe ? (scores.pe ?? extraction.physical_score ?? 60) : 60)
+    const recognizedPe = detectedPe ? (scores.pe ?? extraction.physical_score) : null
+    scores.pe = String(recognizedPe ?? DEFAULT_PE)
     const detectedDate = recognition.exam_date_detected === false ? current.exam_date : (extraction.exam_date || current.exam_date)
     const detectedTotal = recognition.total_detected ?? (!recognition.total_from_subjects && Number(extraction.total_score) > 0)
-    const extractedTotal = Number(extraction.total_score)
     const detectedName = extraction.name === '待确认成绩' ? '' : extraction.name
     const special = Boolean(extraction.total_full_mark && this.data.examFullMark && extraction.total_full_mark !== this.data.examFullMark)
     const includesPe = recognition.pe_confirmation_required ? detectedPe : (extraction.score_includes_pe ?? detectedPe)
+    const culture = detectedTotal ? cultureFromTotal(extraction.total_score, includesPe, recognizedPe) : ''
+    const sum = this.calculatedCulture(scores)
+    const cultureReview = detectedTotal ? this.cultureReview(culture, sum, extraction.total_score) : ''
     this.setData({
       form: {
         ...current,
         name: detectedName || (current.name && current.name !== this.shortExamName('', current.exam_date) ? current.name : this.shortExamName('', detectedDate)),
         exam_date: detectedDate,
-        total_score: detectedTotal && Number.isFinite(extractedTotal) ? String(extractedTotal) : '',
+        culture_total: culture,
         total_full_mark: extraction.total_full_mark ?? current.total_full_mark ?? null,
-        score_includes_pe: includesPe,
         scores,
         class_rank: extraction.class_rank ?? '',
         grade_rank: extraction.grade_rank ?? '',
         grade_size: extraction.grade_size ?? this.data.profileGradeSize
       },
-      originalTotal: detectedTotal ? extractedTotal : null, totalFromSubjects: false, showSubjects:true, warnings: [],
+      cultureReview, totalFromSubjects: false, showSubjects:true, warnings: [],
       specialPrompt: special && current.comparison_mode !== 'special',
       specialFullMark: special ? String(extraction.total_full_mark) : this.data.specialFullMark
     })

@@ -21,9 +21,9 @@ function page(relative, overrides = {}) {
 }
 const entry = page('pages/score-entry/index.js');
 entry.data.subjects = [{key:'math',fullMark:120},{key:'chinese',fullMark:120},{key:'pe',fullMark:60}];
-entry.data.form.total_score = '520';
+entry.data.form.culture_total = '520';
 entry.updateSubject({currentTarget:{dataset:{key:'math'}},detail:{value:'100'}});
-assert.equal(entry.data.form.total_score,'520'); checks++;
+assert.equal(entry.data.form.culture_total,'520'); checks++;
 assert.equal(entry.isCompleteSubjectSet(entry.data.form.scores),false); checks++;
 entry.data.subjects=[]; assert.equal(entry.isCompleteSubjectSet({pe:60}),false); checks++;
 entry.data.form.grade_rank='15'; entry.data.form.grade_size='';

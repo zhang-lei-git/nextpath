@@ -17,8 +17,6 @@ button.upload-card {
 .quick-note,.ocr-feedback { color: var(--text-secondary); font-size: 12px; }
 .ocr-feedback { padding-top: 6px; }
 .upload-card + .form,.ocr-feedback + .form { margin-top: 22px; }
-.pe-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 6px; color: var(--text-secondary); font-size: 13px; }
-.pe-summary button { flex: none; }
 .total-note { margin-top: 8px; color: var(--text-secondary); font-size: 13px; line-height: 1.55; }
 .form { padding: 0 28rpx; }
 .field { padding: 27rpx 0 20rpx; border-bottom: 1rpx solid #D8E1DE; }
