@@ -8,21 +8,21 @@
   <view class="form card">
     <view class="field"><view class="label">考试名称</view><input placeholder="例如：三模-260420" value="{{form.name}}" data-key="name" bindinput="updateField" /></view>
     <view class="field"><view class="label">考试日期</view><picker mode="date" value="{{form.exam_date}}" bindchange="updateField" data-key="exam_date"><view class="picker-value">{{form.exam_date}}</view></picker></view>
-    <view class="field"><view class="label">成绩单总分</view><view class="calculated-total" wx:if="{{hasSubjectScores}}"><text>{{form.total_score}}</text><view>已按已录入科目汇总，请确认是否完整</view></view><input wx:else type="digit" placeholder="例如：520" value="{{form.total_score}}" data-key="total_score" bindinput="updateField" /></view>
+    <view class="field">
+      <view class="label">成绩单总分</view>
+      <view class="picker-value" wx:if="{{totalFromSubjects}}">{{form.total_score}}</view>
+      <input wx:else type="digit" placeholder="例如：520" value="{{form.total_score}}" data-key="total_score" bindinput="updateField" />
+      <view class="pe-summary">
+        <text>{{form.score_includes_pe ? '总分已含体育' : '总分不含体育'}}</text>
+        <button class="action-link" bindtap="correctPeMode" aria-label="更正成绩单总分的体育计入方式">更正 ›</button>
+      </view>
+      <view class="total-note" wx:if="{{originalTotalDiffers}}">原图总分 {{originalTotal}} 分，分科合计 {{form.total_score}} 分，请核对。</view>
+      <view class="total-note" wx:elif="{{totalFromSubjects}}">已按完整分科计算，修改分科会更新总分。</view>
+    </view>
     <view class="field">
       <view class="label">体育成绩</view>
       <input type="digit" value="{{form.scores.pe}}" data-key="pe" bindinput="updateSubject"/>
-      <view class="action-row" wx:if="{{!peNeedsConfirmation}}">
-        <text class="muted action-content">{{form.score_includes_pe ? '总分已含体育' : '总分不含体育'}}</text>
-        <button class="action-link" bindtap="togglePeOptions">{{showPeOptions ? '收起' : '更正'}} ›</button>
-      </view>
-      <view class="pe-options" wx:if="{{peNeedsConfirmation || showPeOptions}}">
-        <view>{{peNeedsConfirmation ? '成绩单总分包含体育吗？' : '体育计入方式'}}</view>
-        <view class="pe-options-actions">
-          <button class="secondary-button" data-mode="included" bindtap="setPeOption">已含体育</button>
-          <button class="secondary-button" data-mode="excluded" bindtap="setPeOption">不含体育</button>
-        </view>
-      </view>
+      <view class="total-note" wx:if="{{inclusivePreview && !form.score_includes_pe}}">本次用于分析的总分：{{inclusivePreview}} 分</view>
     </view>
     <view class="field" wx:if="{{specialPrompt || form.comparison_mode === 'special'}}">
       <view class="label">本次考试满分</view>
@@ -39,6 +39,5 @@
     <view class="action-row action-row-wrap"><view class="warning-title action-content">发现异常，请核对后重新保存</view><button class="action-link" bindtap="dismissWarning">返回修改</button></view>
     <view class="warning-item" wx:for="{{warnings}}" wx:key="*this">{{item}}</view>
   </view>
-  <view class="privacy" wx:if="{{inclusivePreview && !peNeedsConfirmation && !form.score_includes_pe}}">本次用于分析的总分：{{inclusivePreview}} 分</view>
   <button class="primary-button save" bindtap="submit" loading="{{saving}}" disabled="{{saving || uploading}}">保存并查看报告</button>
 </view>

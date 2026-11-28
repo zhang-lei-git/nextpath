@@ -294,6 +294,7 @@ class ImportResponse(BaseModel):
     pe_detected: bool = False
     exam_date_detected: bool = False
     total_from_subjects: bool = False
+    total_detected: bool = False
 
 
 SourceType = Literal["official", "school_official", "media", "expert", "parent", "manual"]

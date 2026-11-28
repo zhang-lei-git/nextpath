@@ -123,6 +123,33 @@ def test_exam_score_uses_a_single_inclusive_total_definition() -> None:
     assert subjects.json()["score_includes_pe"] is True
 
 
+def test_complete_score_sheet_requires_consistent_total_on_create_and_update():
+    headers = {"X-Demo-User": f"entry-total-{uuid4().hex}"}
+    body = {"name": "初三适应性训练5", "exam_date": "2026-05-19", "total_full_mark": 640,
+            "total_score": 438.5, "physical_score": 54, "score_includes_pe": False, "class_rank": 34,
+            "scores": {"chinese": 92, "math": 98, "english": 98.5, "physics": 59, "politics": 69, "history": 22}}
+    with TestClient(app) as client:
+        assert client.put("/api/v1/profile", headers=headers, json={
+            "student_name": "测试", "junior_school": "示例初中", "grade": "初三",
+        }).status_code == 200
+        assert client.post("/api/v1/exams", headers=headers, json={**body, "total_score": 436.5}).status_code == 422
+        saved = client.post("/api/v1/exams", headers=headers, json=body)
+        assert saved.status_code == 201, saved.text
+        exam = saved.json()
+        assert exam["total_score"] == 438.5 and exam["physical_score"] == 54 and exam["class_rank"] == 34
+        dashboard = client.get("/api/v1/dashboard", headers=headers, params={"exam_id": exam["id"]}).json()
+        assert dashboard["forecast"]["current_snapshot"]["total_range"] == [492.5, 492.5]
+        report = client.get("/api/v1/reports/" + dashboard["report_id"], headers=headers).json()
+        assert "492.5" in str(report["content"])
+        url = "/api/v1/exams/" + exam["id"]
+        assert client.put(url, headers=headers, json={**body, "score_includes_pe": True}).status_code == 422
+        corrected = client.put(url, headers=headers, json={
+            **body, "score_includes_pe": True, "total_score": 492.5,
+        })
+        assert corrected.status_code == 200, corrected.text
+        assert corrected.json()["total_score"] == 492.5
+
+
 def test_family_can_delete_profile_scores_and_reports() -> None:
     headers = {"X-Demo-User": f"delete-family-{uuid4().hex}"}
     with TestClient(app) as client:

@@ -17,10 +17,10 @@ def reference():
 
 
 def test_pe_explicit_and_unknown():
-    for text,mode,total in [('总分571 含体育 体育60',True,571),('总分511 不含体育 体育60',False,511),('总分571 体育60',None,571),('总分559 已含体育 体育48',True,559)]:
+    for text,mode,total in [('总分571 含体育 体育60',True,571),('总分511 不含体育 体育60',False,511),('总分571 体育60',True,571),('总分559 已含体育 体育48',True,559)]:
         value=parse_score_text(text)
         assert value['score_includes_pe'] is mode and value['total_score']==total
-        assert value['pe_confirmation_required'] is (mode is None)
+        assert value['pe_confirmation_required'] is False
 
 
 def test_two_groups_three_tiers_and_stable_rank_despite_score_gain():

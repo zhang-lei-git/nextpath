@@ -21,7 +21,7 @@ from app.services.analysis_model_service import AnalysisModelService
 from app.services.data_service import DataService
 from app.services.position_engine import CalibrationPoint
 from app.services.report_service import ReportContext, StudentReportService
-from app.services.ocr_service import is_configured as ocr_is_configured, parse_score_text, recognize_image
+from app.services.ocr_service import SCORE_PARSER_VERSION, is_configured as ocr_is_configured, parse_score_text, recognize_image
 from app.services.scoring_scheme import scoring_scheme_for_region
 
 
@@ -625,6 +625,7 @@ class StudentService:
             existing = await self.session.scalar(select(Exam).where(Exam.submission_key == values['submission_key']))
             if existing:
                 return ExamRead.model_validate(existing)
+        await self._validate_subject_total(profile, payload)
         exam = Exam(profile_id=profile.id, **values)
         try:
             await self.exams.add(exam)
@@ -638,6 +639,20 @@ class StudentService:
                 raise
             return ExamRead.model_validate(existing)
         return ExamRead.model_validate(exam)
+
+    async def _validate_subject_total(self, profile, payload: ExamCreate) -> None:
+        if not payload.scores:
+            return
+        from app.services.scoring_scheme import bind_published_scheme
+        await bind_published_scheme(self.session, profile.admission_region, profile.cohort_year)
+        scheme = scoring_scheme_for_region(profile.admission_region, profile.cohort_year)
+        subjects = set(scheme.counted_subjects) - {'pe'} if scheme else set()
+        if subjects and subjects.issubset(payload.scores):
+            total = sum(payload.scores[key] for key in subjects)
+            if payload.score_includes_pe:
+                total += payload.physical_score
+            if abs(round(total, 2) - payload.total_score) > 1e-6:
+                raise HTTPException(422, '成绩单总分与完整分科合计不一致，请核对分科和体育计入方式')
 
     @staticmethod
     def _short_exam_name(comparison_mode, exam_date, existing):
@@ -698,6 +713,9 @@ class StudentService:
         values = payload.model_dump(exclude={'submission_key'})
         if all(getattr(exam, key) == value for key, value in values.items()):
             return ExamRead.model_validate(exam)
+        score_fields = ('scores', 'total_score', 'physical_score', 'score_includes_pe')
+        if any(getattr(exam, key) != values[key] for key in score_fields):
+            await self._validate_subject_total(profile, payload)
         from_date = min(exam.exam_date, payload.exam_date)
         exam = await self.exams.update(exam, {**values, 'analysis_status': 'pending', 'analysis_error': None,
                                                'revision': exam.revision + 1, 'updated_at': datetime.now(timezone.utc)})
@@ -762,16 +780,24 @@ class StudentService:
         if len(content) > settings.max_upload_size:
             raise HTTPException(status_code=413, detail="图片不能超过 10MB")
         profile = await self.profiles.get_or_create_demo(owner_id)
+        from app.services.scoring_scheme import bind_published_scheme
+        await bind_published_scheme(self.session, profile.admission_region, profile.cohort_year)
+        scheme = scoring_scheme_for_region(profile.admission_region, profile.cohort_year)
+        academic = sorted(set(scheme.counted_subjects) - {'pe'}) if scheme else []
         content_hash = hashlib.sha256(content).hexdigest()
         previous_imports = list(await self.session.scalars(select(ScoreImport).where(ScoreImport.profile_id == profile.id)))
-        cached = next((item for item in previous_imports if item.extracted_payload.get('_content_hash') == content_hash and item.extracted_payload.get('_ocr_completed') and item.extracted_payload.get('_parser_version')==3), None)
+        cached = next((item for item in previous_imports if item.extracted_payload.get('_content_hash') == content_hash
+                       and item.extracted_payload.get('_ocr_completed')
+                       and item.extracted_payload.get('_parser_version') == SCORE_PARSER_VERSION
+                       and item.extracted_payload.get('_academic_subjects') == academic), None)
         if cached:
             return ImportResponse(import_id=cached.id, status=cached.status,
                 extraction=ExamCreate.model_validate(cached.extracted_payload), message='已读取同一截图的识别结果，请核对后保存',recognition_status='reused',
                 pe_confirmation_required=cached.extracted_payload.get('_pe_confirmation_required', True),
                 pe_detected=cached.extracted_payload.get('_pe_detected', False),
                 exam_date_detected=cached.extracted_payload.get('_exam_date_detected', False),
-                total_from_subjects=cached.extracted_payload.get('_total_from_subjects', False))
+                total_from_subjects=cached.extracted_payload.get('_total_from_subjects', False),
+                total_detected=cached.extracted_payload.get('_total_detected', False))
         suffix = Path(file.filename or "score.png").suffix.lower() or ".png"
         stored_name = f"{uuid4()}{suffix}"
         settings.upload_dir.mkdir(parents=True, exist_ok=True)
@@ -784,7 +810,7 @@ class StudentService:
                 from app.services.usage_service import measured_ocr
                 result = await measured_ocr(self.session, content, operation='score_image_ocr',
                     recognize=recognize_image, owner_id=owner_id,metadata={'content_hash':content_hash,'cost_scope':'family'})
-                candidate_data = parse_score_text(result.text)
+                candidate_data = parse_score_text(result.text, academic)
                 # Supplier text is untrusted. Impossible ranks/scores must fall
                 # back to manual confirmation while keeping the original file.
                 ExamCreate.model_validate({**candidate_data,'score_includes_pe':candidate_data.get('score_includes_pe') is not False,'name':candidate_data.get('name') or '待确认成绩',
@@ -817,9 +843,10 @@ class StudentService:
             file_path=stored_name,
             status="awaiting_confirmation",
             extracted_payload={**candidate.model_dump(mode="json"), '_content_hash':content_hash, '_ocr_completed': bool(candidate_data and ocr_message.startswith('已完成')),
-                '_parser_version':3, '_pe_confirmation_required':candidate_data.get('pe_confirmation_required', True),
+                '_parser_version':SCORE_PARSER_VERSION, '_academic_subjects':academic,
+                '_pe_confirmation_required':candidate_data.get('pe_confirmation_required', True),
                 '_pe_detected':candidate_data.get('pe_detected', False), '_exam_date_detected':bool(candidate_data.get('exam_date')) and ocr_message.startswith('已完成'),
-                '_total_from_subjects':bool(candidate_data.get('total_from_subjects'))},
+                '_total_from_subjects':bool(candidate_data.get('total_from_subjects')), '_total_detected':bool(candidate_data.get('total_detected'))},
         )
         self.session.add(score_import)
         await self.session.commit()
@@ -833,6 +860,7 @@ class StudentService:
             pe_detected=candidate_data.get('pe_detected', False),
             exam_date_detected=bool(candidate_data.get('exam_date')) and ocr_message.startswith('已完成'),
             total_from_subjects=bool(candidate_data.get('total_from_subjects')),
+            total_detected=bool(candidate_data.get('total_detected')),
         )
 
     def _build_first_screen(self, student_name: str, latest: Exam, forecast) -> HomeFirstScreen:
