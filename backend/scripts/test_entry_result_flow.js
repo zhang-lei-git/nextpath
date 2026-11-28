@@ -4,9 +4,14 @@ const assert = require('node:assert/strict')
 const path = require('node:path')
 const root = path.resolve(__dirname,'../../miniprogram')
 let route = '', calls = [], p
+const scheme = {total_full_mark:640,counted_subjects:{chinese:120,math:120,english:120,physics:80,politics:80,history:60,pe:60}}
 vm.runInNewContext(fs.readFileSync(path.join(root,'pages/score-entry/index.js'),'utf8'),{
   Page: value => p=value,
-  require: () => ({track(){}, request: async args => {calls.push(args); return {id:'saved-old-exam'}}}),
+  require: () => ({track(){}, request: async args => {
+    if (args.path === '/profile/scoring-scheme') return scheme
+    calls.push(args)
+    return {id:'saved-old-exam'}
+  }}),
   wx: {showToast(){},removeStorageSync(){},redirectTo({url}){route=url}},
   setTimeout: fn => fn(), getApp: () => ({globalData:{accessToken:''}})
 })
@@ -23,9 +28,9 @@ const field = (key,value) => p.updateField({currentTarget:{dataset:{key}},detail
 const scores = {chinese:92, math:96, english:98.5, physics:59, politics:69, history:22}
 
 ;(async()=>{
-  p.data.subjects = Object.entries({chinese:120,math:120,english:120,physics:80,politics:80,history:60,pe:60})
-    .map(([key,fullMark])=>({key,name:key,fullMark}))
-  p.data.examFullMark = 640
+  await p.loadScoringScheme()
+  assert.equal(Array.from(p.data.subjects, ({name}) => name).join('、'), '语文、数学、英语、物理、道法、历史、体育')
+  assert.equal(p.data.examFullMark,640)
   p.data.form.exam_date = '2027-03-01'
   p.data.form.name = '模考-270301'
   p.data.form.class_rank = 27

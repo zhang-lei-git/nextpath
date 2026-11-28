@@ -14,6 +14,20 @@
       <input wx:else type="digit" placeholder="填写不含体育的分数" value="{{form.culture_total}}" data-key="culture_total" bindinput="updateField" />
       <view class="total-note" wx:if="{{cultureReview}}">{{cultureReview}}</view>
       <view class="total-note" wx:elif="{{totalFromSubjects}}">已按完整分科计算，修改分科会更新总分。</view>
+      <view class="subject-entry" wx:if="{{subjects.length}}">
+        <view class="action-row">
+          <view class="label action-content">分科成绩 <text>选填</text></view>
+          <button class="action-link" bindtap="toggleSubjects">{{showSubjects ? '收起分科' : '展开分科'}} ›</button>
+        </view>
+        <view class="subject-grid" wx:if="{{showSubjects}}">
+          <block wx:for="{{subjects}}" wx:key="key">
+            <view class="subject" wx:if="{{item.key !== 'pe'}}">
+              <text>{{item.name}} / {{item.fullMark}}</text>
+              <input type="digit" value="{{form.scores[item.key]}}" data-key="{{item.key}}" bindinput="updateSubject" />
+            </view>
+          </block>
+        </view>
+      </view>
     </view>
     <view class="field">
       <view class="label">体育成绩</view>
@@ -28,8 +42,6 @@
     <view class="field"><view class="label">班级名次 <text>选填</text></view><input type="number" placeholder="例如：28" value="{{form.class_rank}}" data-key="class_rank" bindinput="updateField" /></view>
     <view class="field"><view class="label">年级名次 <text>选填</text></view><input type="number" placeholder="例如：260" value="{{form.grade_rank}}" data-key="grade_rank" bindinput="updateField" /></view>
     <view class="field last"><view class="label">年级人数 <text>选填</text></view><input type="number" placeholder="例如：680" value="{{form.grade_size}}" data-key="grade_size" bindinput="updateField" /></view>
-    <view class="action-row"><view class="label action-content">分科成绩 <text>选填</text></view><button class="action-link" bindtap="toggleSubjects">{{showSubjects ? '收起分科' : '补充成绩'}} ›</button></view>
-    <view class="field" wx:if="{{subjects.length && showSubjects}}"><view class="subject-grid"><view class="subject" wx:for="{{subjects}}" wx:key="key" wx:if="{{item.key !== 'pe'}}"><text>{{item.name}} / {{item.fullMark}}</text><input type="digit"  value="{{form.scores[item.key]}}" data-key="{{item.key}}" bindinput="updateSubject" /></view></view></view>
   </view>
   <view class="warning-list" wx:if="{{warnings.length}}">
     <view class="action-row action-row-wrap"><view class="warning-title action-content">发现异常，请核对后重新保存</view><button class="action-link" bindtap="dismissWarning">返回修改</button></view>

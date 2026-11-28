@@ -242,16 +242,17 @@ Page({
   },
   async loadScoringScheme() {
     try {
-      const scheme = await request({ path: '/profile/scoring-scheme' })
-      const labels = { chinese: '语文', math: '数学', english: '英语', physics: '物理', history: '历史', politics: '道法', chemistry: '化学', biology: '生物', geography: '地理', pe: '体育' }
-      const scores = { ...this.data.form.scores }
-      if (scores.pe === undefined) scores.pe = String(DEFAULT_PE)
-      this.setData({
-        examFullMark: scheme.total_full_mark,
-        subjects: Object.keys(scheme.counted_subjects).map((key) => ({ key, name: labels[key] || key, fullMark: scheme.counted_subjects[key] })),
-        'form.scores': scores
-      })
+      this.applyScoringScheme(await request({ path: '/profile/scoring-scheme' }))
     } catch (_) { this.setData({ examFullMark: null, subjects: [] }) }
+  },
+  applyScoringScheme(scheme) {
+    const labels = { chinese: '语文', math: '数学', english: '英语', physics: '物理', history: '历史', politics: '道法', chemistry: '化学', biology: '生物', geography: '地理', pe: '体育' }
+    this.setData({
+      examFullMark: scheme.total_full_mark,
+      subjects: Object.entries(scheme.counted_subjects).map(([key, fullMark]) => ({
+        key, name: labels[key] || (/[\u3400-\u9fff]/.test(key) ? key : '其他科目'), fullMark
+      }))
+    })
   },
   async loadProfileDefaults() {
     try {
