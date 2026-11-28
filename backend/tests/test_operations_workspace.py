@@ -42,11 +42,34 @@ def test_batch_blocks_unverified_and_material_pages_exclude_full_text(monkeypatc
             'region':'隔离'+uuid4().hex,'reference_year':2026,'scope':{'needs_entity_review':True},'value':{'classes':['实验班']},'evidence_ids':[e]}).json()['id']
         r=c.post('/api/v1/data/ops/batch-review',headers=h,json={'fact_ids':[f],'decision':'approved','note':'尚未齐全'})
         assert r.json()['processed']==0 and r.json()['results'][0]['status']=='blocked'
+        assert r.json()['results'][0]['reason']=='学校或业务对象待核对'
         detail=c.get('/api/v1/data/ops/material/'+e,headers=h).json()
         assert detail['progress']['pending']==1
         page=c.get('/api/v1/data/ops/records/materials',headers=h).json()
         assert all('extraction_text' not in item for item in page['items'])
         assert c.get('/api/v1/data/ops/records/facts',headers=h,params={'page_size':1000}).status_code==422
+
+
+def test_review_response_explains_missing_admission_evidence(monkeypatch):
+    monkeypatch.setattr(settings, 'data_admin_key', 'ops-admission-review')
+    headers = {'X-Data-Admin-Key': 'ops-admission-review'}
+    with TestClient(app) as client:
+        evidence = client.post('/api/v1/data/evidence', headers=headers, json={'title': '公开录取参考图'}).json()
+        fact = client.post('/api/v1/data/facts', headers=headers, json={
+            'fact_type': 'admission', 'entity_name': '隔离验收学校', 'field': '录取参考线',
+            'region': '隔离' + uuid4().hex, 'reference_year': 2026,
+            'scope': {'admission_type': '统招', 'missing_fields': ['批次', '正常批实录证据']},
+            'value': {'score': 562.5, 'full_mark': 640}, 'evidence_ids': [evidence['id']],
+        }).json()
+        result = client.post('/api/v1/data/ops/batch-review', headers=headers, json={
+            'fact_ids': [fact['id']], 'decision': 'approved', 'note': '核对公开参考图',
+        })
+        assert result.status_code == 200
+        assert result.json() == {'processed': 0, 'results': [{
+            'id': fact['id'], 'status': 'blocked', 'reason': '待核对：批次；待核对：正常批实录证据',
+        }]}
+        row = client.get(f"/api/v1/data/facts/{fact['id']}/lineage", headers=headers).json()['fact']
+        assert row['status'] == 'pending_review' and row['reviewed_at'] is None
 
 
 def test_gap_progress_requires_published_evidence_for_done(monkeypatch):

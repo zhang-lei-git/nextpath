@@ -63,7 +63,7 @@ function factValueHtml(fact) {
     return `<dl>${known.map(([k,v])=>`<div><dt>${text(labels[k])}</dt><dd>${text(display(v,k))}</dd></div>`).join('')}</dl>`+(extra.length?`<details><summary>其他原始字段</summary><pre>${text(JSON.stringify(Object.fromEntries(extra),null,2))}</pre></details>`:'');
   }
   const value = fact.value || {}, scope = fact.scope || {};
-  return `<strong>${text(value.score)}${value.full_mark ? ' / '+text(value.full_mark) : ''} 分</strong><p>${text(scope.campus || '校区未登记')} · ${text(scope.batch || '批次未登记')} · ${text(scope.admission_type || '招生方式未登记')}</p><p>${value.rank ? '资料排名：'+text(value.rank)+'（需核实）' : '未提供排名'} · 发布日期：${text(value.published_on || '未登记')}</p><p>${text(value.source || '未登记来源')}</p>`;
+  return `<strong>${text(value.score)}${value.full_mark ? ' / '+text(value.full_mark) : ''} 分</strong><p>${text(scope.campus || '校区未登记')} · ${text(scope.batch || '批次未登记')} · ${text(scope.admission_type || '招生方式未登记')}</p><p>${value.rank ? '资料排名：'+text(value.rank)+'（需核实）' : '未提供排名'} · 发布日期：${text(value.published_on || '未登记')}</p><p>${text(value.source || (fact.evidence_ids?.length ? '已关联证据，见原件与来源' : '未登记来源'))}</p>`;
 }
 function formatDate(value) {
   if(!value) return '-';

@@ -82,7 +82,14 @@ class OperationsService:
             if not fact or fact.status!='pending_review':results.append(dict(id=identity,status='skipped',reason='不存在或已处理'));continue
             scope=fact.scope
             if decision=='approved' and (scope.get('needs_entity_review') or scope.get('missing_fields') or scope.get('conflict_fact_ids') or not fact.evidence_ids):
-                results.append(dict(id=identity,status='blocked',reason='缺字段、冲突或来源未完成核对'));continue
+                reasons = [f'待核对：{item}' for item in scope.get('missing_fields') or []]
+                if scope.get('needs_entity_review'):
+                    reasons.append('学校或业务对象待核对')
+                if scope.get('conflict_fact_ids'):
+                    reasons.append('存在待处理的冲突记录')
+                if not fact.evidence_ids:
+                    reasons.append('未关联原始证据')
+                results.append(dict(id=identity,status='blocked',reason='；'.join(reasons)));continue
             await self.data.repository.review_fact(fact,decision,note,actor)
             results.append(dict(id=identity,status=decision))
         await self.session.commit()

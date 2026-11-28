@@ -426,7 +426,7 @@ async function loadReview(){
       const conflict = fact.scope.conflict_fact_ids?.length;
       return [
         `<input type="checkbox" aria-label="选择 ${text(fact.entity_name)} ${text(fact.field)}" data-select-fact="${text(fact.id)}" ${selectedFacts.has(fact.id) ? 'checked' : ''}>`,
-        `<strong>${text(fact.entity_name)}</strong><div class="muted">${text(fact.field)}</div>`,
+        `<strong>${text(fact.entity_name)}</strong><div class="muted">${text(fact.field)}${fact.scope.admission_type ? ' · '+text(fact.scope.admission_type) : ''}</div>`,
         text(fact.region), text(fact.reference_year),
         badge(fact.status) + (needsReview ? '<div class="muted">待补齐或核对</div>' : '') + (conflict ? '<div class="muted">待处理冲突</div>' : ''),
         workspaceAction('核对详情', 'data-review-detail', fact.id)
@@ -452,12 +452,19 @@ function reviewDialog(facts,decision){
   const opener=document.activeElement;
   const dialog=document.createElement('dialog');dialog.className='short-confirm';
   const label=decision==='approved'?'审核通过':'拒绝';
-  dialog.innerHTML=`<h2>${label}</h2><p>本次选择 ${facts.length} 条，缺字段、冲突或无来源的资料须完成核对。</p><label>核对依据<textarea data-batch-note required rows="4"></textarea></label><div class="dialog-actions"><button class="button secondary" data-close>取消</button><button class="button ${decision==='rejected'?'danger':''}" data-batch-confirm>确认${label}</button></div>`;
+  dialog.innerHTML=`<h2>${facts.length === 1 ? '提交审核' : '提交批量审核'}</h2><p>本次选择 ${facts.length} 条，缺字段、冲突或无来源的资料须完成核对。</p><label>核对依据<textarea data-batch-note required rows="4"></textarea></label><div class="dialog-actions"><button class="button secondary" data-close>取消</button><button class="button ${decision==='rejected'?'danger':''}" data-batch-confirm>确认${label}</button></div>`;
   document.body.appendChild(dialog);dialog.showModal();dialog.addEventListener('close',()=>{dialog.remove();if(opener?.isConnected)opener.focus()});dialog.querySelector('[data-close]').onclick=()=>dialog.close();
   dialog.querySelector('[data-batch-confirm]').onclick=async()=>{const note=dialog.querySelector('[data-batch-note]').value.trim(),button=dialog.querySelector('[data-batch-confirm]');if(!note)return dialogError(dialog,'请填写核对依据');button.disabled=true;const results=[];let failure=null;try{for(let index=0;index<facts.length;index+=200){const chunk=facts.slice(index,index+200);const response=await dataApi('ops/batch-review',{method:'POST',body:JSON.stringify({fact_ids:chunk.map(f=>f.id),decision,note})});results.push(...response.results)}}catch(error){failure=error.message}
     const processed=results.filter(r=>r.status===decision);const skipped=results.filter(r=>r.status==='skipped');const finished=new Set([...processed,...skipped].map(r=>r.id));const failures=facts.filter(f=>!finished.has(f.id));selectedFacts.clear();failures.forEach(f=>selectedFacts.set(f.id,f));
     if(failure){dialogError(dialog,`已处理 ${processed.length} 条，剩余 ${failures.length} 条已保留。${failure}`);button.disabled=false;button.onclick=null;dialog.querySelector('[data-close]').textContent='关闭并查看剩余';dialog.querySelector('[data-close]').onclick=async()=>{dialog.close();await loadReview()};return}
-    dialog.close();await loadReview();const node=$('#reviewBatchResult');node.innerHTML=`已${label} ${processed.length} 条，已跳过 ${skipped.length} 条，待核对 ${failures.length} 条。`+failures.map(f=>`<button class="button text-action" data-failed-fact="${text(f.id)}">${text(f.entity_name)} · ${text(f.field)}</button>`).join('');node.querySelectorAll('[data-failed-fact]').forEach(b=>b.onclick=()=>openReviewDetail(failures.find(f=>f.id===b.dataset.failedFact)));
+    const reasons = new Map(results.filter(row => row.status === 'blocked').map(row => [row.id,row.reason]));
+    if (facts.length === 1 && failures.length) {
+      dialogError(dialog,`审核未通过，记录仍为待审核。${reasons.get(facts[0].id) || ''}`);
+      button.disabled = false;
+      await loadReview();
+      return;
+    }
+    dialog.close();await loadReview();const node=$('#reviewBatchResult');node.innerHTML=`已${label} ${processed.length} 条，已跳过 ${skipped.length} 条，待核对 ${failures.length} 条。`+failures.map(f=>`<div><button class="button text-action" data-failed-fact="${text(f.id)}">${text(f.entity_name)} · ${text(f.reference_year)} · ${text(f.field)}</button><span class="muted">${text(reasons.get(f.id))}</span></div>`).join('');node.querySelectorAll('[data-failed-fact]').forEach(b=>b.onclick=()=>openReviewDetail(failures.find(f=>f.id===b.dataset.failedFact)));
   };
 }
 function openReviewDetail(fact) {
