@@ -18,6 +18,7 @@ Page({
         const code = decodeOption(options.code)
         const campus = decodeOption(options.campus)
         const position = decodeOption(options.position).split(',').filter(Boolean).map(Number)
+        const boundary = decodeOption(options.boundary).split(',').filter(Boolean).map(Number)
         const historical = options.historical === '1'
         const scoreRange = decodeOption(options.score_range).split(',').filter(Boolean).map(Number)
         const data = {region, reference_year}
@@ -25,7 +26,7 @@ Page({
         if (campus) data.campus = campus
         const result = await request({path:`/data/consumer/schools/${encodeURIComponent(name)}`,data,retryRead:true})
         this.setData({ facts: result.facts || [], detail:buildSchoolDetail(result,{
-          code, campus, position, historical, scoreRange, year: reference_year, fullMark: Number(options.full_mark),
+          code, campus, position, boundary, savedResult:options.saved_result === '1', historical, scoreRange, year: reference_year, fullMark: Number(options.full_mark),
         }), showQuotas:false })
 
       }

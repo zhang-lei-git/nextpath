@@ -23,7 +23,7 @@
     </view>
     <view class="detail-card card">
       <view class="detail-title">{{detail.historical ? '往年统招参考' : '录取参考'}}</view>
-      <view wx:if="{{detail.rankText}}" class="rank-figure">第 {{detail.rankText}} 名<text> · 城六区参考排名</text></view>
+      <view wx:if="{{detail.rankText}}" class="rank-figure">第 {{detail.rankText}} 名<text>{{detail.savedResult ? ' · 本次分析参考排名' : ' · 城六区参考排名'}}</text></view>
       <view wx:if="{{detail.comparison}}" class="detail-note">{{detail.comparison}}</view>
       <block wx:for="{{detail.admissions}}" wx:key="key">
         <view class="detail-row"><text>{{item.year}} 年 · {{item.label}}</text><text>{{item.score}} 分</text></view>

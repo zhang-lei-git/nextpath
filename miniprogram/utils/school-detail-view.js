@@ -39,7 +39,10 @@ function buildSchoolDetail(result, identity) {
     }
     admissions.set(key,entry)
   }
-  const ranks = identity.historical ? null : result.school_rank_range
+  const savedBoundary = identity.boundary
+  const validBoundary = savedBoundary?.length === 2 && savedBoundary.every(rank => Number.isSafeInteger(rank) && rank > 0)
+    && savedBoundary[0] <= savedBoundary[1]
+  const ranks = identity.historical ? null : identity.savedResult ? (validBoundary ? savedBoundary : null) : result.school_rank_range
   const targetRanks = identity.position
   const rankText = ranks?.join('–')
   const comparison = rankText && targetRanks?.[0] > 0 ? (targetRanks[0] > ranks[1]
@@ -81,7 +84,7 @@ function buildSchoolDetail(result, identity) {
   const reference = !identity.historical && estimate?.range?.every(Number.isFinite) ? estimate.range.join('–') + ' 分' : ''
   const feederQuotas = (legacy.feederQuotas || []).filter(row => row[0] && Number.isFinite(row[1]) && row[1] > 0)
     .map(([name,count]) => ({name,count}))
-  return {info, overview:basic.summary, tags, rankText, comparison, historical:identity.historical,
+  return {info, overview:basic.summary, tags, rankText, comparison, historical:identity.historical, savedResult:identity.savedResult,
     admissions:[...admissions.values()].sort((a,b)=>Number(b.year)-Number(a.year)),
     planRows:unique(planRows), planYear, classes, classNote:classData?.note,
     historicalClasses:!publishedClasses && classes.length > 0,

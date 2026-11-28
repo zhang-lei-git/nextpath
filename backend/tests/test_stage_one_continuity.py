@@ -44,6 +44,10 @@ def test_backfill_correction_and_target_update_regenerate_without_overwriting(mo
         assert client.get('/api/v1/dashboard',headers=h).json()['latest_exam']['id']==new['id']
         reports=client.get('/api/v1/reports',headers=h).json()
         assert next(r for r in reports if r['exam_id']==new['id'])['id']!=old_report['id']
+        old_snapshot=client.get('/api/v1/reports/'+old_report['id'],headers=h).json()
+        assert old_snapshot['content']['is_latest_revision'] is False
+        current_snapshot=client.get('/api/v1/reports/'+next(r for r in reports if r['exam_id']==new['id'])['id'],headers=h).json()
+        assert current_snapshot['content']['is_latest_revision'] is True
         assert client.get('/api/v1/reports/'+old_report['id']+'/html',headers=h).text==html
         update={key:backfill[key] for key in ('name','exam_date','total_score','total_full_mark')};update['total_score']=490
         latest_report=next(r for r in reports if r['exam_id']==new['id'])['id']

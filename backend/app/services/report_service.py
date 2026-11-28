@@ -189,6 +189,10 @@ class StudentReportService:
 
     async def detail_for_profile(self, profile_id: str, report_id: str) -> StudentReportDetail:
         report = await self.get_for_profile(profile_id, report_id)
+        content = self._native_content(report.report_json)
+        if report.report_type == 'exam':
+            latest = await self.repository.latest_exam_report(profile_id, report.exam_id)
+            content['is_latest_revision'] = bool(latest and latest.id == report.id)
         return StudentReportDetail(
             id=report.id,
             exam_id=report.exam_id,
@@ -197,7 +201,7 @@ class StudentReportService:
             report_type=report.report_type,
             period_key=report.period_key,
             created_at=report.created_at,
-            content=self._native_content(report.report_json),
+            content=content,
         )
 
     async def get_public_html(self, report_id: str) -> StudentReport:
@@ -261,6 +265,7 @@ class StudentReportService:
                 "scope": item.get("scope") or "学校范围仍需观察",
                 "target": item.get("target") or "",
                 "groups": item.get("groups") or [],
+                "position_available": item.get("position_available"),
             }
             for item in (report_json.get("outcomes") or [])
         ]
@@ -271,6 +276,7 @@ class StudentReportService:
             "change_summary": report_json.get('change_summary'),
             "description": meta.get("description") or "围绕目标，持续记录成绩变化。",
             "target": meta.get("targetLabel") or "尚未设置目标高中",
+            "target_location": report_json.get("target_location"),
             "junior_school": meta.get("admissionLabel") or "初中信息待补充",
             "reported_total": cls._display_number(meta.get("reportedTotal")),
             "verdict": cls._plain_text(conclusion.get("verdictHtml") or glance.get("verdictHtml")),
@@ -416,13 +422,18 @@ class StudentReportService:
                     "title": "按现在的成绩看" if item is current_scenario else "按中考预估看",
                     "score": f"{inclusive_total:g} 分" if item is current_scenario else self._scenario_total(item),
                     "rank": self._scenario_rank_note(item, context.forecast.reference_year),
+                    "position_available": item.position_available,
                     "scope": item.school_scope or "学校范围仍需观察",
-                    "target": "",
+                    "target": self._scenario_target(item is current_scenario, context.forecast),
                     "groups": [{"key":key,"label":label,"schools":item.school_tiers.get(key,[])} for key,label in (("reach","冲"),("match","稳"),("safe","保"))],
                 }
                 for item in (context.forecast.current_snapshot,context.forecast.reasonable_projection) if item
             ],
             "structured_result": context.forecast.model_dump(mode='json'),
+            "target_location": ({'name': context.profile.target_school, 'region': context.profile.admission_region,
+                                 'year': context.profile.cohort_year}
+                                if context.profile.target_school and context.forecast.target_comparison
+                                and not context.forecast.target_comparison.school_rank_range else None),
             "change_summary": context.change_summary,
             "validation": {"allowTotalMismatch": True, "totalTolerance": 0.01},
             "glance": {
@@ -691,6 +702,14 @@ class StudentReportService:
     def _rank_size(exams: list[Exam]) -> int:
         sizes = [exam.grade_size for exam in exams if exam.grade_size]
         return max(sizes) if sizes else 1
+
+    @staticmethod
+    def _scenario_target(current: bool, forecast: Forecast) -> str:
+        target = forecast.target_comparison
+        if not target:
+            return ''
+        relation = target.current_relation if current else target.projected_relation
+        return relation or '目标校暂无可比的录取位置。'
 
     @staticmethod
     def _scenario_rank_note(scenario, reference_year: int) -> str:

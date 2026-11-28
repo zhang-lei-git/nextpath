@@ -1,6 +1,6 @@
 const { request } = require('../../utils/request')
 const { admissionRegion, decodeOption } = require('../../utils/navigation')
-const { recommendationGroups } = require('../../utils/recommendations')
+const { recommendationGroups, openResultSchool, takeRecommendations } = require('../../utils/recommendations')
 
 Page({
   data: {
@@ -26,6 +26,11 @@ Page({
       band: options.browse === '1' ? 'all' : 'nearby', filtersOpen: options.browse === '1' })
     if (options.recommendation === '1') {
       this.setData({ recommendation: true, loading: true })
+      const payload = options.list_id && takeRecommendations(options.list_id)
+      if (payload) {
+        this.showRecommendations(payload)
+        return
+      }
       const channel = this.getOpenerEventChannel?.()
       if (channel?.once) {
         this.groupTimer = setTimeout(() => this.setData({ loading: false, message: '请从升学结果重新打开本组名单。' }), 3000)
@@ -166,11 +171,16 @@ Page({
     }
   },
   open(event) {
-    const {name, code, campus} = event.currentTarget.dataset
+    const {name, code, campus, tier} = event.currentTarget.dataset
+    if (this.data.recommendation) {
+      const {year, region, rankLow, rankHigh} = this.data
+      const boundary = this.data.groups.find(group => group.key === tier)?.fit?.[name]?.rank_range
+      return openResultSchool({name, year, region, code, campus, boundary,
+        scenario:{position_available:Boolean(rankLow && rankHigh),estimated_rank_range:[rankLow,rankHigh]}})
+    }
     const identity = [code && 'code=' + encodeURIComponent(code), campus && 'campus=' + encodeURIComponent(campus)].filter(Boolean)
-    const position = this.data.recommendation && this.data.rankLow && this.data.rankHigh ? '&position=' + [this.data.rankLow,this.data.rankHigh].join(',') : ''
     const historical = this.data.historical
       ? '&historical=1&score_range=' + encodeURIComponent(this.data.scoreRange) + '&full_mark=' + this.data.fullMark : ''
-    wx.navigateTo({ url: `/pages/school-detail/index?name=${encodeURIComponent(name)}&region=${encodeURIComponent(this.data.region)}&year=${this.data.year}${identity.length ? '&' + identity.join('&') : ''}${position}${historical}` })
+    wx.navigateTo({ url: `/pages/school-detail/index?name=${encodeURIComponent(name)}&region=${encodeURIComponent(this.data.region)}&year=${this.data.year}${identity.length ? '&' + identity.join('&') : ''}${historical}` })
   }
 })

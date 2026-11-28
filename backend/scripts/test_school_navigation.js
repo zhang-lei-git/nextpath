@@ -60,12 +60,17 @@ function page(name,request) {
   responses[0]({schools:[{name:'过时结果'}]});await first;
   assert.equal(racing.data.schools[0].name,'新结果'); checks++;
   const home=page('home',async()=>({}));home.data.dashboard={target_school:'目标高中',cohort_year:2027,admission_region:'西安城六区'};
-  home.openTarget();assert.ok(route.includes('/school-detail/') && route.includes(encodeURIComponent('目标高中'))); checks++;
+  home.openTarget();assert.ok(route.includes('/school-detail/') && route.includes(encodeURIComponent('目标高中')) && route.includes('historical=1')); checks++;
+  home.data.dashboard={cohort_year:2027,admission_region:'西安城六区',first_screen:{score:'490.5'},latest_exam:{name:'模考',total_score:490.5},
+    forecast:{current_snapshot:{total_full_mark:640,position_available:false}}};
+  home.data.home=home.buildHomeView(home.data.dashboard);
+  home.findHistoricalSchools({currentTarget:{dataset:{scenario:'current'}}});
+  assert.ok(route.includes('score_range=490.5,490.5')); checks++;
   const aligned=home.buildHomeView({forecast:{target_comparison:{projected_relation:'综合预测结论'},exam_outcomes:[{key:'steady',target_relation:'正常发挥结论'}]}});
   assert.equal(aligned.targetRelation,'综合预测结论');checks++;
   home.data.dashboard={cohort_year:2027,admission_region:'西安城六区',latest_exam:{id:'recent',name:'三模',total_score:529.5},
     forecast:{current_snapshot:{position_available:true,estimated_rank_range:[28700,36800],
-      school_candidates:{reach:['A','B','C'],match:['D','E','F','G','H'],safe:['I','J']}}}};
+      school_candidates:{reach:['A','B','C'],match:['D','E','F','G','H'],safe:['I','J']},school_fit:{D:{rank_range:[33500,35900]}}}}};
   home.data.home=home.buildHomeView(home.data.dashboard);
   home.goSchools({currentTarget:{dataset:{scenario:'current'}}});
   assert.ok(route.includes('recommendation=1') && !route.includes('names='));
@@ -78,6 +83,13 @@ function page(name,request) {
   assert.equal(group.data.total,10);
   assert.equal(group.data.groups.map(tier=>tier.schools.length).join(','),'3,5,2');
   assert.equal(group.data.groupTitle,'按现在的成绩看');
+  group.open({currentTarget:{dataset:{name:'D',tier:'match'}}});
+  const savedDetail=page('school-detail',async()=>({facts:[{field:'学校档案',value:{district:'碑林区'}}],school_rank_range:[1000,2000]}));
+  await savedDetail.onLoad(Object.fromEntries(new URL('https://local'+route).searchParams));
+  assert.equal(savedDetail.data.detail.rankText,'33500–35900'); checks++;
+  group.open({currentTarget:{dataset:{name:'E',tier:'match'}}});
+  await savedDetail.onLoad(Object.fromEntries(new URL('https://local'+route).searchParams));
+  assert.equal(savedDetail.data.detail.rankText,undefined); checks++;
   await group.loadDirectory();
   group.pickGroupFilter({currentTarget:{dataset:{key:'district'}},detail:{value:'1'}});
   group.pickGroupFilter({currentTarget:{dataset:{key:'ownership'}},detail:{value:'1'}});
@@ -110,6 +122,11 @@ function page(name,request) {
   fail=false;await detail.retry();assert.equal(detail.data.failed,false);assert.equal(detail.data.facts.length,1);checks++;
   const display=detail.formatSchoolFact({value:{classes:['实验班','平行班'],first_tier_rate:.8,statistical_scope:'全校'}});
   assert.ok(display.includes('班型：实验班、平行班') && display.includes('一本比例：80.0%') && display.includes('统计对象：全校'));checks++;
+  const report=page('report-web',async()=>({report_type:'exam',exam_id:'old-exam',content:{is_latest_revision:false,outcomes:[{score:'490.5 分'}]}}));
+  route='';
+  await report.onLoad({id:'old-report'});
+  assert.equal(route,'');
+  assert.equal(report.data.report.content.outcomes[0].score,'490.5 分');checks++;
   const shadow=JSON.parse(fs.readFileSync(path.join(root,'../docs/testing/phase-two-low-score-20261126/shadow-results.json'),'utf8'));
   for(const test of shadow.fixed_input_replays){
     const study=test.candidate.groups;

@@ -1,6 +1,14 @@
 const { admissionRegion } = require('./navigation')
 
 const TIERS = [['reach', '冲'], ['match', '稳'], ['safe', '保']]
+const pendingLists = new Map()
+let nextList = 0
+
+function takeRecommendations(id) {
+  const payload = pendingLists.get(id)
+  pendingLists.delete(id)
+  return payload
+}
 
 function recommendationGroups(scenario, preview = false) {
   const candidates = scenario?.school_candidates || scenario?.school_tiers || {}
@@ -29,19 +37,25 @@ function openRecommendations(scenario, context) {
   const names = groups.flatMap(group => group.schools)
   const url = `/pages/schools/index?year=${year || 2027}&region=${encodeURIComponent(admissionRegion(region))}${interval}`
   if (!names.length && !title) return wx.navigateTo({ url })
-  // Event channels avoid long URL payloads and keep results bound to this navigation.
+  const payload = { groups, title, label, score }
+  const id = String(++nextList)
+  pendingLists.set(id, payload)
+  if (pendingLists.size > 8) pendingLists.delete(pendingLists.keys().next().value)
+  // Pair each list with its navigation without putting school data in the URL.
   wx.navigateTo({
-    url: url + '&recommendation=1',
+    url: url + '&recommendation=1&list_id=' + id,
     success(result) {
-      result.eventChannel.emit('recommendations', { groups, title, label, score })
-    }
+      result.eventChannel?.emit('recommendations', payload)
+    },
+    fail() { pendingLists.delete(id) }
   })
 }
 
 function openHistoricalSchools(context) {
   const { region, year, scenario, score } = context
   const fullMark = scenario?.total_full_mark
-  const range = score != null ? [score, score] : scenario?.total_range
+  const observed = typeof score === 'string' ? (score.trim() ? Number(score) : NaN) : score
+  const range = Number.isFinite(observed) ? [observed, observed] : scenario?.total_range
   const comparison = fullMark > 0 && range?.length === 2 && range.every(Number.isFinite)
     ? `&score_range=${range.join(',')}&full_mark=${fullMark}` : ''
   wx.navigateTo({
@@ -49,4 +63,19 @@ function openHistoricalSchools(context) {
   })
 }
 
-module.exports = { recommendationGroups, openRecommendations, openHistoricalSchools }
+function openResultSchool({ name, region, year, code, campus, scenario, boundary, historical = false }) {
+  if (!name) return
+  const params = [`name=${encodeURIComponent(name)}`, `region=${encodeURIComponent(admissionRegion(region))}`, `year=${year || 2027}`]
+  if (code) params.push('code=' + encodeURIComponent(code))
+  if (campus) params.push('campus=' + encodeURIComponent(campus))
+  if (historical) params.push('historical=1')
+  else {
+    params.push('saved_result=1')
+    const position = scenario?.estimated_rank_range
+    if (scenario?.position_available && position?.[0] > 0) params.push('position=' + position.join(','))
+    if (boundary?.[0] > 0 && boundary[1] >= boundary[0]) params.push('boundary=' + boundary.join(','))
+  }
+  wx.navigateTo({url: '/pages/school-detail/index?' + params.join('&')})
+}
+
+module.exports = { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool, takeRecommendations }

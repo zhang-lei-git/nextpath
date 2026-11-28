@@ -1,6 +1,6 @@
 const { request, track } = require('../../utils/request')
 const { admissionRegion } = require('../../utils/navigation')
-const { recommendationGroups, openRecommendations, openHistoricalSchools } = require('../../utils/recommendations')
+const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
 
 function formatRange(range) {
   if (!range || range.length !== 2) return ''
@@ -91,6 +91,7 @@ Page({
         ? (change.total_delta === 0 ? `与${change.previous_exam_name}分数相同`
           : `比${change.previous_exam_name}${change.total_delta > 0 ? '高' : '低'} ${Math.abs(change.total_delta)} 分`) : '',
       schoolChange: change?.school_scope_changed ? '学校建议范围和上次不同' : '',
+      referenceChange: change?.reference_change || dashboard.report_update || '',
       hasTarget: Boolean(dashboard.target_school),
       targetCurrent: targetReadout(activeTarget?.current_gap_rank_range, activeTarget?.current_relation),
       targetRelation: targetReadout(activeTarget?.projected_gap_rank_range, activeTarget?.projected_relation),
@@ -121,13 +122,19 @@ Page({
     const id = this.data.dashboard?.latest_exam?.id
     wx.navigateTo({ url: '/pages/analysis/index' + (id ? '?exam_id=' + encodeURIComponent(id) : '') })
   },
-  openTarget() { this.openSchool({ currentTarget: { dataset: { name: this.data.dashboard.target_school } } }) },
+  openTarget() {
+    const {target_school, cohort_year, admission_region, forecast} = this.data.dashboard
+    const target = forecast?.target_comparison
+    const boundary = target && target.school === target_school ? target.school_rank_range : null
+    openResultSchool({name:target_school, year:cohort_year, region:admission_region,
+      scenario:forecast?.current_snapshot, boundary, historical:!boundary})
+  },
   openSchool(event) {
     const { cohort_year: year, admission_region: region } = this.data.dashboard
     const key = event.currentTarget.dataset.scenario
     const scenario = key === 'projection' ? this.data.home?.projection : this.data.home?.current
-    const position = scenario?.position_available ? '&position=' + scenario.estimated_rank_range.join(',') : ''
-    wx.navigateTo({ url: `/pages/school-detail/index?name=${encodeURIComponent(event.currentTarget.dataset.name)}&year=${year}&region=${encodeURIComponent(admissionRegion(region))}${position}` })
+    const name = event.currentTarget.dataset.name
+    openResultSchool({name, year, region, scenario, boundary:scenario?.school_fit?.[name]?.rank_range})
   },
   goSchools(event) {
     const key = event.currentTarget.dataset.scenario

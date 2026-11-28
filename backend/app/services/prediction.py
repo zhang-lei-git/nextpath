@@ -334,6 +334,8 @@ class BaselinePredictionEngine:
             )
         elif target:
             target_summary = f"已记录目标 {target[0]}。待补全年级位置后，才能把孩子的位置与该校历史录取位置进行比较。{target[2]}。"
+        elif input_data.target_school:
+            target_summary = f"已记录目标 {input_data.target_school}。这所学校暂缺可比的录取位置。"
         else:
             target_summary = "尚未设定目标高中。先持续记录年级位置，后续可直接比较目标学校的历史录取位置。"
 
@@ -358,7 +360,7 @@ class BaselinePredictionEngine:
             data_sources=[
                 self._rank_reference_source(),
                 forecast.score_bridge_source or "年度计分方案待补充",
-                target[2] if target else "尚未选择目标学校",
+                target[2] if target else "目标校暂缺可比录取资料" if input_data.target_school else "尚未选择目标学校",
             ],
         )
 

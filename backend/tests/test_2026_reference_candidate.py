@@ -51,6 +51,9 @@ def test_candidate_refuses_incompatible_or_incomplete_score_coordinate():
     assert candidate._school_boundary('示例高中', 80547)
     assert candidate._school_boundary('旧记录高中', 80547) is None
     assert candidate.predict(replace(inputs(550), target_school='旧记录高中')).target_rank is None
+    report = candidate.build_report(replace(inputs(550), target_school='旧记录高中'))
+    assert '已记录目标 旧记录高中' in report.target_summary
+    assert '目标校暂缺可比录取资料' in report.data_sources
 
 
 def test_population_estimate_preserves_missing_target_and_replays(monkeypatch, tmp_path):

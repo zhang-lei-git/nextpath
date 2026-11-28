@@ -1,5 +1,5 @@
 const { request } = require('../../utils/request')
-const { recommendationGroups, openRecommendations, openHistoricalSchools } = require('../../utils/recommendations')
+const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
 const { buildReportView, schoolLevel } = require('../../utils/report-view')
 Page({
   data: { forecast: null, latest: null, targetSchool: null, schoolDetails:{}, year:2027, region:'西安', loading: true, loadError:false },
@@ -56,15 +56,20 @@ Page({
     finally { this.setData({ retrying:false }) }
   },
   retry() { this.loadResult() },
-  openTarget() { this.openSchool({currentTarget:{dataset:{school:this.data.targetSchool}}}) },
+  openTarget() {
+    const {targetSchool: name, schoolDetails, year, region, forecast} = this.data
+    const details = schoolDetails[name]
+    const target = forecast?.target_comparison
+    const boundary = target && target.school === name ? target.school_rank_range : null
+    openResultSchool({name, year, region, code:details?.school_code, campus:details?.campus,
+      scenario:forecast?.current_snapshot, boundary, historical:!boundary})
+  },
   openSchool(event) {
     const {school, group} = event.currentTarget.dataset
     const details = this.data.schoolDetails?.[school]
     const scenario = this.data.forecast?.[group || 'current_snapshot']
-    const position = scenario?.position_available ? '&position=' + scenario.estimated_rank_range.join(',') : ''
-    const code = details?.school_code ? '&code=' + encodeURIComponent(details.school_code) : ''
-    const campus = details?.campus ? '&campus=' + encodeURIComponent(details.campus) : ''
-    wx.navigateTo({url:`/pages/school-detail/index?name=${encodeURIComponent(school)}&year=${this.data.year}&region=${encodeURIComponent(this.data.region)}${code}${campus}${position}`})
+    openResultSchool({name:school, year:this.data.year, region:this.data.region, code:details?.school_code,
+      campus:details?.campus, scenario, boundary:scenario?.school_fit?.[school]?.rank_range})
   },
   openGroupSchools(event) {
     const group = this.data.groups.find(item => item.key === event.currentTarget.dataset.key)

@@ -1,16 +1,18 @@
 const { request } = require('../../utils/request')
+const { openResultSchool } = require('../../utils/recommendations')
 
 Page({
   data: { report: null, loading: true, loadError: false },
   async onLoad(options) {
     this.reportId = options.id
+    this.showSnapshot = options.snapshot === '1'
     await this.loadReport()
   },
   async loadReport() {
     this.setData({ loading: true, loadError: false })
     try {
       const report = await request({ path: `/reports/${this.reportId}` })
-      if (report.report_type === 'exam' && report.exam_id) {
+      if (report.report_type === 'exam' && report.exam_id && !this.showSnapshot && report.content?.is_latest_revision !== false) {
         wx.redirectTo({ url: `/pages/analysis/index?exam_id=${encodeURIComponent(report.exam_id)}` })
         return
       }
@@ -21,5 +23,9 @@ Page({
     } finally { this.setData({ loading: false }) }
   },
   retry() { this.loadReport() },
-  openRevision(event) { wx.navigateTo({url: `/pages/report-web/index?id=${event.currentTarget.dataset.id}`}) }
+  openTargetHistory() {
+    const target = this.data.report?.content?.target_location
+    if (target) openResultSchool({...target, historical:true})
+  },
+  openRevision(event) { wx.navigateTo({url: `/pages/report-web/index?id=${encodeURIComponent(event.currentTarget.dataset.id)}&snapshot=1`}) }
 })

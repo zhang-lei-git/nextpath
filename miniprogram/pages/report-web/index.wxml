@@ -47,9 +47,14 @@
       <view class="outcome-head"><text>{{item.title}}</text><view>{{item.scope}}</view></view>
       <view class="outcome-score">{{item.score}}</view>
       <view class="outcome-rank">{{item.rank}}</view>
-      <view class="tier-row" wx:for="{{item.groups}}" wx:for-item="group" wx:key="key"><text>{{group.label}}</text><view><text wx:for="{{group.schools}}" wx:for-item="school" wx:key="*this">{{school}} </text></view></view>
+      <block wx:if="{{item.position_available !== false}}">
+        <view class="tier-row" wx:for="{{item.groups}}" wx:for-item="group" wx:key="key"><text>{{group.label}}</text><view><text wx:for="{{group.schools}}" wx:for-item="school" wx:key="*this">{{school}} </text><text wx:if="{{!group.schools.length}}">{{group.key === 'safe' ? '现有资料下，暂无留有保档余量的学校' : '暂无符合条件的学校'}}</text></view></view>
+      </block>
       <view class="outcome-target" wx:if="{{item.target}}">{{item.target}}</view>
     </view>
+  </view>
+  <view class="action-row action-row-end" wx:if="{{report.content.target_location}}">
+    <button class="action-link" bindtap="openTargetHistory">查看目标校往年资料 ›</button>
   </view>
 
   <view class="section-title" wx:if="{{report.content.subjects.length}}">学科结构</view>

@@ -15,8 +15,8 @@
     <view wx:for="{{shownGroups}}" wx:for-item="tier" wx:key="key" class="group-tier">
       <view class="group-index {{tier.key}}"><text>{{tier.label}}</text><text class="group-count">{{tier.count}} 所</text></view>
       <view class="group-names">
-        <button wx:for="{{tier.rows}}" wx:for-item="school" wx:key="name" class="group-school" data-name="{{school.name}}" data-code="{{school.code}}" data-campus="{{school.campus}}" bindtap="open"><view><view>{{school.name}}</view><view class="muted" wx:if="{{school.summary}}">{{school.summary}}</view></view><text>›</text></button>
-        <view wx:if="{{!tier.count}}" class="note">这一档暂无符合筛选条件的学校</view>
+        <button wx:for="{{tier.rows}}" wx:for-item="school" wx:key="name" class="group-school" data-name="{{school.name}}" data-code="{{school.code}}" data-campus="{{school.campus}}" data-tier="{{tier.key}}" bindtap="open"><view><view>{{school.name}}</view><view class="muted" wx:if="{{school.summary}}">{{school.summary}}</view></view><text>›</text></button>
+        <view wx:if="{{!tier.count}}" class="note">{{tier.key === 'safe' && !filters.district && !filters.ownership ? '现有资料下，暂无留有保档余量的学校' : '这一档暂无符合筛选条件的学校'}}</view>
       </view>
     </view>
     <button class="secondary-button" bindtap="browseSchools">查找其他学校</button>

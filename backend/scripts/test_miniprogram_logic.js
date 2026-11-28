@@ -103,13 +103,13 @@ async function verifyHomeRetries() {
     wx:{getStorageSync(){throw Error('模拟本地存储错误');}}
   });
   const dashboard = {
-    profile_complete:true,latest_exam:{name:'三模',total_score:529.5,analysis_status:'completed'},report_update:'资料有更新',report_id:'report',
+    profile_complete:true,latest_exam:{name:'三模',total_score:529.5,analysis_status:'completed'},change_summary:{reference_change:'招生资料有更新'},report_id:'report',
     forecast:{current_snapshot:{position_available:true},reasonable_projection:{position_available:true}}
   };
   responses.push(requestFailure, ({success})=>success({statusCode:200,data:dashboard}));
   await liveHome.loadDashboard();
   assert.equal(requested,2); assert.equal(liveHome.data.home.cards.length,2);
-  assert.ok(!('referenceChange' in liveHome.data.home)); assert.equal(liveHome.data.loadError,false); checks++;
+  assert.equal(liveHome.data.home.referenceChange,'招生资料有更新'); assert.equal(liveHome.data.loadError,false); checks++;
   responses.push(({success})=>success({statusCode:502,data:null}),requestFailure);
   await liveHome.loadDashboard();
   assert.equal(requested,4); assert.equal(liveHome.data.home.cards.length,2);

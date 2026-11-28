@@ -31,6 +31,7 @@
           <button class="action-link" wx:if="{{dashboard.latest_exam.analysis_status === 'failed'}}" bindtap="retryAnalysis" disabled="{{retrying}}" loading="{{retrying}}">重试本次分析</button>
         </view>
       </view>
+      <view class="home-change" wx:if="{{home.referenceChange}}">{{home.referenceChange}}</view>
       <view class="result-card" wx:for="{{home.cards}}" wx:for-item="result" wx:key="key">
         <view class="result-head">
           <view class="result-title">{{result.title}}</view>
@@ -45,11 +46,11 @@
             <view class="tier-label {{tier.key}}">{{tier.label}}</view>
             <view class="tier-schools">
               <button class="school-row" wx:for="{{tier.schools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="{{result.key}}" bindtap="openSchool"><text>{{school}}</text><text class="home-chevron">›</text></button>
-              <view wx:if="{{!tier.count}}" class="tier-empty">暂无符合条件的学校</view>
+              <view wx:if="{{!tier.count}}" class="tier-empty">{{tier.key === 'safe' ? '现有资料下，暂无留有保档余量的学校' : '暂无符合条件的学校'}}</view>
             </view>
           </view>
         </view>
-        <view class="result-unavailable" wx:else>这组成绩暂缺可换算的区域位次，冲稳保暂无法判断。</view>
+        <view class="result-unavailable" wx:else>{{result.scenario.school_discovery_message || '这组成绩暂缺可换算的区域位次，冲稳保暂无法判断。'}}</view>
         <view class="result-more action-row" wx:if="{{result.count}}">
           <view class="action-content muted">本组 {{result.count}} 所</view>
           <button class="action-link" bindtap="goSchools" data-scenario="{{result.key}}">查看更多 ›</button>

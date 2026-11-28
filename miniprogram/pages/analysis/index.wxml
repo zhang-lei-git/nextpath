@@ -12,6 +12,7 @@
     <button data-section="actions" bindtap="section" wx:if="{{view.actions.length > 0}}">下一步</button>
   </view>
   <view class="report-main">
+  <view class="report-note" wx:if="{{result.change_summary.reference_change || result.report_update}}">{{result.change_summary.reference_change || result.report_update}}</view>
   <view class="card scenario" wx:if="{{loading && !latest}}">正在读取本次报告</view>
   <view class="card scenario action-row action-row-wrap" wx:if="{{loadError}}">
     <view class="action-content">暂时无法加载本次报告。</view>
@@ -65,14 +66,14 @@
                 <button class="report-school" wx:for="{{tier.schools}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" data-group="{{group.key}}" bindtap="openSchool">
                   <view class="action-content"><view>{{school}}</view><view class="report-note">{{schoolDetails[school].level}}{{schoolDetails[school].district ? ' · ' + schoolDetails[school].district : ''}}{{schoolDetails[school].ownership ? ' · ' + schoolDetails[school].ownership : ''}}</view></view><text>›</text>
                 </button>
-                <view class="report-note" wx:if="{{tier.count === 0}}">暂无符合条件的学校</view>
+                <view class="report-note" wx:if="{{tier.count === 0}}">{{tier.key === 'safe' ? '现有资料下，暂无留有保档余量的学校' : '暂无符合条件的学校'}}</view>
               </view>
             </view>
             <view class="action-row action-row-end" wx:if="{{group.total > 0}}"><button class="action-link" data-key="{{group.key}}" bindtap="openGroupSchools">查看本组全部 {{group.total}} 所 ›</button></view>
           </view>
           <view class="report-group" wx:elif="{{group.observed !== null || group.scenario.total_range}}">
             <view class="report-group-title tint">{{group.title}}</view>
-            <view class="report-explain">这组成绩暂缺可换算的区域位次，冲稳保暂无法判断。</view>
+            <view class="report-explain">{{group.scenario.school_discovery_message || '这组成绩暂缺可换算的区域位次，冲稳保暂无法判断。'}}</view>
             <view class="action-row action-row-end"><button class="action-link" data-key="{{group.key}}" bindtap="findHistoricalSchools">按校名查往年统招 ›</button></view>
           </view>
         </block>
