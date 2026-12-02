@@ -3,6 +3,7 @@ const { admissionRegion } = require('./navigation')
 const TIERS = [['reach', '冲'], ['match', '稳'], ['safe', '保']]
 const pendingLists = new Map()
 let nextList = 0
+function clearRecommendations() { pendingLists.clear() }
 
 function takeRecommendations(id) {
   const payload = pendingLists.get(id)
@@ -29,7 +30,7 @@ function recommendationGroups(scenario, preview = false) {
 }
 
 function openRecommendations(scenario, context) {
-  const { title = '', label = '', score = '', region, year } = context
+  const { title = '', label = '', score = '', region, year, example = false } = context
   const range = scenario?.estimated_rank_range
   const interval = range?.[0] > 0 && range[1] >= range[0]
     ? `&rank_low=${range[0]}&rank_high=${range[1]}&rank=${Math.round((range[0] + range[1]) / 2)}` : ''
@@ -37,7 +38,7 @@ function openRecommendations(scenario, context) {
   const names = groups.flatMap(group => group.schools)
   const url = `/pages/schools/index?year=${year || 2027}&region=${encodeURIComponent(admissionRegion(region))}${interval}`
   if (!names.length && !title) return wx.navigateTo({ url })
-  const payload = { groups, title, label, score }
+  const payload = { groups, title:example ? '示例 · ' + title : title, label, score, example }
   const id = String(++nextList)
   pendingLists.set(id, payload)
   if (pendingLists.size > 8) pendingLists.delete(pendingLists.keys().next().value)
@@ -78,4 +79,4 @@ function openResultSchool({ name, region, year, code, campus, scenario, boundary
   wx.navigateTo({url: '/pages/school-detail/index?' + params.join('&')})
 }
 
-module.exports = { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool, takeRecommendations }
+module.exports = { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool, takeRecommendations, clearRecommendations }

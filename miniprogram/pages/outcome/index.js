@@ -7,6 +7,7 @@ function optionalNumber(value) {
 Page({
   data: {loading:true, busy:false, error:'', result:null, options:[], examIndex:-1, score:'', rank:'', count:'', agreed:false},
   async onLoad() {
+    if (!getApp().isSignedIn()) { wx.reLaunch({url:'/pages/home/index'}); return }
     try {
       const result = await request({path:'/profile/outcome'})
       const prior = result.submission?.cohort_year === result.cohort_year ? result.submission : null

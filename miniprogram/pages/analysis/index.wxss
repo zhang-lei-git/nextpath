@@ -36,3 +36,5 @@
 .target-comparison,.report-action { margin-top:14rpx; padding-top:14rpx; border-top:1rpx solid var(--line); font-size:max(13px,25rpx); }
 
 .report-group-title.tint { padding:16rpx; background:var(--summary-bg); border-radius:16rpx; }
+
+.example-banner { padding: 15rpx 28rpx; background: var(--summary-bg); color: var(--brand-strong); font-size:26rpx; }

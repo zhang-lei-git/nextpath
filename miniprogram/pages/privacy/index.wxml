@@ -3,7 +3,7 @@
   <view class="page-title">隐私说明</view>
   <view class="card policy">
     <view class="policy-title">我们会收集什么</view>
-    <view class="policy-copy">为了提供升学位置分析，你可以主动填写孩子称呼、所在初中、年级、考试成绩和排名。上传成绩图片只用于识别本次成绩。</view>
+    <view class="policy-copy">示例和公开查校无需登录。微信登录时使用 OpenID 区分账号。为了提供升学位置分析，你可以主动填写孩子称呼、所在初中、年级、考试成绩和排名。上传成绩图片只用于识别本次成绩。</view>
     <view class="policy-title">数据怎么使用</view>
     <view class="policy-copy">成绩和档案只用于生成你孩子的成绩变化、升学范围和分析报告。未经过你的单独同意，不用于模型训练或对外共享。</view>
     <view class="policy-title">自愿分享中考结果</view>

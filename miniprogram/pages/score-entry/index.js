@@ -37,6 +37,7 @@ Page({
     profileGradeSize: '', showSubjects:false, inclusivePreview:'', specialFullMark:''
   },
   async onLoad(options) {
+    if (!getApp().isSignedIn()) { wx.reLaunch({url:'/pages/home/index'}); return }
     track('entry_open')
     this.draftKey = `nextpath-score-draft-${getApp().globalData.accessToken.slice(-12)}-${options.id || 'new'}`
     const draft = wx.getStorageSync(this.draftKey)
@@ -80,7 +81,7 @@ Page({
   onUnload() { this.saveDraft() },
   saveDraft() {
     const { form, specialPrompt, specialFullMark, showSubjects, ocrReady, cultureReview } = this.data
-    if (!this.saved && this.draftKey) wx.setStorageSync(this.draftKey, {
+    if (!this.saved && this.draftKey && getApp().isSignedIn() && this.draftKey.startsWith('nextpath-score-draft-' + getApp().globalData.accessToken.slice(-12) + '-')) wx.setStorageSync(this.draftKey, {
       form, submissionKey: this.submissionKey,
       confirmation: { specialPrompt, specialFullMark, showSubjects, ocrReady, cultureReview, manualTotal: this.manualTotal }
     })
@@ -167,7 +168,7 @@ Page({
       this.saved = true
       track('save_success')
       wx.removeStorageSync(this.draftKey)
-      setTimeout(() => wx.redirectTo({ url: `/pages/analysis/index?exam_id=${savedExam.id}` }), 300)
+      setTimeout(() => wx.redirectTo({ url: `/pages/analysis/index?exam_id=${savedExam.id}${this.isFirstExam && !this.data.examId ? '&first=1' : ''}` }), 300)
     } catch (error) { track('save_failure'); wx.showToast({ title: error.message, icon: 'none' }) }
     finally { this.setData({ saving: false }) }
   },
@@ -257,6 +258,7 @@ Page({
   async loadProfileDefaults() {
     try {
       const defaults = await request({ path: '/exams/entry-defaults' })
+      this.isFirstExam = defaults.has_exams === false
       if (defaults.has_exams) {
         track('repeat_entry')
         const gradeSize = defaults.grade_size ? String(defaults.grade_size) : ''

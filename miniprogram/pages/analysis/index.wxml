@@ -1,4 +1,5 @@
 <view class="report-page">
+  <view wx:if="{{example}}" class="example-banner">示例报告 · 虚构成绩，仅展示分析方式。参考2026年公开历史资料，学校建议属于示例。</view>
   <view class="report-hero" wx:if="{{latest}}">
     <view class="hero-meta"><text>{{latest.name}}升学报告</text><text>{{result.cohort_year}} 届 · {{rankRegion}}</text></view>
     <view class="hero-title">{{view.headline}}</view>
@@ -92,6 +93,7 @@
         <view class="report-action" wx:for="{{view.actions}}" wx:key="title"><view class="report-group-title">{{item.title}}</view><view class="report-explain">{{item.detail}}</view></view>
       </view>
     </block>
-    <button wx:if="{{latest}}" class="primary-button" bindtap="recordNext">录入下一次成绩</button>
+    <view class="report-note" wx:if="{{first && latest.analysis_status === 'completed' && forecast}}">下次模考再录一次，就能比较分数、名次和看校范围的变化。</view>
+    <button wx:if="{{latest}}" class="primary-button" bindtap="recordNext">{{example ? "录入我家孩子的成绩" : "录入下一次成绩"}}</button>
   </view>
 </view>

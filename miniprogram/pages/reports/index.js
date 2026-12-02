@@ -2,7 +2,7 @@ const { request } = require('../../utils/request')
 
 Page({
   data: { reports: [], loading: true },
-  onShow() { this.load() },
+  onShow() { if (!getApp().isSignedIn()) { wx.reLaunch({url:'/pages/home/index'}); return } this.load() },
   async load() {
     this.setData({ loading: true })
     try {

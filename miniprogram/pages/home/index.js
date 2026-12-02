@@ -1,3 +1,4 @@
+const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request, track } = require('../../utils/request')
 const { admissionRegion } = require('../../utils/navigation')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
@@ -26,7 +27,7 @@ function examLabel(name) {
 }
 
 Page({
-  data: { dashboard: null, home: null, loading: true, loadError: false },
+  data: { guest:false, dashboard: null, home: null, loading: true, loadError: false },
 
   onShow() {
     this.visible = true
@@ -37,7 +38,12 @@ Page({
     clearTimeout(this.pollTimer)
     const ticket = (this.loadTicket || 0) + 1
     this.loadTicket = ticket
-    this.setData({ loading: true, loadError: false })
+    if (!signedIn()) {
+      this.viewTracked = false
+      this.setData({guest:true,dashboard:null,home:null,loading:false,loadError:false,loadErrorText:''})
+      return
+    }
+    this.setData({ guest:false, loading: true, loadError: false })
     try {
       const dashboard = await request({ path: '/dashboard', retryRead: true })
       if (ticket !== this.loadTicket) return
@@ -114,10 +120,8 @@ Page({
       this.setData({ retrying: false })
     }
   },
-  goToEntry() {
-    if (!this.data.dashboard?.profile_complete) return this.showProfile()
-    wx.navigateTo({ url: '/pages/score-entry/index' })
-  },
+  goToEntry() { return startEntry() },
+  openExample() { wx.navigateTo({url:'/pages/analysis/index?example=1'}) },
   goToAnalysis() {
     const id = this.data.dashboard?.latest_exam?.id
     wx.navigateTo({ url: '/pages/analysis/index' + (id ? '?exam_id=' + encodeURIComponent(id) : '') })
@@ -145,7 +149,7 @@ Page({
     openRecommendations(scenario, { region, year, title: card?.title, label: card?.label, score: card?.score })
   },
   findSchools() {
-    const { cohort_year: year, admission_region: region } = this.data.dashboard
+    const { cohort_year: year, admission_region: region } = this.data.dashboard || {cohort_year:2027,admission_region:'西安城六区'}
     wx.navigateTo({ url: `/pages/schools/index?year=${year}&region=${encodeURIComponent(admissionRegion(region))}&browse=1` })
   },
   findHistoricalSchools(event) {

@@ -3,7 +3,18 @@
     <view class="home-title">中考升学</view>
     <view class="home-meta" wx:if="{{dashboard.profile_complete}}">{{dashboard.cohort_year}} 届 · {{dashboard.admission_region}}</view>
   </view>
-  <view class="home-state card" wx:if="{{loading && !dashboard}}">正在整理孩子的升学信息…</view>
+  <block wx:if="{{guest}}">
+    <view class="home-state card">
+      <view class="home-state-title">孩子升学，心里有底</view>
+      <view class="home-meta">记录每次模考，了解孩子的位置和高中选择。</view>
+    </view>
+    <view class="result-card">
+      <view class="result-head"><view class="home-meta">示例 · 两次模考</view><view class="result-title">比上次多 12 分</view><view class="home-meta">班级名次 第 26 → 20 名</view></view>
+      <view class="home-state"><view class="home-meta">看看这次变化对升学意味着什么。</view><button class="primary-button" bindtap="openExample">看一份模考分析示例 ›</button></view>
+    </view>
+    <view class="card home-state action-row"><button class="action-link" bindtap="findSchools">查高中 ›</button><button class="action-link" bindtap="goToEntry">录入成绩 ›</button></view>
+  </block>
+  <view class="home-state card" wx:if="{{loading && !dashboard && !guest}}">正在整理孩子的升学信息…</view>
   <view class="home-state card action-row action-row-wrap" wx:if="{{loadError}}">
     <view class="action-content">{{loadErrorText}}</view>
     <button class="action-link" bindtap="retry">重新加载</button>

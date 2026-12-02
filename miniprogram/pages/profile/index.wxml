@@ -1,4 +1,10 @@
 <view class="page">
+  <block wx:if="{{guest}}">
+    <view class="page-title">我的</view>
+    <view class="form card"><view class="field"><view class="label">登录后保存孩子的成绩和报告</view><button class="primary-button" bindtap="login">微信登录</button></view>
+    <view class="action-row"><view>隐私说明</view><button class="action-link" bindtap="showPrivacy">查看 ›</button></view></view>
+  </block>
+  <block wx:elif="{{profileReady}}">
   <view class="page-title">孩子档案</view>
   <view class="form card">
     <view class="field"><view class="label">孩子称呼</view><input placeholder="例如：小远" value="{{form.student_name}}" data-key="student_name" bindinput="input" /></view>
@@ -31,7 +37,10 @@
     <view class="action-row"><view class="action-content">孩子的数据</view><button class="action-link" bindtap="exportData">导出数据 ›</button></view>
     <view class="action-row"><view class="action-content">隐私说明</view><button class="action-link" bindtap="showPrivacy">查看说明 ›</button></view>
     <view class="action-row"><view class="action-content">孩子的全部档案、成绩和报告</view><button class="action-link delete-data" bindtap="deleteData">删除数据</button></view>
+    <view class="action-row"><button class="action-link" bindtap="logout">退出登录</button></view>
   </view>
+  </block>
+  <view wx:else class="card">正在读取档案，若长时间未加载，请返回首页重试。</view>
 </view>
 
 <bottom-nav current="profile" />

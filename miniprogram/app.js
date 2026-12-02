@@ -6,20 +6,35 @@ App({
     this.globalData.accessToken = wx.getStorageSync('nextpath_access_token') || ''
     this.globalData.privacyAccepted = wx.getStorageSync('nextpath_privacy_version') === PRIVACY_VERSION
   },
-  whenIdentityReady() {
-    if (this.globalData.accessToken && this.globalData.privacyAccepted) return Promise.resolve()
-    this.openLogin()
-    return Promise.reject(new Error('请先同意隐私说明并完成微信登录'))
+  isSignedIn() {
+    return Boolean(this.globalData.accessToken && this.globalData.privacyAccepted)
   },
-  openLogin() {
-    const pages = getCurrentPages()
-    if (!pages.length || pages[pages.length - 1].route !== 'pages/login/index') wx.reLaunch({ url: '/pages/login/index' })
+  whenIdentityReady() {
+    if (this.isSignedIn()) return Promise.resolve()
+    const error = new Error('请先登录后使用个人成绩服务')
+    error.status = 401
+    return Promise.reject(error)
+  },
+  openLogin(intent = 'home') {
+    wx.navigateTo({ url: '/pages/login/index?intent=' + (intent === 'entry' ? 'entry' : 'home') })
   },
   clearIdentity() {
+    const token = this.globalData.accessToken
     this.globalData.accessToken = ''
     this.globalData.privacyAccepted = false
     wx.removeStorageSync('nextpath_access_token')
     wx.removeStorageSync('nextpath_privacy_version')
+    const prefix = token ? 'nextpath-score-draft-' + token.slice(-12) + '-' : ''
+    if (prefix && wx.getStorageInfoSync) {
+      for (const key of wx.getStorageInfoSync().keys || []) {
+        if (key.startsWith(prefix)) wx.removeStorageSync(key)
+      }
+    }
+    require('./utils/recommendations').clearRecommendations()
+  },
+  leavePersonalService() {
+    this.clearIdentity()
+    wx.reLaunch({ url: '/pages/home/index' })
   },
   async login() {
     if (this.loginPromise) return this.loginPromise

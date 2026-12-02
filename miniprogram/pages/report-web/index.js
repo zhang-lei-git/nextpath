@@ -4,6 +4,7 @@ const { openResultSchool } = require('../../utils/recommendations')
 Page({
   data: { report: null, loading: true, loadError: false },
   async onLoad(options) {
+    if (!getApp().isSignedIn()) { wx.reLaunch({url:'/pages/home/index'}); return }
     this.reportId = options.id
     this.showSnapshot = options.snapshot === '1'
     await this.loadReport()

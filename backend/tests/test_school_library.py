@@ -8,7 +8,8 @@ def test_library_revision_review_publish_preserves_other_schools_and_history(mon
     monkeypatch.setattr(settings,'data_admin_key','library-qa')
     h={'X-Data-Admin-Key':'library-qa'};region='学校库验收-'+uuid4().hex
     with TestClient(app) as client:
-        evidence=client.post('/api/v1/data/evidence',headers=h,json={'title':'学校官方档案'}).json()['id']
+        evidence=client.post('/api/v1/data/evidence',headers=h,json={'title':'学校官方档案',
+            'file_path':'internal/sample.pdf','excerpt':'内部资料摘录','url':'https://example.org/school'}).json()['id']
         def basic(name,code):
             f=client.post('/api/v1/data/facts',headers=h,json={'fact_type':'school','entity_name':name,'field':'学校基本信息',
                 'region':region,'reference_year':2026,'scope':{'school_code':code,'campus':'本部'},
@@ -45,6 +46,9 @@ def test_library_revision_review_publish_preserves_other_schools_and_history(mon
         assert preview['after']['address']=='核验地址'
         consumer=lambda:client.get('/api/v1/data/consumer/schools/甲高中',params={'region':region,'reference_year':2027}).json()['facts']
         assert not any(f['value'].get('address') for f in consumer())
+        public_evidence=consumer()[0]['evidence'][0]
+        assert public_evidence['file_path'] is None and public_evidence['excerpt'] is None
+        assert public_evidence['url']=='https://example.org/school'
         assert client.post(f'/api/v1/data/school-revisions/{fid}/publish',headers=h).status_code==200
         assert client.post(f'/api/v1/data/school-revisions/{fid}/publish',headers=h).json()['already_published']
         assert consumer()[0]['value']['address']=='核验地址'

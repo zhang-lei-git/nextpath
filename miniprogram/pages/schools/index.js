@@ -24,6 +24,16 @@ Page({
     this.setData({ region, year, historical, scoreRange: historical ? decodeOption(options.score_range) : '',
       fullMark: historical ? Number(options.full_mark) || 0 : 0, rank: options.rank || '', rankLow, rankHigh, rankText,
       band: options.browse === '1' ? 'all' : 'nearby', filtersOpen: options.browse === '1' })
+    if (options.example === '1') {
+      const result = require('../../utils/guest-example')
+      const current = options.group !== 'reasonable_projection'
+      const scenario = result.forecast[current ? 'current_snapshot' : 'reasonable_projection']
+      this.showRecommendations({groups:recommendationGroups(scenario), example:true,
+        title:current ? '示例 · 按现在的成绩看' : '示例 · 按中考预估看',
+        label:current ? '本次成绩' : '预计中考',
+        score:current ? result.latest_exam.total_score : scenario.total_range?.join('–')})
+      return
+    }
     if (options.recommendation === '1') {
       this.setData({ recommendation: true, loading: true })
       const payload = options.list_id && takeRecommendations(options.list_id)
@@ -53,10 +63,10 @@ Page({
     return this.search()
   },
 
-  showRecommendations({ groups, title = '', label = '', score = '' }) {
+  showRecommendations({ groups, title = '', label = '', score = '', example = false }) {
     clearTimeout(this.groupTimer)
     const total = groups.reduce((sum, group) => sum + group.schools.length, 0)
-    this.setData({ groups, groupTitle: title, scoreLabel: label, score, total, recommendation: true, loading: false, message: '' })
+    this.setData({ example, groups, groupTitle: title, scoreLabel: label, score, total, recommendation: true, loading: false, message: '' })
     this.applyGroupFilters()
     this.loadDirectory()
     if (title && wx.setNavigationBarTitle) wx.setNavigationBarTitle({ title })
@@ -176,7 +186,7 @@ Page({
       const {year, region, rankLow, rankHigh} = this.data
       const boundary = this.data.groups.find(group => group.key === tier)?.fit?.[name]?.rank_range
       return openResultSchool({name, year, region, code, campus, boundary,
-        scenario:{position_available:Boolean(rankLow && rankHigh),estimated_rank_range:[rankLow,rankHigh]}})
+        historical:this.data.example, scenario:{position_available:Boolean(rankLow && rankHigh),estimated_rank_range:[rankLow,rankHigh]}})
     }
     const identity = [code && 'code=' + encodeURIComponent(code), campus && 'campus=' + encodeURIComponent(campus)].filter(Boolean)
     const historical = this.data.historical

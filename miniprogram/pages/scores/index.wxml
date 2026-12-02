@@ -3,7 +3,7 @@
 
   <view class="empty card" wx:if="{{loading && !exams.length}}">正在读取成绩记录</view>
   <view class="empty card action-row action-row-wrap" wx:elif="{{loadError}}"><view class="action-content">暂时无法读取成绩</view><button class="action-link" bindtap="load">重新加载</button></view>
-  <view class="empty card" wx:elif="{{!exams.length}}">还没有成绩。录入一次后就能看到升学范围。</view>
+  <view class="empty card" wx:elif="{{!exams.length}}">{{guest ? '登录后可以保存自己的成绩记录，也可以先返回首页体验示例。' : '还没有成绩。录入一次后就能看到升学范围。'}}</view>
 
   <view class="trend-section" wx:if="{{points.length > 1}}">
     <view class="section-title">成绩变化趋势</view>

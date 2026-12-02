@@ -615,7 +615,34 @@ async def search_schools(
     school_stage: str = Query(pattern="^(junior|senior)$"),
     session: AsyncSession = Depends(get_session),
 ) -> ConsumerDataResponse:
-    return await DataService(session).search_schools(region, reference_year, query, school_stage)
+    response = await DataService(session).search_schools(region, reference_year, query, school_stage)
+    return _public_school_response(response)
+
+
+def _public_school_response(response: ConsumerDataResponse) -> ConsumerDataResponse:
+    """Return the public school view without internal evidence attachments or review metadata."""
+    scope_fields = {'school_code', 'campus', 'batch', 'admission_type', 'admission_unit', 'evidence_kind',
+                    'plan_category', 'source_page', 'source_row', 'kind'}
+    value_fields = {
+        'school_stage', 'short_name', 'aliases', 'level', 'ownership', 'district', 'school_code', 'campus',
+        'summary', 'address', 'phone', 'website', 'boarding', 'tuition', 'management', 'transport', 'tags',
+        'batch', 'classes', 'note', 'cohort_year', 'sample_size', 'statistical_scope', 'first_tier_rate',
+        'six_hundred_rate', 'high_score_count', 'double_first_class_rate', 'undergraduate_rate',
+        'score', 'score_range', 'full_mark', 'rank', 'rank_kind', 'source', 'source_title', 'source_url',
+        'published_on', 'total_plan', 'enrollment', 'plan', 'count', 'unified', 'directional',
+        'featured_quota', 'featured_within_unified', 'directional_category', 'quota_to_school',
+        'remaining_seats', 'filing_threshold', 'eligibility', 'application_date', 'application_hours', 'track',
+        'round', 'partner', 'source_name_raw', 'quotaToSchool', 'featuredQuota', 'specialSports',
+        'specialArts', 'otherPlan', 'featuredDescription', 'sports', 'arts', 'year', 'firstTierRate',
+        'sixHundredRate', 'highScoreCount', 'doubleFirstClassRate', 'undergraduateRate',
+    }
+    for fact in response.facts:
+        fact.scope = {key: value for key, value in fact.scope.items() if key in scope_fields}
+        fact.value = {key: value for key, value in fact.value.items() if key in value_fields}
+        for evidence in fact.evidence:
+            evidence.file_path = None
+            evidence.excerpt = None
+    return response
 
 
 @router.get("/consumer/schools/{school_name}", response_model=ConsumerDataResponse)
@@ -639,8 +666,8 @@ async def consume_school(
     reference = legacy_school(school_name, code, site) if basic and region == '西安' else None
     options = await service.school_options(region, reference_year, None, query=school_name, band='all') if basic else {}
     rank_range = next((row.get('rank_range') for row in options.get('schools', []) if row['name'] == school_name), None)
-    return ConsumerDataResponse(release=response.release, facts=matching,
-                                historical_school_reference=reference, school_rank_range=rank_range)
+    return _public_school_response(ConsumerDataResponse(release=response.release, facts=matching,
+                                historical_school_reference=reference, school_rank_range=rank_range))
 
 
 @router.get("/consumer/admissions", response_model=ConsumerDataResponse)

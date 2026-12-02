@@ -1,7 +1,9 @@
+const { signedIn } = require('../../utils/onboarding')
 const { request } = require('../../utils/request')
 
 Page({
   data: {
+    guest:false, profileReady:false,
     form: { student_name: '', junior_school: '', grade: '初三', cohort_year: 2027, class_type_raw: '', class_type_standard: '未知', target_school: '' },
     grades: ['初一', '初二', '初三'], gradeIndex: 2, saving: false,
     regions: ['西安城六区', '西咸新区', '周边县区'], regionIndex: 0,
@@ -10,13 +12,19 @@ Page({
     juniorMatches: [], targetMatches: []
   },
   async onShow() {
+    if (!signedIn()) {
+      this.setData({guest:true,profileReady:false,canShareOutcome:false,juniorMatches:[],targetMatches:[]})
+      return
+    }
     try {
       const result = await request({path:'/profile/outcome'})
       this.setData({canShareOutcome: Boolean(result.submission || result.exams.length)})
     } catch (_) {}
   },
   openOutcome() { wx.navigateTo({url:'/pages/outcome/index'}) },
-  async onLoad() {
+  async onLoad(options = {}) {
+    this.intent = options.intent === 'entry' ? 'entry' : 'home'
+    if (!signedIn()) { this.setData({guest:true}); return }
     try {
       const profile = await request({ path: '/profile' })
       const form = {
@@ -28,7 +36,7 @@ Page({
         target_school: profile.target_school || ''
       }
       this.setData({
-        form,
+        form, guest:false, profileReady:true,
         gradeIndex: this.data.grades.indexOf(form.grade),
         classTypeIndex: Math.max(0, this.data.classTypes.indexOf(form.class_type_standard)),
         cohortIndex: Math.max(0, this.data.cohorts.indexOf(form.cohort_year)),
@@ -36,6 +44,8 @@ Page({
       })
     } catch (_) { wx.showToast({ title: '暂时无法读取档案', icon: 'none' }) }
   },
+  login() { getApp().openLogin('home') },
+  logout() { getApp().leavePersonalService() },
   input(event) {
     const key = event.currentTarget.dataset.key
     const value = event.detail.value
@@ -82,6 +92,7 @@ Page({
     this.setData({ 'form.class_type_standard': this.data.classTypes[classTypeIndex], classTypeIndex })
   },
   async save() {
+    if (!signedIn() || !this.data.profileReady) return
     const form = this.data.form
     if (!form.student_name.trim() || !form.junior_school.trim()) {
       wx.showToast({ title: '请填写孩子称呼和所在初中', icon: 'none' }); return
@@ -90,7 +101,7 @@ Page({
     try {
       await request({ path: '/profile', method: 'PUT', data: form })
       wx.showToast({ title: '档案已保存', icon: 'success' })
-      setTimeout(() => wx.redirectTo({ url: '/pages/home/index' }), 400)
+      setTimeout(() => wx.redirectTo({ url: this.intent === 'entry' ? '/pages/score-entry/index' : '/pages/home/index' }), 400)
     } catch (error) { wx.showToast({ title: error.message, icon: 'none' }) }
     finally { this.setData({ saving: false }) }
   },

@@ -1,7 +1,9 @@
+const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request } = require('../../utils/request')
 
 Page({
   data: {
+    guest:false,
     exams: [],
     points: [],
     loading: true, loadError:false,
@@ -14,7 +16,8 @@ Page({
   },
   onShow() { this.load() },
   async load() {
-    this.setData({ loading: true, loadError:false })
+    if (!signedIn()) { this.setData({guest:true,exams:[],points:[],loading:false,loadError:false}); return }
+    this.setData({guest:false,loading:true,loadError:false})
     try {
       const exams = await request({ path: '/exams' })
       let points = []
@@ -54,7 +57,7 @@ Page({
     this.setData({ chartTitle: titles[this.data.activeTab] || '' })
   },
   switchRankScope(event) { this.setData({ rankScope: event.currentTarget.dataset.scope, activeTab: 'rank' }); this.updateChartTitle() },
-  add() { wx.navigateTo({ url: '/pages/score-entry/index' }) },
+  add() { return startEntry() },
   result(event) { wx.navigateTo({url:`/pages/analysis/index?exam_id=${event.currentTarget.dataset.id}`}) },
   edit(event) { wx.navigateTo({ url: `/pages/score-entry/index?id=${event.currentTarget.dataset.id}` }) },
   goHome() { wx.redirectTo({ url: '/pages/home/index' }) },
