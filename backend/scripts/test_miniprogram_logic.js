@@ -145,26 +145,34 @@ async function verifyDeletingScore() {
   let modal;
   const calls = [];
   const cleared = [];
-  const scores = page('pages/scores/index.js', {
-    require:name=>name.endsWith('/onboarding') ? {signedIn:()=>true} : {
-      request:async({path,method})=>{calls.push([path,method]);return path.endsWith('/trend') ? {points:[]} : []}
-    },
-    wx:{showModal:options=>{modal = options},showToast(){},removeStorageSync:key=>cleared.push(key)}
+  let wentBack = false;
+  const edit = page('pages/score-entry/index.js', {
+    require:()=>({request:async({path,method})=>{calls.push([path,method])}}),
+    getCurrentPages:()=>[{route:'pages/scores/index'},{route:'pages/score-entry/index'}],
+    wx:{showModal:options=>{modal = options},showToast(){},navigateBack(){wentBack = true},removeStorageSync:key=>cleared.push(key)}
   });
-  scores.setData({loading:false,exams:[{id:'exam-1',name:'一模'}],points:[{exam_id:'exam-1'}]});
-  const event = {currentTarget:{dataset:{id:'exam-1'}}};
-  scores.confirmDelete(event);
+  assert.ok(!fs.readFileSync(path.join(root,'pages/scores/index.wxml'),'utf8').includes('confirmDelete'));
+  assert.match(fs.readFileSync(path.join(root,'pages/score-entry/index.wxml'),'utf8'), /保存并查看报告[\s\S]*?wx:if="{{examId}}"[\s\S]*?bindtap="confirmDelete"/);
+  edit.confirmDelete();
+  assert.equal(modal,undefined);
+  edit.data.examId = 'exam-1';
+  edit.data.form.name = '尚未保存的新名字';
+  edit.savedExamName = '一模';
+  edit.draftKey = 'nextpath-score-draft-isolated-exam-1';
+  edit.confirmDelete();
   assert.ok(modal.content.includes('一模'));
+  assert.ok(!modal.content.includes(edit.data.form.name));
   await modal.success({confirm:false});
   assert.equal(calls.length,0);
-  assert.equal(scores.data.exams.length,1);
-  scores.confirmDelete(event);
+  assert.equal(edit.saved,undefined);
+  assert.equal(wentBack,false);
+  edit.confirmDelete();
   await modal.success({confirm:true});
-  assert.deepEqual(calls,[['/exams/exam-1','DELETE'],['/exams',undefined],['/exams/trend',undefined]]);
+  assert.deepEqual(calls,[['/exams/exam-1','DELETE']]);
   assert.deepEqual(cleared,['nextpath-score-draft-isolated-exam-1']);
-  assert.equal(scores.data.exams.length,0);
-  assert.equal(scores.data.points.length,0);
-  assert.equal(scores.data.deletingId,'');
+  assert.equal(wentBack,true);
+  assert.equal(edit.saved,true);
+  assert.equal(edit.data.deleting,false);
   checks++;
 }
 verifyHomeRetries().then(verifyScoreCards).then(verifyDeletingScore).then(()=>console.log(JSON.stringify({suite:'miniprogram-page-logic',checks,passed:checks})))

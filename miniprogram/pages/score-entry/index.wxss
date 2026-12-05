@@ -38,3 +38,5 @@ input::placeholder { color: #687574; }
 button.upload-card { margin-bottom:22px; }
 button.upload-card + .form, .ocr-feedback + .form { margin-top:0; }
 .ocr-feedback { margin-bottom:12px; padding-top:0; }
+.delete-entry { display:flex; justify-content:center; margin-top:20rpx; }
+button.delete-score { color:var(--text-secondary); font-size:13px; font-weight:400; }

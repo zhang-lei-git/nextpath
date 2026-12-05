@@ -110,6 +110,7 @@ const scores = {chinese:92, math:96, english:98.5, physics:59, politics:69, hist
   assert.equal(p.data.specialPrompt,true)
   p.confirmSpecial()
   p.data.examId='saved-old-exam'
+  p.saved = false // Reuse the test instance as a fresh edit page after navigation.
   await p.submit()
   assert.equal(calls[1].method,'PUT')
   assert.equal(calls[1].data.total_full_mark,400)

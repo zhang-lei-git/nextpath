@@ -34,7 +34,6 @@
     <view class="score-actions action-row action-row-end">
       <button class="action-link" data-id="{{item.id}}" bindtap="result">查看报告</button>
       <button class="action-link" data-id="{{item.id}}" bindtap="edit">修改成绩</button>
-      <button class="action-link delete-score" data-id="{{item.id}}" bindtap="confirmDelete" disabled="{{loading || !!deletingId}}">删除</button>
     </view>
   </view>
 </view>

@@ -1,5 +1,5 @@
 <view class="page">
-  <button class="upload-card card" bindtap="chooseImage" loading="{{uploading}}" disabled="{{uploading}}">
+  <button class="upload-card card" bindtap="chooseImage" loading="{{uploading}}" disabled="{{uploading || deleting}}">
     <view class="upload-icon" aria-hidden="true">↥</view>
     <view class="upload-copy"><view class="quick-title">上传成绩截图</view><view class="quick-note">相册或拍照，自动识别填写成绩</view></view>
     <text aria-hidden="true">›</text>
@@ -47,5 +47,8 @@
     <view class="action-row action-row-wrap"><view class="warning-title action-content">发现异常，请核对后重新保存</view><button class="action-link" bindtap="dismissWarning">返回修改</button></view>
     <view class="warning-item" wx:for="{{warnings}}" wx:key="*this">{{item}}</view>
   </view>
-  <button class="primary-button save" bindtap="submit" loading="{{saving}}" disabled="{{saving || uploading}}">保存并查看报告</button>
+  <button class="primary-button save" bindtap="submit" loading="{{saving}}" disabled="{{saving || uploading || deleting}}">保存并查看报告</button>
+  <view class="delete-entry" wx:if="{{examId}}">
+    <button class="action-link delete-score" bindtap="confirmDelete" disabled="{{saving || uploading || deleting}}">删除这次成绩</button>
+  </view>
 </view>

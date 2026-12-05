@@ -32,6 +32,7 @@ Page({
     totalFromSubjects: false, cultureReview: '',
     uploading: false,
     saving: false,
+    deleting: false,
     examId: '',
     warnings: [], specialPrompt:false, ocrReady:false,
     profileGradeSize: '', showSubjects:false, inclusivePreview:'', specialFullMark:''
@@ -50,6 +51,7 @@ Page({
     if (options.id) {
       try {
         const exam = await request({ path: `/exams/${options.id}` })
+        this.savedExamName = exam.name
         const form = asCultureForm(exam)
         const sum = this.calculatedCulture(form.scores)
         this.setData({
@@ -107,7 +109,7 @@ Page({
     this.refreshPreview()
   },
   chooseImage() {
-    if (this.data.uploading) return
+    if (this.data.uploading || this.data.deleting) return
     track('method_image')
     wx.chooseMedia({
       count: 1,
@@ -128,7 +130,7 @@ Page({
     })
   },
   async submit() {
-    if (this.data.saving || this.data.uploading) return
+    if (this.saved || this.data.saving || this.data.uploading || this.data.deleting) return
     this.refreshPreview()
     const form = this.data.form
     if (!form.exam_date || form.culture_total === '') {
@@ -171,6 +173,37 @@ Page({
       setTimeout(() => wx.redirectTo({ url: `/pages/analysis/index?exam_id=${savedExam.id}${this.isFirstExam && !this.data.examId ? '&first=1' : ''}` }), 300)
     } catch (error) { track('save_failure'); wx.showToast({ title: error.message, icon: 'none' }) }
     finally { this.setData({ saving: false }) }
+  },
+  confirmDelete() {
+    const { examId, saving, uploading, deleting } = this.data
+    if (!examId || this.saved || saving || uploading || deleting) return
+    this.setData({ deleting:true })
+    wx.showModal({
+      title:'删除这次成绩？',
+      content:`将删除「${this.savedExamName}」及本场报告。关联的中考结果回填也会移除，受影响的报告会重新生成。删除后无法恢复。`,
+      confirmText:'删除',
+      confirmColor:'#B42318',
+      success:async ({confirm}) => {
+        try {
+          if (!confirm) return
+          await request({path:`/exams/${examId}`,method:'DELETE'})
+          this.saved = true
+          wx.removeStorageSync(this.draftKey)
+          wx.showToast({title:'成绩已删除',icon:'success'})
+          const pages = getCurrentPages()
+          if (pages[pages.length - 2]?.route === 'pages/scores/index') {
+            wx.navigateBack({fail:() => wx.redirectTo({url:'/pages/scores/index'})})
+          } else {
+            wx.redirectTo({url:'/pages/scores/index'})
+          }
+        } catch (error) {
+          wx.showToast({title:error.message,icon:'none'})
+        } finally {
+          this.setData({deleting:false})
+        }
+      },
+      fail:() => this.setData({deleting:false})
+    })
   },
   validateAnomalies() {
     const form = this.data.form
