@@ -205,6 +205,50 @@ def test_family_can_delete_profile_scores_and_reports() -> None:
         assert profile.json()["student_name"] == ""
 
 
+def test_deleting_one_exam_removes_its_reports_and_rebuilds_later_history(monkeypatch):
+    monkeypatch.setattr(settings, "report_signing_secret", "report-delete-test")
+    headers = {"X-Demo-User": f"delete-exam-{uuid4().hex}"}
+    with TestClient(app) as client:
+        assert client.put("/api/v1/profile", headers=headers, json={
+            "student_name": "测试", "junior_school": "示例初中", "cohort_year": 2026,
+        }).status_code == 200
+        exam_ids = []
+        for date, name, total in [("2026-03-10", "一模", 510), ("2026-04-10", "二模", 520), ("2026-05-10", "三模", 530)]:
+            response = client.post("/api/v1/exams", headers=headers, json={
+                "name": name, "exam_date": date, "total_score": total, "total_full_mark": 640,
+            })
+            assert response.status_code == 201
+            exam_ids.append(response.json()["id"])
+        first, middle, last = exam_ids
+        reports = {row["exam_id"]: row["id"] for row in client.get("/api/v1/reports", headers=headers).json()}
+        middle_url = f"/api/v1/exams/{middle}"
+        assert client.delete(middle_url, headers={"X-Demo-User": f"other-{uuid4().hex}"}).status_code == 404
+        outcome = client.put("/api/v1/profile/outcome", headers=headers, json={
+            "exam_id": middle, "final_total_score": 545, "consent": True,
+        })
+        assert outcome.status_code == 200, outcome.text
+
+        assert client.delete(middle_url, headers=headers).status_code == 204
+        assert client.get(middle_url, headers=headers).status_code == 404
+        assert client.delete(middle_url, headers=headers).status_code == 404
+        assert [row["id"] for row in client.get("/api/v1/exams", headers=headers).json()] == [last, first]
+        assert client.get("/api/v1/profile/outcome", headers=headers).json()["submission"] is None
+        trend = client.get("/api/v1/exams/trend", headers=headers).json()
+        assert [row["exam_id"] for row in trend["points"]] == [first, last]
+        dashboard = client.get("/api/v1/dashboard", headers=headers).json()
+        assert dashboard["latest_exam"]["id"] == last
+        assert dashboard["latest_exam"]["analysis_status"] == "completed"
+        assert [row["id"] for row in dashboard["parent_analysis"]["history"]] == [first, last]
+        for removed_report in (reports[middle], reports[last]):
+            assert client.get(f"/api/v1/reports/{removed_report}", headers=headers).status_code == 404
+        assert client.get(f"/api/v1/reports/{reports[first]}", headers=headers).status_code == 200
+
+        assert client.delete(f"/api/v1/exams/{last}", headers=headers).status_code == 204
+        assert client.get("/api/v1/dashboard", headers=headers).json()["latest_exam"]["id"] == first
+        assert client.delete(f"/api/v1/exams/{first}", headers=headers).status_code == 204
+        assert client.get("/api/v1/dashboard", headers=headers).json()["latest_exam"] is None
+
+
 def test_unsupported_admission_region_does_not_use_xian_scheme() -> None:
     headers = {"X-Demo-User": f"region-family-{uuid4().hex}"}
     with TestClient(app) as client:

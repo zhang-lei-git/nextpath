@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, BackgroundTasks
+from fastapi import APIRouter, Depends, BackgroundTasks, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import current_owner_id
@@ -21,11 +21,12 @@ async def usage_action(payload: UsageAction, owner_id: str = Depends(current_own
     await session.commit()
     return {'recorded': True}
 
-async def analyze_saved_exam(owner_id: str, exam_id: str):
+async def analyze_saved_exam(owner_id: str, exam_id: str | None = None):
     from app.core.database import SessionLocal
     async with SessionLocal() as session:
         service = StudentService(session)
-        await service.process_exam(owner_id, exam_id)
+        if exam_id:
+            await service.process_exam(owner_id, exam_id)
         await service.process_pending_exams(owner_id)
 
 
@@ -84,6 +85,19 @@ async def update_exam(
     if result.analysis_status != 'completed':
         background_tasks.add_task(analyze_saved_exam, owner_id, result.id)
     return result
+
+
+@router.delete("/{exam_id}", status_code=204)
+async def delete_exam(
+    exam_id: str,
+    background_tasks: BackgroundTasks,
+    owner_id: str = Depends(current_owner_id),
+    session: AsyncSession = Depends(get_session),
+) -> Response:
+    await StudentService(session).delete_exam(owner_id, exam_id)
+    background_tasks.add_task(analyze_saved_exam, owner_id)
+    return Response(status_code=204)
+
 
 @router.post("/{exam_id}/retry", response_model=ExamRead)
 async def retry_analysis(exam_id: str, background_tasks: BackgroundTasks,

@@ -60,6 +60,37 @@ Page({
   add() { return startEntry() },
   result(event) { wx.navigateTo({url:`/pages/analysis/index?exam_id=${event.currentTarget.dataset.id}`}) },
   edit(event) { wx.navigateTo({ url: `/pages/score-entry/index?id=${event.currentTarget.dataset.id}` }) },
+  confirmDelete(event) {
+    if (this.data.deletingId || this.data.loading) return
+    const exam = this.data.exams.find(item => item.id === event.currentTarget.dataset.id)
+    if (!exam) return
+    this.setData({ deletingId:exam.id })
+    wx.showModal({
+      title:'删除这次成绩？',
+      content:`将删除「${exam.name}」及本场报告。关联的中考结果回填也会移除，受影响的报告会重新生成。删除后无法恢复。`,
+      confirmText:'删除',
+      confirmColor:'#B42318',
+      success:async ({confirm}) => {
+        try {
+          if (!confirm) return
+          const token = getApp().globalData.accessToken
+          await request({path:`/exams/${exam.id}`,method:'DELETE'})
+          wx.removeStorageSync(`nextpath-score-draft-${token.slice(-12)}-${exam.id}`)
+          this.setData({
+            exams:this.data.exams.filter(item => item.id !== exam.id),
+            points:this.data.points.filter(point => point.exam_id !== exam.id)
+          })
+          wx.showToast({title:'成绩已删除',icon:'success'})
+          await this.load()
+        } catch (error) {
+          wx.showToast({title:error.message,icon:'none'})
+        } finally {
+          this.setData({deletingId:''})
+        }
+      },
+      fail:() => this.setData({deletingId:''})
+    })
+  },
   goHome() { wx.redirectTo({ url: '/pages/home/index' }) },
   showProfile() { wx.redirectTo({ url: '/pages/profile/index' }) }
 })

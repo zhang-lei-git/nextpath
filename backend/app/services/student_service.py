@@ -724,6 +724,58 @@ class StudentService:
         await self.session.commit()
         return ExamRead.model_validate(exam)
 
+    async def delete_exam(self, owner_id: str, exam_id: str) -> None:
+        profile = await self.profiles.get_or_create_demo(owner_id)
+        exam = await self.exams.get(profile.id, exam_id)
+        if not exam:
+            raise HTTPException(status_code=404, detail="未找到这次成绩")
+
+        # Invalidate in-flight work before removing reports it may have used.
+        await self._invalidate_following_exams(profile.id, exam.exam_date, exam_id)
+        runs = await self.session.scalars(select(AnalysisRun).where(AnalysisRun.profile_id == profile.id))
+        affected_runs = [
+            run for run in runs if run.exam_id == exam_id
+            or any(row.get("id") == exam_id for row in (run.input_snapshot.get("history") or []))
+        ]
+        run_ids = {
+            run.id for run in affected_runs
+        }
+        affected_exam_ids = {run.exam_id for run in affected_runs}
+        reports = await self.session.scalars(select(StudentReport).where(StudentReport.profile_id == profile.id))
+        exam_label = (exam.name, exam.exam_date.isoformat(), self._inclusive_total(exam))
+        report_ids = []
+        for report in reports:
+            if report.exam_id == exam_id or report.analysis_run_id in run_ids:
+                report_ids.append(report.id)
+                continue
+            # Older reports may contain an exam in the rendered history without
+            # linking to the analysis run that recorded its ID.
+            parent_history = (report.report_json.get("parent_analysis") or {}).get("history") or []
+            report_history = (report.report_json.get("data") or {}).get("exams") or []
+            if any(row.get("id") == exam_id for row in parent_history) or any(
+                (row.get("label"), row.get("exam_date"), row.get("total_score")) == exam_label
+                for row in report_history
+            ):
+                report_ids.append(report.id)
+                affected_exam_ids.add(report.exam_id)
+
+        affected_exam_ids.discard(exam_id)
+        if affected_exam_ids:
+            await self.session.execute(update(Exam).where(
+                Exam.profile_id == profile.id, Exam.id.in_(affected_exam_ids),
+                Exam.exam_date < exam.exam_date,
+            ).values(analysis_status='pending', analysis_error=None, updated_at=datetime.now(timezone.utc)))
+        if report_ids:
+            await self.session.execute(delete(StudentReport).where(StudentReport.id.in_(report_ids)))
+        if run_ids:
+            await self.session.execute(delete(AnalysisRun).where(AnalysisRun.id.in_(run_ids)))
+        consent_ids = select(ConsentRecord.id).where(ConsentRecord.profile_id == profile.id)
+        await self.session.execute(delete(OutcomeSample).where(
+            OutcomeSample.exam_id == exam_id, OutcomeSample.consent_id.in_(consent_ids),
+        ))
+        await self.session.delete(exam)
+        await self.session.commit()
+
     async def _record_exam_save(self, owner_id: str, exam: Exam) -> None:
         from app.services.usage_service import record_usage
         await record_usage(self.session, operation='exam_confirmed', provider='internal',

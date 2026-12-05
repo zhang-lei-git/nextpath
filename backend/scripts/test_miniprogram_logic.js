@@ -141,5 +141,31 @@ async function verifyScoreCards() {
   assert.ok(fs.readFileSync(path.join(root,'pages/scores/index.wxml'),'utf8').includes('{{item.inclusive_total_score}}'));
   checks++;
 }
-verifyHomeRetries().then(verifyScoreCards).then(()=>console.log(JSON.stringify({suite:'miniprogram-page-logic',checks,passed:checks})))
+async function verifyDeletingScore() {
+  let modal;
+  const calls = [];
+  const cleared = [];
+  const scores = page('pages/scores/index.js', {
+    require:name=>name.endsWith('/onboarding') ? {signedIn:()=>true} : {
+      request:async({path,method})=>{calls.push([path,method]);return path.endsWith('/trend') ? {points:[]} : []}
+    },
+    wx:{showModal:options=>{modal = options},showToast(){},removeStorageSync:key=>cleared.push(key)}
+  });
+  scores.setData({loading:false,exams:[{id:'exam-1',name:'一模'}],points:[{exam_id:'exam-1'}]});
+  const event = {currentTarget:{dataset:{id:'exam-1'}}};
+  scores.confirmDelete(event);
+  assert.ok(modal.content.includes('一模'));
+  await modal.success({confirm:false});
+  assert.equal(calls.length,0);
+  assert.equal(scores.data.exams.length,1);
+  scores.confirmDelete(event);
+  await modal.success({confirm:true});
+  assert.deepEqual(calls,[['/exams/exam-1','DELETE'],['/exams',undefined],['/exams/trend',undefined]]);
+  assert.deepEqual(cleared,['nextpath-score-draft-isolated-exam-1']);
+  assert.equal(scores.data.exams.length,0);
+  assert.equal(scores.data.points.length,0);
+  assert.equal(scores.data.deletingId,'');
+  checks++;
+}
+verifyHomeRetries().then(verifyScoreCards).then(verifyDeletingScore).then(()=>console.log(JSON.stringify({suite:'miniprogram-page-logic',checks,passed:checks})))
   .catch(error=>{ console.error(error); process.exitCode=1; });
