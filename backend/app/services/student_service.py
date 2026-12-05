@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.domain.models import AnalysisRun, ConsentRecord, Exam, OutcomeSample, ScoreImport, StudentProfile, StudentReport, UsageEvent
 from app.domain.schemas import (
-    AdmissionReport, Forecast, ActionItem, DashboardResponse, DataGapCreate, ExamCreate, ExamRead, HomeFirstScreen, ImportResponse, ScoreChangeSummary, StudentProfileRead, StudentProfileUpdate, StudentReportDetail, TrendPoint, TrendResponse,
+    AdmissionReport, Forecast, ActionItem, DashboardResponse, DataGapCreate, ExamCreate, ExamListItem, ExamRead, HomeFirstScreen, ImportResponse, ScoreChangeSummary, StudentProfileRead, StudentProfileUpdate, StudentReportDetail, TrendPoint, TrendResponse,
 )
 from app.repositories.exam_repository import ExamRepository
 from app.repositories.profile_repository import ProfileRepository
@@ -22,7 +22,7 @@ from app.services.data_service import DataService
 from app.services.position_engine import CalibrationPoint
 from app.services.report_service import ReportContext, StudentReportService
 from app.services.ocr_service import SCORE_PARSER_VERSION, is_configured as ocr_is_configured, parse_score_text, recognize_image
-from app.services.scoring_scheme import scoring_scheme_for_region
+from app.services.scoring_scheme import ScoringScheme, scoring_scheme_for_region
 
 
 class StudentService:
@@ -743,9 +743,17 @@ class StudentService:
         return {'physical_score': latest.physical_score if latest.physical_score is not None else 60,
                 'grade_size': latest.grade_size, 'has_exams': True}
 
-    async def list_exams(self, owner_id: str) -> list[ExamRead]:
+    async def list_exams(self, owner_id: str) -> list[ExamListItem]:
         profile = await self.profiles.get_or_create_demo(owner_id)
-        return [ExamRead.model_validate(item) for item in await self.exams.list(profile.id)]
+        scheme = scoring_scheme_for_region(profile.admission_region, profile.cohort_year)
+        return [
+            ExamListItem(
+                **ExamRead.model_validate(exam).model_dump(),
+                inclusive_total_score=self._inclusive_total(exam),
+                analysis_full_mark=self._analysis_full_mark(exam, scheme),
+            )
+            for exam in await self.exams.list(profile.id)
+        ]
 
     async def get_exam(self, owner_id: str, exam_id: str) -> ExamRead:
         profile = await self.profiles.get_or_create_demo(owner_id)
@@ -906,10 +914,12 @@ class StudentService:
             rank_basis_note="结合已录入成绩和往年中考情况估算，后续随模考成绩和招生信息更新。" if rank_range != (0, 0) else None,
         )
 
+    @staticmethod
+    def _analysis_full_mark(exam: Exam, scheme: ScoringScheme | None) -> float | None:
+        return exam.total_full_mark or (scheme.total_full_mark if scheme and exam.comparison_mode == "standard" else None)
+
     async def trend_data(self, owner_id: str) -> TrendResponse:
         """Return comparable exam trend points for the parent-facing score page."""
-        from app.services.scoring_scheme import scoring_scheme_for_region
-
         profile = await self.profiles.get_or_create_demo(owner_id)
         exams = await self.exams.list(profile.id)
         if not exams:
@@ -918,7 +928,7 @@ class StudentService:
         points = []
         for exam in sorted(exams, key=lambda item: item.exam_date):
             inclusive_total = self._inclusive_total(exam)
-            full_mark = exam.total_full_mark or (scheme.total_full_mark if scheme and exam.comparison_mode == "standard" else None)
+            full_mark = self._analysis_full_mark(exam, scheme)
             run = await self.session.scalar(select(AnalysisRun).where(AnalysisRun.exam_id == exam.id).order_by(AnalysisRun.created_at.desc()).limit(1))
             rank_range = (run.result.get('forecast',{}).get('current_snapshot') or {}).get('estimated_rank_range') if run else None
             points.append(TrendPoint(

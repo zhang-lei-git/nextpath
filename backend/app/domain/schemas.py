@@ -60,6 +60,11 @@ class ExamRead(ExamCreate):
     model_config = {"from_attributes": True}
 
 
+class ExamListItem(ExamRead):
+    inclusive_total_score: float
+    analysis_full_mark: float | None = None
+
+
 class ExamUpdate(ExamCreate):
     pass
 

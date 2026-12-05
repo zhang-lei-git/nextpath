@@ -27,7 +27,7 @@
   <view class="score-card card" wx:for="{{exams}}" wx:key="id">
     <view class="score-heading">
       <view class="score-name">{{item.name}}</view>
-      <view class="score-total">{{item.total_score}}</view>
+      <view class="score-total">{{item.inclusive_total_score}}</view>
     </view>
     <view class="muted">{{item.exam_date}} · {{item.position_summary}}</view>
     <view class="muted">得分率 {{item.score_rate}} · {{item.grade_percentile}}</view>

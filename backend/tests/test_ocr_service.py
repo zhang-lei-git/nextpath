@@ -63,3 +63,18 @@ def test_long_score_card_uses_wrapped_title_and_summary_rank():
     assert parse_score_text('总分 530 年级位次：136 位次 20')['grade_rank'] == 136
     assert parse_score_text('总分 530 年级位次：136 位次 20')['class_rank'] is None
     assert parse_score_text('语文 92 32 排名 数学 96 22 排名')['class_rank'] is None
+
+
+def test_rank_above_class_label_takes_precedence_over_summary_highest_score():
+    text = (
+        '成绩单 27 班级排名 语文 92.5 31 112 排名 平均分 最高分 '
+        '数学 93 25 120 排名 平均分 最高分 英语 102.25 25 117 排名 平均分 最高分 '
+        '物理 66 政治 66 历史 55 总分 474.75 562 排名 平均分 最高分 家长签字'
+    )
+    result = parse_score_text(text)
+    assert result['class_rank'] == 27
+    assert result['grade_rank'] is None
+    assert result['total_score'] == 474.75
+    assert parse_score_text(text.replace('27 班级排名 ', ''))['class_rank'] is None
+    assert parse_score_text('班级排名：27 总分 474.75 562 排名 平均分 最高分')['class_rank'] == 27
+    assert parse_score_text('27 班级排名 562 最高分')['class_rank'] == 27

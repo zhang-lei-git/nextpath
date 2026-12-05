@@ -121,5 +121,25 @@ async function verifyHomeRetries() {
   await assert.rejects(request({path:'/exams',method:'POST',retryRead:true}));
   assert.equal(requested,6); checks++;
 }
-verifyHomeRetries().then(()=>console.log(JSON.stringify({suite:'miniprogram-page-logic',checks,passed:checks})))
+async function verifyScoreCards() {
+  const scores = page('pages/scores/index.js', {
+    require:name=>name.endsWith('/onboarding') ? {signedIn:()=>true} : {
+      request:async({path})=>{
+        if (path === '/exams/trend') throw Error('模拟趋势请求失败');
+        return [
+          {total_score:474.75,inclusive_total_score:534.75,analysis_full_mark:640,class_rank:27},
+          {total_score:529.5,inclusive_total_score:529.5,analysis_full_mark:640},
+          {total_score:520,inclusive_total_score:520,analysis_full_mark:640,physical_score:0}
+        ];
+      }
+    }
+  });
+  await scores.load();
+  assert.equal(scores.data.exams.map(item=>item.score_rate).join(','),'83.6%,82.7%,81.3%');
+  assert.equal(scores.data.exams[0].position_summary,'班级第 27 名');
+  assert.equal(scores.data.exams[0].inclusive_total_score,534.75);
+  assert.ok(fs.readFileSync(path.join(root,'pages/scores/index.wxml'),'utf8').includes('{{item.inclusive_total_score}}'));
+  checks++;
+}
+verifyHomeRetries().then(verifyScoreCards).then(()=>console.log(JSON.stringify({suite:'miniprogram-page-logic',checks,passed:checks})))
   .catch(error=>{ console.error(error); process.exitCode=1; });

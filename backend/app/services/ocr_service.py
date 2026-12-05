@@ -8,7 +8,7 @@ from unicodedata import normalize
 
 from app.core.config import settings
 
-SCORE_PARSER_VERSION = 4
+SCORE_PARSER_VERSION = 5
 ACADEMIC_SUBJECTS = ('chinese', 'math', 'english', 'physics', 'politics', 'history')
 EXAM_TITLE = (
     r'(?:(?:20\d{2}年)?\d{1,2}月)?(?:初[一二三]|[七八九]年级)?(?:第?[一二三四五六七八九十\d]+次)?'
@@ -33,17 +33,29 @@ def exam_name_from_text(text: str) -> str:
     return re.sub(r'\s+', '', title).replace('适应性练习', '适应性训练')
 
 
-def score_ranks(text: str, total_match):
-    class_rank = re.search(r'(?:班级(?:排名|名次|位次)|班(?:级)?\s*第)\s*[：:]?\s*(?:第\s*)?(\d+)|班(?:级)?\s*(\d+)\s*名', text)
-    grade_rank = re.search(r'年级\s*(?:(?:排名|名次|位次)\s*[：:]?\s*(?:第\s*)?(\d+)|(?:第\s*)?(\d+)\s*名)', text)
+def score_ranks(text: str, total_match, above_labels):
+    other_column = r'\s*(?:平均分|最高分|最低分)'
+    class_rank = re.search(
+        r'(?:班级\s*(?:排名|名次|位次)|班(?:级)?\s*第)\s*[：:]?\s*(?:第\s*)?'
+        rf'(\d+)(?![\d.]|\s*排名|{other_column})|班(?:级)?\s*(\d+)\s*名',
+        text,
+    )
+    grade_rank = re.search(r'年级\s*(?:(?:排名|名次|位次)\s*[：:]?\s*(?:第\s*)?(\d+)(?![\d.])|(?:第\s*)?(\d+)\s*名)', text)
     class_value = int(class_rank.group(1) or class_rank.group(2)) if class_rank else None
     grade_value = int(grade_rank.group(1) or grade_rank.group(2)) if grade_rank else None
-    if class_value is None and grade_value is None and total_match:
-        # A generic rank belongs to the summary only when adjacent to its
-        # total, not to a subject card's ranking or highest score.
+    if not class_value:
+        # Mobile cards may put one value above its label, or group the
+        # rank and total values before both labels.
+        rank_above_label = re.search(r'(?<![\d.])(\d+)\s*(?:名\s*)?班级\s*(?:排名|名次|位次)', text)
+        rank_match = above_labels or rank_above_label
+        if rank_match:
+            class_value = int(rank_match.group(1))
+    if not class_value and not grade_value and total_match:
+        # OCR may omit empty cells and emit "562 排名 平均分 最高分".
+        # Adjacent table headers do not establish which column owns 562.
         summary = text[total_match.end():]
-        bare_rank = re.match(r'\s*(?:(?:总分)?(?:位次|名次|排名)\s*[：:]?\s*(?:第\s*)?(\d+)\b|(?:第\s*)?(\d+)\s*(?:位次|名次|排名))', summary)
-        if bare_rank:
+        bare_rank = re.match(r'\s*(?:(?:总分)?(?:位次|名次|排名)\s*[：:]?\s*(?:第\s*)?(\d+)(?![\d.])|(?:第\s*)?(\d+)\s*(?:位次|名次|排名))', summary)
+        if bare_rank and not re.match(other_column, summary[bare_rank.end():]):
             class_value = int(bare_rank.group(1) or bare_rank.group(2))
     return class_value or None, grade_value or None
 
@@ -118,10 +130,8 @@ def parse_score_text(text: str, academic_subjects=ACADEMIC_SUBJECTS) -> dict:
     pe_detected = "pe" in scores
     scores.setdefault("pe", 60.0)
     total_match = re.search(r"(?<![最均])总分\s*[：:]?\s*(\d+(?:\.\d+)?)", text)
-    class_rank_value, grade_rank_value = score_ranks(text, total_match)
-    above_labels = re.search(r"\b(\d+)\s+(\d+(?:\.\d+)?)\s+班级排名\s+总分", text)
-    if above_labels and class_rank_value is None:
-        class_rank_value = int(above_labels.group(1)) or None
+    above_labels = re.search(r"(?<![\d.])(\d+)\s+(\d+(?:\.\d+)?)\s+班级\s*排名\s+总分", text)
+    class_rank_value, grade_rank_value = score_ranks(text, total_match, above_labels)
     printed_total = total_match.group(1) if total_match else above_labels.group(2) if above_labels else None
     grade_size = re.search(r"年级\s*(?:共|总)?\s*(\d+)\s*人", text)
     date_match = re.search(r"考试(?:时间|日期)[\s：:]*(20\d{2})\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})", text)

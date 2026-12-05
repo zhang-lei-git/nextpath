@@ -150,6 +150,44 @@ def test_complete_score_sheet_requires_consistent_total_on_create_and_update():
         assert corrected.json()["total_score"] == 492.5
 
 
+def test_exam_list_and_trend_share_inclusive_totals_and_full_marks():
+    headers = {"X-Demo-User": f"score-display-{uuid4().hex}"}
+    with TestClient(app) as client:
+        assert client.put("/api/v1/profile", headers=headers, json={
+            "student_name": "测试", "junior_school": "示例初中", "grade": "初三",
+        }).status_code == 200
+        cases = [
+            ("初三适应性训练6", "2026-05-31", 474.75, 60, False, 640, 534.75),
+            ("三模", "2026-04-20", 529.5, 60, True, None, 529.5),
+            ("体育零分", "2026-04-21", 520, 0, False, 640, 520),
+            ("专项考试", "2026-04-22", 205, 0, False, 240, 205),
+        ]
+        expected = {}
+        for name, date, total, pe, includes_pe, full_mark, inclusive in cases:
+            response = client.post("/api/v1/exams", headers=headers, json={
+                "name": name, "exam_date": date, "total_score": total, "physical_score": pe,
+                "score_includes_pe": includes_pe, "total_full_mark": full_mark,
+                "comparison_mode": "special" if name == "专项考试" else "standard",
+            })
+            assert response.status_code == 201, response.text
+            expected[response.json()["id"]] = (total, inclusive, full_mark or 640)
+            if name == "初三适应性训练6":
+                dashboard = client.get("/api/v1/dashboard", headers=headers, params={"exam_id": response.json()["id"]}).json()
+                assert dashboard["first_screen"]["score"] == "534.75"
+                assert dashboard["first_screen"]["score_rate"] == "83.6%"
+                assert dashboard["parent_analysis"]["history"][-1]["total_score"] == inclusive
+
+        items = client.get("/api/v1/exams", headers=headers).json()
+        points = {row["exam_id"]: row for row in client.get("/api/v1/exams/trend", headers=headers).json()["points"]}
+        assert len(items) == len(expected) == len(points)
+        for item in items:
+            total, inclusive, full_mark = expected[item["id"]]
+            point = points[item["id"]]
+            assert item["total_score"] == total
+            assert item["inclusive_total_score"] == point["total_score"] == inclusive
+            assert item["analysis_full_mark"] == point["full_mark"] == full_mark
+
+
 def test_family_can_delete_profile_scores_and_reports() -> None:
     headers = {"X-Demo-User": f"delete-family-{uuid4().hex}"}
     with TestClient(app) as client:

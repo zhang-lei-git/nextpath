@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import current_owner_id
 from app.core.database import get_session
-from app.domain.schemas import ExamCreate, ExamRead, ExamUpdate, TrendResponse
+from app.domain.schemas import ExamCreate, ExamListItem, ExamRead, ExamUpdate, TrendResponse
 from app.services.student_service import StudentService
 from pydantic import BaseModel
 from typing import Literal
@@ -29,11 +29,11 @@ async def analyze_saved_exam(owner_id: str, exam_id: str):
         await service.process_pending_exams(owner_id)
 
 
-@router.get("", response_model=list[ExamRead])
+@router.get("", response_model=list[ExamListItem])
 async def list_exams(
     owner_id: str = Depends(current_owner_id),
     session: AsyncSession = Depends(get_session),
-) -> list[ExamRead]:
+) -> list[ExamListItem]:
     return await StudentService(session).list_exams(owner_id)
 
 
