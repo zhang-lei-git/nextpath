@@ -9,7 +9,7 @@
       "document_id": "CHANGELOG",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "e4b522ff8f924224ee04896718e625a4fca945a177b05bf4011f5b88219a8740"
+      "sha256": "f8ed803184cf076d56c28012b0b6041a0a8ba6ba4e3e53a61ee060a357b5e25f"
     },
     {
       "path": "README.md",
@@ -18,7 +18,7 @@
       "document_id": "README",
       "version": "1.2.0",
       "status": "effective",
-      "sha256": "b1933c709e20c48b0a0ba1259976eb2dd4d737809e6a7f61b1b4bbd7a88a8147"
+      "sha256": "57ec249b1d7967eb182a97a31b5fb124f9b567651b18ae642d2df17268eb39a3"
     },
     {
       "path": "SESSION-HANDOFF.md",
@@ -291,6 +291,15 @@
       "sha256": "9ca9cc5f73f915927919235a6533282d8904ffdadc53184e7bd5783a13e96fa3"
     },
     {
+      "path": "design/DES-HOME-018-guest-home-value-card.md",
+      "category": "design",
+      "information_domain": "product_technical",
+      "document_id": "DES-HOME-018-guest-home-value-card",
+      "version": "1.1.0",
+      "status": "effective",
+      "sha256": "2fbdc03848b32795ce21dbba65eef5b0087c27e38503bb75b50a2302edca3535"
+    },
+    {
       "path": "design/DES-OPS-002-workspaces.md",
       "category": "design",
       "information_domain": "product_technical",
@@ -367,9 +376,9 @@
       "category": "design",
       "information_domain": "product_technical",
       "document_id": "PLAN-GROWTH-016-promotion-phase",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "status": "effective",
-      "sha256": "7e08af61d3b7fe6541e3660c562d4be725cbdb77c6fc9d8affdf3cf2a9e8facb"
+      "sha256": "43ea426603cd0b79b48d2d954e5099422a8272276ecbaddc0bfc5dfbfdff403e"
     },
     {
       "path": "design/PLAN-LAUNCH-006-parent-report-implementation.md",

@@ -8,11 +8,44 @@
       <view class="home-state-title">孩子升学，心里有底</view>
       <view class="home-meta">记录每次模考，了解孩子的位置和高中选择。</view>
     </view>
-    <view class="result-card">
-      <view class="result-head"><view class="home-meta">示例 · 两次模考</view><view class="result-title">比上次多 12 分</view><view class="home-meta">班级名次 第 26 → 20 名</view></view>
-      <view class="home-state"><view class="home-meta">看看这次变化对升学意味着什么。</view><button class="primary-button" bindtap="openExample">看一份模考分析示例 ›</button></view>
+    <view class="sample-card {{playing ? '' : 'sample-paused'}}" wx:if="{{sample}}">
+      <view class="sample-head"><text class="sample-title">一次模考成绩，能看到这些</text><text class="sample-tag">示例</text></view>
+      <view class="sample-sheet sa sa-sheet">
+        <view class="sample-sheet-row"><text class="sample-sheet-main">{{sample.examName}} {{sample.score}} / {{sample.fullMark}} 分</text><text class="sample-muted">{{sample.rankText}}</text></view>
+        <view class="sample-line"></view>
+        <view class="sample-line short"></view>
+        <view class="sample-scan sa sa-scan"></view>
+      </view>
+      <view class="sample-caption">
+        <text class="sa sa-recognize">正在识别成绩单…</text>
+        <text class="sa sa-auto">↓ 自动得到</text>
+      </view>
+      <view class="sample-grid">
+        <view class="sample-cell sa sa-current">
+          <view class="sample-label">现在的位置</view>
+          <view class="sample-text">城六区前</view>
+          <view class="sample-strong">{{sample.currentPct}}% 以内</view>
+        </view>
+        <view class="sample-cell sa sa-projection">
+          <view class="sample-label">中考预估</view>
+          <view class="sample-text">预计 {{sample.projectionScore}} 分</view>
+          <view class="sample-strong">前 {{sample.projectionPct}}% 以内</view>
+        </view>
+      </view>
+      <view class="sample-tiers">
+        <view class="sample-label">适合关注的高中（按现在的成绩）</view>
+        <view class="sample-tier sa sa-tier{{index}}" wx:for="{{sample.tiers}}" wx:key="key">
+          <text class="sample-tier-label {{item.key}}">{{item.label}}</text><text class="sample-tier-text">{{item.text}}</text>
+        </view>
+      </view>
+      <view class="sample-change sa sa-change" wx:if="{{sample.changeText}}"><text class="sample-muted">{{sample.changeLabel}}</text><text>{{sample.changeText}}</text></view>
+      <button class="sample-link" bindtap="openExample">查看完整示例报告 ›</button>
     </view>
-    <view class="card home-state action-row"><button class="action-link" bindtap="findSchools">查高中 ›</button><button class="action-link" bindtap="goToEntry">录入成绩 ›</button></view>
+    <button class="primary-button home-primary" bindtap="goToEntry">录入孩子的模考成绩 ›</button>
+    <button class="find-row card" bindtap="findSchools">
+      <view class="find-text"><view class="find-title">查高中</view><view class="find-sub">区域、办学性质、往年招生信息</view></view>
+      <text class="home-chevron">›</text>
+    </button>
   </block>
   <view class="home-state card" wx:if="{{loading && !dashboard && !guest}}">正在整理孩子的升学信息…</view>
   <view class="home-state card action-row action-row-wrap" wx:if="{{loadError}}">

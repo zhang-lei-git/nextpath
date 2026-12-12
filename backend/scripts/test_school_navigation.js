@@ -13,7 +13,7 @@ function page(name,request) {
         recommendationPayload=payload;
       }}});
     },
-    redirectTo:({url})=>route=url,showToast:()=>{}
+    redirectTo:({url})=>route=url,showToast:()=>{},showShareMenu(){},hideShareMenu(){}
   };
   const recommendations = {exports:{}};
   vm.runInNewContext(fs.readFileSync(path.join(root,'utils/recommendations.js'),'utf8'),{

@@ -2,6 +2,7 @@ const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request, track } = require('../../utils/request')
 const { admissionRegion } = require('../../utils/navigation')
 const { shareMessage, shareTimeline } = require('../../utils/share')
+const { buildHomeSample } = require('../../utils/home-sample')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
 
 function formatRange(range) {
@@ -28,14 +29,19 @@ function examLabel(name) {
 }
 
 Page({
-  data: { guest:false, dashboard: null, home: null, loading: true, loadError: false },
+  data: { guest:false, sample:null, playing:true, dashboard: null, home: null, loading: true, loadError: false },
 
-  onLoad(options = {}) { this.shareOptions = options },
+  onLoad(options = {}) {
+    this.shareOptions = options
+    // 示例卡数据取自示例数据文件；示例报告页使用同一份。
+    this.setData({ sample: buildHomeSample(require('../../utils/guest-example'), recommendationGroups) })
+  },
   onShareAppMessage() { return shareMessage('home', this.shareOptions) },
   onShareTimeline() { return shareTimeline('home', this.shareOptions) },
 
   onShow() {
     this.visible = true
+    this.setData({ playing: true })
     this.loadDashboard()
   },
 
@@ -111,7 +117,8 @@ Page({
   },
 
   retry() { this.loadDashboard() },
-  onHide() { this.visible = false; clearTimeout(this.pollTimer) },
+  // 页面不可见时暂停示例动画，返回后接着播放。
+  onHide() { this.visible = false; clearTimeout(this.pollTimer); this.setData({ playing: false }) },
   onUnload() { this.onHide(); this.loadTicket = (this.loadTicket || 0) + 1 },
   async retryAnalysis() {
     if (this.data.retrying) return

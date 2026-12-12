@@ -3,11 +3,12 @@ const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 const root = path.resolve(__dirname,'../../miniprogram')
-let app, page, routes=[], requests=[], stored=new Map(), reply, pending
+let app, page, routes=[], requests=[], stored=new Map(), reply, pending, shareMenu=[]
 const wx = {
   getStorageSync:k=>stored.get(k), setStorageSync:(k,v)=>stored.set(k,v),
   removeStorageSync:k=>stored.delete(k), getStorageInfoSync:()=>({keys:[...stored.keys()]}),
   navigateTo:({url})=>routes.push(url), reLaunch:({url})=>routes.push(url),
+  showShareMenu:o=>shareMenu.push(['show',o]), hideShareMenu:o=>shareMenu.push(['hide',o]),
   redirectTo:({url})=>routes.push(url), showToast(){},
   request(opts) { requests.push(opts); if (pending) pending=opts; else opts.success(reply || {statusCode:200,data:{}}) }
 }
@@ -35,8 +36,13 @@ function open(name) {
   assert.equal(JSON.parse(fs.readFileSync(path.join(root,'app.json'))).pages[0],'pages/home/index')
   load('app.js'); app.onLaunch()
   const {request,track}=load('utils/request.js')
-  const home=open('home');await home.loadDashboard()
+  const home=open('home');home.onLoad({});await home.loadDashboard()
   assert.equal(home.data.guest,true); assert.equal(requests.length,0)
+  assert.equal(home.data.sample.score,572); assert.ok(home.data.sample.tiers.length>=2)
+  assert.ok(home.data.sample.currentPct>0 && home.data.sample.currentPct<=100)
+  home.onHide(); assert.equal(home.data.playing,false); home.onShow(); assert.equal(home.data.playing,true)
+  home.openExample(); assert.equal(routes.at(-1),'/pages/analysis/index?example=1'); routes.pop()
+  home.findSchools(); assert.ok(routes.at(-1).startsWith('/pages/schools/index?')); routes.pop()
   const scores=open('scores');await scores.load();assert.equal(scores.data.guest,true);assert.equal(requests.length,0)
   const mine=open('profile');await mine.onLoad();await mine.onShow();assert.equal(mine.data.guest,true);assert.equal(routes.length,0)
   track('result_view');assert.equal(requests.length,0)
@@ -52,6 +58,7 @@ function open(name) {
   reply={statusCode:200,data:{schools:[]}}
   const example=open('analysis');await example.onLoad({example:'1'})
   assert.equal(example.data.example,true); assert.equal(example.data.groups.length,2)
+  assert.equal(shareMenu.at(-1)[0],'show')
   assert.equal(example.data.latest.total_score,572)
   assert.equal(example.data.view.points.length,2); assert.equal(example.data.view.radar.length,6)
   assert.ok(example.data.groups.every(g=>g.total>0))
