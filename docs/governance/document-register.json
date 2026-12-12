@@ -9,7 +9,7 @@
       "document_id": "CHANGELOG",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "ba2f1d9dbe98c796a5d8162064824426c42cf4fa911bdff19e4118962dc8038e"
+      "sha256": "a25005821e03730003689399ccd031c8071f5115a5fe904a4a87c94980fbb28e"
     },
     {
       "path": "README.md",
@@ -18,7 +18,7 @@
       "document_id": "README",
       "version": "1.2.0",
       "status": "effective",
-      "sha256": "860c823fa7924f848730bd3574ca8f31cf83cec28bc97bed348fe4eb6de76ea9"
+      "sha256": "7b5c08332ddbc7cf1645186abdf0414e61669e496f768648682b0ae2798857e6"
     },
     {
       "path": "SESSION-HANDOFF.md",
@@ -295,9 +295,9 @@
       "category": "design",
       "information_domain": "product_technical",
       "document_id": "DES-HOME-018-guest-home-value-card",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "status": "effective",
-      "sha256": "37e326e25020923c2cd8b553686056137520c3c154a2a1b68f1877c2bccccbde"
+      "sha256": "52b834edcec68dbc752705ba691e9ac61812c4a80f6695438211f7df3be9d4a9"
     },
     {
       "path": "design/DES-OPS-002-workspaces.md",

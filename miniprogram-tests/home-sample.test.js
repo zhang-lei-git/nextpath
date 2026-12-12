@@ -55,7 +55,15 @@ test('示例样式的字号只用规范档位（UI01）', () => {
   const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/home/index.wxss'), 'utf8')
   const sampleCss = wxss.slice(wxss.indexOf('未登录首页：动画示例'))
   const sizes = sampleCss.match(/font-size:\s*[^;]+/g) || []
-  const allowed = ['max(17px, 34rpx)', 'max(15px, 30rpx)', 'max(13px, 26rpx)']
+  const allowed = ['max(17px, 34rpx)', 'max(15px, 30rpx)', 'max(13px, 26rpx)', 'clamp(17px, 5.2vw, 22px)', 'clamp(13px, 4.4vw, 18px)', '13px']
   assert.ok(sizes.length > 0)
   for (const size of sizes) assert.ok(allowed.some(item => size.endsWith(item)), size)
+})
+
+// 3B：底部两个按钮必须显式通栏，否则原生 button 会缩成居中窄条
+test('底部主按钮与查高中行显式通栏（UI03）', () => {
+  const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/home/index.wxss'), 'utf8')
+  const rule = wxss.match(/button\.home-primary,\s*button\.find-row\s*\{[^}]*\}/)
+  assert.ok(rule, '缺少通栏规则')
+  for (const part of ['width: 100%', 'max-width: none', 'margin-left: 0', 'margin-right: 0']) assert.ok(rule[0].includes(part), part)
 })

@@ -6,7 +6,7 @@
 
 ## 分类与有效依据
 
-[游客首页动画示例卡 DES-HOME-018 v1.2.0](design/DES-HOME-018-guest-home-value-card.md) · 首屏价值表达与录入主操作，替代 PLAN-LAUNCH-015 首页主按钮条款。
+[游客首页动画示例卡 DES-HOME-018 v1.3.0](design/DES-HOME-018-guest-home-value-card.md) · 首屏价值表达与录入主操作，替代 PLAN-LAUNCH-015 首页主按钮条款。
 
 [推广阶段方案 PLAN-GROWTH-016 v0.4.0](design/PLAN-GROWTH-016-promotion-phase.md) · 冷启动与推广工作包；已完成仓库迁移与分享卡，执行游客首屏，知识卡暂缓。[分享卡设计 DES-SHARE-017 v1.0.0](design/DES-SHARE-017-share-cards.md)。
 
