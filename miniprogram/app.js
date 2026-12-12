@@ -1,10 +1,18 @@
 const { API_BASE_URL } = require('./utils/config')
+const { cleanChannel } = require('./utils/share')
 const PRIVACY_VERSION = '2026-10-20'
 
 App({
-  onLaunch() {
+  onLaunch(options) {
+    this.rememberChannel(options)
     this.globalData.accessToken = wx.getStorageSync('nextpath_access_token') || ''
     this.globalData.privacyAccepted = wx.getStorageSync('nextpath_privacy_version') === PRIVACY_VERSION
+  },
+  onShow(options) { this.rememberChannel(options) },
+  // 渠道码只留在内存里，供转发时沿用；不写本地存储，也不上传。
+  rememberChannel(options) {
+    const channel = cleanChannel(options && options.query && options.query.ch)
+    if (channel) this.globalData.channel = channel
   },
   isSignedIn() {
     return Boolean(this.globalData.accessToken && this.globalData.privacyAccepted)
@@ -68,5 +76,5 @@ App({
     wx.setStorageSync('nextpath_access_token', token)
     wx.setStorageSync('nextpath_privacy_version', PRIVACY_VERSION)
   },
-  globalData: { accessToken: '', privacyAccepted: false }
+  globalData: { accessToken: '', privacyAccepted: false, channel: '' }
 })

@@ -1,6 +1,7 @@
 const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request, track } = require('../../utils/request')
 const { admissionRegion } = require('../../utils/navigation')
+const { shareMessage, shareTimeline } = require('../../utils/share')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
 
 function formatRange(range) {
@@ -28,6 +29,10 @@ function examLabel(name) {
 
 Page({
   data: { guest:false, dashboard: null, home: null, loading: true, loadError: false },
+
+  onLoad(options = {}) { this.shareOptions = options },
+  onShareAppMessage() { return shareMessage('home', this.shareOptions) },
+  onShareTimeline() { return shareTimeline('home', this.shareOptions) },
 
   onShow() {
     this.visible = true

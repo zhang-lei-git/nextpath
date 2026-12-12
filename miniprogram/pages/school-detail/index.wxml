@@ -60,5 +60,6 @@
       <view class="detail-row" wx:for="{{detail.conditions}}" wx:key="label"><text>{{item.label}}</text><text>{{item.value}}</text></view>
       <view class="detail-note" wx:if="{{detail.conditions.length === 0}}">通勤、住宿和学费可向学校确认。</view>
     </view>
+    <button class="secondary-button" open-type="share">转发这所学校</button>
   </block>
 </view>

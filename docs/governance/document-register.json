@@ -333,7 +333,7 @@
       "document_id": "DES-SHARE-017-share-cards",
       "version": "1.0.0",
       "status": "effective",
-      "sha256": "08e5e2589e7bac40c37bdc1f1f0bbd7b30dc6da8048a72d2f2ceee40cc84e0e4"
+      "sha256": "1adca4bdcd1fc7838aafba6fc20e7926c60c6f3063fd813ea878d880048a252e"
     },
     {
       "path": "design/DES-UI-009-parent-visual-interaction.md",

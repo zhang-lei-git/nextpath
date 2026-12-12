@@ -1,6 +1,7 @@
 const { request } = require('../../utils/request')
 const { admissionRegion, decodeOption } = require('../../utils/navigation')
 const { recommendationGroups, openResultSchool, takeRecommendations } = require('../../utils/recommendations')
+const { shareMessage, shareTimeline } = require('../../utils/share')
 
 Page({
   data: {
@@ -14,7 +15,11 @@ Page({
     ]
   },
 
+  onShareAppMessage() { return shareMessage('schools', this.shareOptions) },
+  onShareTimeline() { return shareTimeline('schools', this.shareOptions) },
+
   onLoad(options = {}) {
+    this.shareOptions = options
     const region = admissionRegion(options.region)
     const year = Number(options.year) || 2027
     const rankLow = Number(options.rank_low) || null
