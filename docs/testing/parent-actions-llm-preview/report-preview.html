@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NextPath 家长建议试跑</title><style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #f5f7f5; color: #1c2828; font: 15px/1.65 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+main { max-width: 460px; margin: 0 auto; padding: 22px 16px 32px; }
+h1 { font-size: 22px; line-height: 1.35; color: #143f43; margin: 0 0 6px; }
+p { margin: 0; }
+.intro, .context { color: #566766; font-size: 13px; }
+.case { margin-top: 20px; }
+.context { margin-bottom: 7px; }
+.scenario { background: #fff; border: 1px solid #d8e1de; border-radius: 14px; padding: 16px; }
+.scenario h2 { font-size: 18px; color: #143f43; line-height: 1.4; margin: 0; }
+.action { margin-top: 9px; padding-top: 10px; border-top: 1px solid #d8e1de; }
+.action h3 { margin: 0 0 5px; color: #143f43; font-size: 15px; }
+.action p { color: #566766; }
+.entry { display: flex; align-items: center; min-height: 44px; color: #16766d; font-weight: 600; width: fit-content; }
+.target, details { color: #566766; font-size: 13px; }
+.target { margin-top: 4px; }
+details { margin-top: 18px; }
+summary { cursor: pointer; color: #16766d; font-weight: 600; }
+pre { font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+a:focus-visible, summary:focus-visible { outline: 2px solid #16766d; outline-offset: 3px; }
+</style></head><body><main>
+<h1>NextPath 家长建议试跑</h1>
+<p class="intro">虚拟案例 · gpt-6.2-sol 实际输出 · 本地报告预览</p><div class="case"><p class="context">总分上升，历史回落，年级位置变化不大</p><section class="scenario"><h2>家长接下来怎么做</h2><div class="action"><h3>请历史老师核对失分</h3><p>历史比上次可比考试少了13分，具体失分还不清楚。请历史老师看看班上是否普遍考低了，孩子是否在同类题上反复丢分。若确认有反复丢分，就针对那类题调整一项复习任务，否则先按原计划复习。</p></div></section></div>
+<div class="case"><p class="context">目标校偏冲，中考预估组有稳档</p><section class="scenario"><h2>家长接下来怎么做</h2><div class="action"><h3>核实稳档学校的就读条件</h3><p>中考预估组已有2所稳档学校，目前没有达到保档要求的学校。家长可从稳档里挑所能接受的学校，核对通勤、住宿或费用，条件合适就列为备选。</p><a class="entry" href="#projected-match">查看中考预估组稳档 ›</a></div></section></div>
+<details id="projected-match"><summary>入口指向 · 中考预估组稳档</summary><p class="target">虚拟案例提供 2 所稳档。正式报告会打开该组已有的学校名单。</p></details>
+<details><summary>查看模型原始输出</summary><pre>{
+  &quot;cases&quot;: [
+    {
+      &quot;case_id&quot;: &quot;A&quot;,
+      &quot;action_id&quot;: &quot;A-ASK-HISTORY&quot;,
+      &quot;fact_ids&quot;: [&quot;A2&quot;, &quot;A4&quot;],
+      &quot;title&quot;: &quot;请历史老师核对失分&quot;,
+      &quot;detail&quot;: &quot;历史比上次可比考试少了{{A2}}，具体失分还不清楚。请历史老师看看班上是否普遍考低了，孩子是否在同类题上反复丢分。若确认有反复丢分，就针对那类题调整一项复习任务，否则先按原计划复习。&quot;,
+      &quot;link_id&quot;: null
+    },
+    {
+      &quot;case_id&quot;: &quot;B&quot;,
+      &quot;action_id&quot;: &quot;B-VISIT-MATCH&quot;,
+      &quot;fact_ids&quot;: [&quot;B1&quot;, &quot;B2&quot;],
+      &quot;title&quot;: &quot;核实稳档学校的就读条件&quot;,
+      &quot;detail&quot;: &quot;中考预估组已有{{B1}}稳档学校，目前没有达到保档要求的学校。家长可从稳档里挑所能接受的学校，核对通勤、住宿或费用，条件合适就列为备选。&quot;,
+      &quot;link_id&quot;: &quot;projected_match&quot;
+    }
+  ]
+}</pre></details></main></body></html>

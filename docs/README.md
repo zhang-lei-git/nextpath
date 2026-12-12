@@ -6,6 +6,14 @@
 
 ## 分类与有效依据
 
+[首次使用引导与免登录体验整改 PLAN-LAUNCH-015 v1.0.0](design/PLAN-LAUNCH-015-guest-onboarding-review-fix.md) · 微信重新提审 P0 方案：免登录查校、模考分析示例、主动录入时登录及真机复验。
+
+[大模型接入方案 PLAN-AI-014 v0.1.0](design/PLAN-AI-014-parent-actions-and-data-quality.md) · 改进报告「下一步」，辅助后台积累可核验数据，并独立验收自有预测模型。开发评审稿。
+
+[后台日常运营操作与交互复核 REVIEW-OPS-013](testing/admin-operations-review-20261125/PRODUCT-REVIEW.md) · 2026-11-25，数据源、采集任务、审核批量选择、弹框及同类问题清单。
+
+[中考小问题推广方案 DES-GROWTH-011 v1.0.0](design/DES-GROWTH-011-quiz-promotion.md) · 已确认知识卡风格、随机抽题、答案核验和成绩录入衔接，待开发验收。
+
 | 分类 | 当前入口 | 使用说明 |
 |---|---|---|
 | 产品需求 | [当前阶段产品需求](current-stage-product-requirements.md)、[第一阶段清单](phase-one-launch-worklist.md) | 当前阶段范围；后续明确用户决策优先，见变更记录 |

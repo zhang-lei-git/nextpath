@@ -48,6 +48,33 @@
       "sha256": "c73ebf20cfd7f09326fa135a2111b37c55362e5f6231fc9a3d29ef1407208393"
     },
     {
+      "path": "business/evidence/phase2-20261125/2026-school-plan-extracted-candidates.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2026-school-plan-extracted-candidates",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "b252635ffa2033bcfe18ad81c741d31ab3404ef902d95920b7aef7719c5a2fcb"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/README.md",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "README",
+      "version": "1.0.0",
+      "status": "research",
+      "sha256": "3634fb996af123db3fb2e53e0279fde1a15902ebed100744291fef725ebe5a17"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/legacy-reference-candidates.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "legacy-reference-candidates",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "0175b2f74d928b7a44e7ba976602ec079cd2ac3a358cb5f37800c6ddfa99a041"
+    },
+    {
       "path": "design/legacy-school-inventory-20261121.json",
       "category": "design",
       "information_domain": "business",

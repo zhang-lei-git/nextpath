@@ -9,7 +9,7 @@
       "document_id": "CHANGELOG",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "11a9c18f843a39a2f1b6b627f1d4cc6acd10a14c339130761de0a5da33c45c5a"
+      "sha256": "50467158ad53c7361d5cf9120029d21555808a61e832b4d155a468c44291d6cd"
     },
     {
       "path": "README.md",
@@ -18,7 +18,7 @@
       "document_id": "README",
       "version": "1.2.0",
       "status": "effective",
-      "sha256": "fae7da78ee1e7170ddf009ccdb4b706217cec1c7d6d8e5df99ff0c280cb9c4ae"
+      "sha256": "7370623999cfccbf0faf8bdbdbfc913bae42f4703c8e45d99e5c4a85a41221fe"
     },
     {
       "path": "SESSION-HANDOFF.md",
@@ -27,7 +27,7 @@
       "document_id": "SESSION-HANDOFF",
       "version": "0.2.3",
       "status": "effective",
-      "sha256": "522032ac10f6562c3640945630459b7e845649ca425903915984bceb12993053"
+      "sha256": "bc2691c46f08172ceb609ce8eea4dab38a80da7459ce8b0636454a5669cded09"
     },
     {
       "path": "analysis-engine-requirements.md",
@@ -93,6 +93,33 @@
       "sha256": "c73ebf20cfd7f09326fa135a2111b37c55362e5f6231fc9a3d29ef1407208393"
     },
     {
+      "path": "business/evidence/phase2-20261125/2026-school-plan-extracted-candidates.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2026-school-plan-extracted-candidates",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "b252635ffa2033bcfe18ad81c741d31ab3404ef902d95920b7aef7719c5a2fcb"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/README.md",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "README",
+      "version": "1.0.0",
+      "status": "research",
+      "sha256": "3634fb996af123db3fb2e53e0279fde1a15902ebed100744291fef725ebe5a17"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/legacy-reference-candidates.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "legacy-reference-candidates",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "0175b2f74d928b7a44e7ba976602ec079cd2ac3a358cb5f37800c6ddfa99a041"
+    },
+    {
       "path": "current-stage-product-requirements.md",
       "category": "requirements",
       "information_domain": "product_technical",
@@ -156,6 +183,15 @@
       "sha256": "ad5b0eeca5399d60eb211641d65fc738b523c45a09c684fc5c0c20d8fe92d355"
     },
     {
+      "path": "design/DES-GROWTH-011-quiz-promotion.md",
+      "category": "design",
+      "information_domain": "product_technical",
+      "document_id": "DES-GROWTH-011-quiz-promotion",
+      "version": "1.0.0",
+      "status": "effective",
+      "sha256": "7770020927f96f9efd86969954d20da3e45cf9ae37c7cb7b6a4e47ad62bcd34c"
+    },
+    {
       "path": "design/DES-HOME-003-parent-home-review.md",
       "category": "design",
       "information_domain": "product_technical",
@@ -216,7 +252,16 @@
       "document_id": "DES-UI-010-operations-visual-interaction",
       "version": "1.0.0",
       "status": "effective",
-      "sha256": "1192826afee78a46c22620431456f16439f6c14bc8fa540b0f3d3c860d67e0dd"
+      "sha256": "c19ad9cb07dc1d0b51db0f3abfc6c3feb1052331d627a4bb80bad0c67c720864"
+    },
+    {
+      "path": "design/PLAN-AI-014-parent-actions-and-data-quality.md",
+      "category": "design",
+      "information_domain": "product_technical",
+      "document_id": "PLAN-AI-014-parent-actions-and-data-quality",
+      "version": "0.1.0",
+      "status": "draft",
+      "sha256": "914a1b813843966d331b98f1f0ed476dfd7a3be662ce9136478da88d900a4b72"
     },
     {
       "path": "design/PLAN-LAUNCH-006-parent-report-implementation.md",
@@ -226,6 +271,24 @@
       "version": "1.0.0",
       "status": "planned",
       "sha256": "9c919be396cf7fd0b163db47a2662a11021f158a1cff0f630ffd7f07222a6f1b"
+    },
+    {
+      "path": "design/PLAN-LAUNCH-015-guest-onboarding-review-fix.md",
+      "category": "design",
+      "information_domain": "product_technical",
+      "document_id": "PLAN-LAUNCH-015-guest-onboarding-review-fix",
+      "version": "1.0.0",
+      "status": "effective",
+      "sha256": "5dadd7a73ffbd4ce4dc2bf32b2ca308119265b432562ca17b9704898a5404374"
+    },
+    {
+      "path": "design/PLAN-PRED-012-phase-two-calibration.md",
+      "category": "design",
+      "information_domain": "product_technical",
+      "document_id": "PLAN-PRED-012-phase-two-calibration",
+      "version": "1.0.0",
+      "status": "draft",
+      "sha256": "99c1a45076c23590d13d9864dc2c4c9fe9118ac7792d6c2146111ec240f61c3c"
     },
     {
       "path": "design/legacy-school-inventory-20261121.json",
@@ -432,7 +495,7 @@
       "document_id": "README",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "1ec5d82460bf6263d68e99c842630808acb23c406823bbaa051fc9225f4113ed"
+      "sha256": "ffc803ff2a39d819afe8cb064b357400d692126214b526e6b909ff6bdb39201c"
     },
     {
       "path": "requirements/REQ-OPS-002-operations-workspaces.md",
@@ -478,6 +541,33 @@
       "version": "legacy-baseline",
       "status": "legacy-baseline",
       "sha256": "44292c58bdb732f8b92adacaea9e2628391d70de7dd9ecd3f339a35d180e91bb"
+    },
+    {
+      "path": "testing/admin-operations-review-20261125/PRODUCT-REVIEW.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "PRODUCT-REVIEW",
+      "version": "1.0.0",
+      "status": "historical",
+      "sha256": "2bd25971eaa1b2097a02cf6608c406f2985fd82a608e3bd446cc472d02c8c9d8"
+    },
+    {
+      "path": "testing/admin-visual-completion-20261125/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "1.0.0",
+      "status": "historical",
+      "sha256": "5862861bdca61a42d2e396e7e525da0dc2d6279dc88d7ffb5af9e6caa033e805"
+    },
+    {
+      "path": "testing/admin-visual-completion-20261125/manifest.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "manifest",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "83a5b30c090d659cbf057fb16407f539c094ed9069ea46a04bbb4020395679cd"
     },
     {
       "path": "testing/core-recommendations-20261122/TEST-REPORT.md",
@@ -885,4 +975,4 @@
       "sha256": "81ccc93989fc11058114147198c11cabc0139a3626c892f69c20a1c7e6a51e83"
     }
   ]
-}
+}\n
