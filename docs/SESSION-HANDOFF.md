@@ -61,7 +61,7 @@
 
 ## 5. 环境、部署与验证
 
-- 本地项目 `/Users/zhanglei/Documents/NextPath`。小程序 `/miniprogram`，AppID wx45fe4d13cc1bc58b。
+- 本地项目 `/Users/zhanglei/Documents/NextPath-workspace/NextPath`。小程序 `/miniprogram`，AppID wx45fe4d13cc1bc58b。
 - ECS root@120.26.231.225 可SSH密钥登录。不要输出配置/凭据，不要重置用户密码。
 - 代码 `/opt/nextpath-api`；虚拟环境 `.venv`，Python3.10。
 - systemd `nextpath-api` 127.0.0.1:8000；`nextpath-admin` 0.0.0.0:5006；另有 `nextpath-data-scheduler`。

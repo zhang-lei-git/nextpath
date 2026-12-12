@@ -7,9 +7,9 @@
 两个执行者使用独立 worktree。一个 worktree 只对应一个分支，禁止在同一目录交替切换分支或同时运行两个开发任务。
 
 ```text
-/Users/zhanglei/Documents/NextPath              主仓库工作区
-/Users/zhanglei/Documents/NextPath-codex        Codex worktree
-/Users/zhanglei/Documents/NextPath-claude       Claude worktree
+/Users/zhanglei/Documents/NextPath-workspace/NextPath        主仓库工作区
+/Users/zhanglei/Documents/NextPath-workspace/NextPath-codex  Codex worktree
+/Users/zhanglei/Documents/NextPath-workspace/NextPath-claude Claude worktree
 ```
 
 推荐流程如下。
