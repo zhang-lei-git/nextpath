@@ -8,6 +8,11 @@
       <view class="home-state-title">孩子升学，心里有底</view>
       <view class="home-meta">记录每次模考，了解孩子的位置和高中选择。</view>
     </view>
+    <button class="primary-button home-primary" bindtap="goToEntry">录入孩子的模考成绩 ›</button>
+    <button class="find-row card" bindtap="findSchools">
+      <view class="find-text"><view class="find-title">查高中</view><view class="find-sub">区域、办学性质、往年招生信息</view></view>
+      <text class="home-chevron">›</text>
+    </button>
     <view class="sample-card {{playing ? '' : 'sample-paused'}}" wx:if="{{sample}}">
       <view class="sample-head"><text class="sample-title">一次模考成绩，能看到这些</text><text class="sample-tag">示例</text></view>
       <view class="sample-sheet sa sa-sheet">
@@ -43,11 +48,6 @@
         <button class="action-link" bindtap="openExample">查看完整示例报告 ›</button>
       </view>
     </view>
-    <button class="primary-button home-primary" bindtap="goToEntry">录入孩子的模考成绩 ›</button>
-    <button class="find-row card" bindtap="findSchools">
-      <view class="find-text"><view class="find-title">查高中</view><view class="find-sub">区域、办学性质、往年招生信息</view></view>
-      <text class="home-chevron">›</text>
-    </button>
   </block>
   <view class="home-state card" wx:if="{{loading && !dashboard && !guest}}">正在整理孩子的升学信息…</view>
   <view class="home-state card action-row action-row-wrap" wx:if="{{loadError}}">
