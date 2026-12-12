@@ -7,3 +7,26 @@ backend/var/
 *.db
 miniprogram/private.config.json
 miniprogram/project.private.config.json
+
+# Local QA output and generated previews
+.qa_*/
+.qa_word/
+work/
+miniprogram/mock/
+
+# Generated reports and student-specific input files
+student-learning-analysis-report*.html
+student-report-*.json
+student-planning-report-skill-test.html
+NextPath-中考升学助手项目立项决策简报.docx
+
+# Generated browser and preview artifacts
+docs/testing/**/preview-qr.jpg
+docs/testing/**/detail-simulator.png
+docs/testing/**/home.png
+docs/testing/**/groups.png
+docs/testing/**/report.png
+docs/testing/**/scores.png
+docs/testing/**/search.png
+docs/testing/**/report-simulator.png
+docs/testing/**/search-simulator.png

@@ -9,7 +9,7 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 
-OUT = Path("/Users/zhanglei/Documents/New project/NextPath/NextPath-中考升学助手项目立项决策简报.docx")
+OUT = Path(__file__).resolve().parent / "NextPath-中考升学助手项目立项决策简报.docx"
 
 FONT_LATIN = "Arial Unicode MS"
 FONT_CJK = "Arial Unicode MS"
