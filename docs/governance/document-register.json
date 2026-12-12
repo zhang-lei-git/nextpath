@@ -297,7 +297,7 @@
       "document_id": "DES-HOME-018-guest-home-value-card",
       "version": "1.5.0",
       "status": "effective",
-      "sha256": "0178622da1b0b2ce2eb36596f486180a4291226471e75ef45636efb9690c0ac0"
+      "sha256": "c67cdf28b601c9d1bdcb838d1f88cfba142b4f0dc71454f074bcf18b5ef0c548"
     },
     {
       "path": "design/DES-OPS-002-workspaces.md",

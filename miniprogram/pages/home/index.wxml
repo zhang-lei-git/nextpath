@@ -4,7 +4,7 @@
     <view class="home-meta" wx:if="{{dashboard.profile_complete}}">{{dashboard.cohort_year}} 届 · {{dashboard.admission_region}}</view>
   </view>
   <block wx:if="{{guest}}">
-    <view class="home-header">
+    <view class="home-header guest-header">
       <view class="home-title">孩子升学，心里有底</view>
       <view class="home-meta">记录每次模考，了解孩子的位置和高中选择。</view>
     </view>
