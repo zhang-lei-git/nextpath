@@ -1,25 +1,19 @@
 <view class="page home-page">
-  <view class="home-header">
+  <view class="home-header" wx:if="{{!guest}}">
     <view class="home-title">中考升学</view>
     <view class="home-meta" wx:if="{{dashboard.profile_complete}}">{{dashboard.cohort_year}} 届 · {{dashboard.admission_region}}</view>
   </view>
   <block wx:if="{{guest}}">
-    <view class="home-state card">
-      <view class="home-state-title">孩子升学，心里有底</view>
+    <view class="home-header">
+      <view class="home-title">孩子升学，心里有底</view>
       <view class="home-meta">记录每次模考，了解孩子的位置和高中选择。</view>
     </view>
-    <button class="primary-button home-primary" bindtap="goToEntry">录入孩子的模考成绩 ›</button>
-    <button class="find-row card" bindtap="findSchools">
-      <view class="find-text"><view class="find-title">查高中</view><view class="find-sub">区域、办学性质、往年招生信息</view></view>
-      <text class="home-chevron">›</text>
-    </button>
     <view class="sample-card {{playing ? '' : 'sample-paused'}}" wx:if="{{sample}}">
       <view class="sample-head"><text class="sample-title">一次模考成绩，能看到这些</text><text class="sample-tag">示例</text></view>
       <view class="sample-sheet sa sa-sheet">
-        <view class="sample-sheet-row"><text>{{sample.examName}} {{sample.score}} / {{sample.fullMark}} 分</text><text class="sample-muted">{{sample.rankText}}</text></view>
-        <view class="sample-caption">
-          <text class="sa sa-recognize">正在识别成绩单…</text>
-          <text class="sa sa-auto">已自动得到 ↓</text>
+        <view class="sample-sheet-row">
+          <text>{{sample.examName}} {{sample.score}} / {{sample.fullMark}} 分</text>
+          <view class="sample-sheet-right"><text class="sample-muted sa sa-recognize">正在识别成绩单…</text><text class="sample-muted sa sa-auto">{{sample.rankText}}</text></view>
         </view>
         <view class="sample-scan sa sa-scan"></view>
       </view>
@@ -48,6 +42,11 @@
         <button class="action-link" bindtap="openExample">查看完整示例报告 ›</button>
       </view>
     </view>
+    <button class="primary-button home-primary" bindtap="goToEntry">录入孩子的模考成绩 ›</button>
+    <button class="find-row card" bindtap="findSchools">
+      <view class="find-text"><text class="find-title">查高中</text><text class="find-sub">区域、办学性质、往年招生信息</text></view>
+      <text class="home-chevron">›</text>
+    </button>
   </block>
   <view class="home-state card" wx:if="{{loading && !dashboard && !guest}}">正在整理孩子的升学信息…</view>
   <view class="home-state card action-row action-row-wrap" wx:if="{{loadError}}">

@@ -46,26 +46,26 @@ button.analysis-action { border-radius:16rpx; }
 
 /* ── 未登录首页：动画示例（DES-HOME-018 v1.3.0）。示例卡刻意与真实结果卡不同（样式例外，见该文档 3A 节）；只用 UI-001 令牌与字级 ── */
 .sample-card { margin: 0 0 24rpx; overflow: hidden; border: 2rpx dashed var(--info); border-radius: 16rpx; background: #fff; }
-.sample-head { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 16rpx 28rpx; background: #EDF4FA; }
+.sample-head { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 12rpx 28rpx; background: #EDF4FA; }
 .sample-title { font-size: max(17px, 34rpx); font-weight: 600; line-height: 1.35; color: var(--brand-strong); }
 .sample-tag { flex: none; padding: 0 16rpx; border: 1rpx solid var(--info); border-radius: 20rpx; color: var(--info); font-size: max(13px, 26rpx); line-height: 1.5; }
-.sample-sheet { position: relative; overflow: hidden; height: 112rpx; padding: 16rpx 28rpx; box-sizing: border-box; border-bottom: 1rpx solid var(--line); }
+.sample-sheet { position: relative; overflow: hidden; height: 80rpx; padding: 16rpx 28rpx; box-sizing: border-box; border-bottom: 1rpx solid var(--line); }
 .sample-sheet-row { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; font-size: max(15px, 30rpx); font-weight: 600; }
 .sample-muted { color: var(--text-secondary); font-size: max(13px, 26rpx); font-weight: 400; }
 .sample-scan { position: absolute; left: 0; right: 0; top: 0; height: 4rpx; background: var(--brand-action); }
-.sample-caption { position: relative; height: 40rpx; }
-.sa-recognize, .sa-auto { position: absolute; left: 0; top: 0; font-size: max(13px, 26rpx); }
+.sample-sheet-right { position: relative; flex: 1 1 auto; height: 40rpx; }
+.sa-recognize, .sa-auto { position: absolute; right: 0; top: 0; font-size: max(13px, 26rpx); white-space: nowrap; }
 .sa-recognize { color: var(--text-secondary); }
-.sa-auto { color: var(--brand-action); }
+.sa-auto { color: var(--text-secondary); }
 .sample-results { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-bottom: 1rpx solid var(--line); }
-.sample-result { min-width: 0; padding: 16rpx 28rpx; }
+.sample-result { min-width: 0; padding: 12rpx 28rpx; }
 .sample-result + .sample-result { border-left: 1rpx solid var(--line); }
 .sample-result-title { font-size: max(15px, 30rpx); font-weight: 600; color: var(--brand-strong); }
 .sample-score { font-size: clamp(17px, 5.2vw, 22px); line-height: 1.35; font-weight: 600; white-space: nowrap; }
 .sample-unit { font-size: 13px; }
 .sample-rank { font-size: clamp(13px, 4.4vw, 18px); font-weight: 600; white-space: nowrap; }
 .sample-tiers { padding: 12rpx 28rpx 4rpx; }
-.sample-tier { display: flex; align-items: center; gap: 16rpx; min-height: 56rpx; font-size: max(15px, 30rpx); }
+.sample-tier { display: flex; align-items: center; gap: 16rpx; min-height: 52rpx; font-size: max(15px, 30rpx); }
 .sample-chip { flex: none; width: 44rpx; height: 44rpx; border: 1rpx solid var(--line); border-radius: 8rpx; font-size: max(13px, 26rpx); font-weight: 600; line-height: 44rpx; text-align: center; }
 .sample-chip.reach { color: var(--attention); background: #FFF6E8; }
 .sample-chip.match { color: var(--info); background: #EDF4FA; }
@@ -75,9 +75,10 @@ button.analysis-action { border-radius:16rpx; }
 .sample-more { margin: 0 28rpx; border-top: 1rpx solid var(--line); }
 button.home-primary, button.find-row { display: flex; width: 100%; max-width: none; margin-left: 0; margin-right: 0; box-sizing: border-box; }
 button.home-primary { display: block; margin-top: 0; margin-bottom: 24rpx; }
-button.find-row { align-items: center; justify-content: space-between; gap: 16rpx; min-height: 44px; margin-bottom: 24rpx; padding: 24rpx 32rpx; text-align: left; }
+button.find-row { align-items: center; justify-content: space-between; gap: 16rpx; min-height: 44px; margin-bottom: 24rpx; padding: 12rpx 32rpx; text-align: left; }
+.find-text { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16rpx; }
 .find-title { font-size: max(15px, 30rpx); font-weight: 600; color: var(--brand-strong); }
-.find-sub { margin-top: 4rpx; font-size: max(13px, 26rpx); color: var(--text-secondary); }
+.find-sub { font-size: max(13px, 26rpx); color: var(--text-secondary); }
 
 /* 动画：单轮 10 秒，仅透明度与位移；元素淡入前占位，卡片高度不变 */
 .sa { animation-duration: 10s; animation-iteration-count: infinite; animation-timing-function: ease-out; animation-fill-mode: both; }
@@ -93,7 +94,7 @@ button.find-row { align-items: center; justify-content: space-between; gap: 16rp
 .sa-tier2 { animation-name: ktier2; }
 .sa-change { animation-name: kchange; }
 @keyframes ksheet { 0% { opacity: 0; transform: translateY(-12rpx); } 3%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
-@keyframes kscan { 0%, 4% { opacity: 0; transform: translateY(0); } 6% { opacity: 1; transform: translateY(0); } 20% { opacity: 1; transform: translateY(104rpx); } 22%, 100% { opacity: 0; transform: translateY(104rpx); } }
+@keyframes kscan { 0%, 4% { opacity: 0; transform: translateY(0); } 6% { opacity: 1; transform: translateY(0); } 20% { opacity: 1; transform: translateY(72rpx); } 22%, 100% { opacity: 0; transform: translateY(72rpx); } }
 @keyframes krecognize { 0%, 4% { opacity: 0; } 6%, 20% { opacity: 1; } 22%, 100% { opacity: 0; } }
 @keyframes kauto { 0%, 21% { opacity: 0; } 24%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
 @keyframes kcurrent { 0%, 25% { opacity: 0; transform: translateY(16rpx); } 29%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
