@@ -2,30 +2,14 @@ const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request, track } = require('../../utils/request')
 const { admissionRegion } = require('../../utils/navigation')
 const { shareMessage, shareTimeline } = require('../../utils/share')
-const { buildHomeSample } = require('../../utils/home-sample')
+const { buildHomeSample, formatRange, estimateRank, examLabel } = require('../../utils/home-sample')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
-
-function formatRange(range) {
-  if (!range || range.length !== 2) return ''
-  const [low, high] = range
-  return low === high ? low.toLocaleString() : `${low.toLocaleString()}–${high.toLocaleString()}`
-}
-
-function estimateRank(scenario) {
-  const range = scenario?.estimated_rank_range
-  return range?.[0] > 0 ? formatRange(range) : ''
-}
 
 function targetReadout(gap, relation) {
   if (gap?.[0] > 0) return `至少还差 ${gap[0].toLocaleString()} 名`
   if (gap?.[1] <= 0) return '已达到参考范围'
   if (gap?.[0] <= 0 && gap[1] > 0) return relation || '接近录取参考'
   return relation || '暂无对比数据'
-}
-
-function examLabel(name) {
-  if (!name) return '本次成绩'
-  return name.endsWith('成绩') ? name : `${name}成绩`
 }
 
 Page({

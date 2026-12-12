@@ -44,42 +44,27 @@ button.analysis-action { border-radius:16rpx; }
 
 .analysis-action .home-chevron { color: inherit; }
 
-/* ── 未登录首页：动画示例卡（DES-HOME-018）── */
-.sample-card { margin: 0 0 24rpx; padding: 24rpx 28rpx 12rpx; border: 1rpx solid #D8E1DE; border-radius: 16rpx; background: #fff; }
-.sample-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16rpx; }
-.sample-title { font-size: 28rpx; font-weight: 600; color: var(--text-primary); }
-.sample-tag { padding: 2rpx 16rpx; border-radius: 20rpx; background: #E0F0ED; color: var(--brand-strong); font-size: max(13px, 26rpx); }
-.sample-sheet { position: relative; overflow: hidden; height: 116rpx; padding: 16rpx 20rpx; border-radius: 12rpx; background: var(--page-bg); }
-.sample-sheet-row { display: flex; align-items: center; justify-content: space-between; font-size: 26rpx; }
-.sample-sheet-main { font-weight: 600; }
-.sample-muted { color: var(--text-secondary); font-size: 26rpx; }
-.sample-line { height: 10rpx; width: 92%; margin-top: 18rpx; border-radius: 6rpx; background: #DDE5E3; }
+/* ── 未登录首页：动画示例（DES-HOME-018 v1.2.0）。结果块复用上方 result-*、home-*、tier-* 组件，这里只放示例特有的部分 ── */
+.sample-head { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin: 0 0 16rpx; }
+.sample-title { font-size: max(17px, 34rpx); font-weight: 600; line-height: 1.35; color: var(--brand-strong); }
+.sample-tag { flex: none; padding: 0 16rpx; border-radius: 20rpx; background: #EDF4FA; color: var(--info); font-size: max(13px, 26rpx); line-height: 1.6; }
+.sample-sheet { position: relative; overflow: hidden; height: 152rpx; padding: 20rpx 28rpx; background: var(--page-bg); border-bottom: 1rpx solid var(--line); box-sizing: border-box; }
+.sample-sheet-row { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; font-size: max(15px, 30rpx); font-weight: 600; }
+.sample-muted { color: var(--text-secondary); font-size: max(13px, 26rpx); font-weight: 400; }
+.sample-line { height: 10rpx; width: 92%; margin-top: 18rpx; border-radius: 6rpx; background: var(--line); }
 .sample-line.short { width: 70%; margin-top: 12rpx; }
 .sample-scan { position: absolute; left: 0; right: 0; top: 0; height: 4rpx; background: var(--brand-action); }
-.sample-caption { position: relative; height: 44rpx; }
-.sa-recognize, .sa-auto { position: absolute; left: 0; right: 0; top: 8rpx; text-align: center; font-size: max(13px, 26rpx); }
+.sample-caption { position: relative; height: 56rpx; }
+.sa-recognize, .sa-auto { position: absolute; left: 0; right: 0; top: 12rpx; text-align: center; font-size: max(13px, 26rpx); }
 .sa-recognize { color: var(--text-secondary); }
 .sa-auto { color: var(--brand-action); }
-.sample-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12rpx; }
-.sample-cell { padding: 16rpx; border-radius: 12rpx; background: var(--page-bg); }
-.sample-label { font-size: max(13px, 26rpx); color: var(--text-secondary); }
-.sample-text { margin-top: 4rpx; font-size: 26rpx; line-height: 1.5; }
-.sample-strong { font-size: 28rpx; font-weight: 600; color: var(--brand-strong); line-height: 1.5; }
-.sample-tiers { margin-top: 12rpx; padding: 16rpx; border-radius: 12rpx; background: var(--page-bg); }
-.sample-tier { display: flex; align-items: center; gap: 12rpx; min-height: 48rpx; font-size: 26rpx; }
-.sample-tier-label { flex: none; width: 40rpx; font-weight: 600; text-align: center; }
-.sample-tier-label.reach { color: var(--attention); }
-.sample-tier-label.match { color: var(--info); }
-.sample-tier-label.safe { color: var(--success); }
-.sample-tier-text { min-width: 0; overflow-wrap: anywhere; }
-.sample-change { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; margin-top: 12rpx; padding: 16rpx; border-radius: 12rpx; background: var(--page-bg); font-size: 26rpx; }
-button.sample-link { width: auto; margin: 12rpx 0 0 auto; padding: 14rpx 0; color: var(--brand-action); font-size: 26rpx; text-align: right; }
+.sample-projection { border-top: 1rpx solid var(--line); }
 .home-primary { margin-top: 0; margin-bottom: 24rpx; }
-button.find-row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; min-height: 44px; padding: 24rpx 28rpx; text-align: left; }
-.find-title { font-size: 30rpx; font-weight: 600; color: var(--brand-strong); }
+button.find-row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; min-height: 44px; padding: 24rpx 32rpx; text-align: left; }
+.find-title { font-size: max(15px, 30rpx); font-weight: 600; color: var(--brand-strong); }
 .find-sub { margin-top: 4rpx; font-size: max(13px, 26rpx); color: var(--text-secondary); }
 
-/* 单轮 10 秒循环。只改透明度与位移；各元素同周期、各自的关键帧，循环不漂移。 */
+/* 动画：单轮 10 秒，仅透明度与位移；元素淡入前占位，卡片高度不变 */
 .sa { animation-duration: 10s; animation-iteration-count: infinite; animation-timing-function: ease-out; animation-fill-mode: both; }
 .sample-paused .sa { animation-play-state: paused; }
 .sa-sheet { animation-name: ksheet; }
@@ -87,19 +72,19 @@ button.find-row { display: flex; align-items: center; justify-content: space-bet
 .sa-recognize { animation-name: krecognize; }
 .sa-auto { animation-name: kauto; }
 .sa-current { animation-name: kcurrent; }
-.sa-projection { animation-name: kprojection; }
+.sa-change { animation-name: kchange; }
 .sa-tier0 { animation-name: ktier0; }
 .sa-tier1 { animation-name: ktier1; }
 .sa-tier2 { animation-name: ktier2; }
-.sa-change { animation-name: kchange; }
+.sa-projection { animation-name: kprojection; }
 @keyframes ksheet { 0% { opacity: 0; transform: translateY(-12rpx); } 3%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
-@keyframes kscan { 0%, 4% { opacity: 0; transform: translateY(0); } 6% { opacity: 1; transform: translateY(0); } 20% { opacity: 1; transform: translateY(100rpx); } 22%, 100% { opacity: 0; transform: translateY(100rpx); } }
+@keyframes kscan { 0%, 4% { opacity: 0; transform: translateY(0); } 6% { opacity: 1; transform: translateY(0); } 20% { opacity: 1; transform: translateY(140rpx); } 22%, 100% { opacity: 0; transform: translateY(140rpx); } }
 @keyframes krecognize { 0%, 4% { opacity: 0; } 6%, 20% { opacity: 1; } 22%, 100% { opacity: 0; } }
 @keyframes kauto { 0%, 21% { opacity: 0; } 24%, 92% { opacity: 1; } 97%, 100% { opacity: 0; } }
 @keyframes kcurrent { 0%, 25% { opacity: 0; transform: translateY(16rpx); } 29%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
-@keyframes kprojection { 0%, 35% { opacity: 0; transform: translateY(16rpx); } 39%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@keyframes kchange { 0%, 35% { opacity: 0; transform: translateY(16rpx); } 39%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
 @keyframes ktier0 { 0%, 45% { opacity: 0; transform: translateX(-16rpx); } 49%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
 @keyframes ktier1 { 0%, 51% { opacity: 0; transform: translateX(-16rpx); } 55%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
 @keyframes ktier2 { 0%, 57% { opacity: 0; transform: translateX(-16rpx); } 61%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
-@keyframes kchange { 0%, 67% { opacity: 0; transform: translateY(16rpx); } 71%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .sa { animation: none; opacity: 1; } .sample-scan { display: none; } .sa-recognize { display: none; } }
+@keyframes kprojection { 0%, 67% { opacity: 0; transform: translateY(16rpx); } 71%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sa { animation: none; opacity: 1; } .sample-scan, .sa-recognize { display: none; } }

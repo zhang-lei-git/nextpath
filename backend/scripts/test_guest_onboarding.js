@@ -39,7 +39,7 @@ function open(name) {
   const home=open('home');home.onLoad({});await home.loadDashboard()
   assert.equal(home.data.guest,true); assert.equal(requests.length,0)
   assert.equal(home.data.sample.score,572); assert.ok(home.data.sample.tiers.length>=2)
-  assert.ok(home.data.sample.currentPct>0 && home.data.sample.currentPct<=100)
+  assert.ok(home.data.sample.current.rank && home.data.sample.projection.rank && !/%/.test(JSON.stringify(home.data.sample)))
   home.onHide(); assert.equal(home.data.playing,false); home.onShow(); assert.equal(home.data.playing,true)
   home.openExample(); assert.equal(routes.at(-1),'/pages/analysis/index?example=1'); routes.pop()
   home.findSchools(); assert.ok(routes.at(-1).startsWith('/pages/schools/index?')); routes.pop()
