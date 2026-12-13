@@ -6,6 +6,10 @@
 
 ## 分类与有效依据
 
+[游客首页动画示例卡 DES-HOME-018 v1.5.0](design/DES-HOME-018-guest-home-value-card.md) · 首屏价值表达与录入主操作，替代 PLAN-LAUNCH-015 首页主按钮条款。
+
+[推广阶段方案 PLAN-GROWTH-016 v0.4.0](design/PLAN-GROWTH-016-promotion-phase.md) · 冷启动与推广工作包；已完成仓库迁移与分享卡，执行游客首屏，知识卡暂缓。[分享卡设计 DES-SHARE-017 v1.0.0](design/DES-SHARE-017-share-cards.md)。
+
 [首次使用引导与免登录体验整改 PLAN-LAUNCH-015 v1.0.0](design/PLAN-LAUNCH-015-guest-onboarding-review-fix.md) · 微信重新提审 P0 方案：免登录查校、模考分析示例、主动录入时登录及真机复验。
 
 [大模型接入方案 PLAN-AI-014 v0.1.0](design/PLAN-AI-014-parent-actions-and-data-quality.md) · 改进报告「下一步」，辅助后台积累可核验数据，并独立验收自有预测模型。开发评审稿。

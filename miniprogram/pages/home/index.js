@@ -1,18 +1,9 @@
 const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request, track } = require('../../utils/request')
 const { admissionRegion } = require('../../utils/navigation')
+const { shareMessage, shareTimeline } = require('../../utils/share')
+const { buildHomeSample, formatRange, estimateRank, examLabel } = require('../../utils/home-sample')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
-
-function formatRange(range) {
-  if (!range || range.length !== 2) return ''
-  const [low, high] = range
-  return low === high ? low.toLocaleString() : `${low.toLocaleString()}–${high.toLocaleString()}`
-}
-
-function estimateRank(scenario) {
-  const range = scenario?.estimated_rank_range
-  return range?.[0] > 0 ? formatRange(range) : ''
-}
 
 function targetReadout(gap, relation) {
   if (gap?.[0] > 0) return `至少还差 ${gap[0].toLocaleString()} 名`
@@ -21,16 +12,20 @@ function targetReadout(gap, relation) {
   return relation || '暂无对比数据'
 }
 
-function examLabel(name) {
-  if (!name) return '本次成绩'
-  return name.endsWith('成绩') ? name : `${name}成绩`
-}
-
 Page({
-  data: { guest:false, dashboard: null, home: null, loading: true, loadError: false },
+  data: { guest:false, sample:null, playing:true, dashboard: null, home: null, loading: true, loadError: false },
+
+  onLoad(options = {}) {
+    this.shareOptions = options
+    // 示例卡数据取自示例数据文件；示例报告页使用同一份。
+    this.setData({ sample: buildHomeSample(require('../../utils/guest-example'), recommendationGroups) })
+  },
+  onShareAppMessage() { return shareMessage('home', this.shareOptions) },
+  onShareTimeline() { return shareTimeline('home', this.shareOptions) },
 
   onShow() {
     this.visible = true
+    this.setData({ playing: true })
     this.loadDashboard()
   },
 
@@ -106,7 +101,8 @@ Page({
   },
 
   retry() { this.loadDashboard() },
-  onHide() { this.visible = false; clearTimeout(this.pollTimer) },
+  // 页面不可见时暂停示例动画，返回后接着播放。
+  onHide() { this.visible = false; clearTimeout(this.pollTimer); this.setData({ playing: false }) },
   onUnload() { this.onHide(); this.loadTicket = (this.loadTicket || 0) + 1 },
   async retryAnalysis() {
     if (this.data.retrying) return

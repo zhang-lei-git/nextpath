@@ -27,4 +27,4 @@
 
 服务端部署 7 个文件，清单见[文件哈希](release-manifest.json)。本批无数据库结构迁移。API、管理后台与调度服务正常。回退点为 `/root/nextpath-backups/20261122-core-recommendations/`，保留部署前代码和通过完整性检查的数据库快照。回退代码时撤下新增的初中结构模块并重启 API 与调度器，确需恢复数据时才使用数据库快照。
 
-小程序[预览码](preview-qr.jpg)为临时预览。预览和开发版上传记录分别见[预览信息](preview-info.json)与[上传信息](upload-info.json)。
+小程序预览码（临时预览码已过期，2026-12-12 清理）为临时预览。预览和开发版上传记录分别见[预览信息](preview-info.json)与[上传信息](upload-info.json)。

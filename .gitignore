@@ -30,3 +30,7 @@ docs/testing/**/scores.png
 docs/testing/**/search.png
 docs/testing/**/report-simulator.png
 docs/testing/**/search-simulator.png
+
+# Local tooling
+node_modules/
+/project.private.config.json

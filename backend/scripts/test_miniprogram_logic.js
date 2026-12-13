@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '../../miniprogram');
 let checks = 0;
 function page(relative, overrides = {}) {
   let definition;
-  const sandbox = {Page:p=>definition=p,Component:p=>definition=p,require:(name)=>name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? recommendations.exports : name.endsWith('/navigation') || name.endsWith('/report-view') ? require(path.join(root,'utils',path.basename(name))) : ({request:async()=>({}),track:()=>{}}),
+  const sandbox = {Page:p=>definition=p,Component:p=>definition=p,require:(name)=>name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? recommendations.exports : name.endsWith('/navigation') || name.endsWith('/report-view') || name.endsWith('/home-sample') ? require(path.join(root,'utils',path.basename(name))) : ({request:async()=>({}),track:()=>{}}),
     wx:{},getApp:()=>({globalData:{accessToken:'isolated'}}),setTimeout:()=>0,clearTimeout:()=>{},console,...overrides};
   const pageWx = overrides.wx || {}
   const recommendations = {exports:{}};
@@ -99,7 +99,7 @@ async function verifyHomeRetries() {
   const requestFailure = ({fail})=>fail({errMsg:'模拟连接中断'});
   const liveHome = page('pages/home/index.js', {
     require:name=>name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? require(path.join(root,'utils/recommendations')) :
-      name.endsWith('/navigation') ? require(path.join(root,'utils/navigation')) : {request,track(){}},
+      name.endsWith('/navigation') ? require(path.join(root,'utils/navigation')) : name.endsWith('/home-sample') ? require(path.join(root,'utils/home-sample')) : {request,track(){}},
     wx:{getStorageSync(){throw Error('模拟本地存储错误');}}
   });
   const dashboard = {

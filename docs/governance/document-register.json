@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "baseline_date": "2026-11-25",
+  "baseline_date": "2026-12-13",
   "documents": [
     {
       "path": "CHANGELOG.md",
@@ -9,7 +9,7 @@
       "document_id": "CHANGELOG",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "50467158ad53c7361d5cf9120029d21555808a61e832b4d155a468c44291d6cd"
+      "sha256": "a65296b82fb7af46948b5e1e58a9c1519a9ed8255620a2604535747fb39e1a2e"
     },
     {
       "path": "README.md",
@@ -18,7 +18,7 @@
       "document_id": "README",
       "version": "1.2.0",
       "status": "effective",
-      "sha256": "7370623999cfccbf0faf8bdbdbfc913bae42f4703c8e45d99e5c4a85a41221fe"
+      "sha256": "9b61a8b4df78204493f4ec96f3a37a314febf422b08faa26dbcc35a349ff8853"
     },
     {
       "path": "SESSION-HANDOFF.md",
@@ -27,7 +27,7 @@
       "document_id": "SESSION-HANDOFF",
       "version": "0.2.3",
       "status": "effective",
-      "sha256": "bc2691c46f08172ceb609ce8eea4dab38a80da7459ce8b0636454a5669cded09"
+      "sha256": "499a393759cfdd9667e92a9f8ba480b1e798a84266435e194c386ef789af2048"
     },
     {
       "path": "analysis-engine-requirements.md",
@@ -93,6 +93,51 @@
       "sha256": "c73ebf20cfd7f09326fa135a2111b37c55362e5f6231fc9a3d29ef1407208393"
     },
     {
+      "path": "business/decision-brief/README.md",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "README",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "5afaf551b123f126afcdd673090954ad5c504009c4d323431fa56954e49b5d63"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/2025-school-plan-extracted.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2025-school-plan-extracted",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "ea8d588dad9b804d1f2c86375a143b7c941c44dba24ed4b2227b6978cbf95b2a"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/2026-curve-public-crosscheck.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2026-curve-public-crosscheck",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "27de4a40eba108dfe806f4737663c078251963be8795d3cb67198c708bb2b6ea"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/2026-plan-identity-supplement.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2026-plan-identity-supplement",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "f3e20d792bd4f7a1a24fd8cc8ab2a228305a6f1349d86f3c2e73c8dbc2a9551f"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/2026-plan-school-identity-review.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2026-plan-school-identity-review",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "54faf0cfe28f1026a82da51bf8ae62c54353b8f7df3290a0d07862e7460e3f38"
+    },
+    {
       "path": "business/evidence/phase2-20261125/2026-school-plan-extracted-candidates.json",
       "category": "business",
       "information_domain": "business",
@@ -102,13 +147,40 @@
       "sha256": "b252635ffa2033bcfe18ad81c741d31ab3404ef902d95920b7aef7719c5a2fcb"
     },
     {
+      "path": "business/evidence/phase2-20261125/2026-wechat-school-table.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2026-wechat-school-table",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "4691ca74a3b513033736d39c794e7d7e93516a1f1341e15e47f72b9a7a293193"
+    },
+    {
       "path": "business/evidence/phase2-20261125/README.md",
       "category": "business",
       "information_domain": "business",
       "document_id": "README",
       "version": "1.0.0",
       "status": "research",
-      "sha256": "3634fb996af123db3fb2e53e0279fde1a15902ebed100744291fef725ebe5a17"
+      "sha256": "c1aad4e0fbfe6ceff9c322febc310743335ccf08204428845a953048347b561b"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/historical-curve-source-audit.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "historical-curve-source-audit",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "84c8a7916f79c7616eb74ba836febf44b264ed732367d2cc47e247ca56e47c5f"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/historical-web-source-check.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "historical-web-source-check",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "c60467d479cf2bfcb05985793669491e12dff1179a8844ed581ff3533aa42f02"
     },
     {
       "path": "business/evidence/phase2-20261125/legacy-reference-candidates.json",
@@ -118,6 +190,24 @@
       "version": "legacy-baseline",
       "status": "legacy-baseline",
       "sha256": "0175b2f74d928b7a44e7ba976602ec079cd2ac3a358cb5f37800c6ddfa99a041"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/social-public-source-pilot.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "social-public-source-pilot",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "3c24c17905e253c1a5c10b39ce4d4b60cc84ffe85ae82f2bee95765e4b571cd6"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/xhs-2026-admission-candidates.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "xhs-2026-admission-candidates",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "0e971f0c7c8d59e90ea84c4698ebda23f3c8f2f759dea2531109e3bfa73cc417"
     },
     {
       "path": "current-stage-product-requirements.md",
@@ -169,9 +259,9 @@
       "category": "design",
       "information_domain": "product_technical",
       "document_id": "DES-ENTRY-008-score-entry-simplification",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "status": "effective",
-      "sha256": "14cfa98bbfe51d989e56504fcbee4dfcae1158174ac51a91963273eb638b764e"
+      "sha256": "388bbc170d95313b604af7795cfea87dcb117aff0bbfac3701141dfaa84eeeb7"
     },
     {
       "path": "design/DES-FLOW-005-parent-ui-and-prediction-rollout.md",
@@ -199,6 +289,15 @@
       "version": "1.0.0",
       "status": "effective",
       "sha256": "9ca9cc5f73f915927919235a6533282d8904ffdadc53184e7bd5783a13e96fa3"
+    },
+    {
+      "path": "design/DES-HOME-018-guest-home-value-card.md",
+      "category": "design",
+      "information_domain": "product_technical",
+      "document_id": "DES-HOME-018-guest-home-value-card",
+      "version": "1.5.0",
+      "status": "effective",
+      "sha256": "c67cdf28b601c9d1bdcb838d1f88cfba142b4f0dc71454f074bcf18b5ef0c548"
     },
     {
       "path": "design/DES-OPS-002-workspaces.md",
@@ -237,6 +336,15 @@
       "sha256": "8c478c33a6e7897ac9d6da97f6e8cd3a1bc616b4e984981288fb330cee9a19ae"
     },
     {
+      "path": "design/DES-SHARE-017-share-cards.md",
+      "category": "design",
+      "information_domain": "product_technical",
+      "document_id": "DES-SHARE-017-share-cards",
+      "version": "1.0.0",
+      "status": "effective",
+      "sha256": "1adca4bdcd1fc7838aafba6fc20e7926c60c6f3063fd813ea878d880048a252e"
+    },
+    {
       "path": "design/DES-UI-009-parent-visual-interaction.md",
       "category": "design",
       "information_domain": "product_technical",
@@ -261,7 +369,16 @@
       "document_id": "PLAN-AI-014-parent-actions-and-data-quality",
       "version": "0.1.0",
       "status": "draft",
-      "sha256": "914a1b813843966d331b98f1f0ed476dfd7a3be662ce9136478da88d900a4b72"
+      "sha256": "d6788ff5411ded8732076840d9f7b981fa54544b0105b807b8ab99087efeb019"
+    },
+    {
+      "path": "design/PLAN-GROWTH-016-promotion-phase.md",
+      "category": "design",
+      "information_domain": "product_technical",
+      "document_id": "PLAN-GROWTH-016-promotion-phase",
+      "version": "0.4.0",
+      "status": "effective",
+      "sha256": "43ea426603cd0b79b48d2d954e5099422a8272276ecbaddc0bfc5dfbfdff403e"
     },
     {
       "path": "design/PLAN-LAUNCH-006-parent-report-implementation.md",
@@ -279,16 +396,16 @@
       "document_id": "PLAN-LAUNCH-015-guest-onboarding-review-fix",
       "version": "1.0.0",
       "status": "effective",
-      "sha256": "5dadd7a73ffbd4ce4dc2bf32b2ca308119265b432562ca17b9704898a5404374"
+      "sha256": "0c3b9327ea5b45fa68d6d64a681c27b5bb27881c2f8244227b528fcc3b8b4a84"
     },
     {
       "path": "design/PLAN-PRED-012-phase-two-calibration.md",
       "category": "design",
       "information_domain": "product_technical",
       "document_id": "PLAN-PRED-012-phase-two-calibration",
-      "version": "1.0.0",
-      "status": "draft",
-      "sha256": "99c1a45076c23590d13d9864dc2c4c9fe9118ac7792d6c2146111ec240f61c3c"
+      "version": "1.9.0",
+      "status": "effective",
+      "sha256": "05a327f8b276da2a6f3899113f6e45f0e249762e09de7ff2a0ffe7c5d85f1f17"
     },
     {
       "path": "design/legacy-school-inventory-20261121.json",
@@ -325,6 +442,15 @@
       "version": "legacy-baseline",
       "status": "legacy-baseline",
       "sha256": "a5b9b4581101f823c22d505b057f9fc293a52042ca94bcf2516475d23be63d58"
+    },
+    {
+      "path": "development-workflow.md",
+      "category": "handoff-feedback",
+      "information_domain": "product_technical",
+      "document_id": "development-workflow",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "53921b50c6f3295f8d9d02d8eed53d355624c8cbb972845fd9a6f75a559ef1cb"
     },
     {
       "path": "governance/document-control.md",
@@ -495,7 +621,7 @@
       "document_id": "README",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "ffc803ff2a39d819afe8cb064b357400d692126214b526e6b909ff6bdb39201c"
+      "sha256": "e299a256251f277ddfcd2ec1725a4bd3a55a4ebbf99c9d870779996c1eaab75a"
     },
     {
       "path": "requirements/REQ-OPS-002-operations-workspaces.md",
@@ -543,6 +669,33 @@
       "sha256": "44292c58bdb732f8b92adacaea9e2628391d70de7dd9ecd3f339a35d180e91bb"
     },
     {
+      "path": "testing/2026-class-rank-only-review-20261129/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "0b8e9cc89aba3105690eb250f0b27c161b7ff435343dcfdd347e3ba9fab10267"
+    },
+    {
+      "path": "testing/2026-paired-data-and-curve-pilot-20261129/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "ebcf8d8d3cf9328943ba187f7577b276819788dda832a1b2412a97eb7209f515"
+    },
+    {
+      "path": "testing/2026-rank-first-model-review-20261129/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "21747dff01a0b2530dc0ad8011b9a766c7bd6983d5506a9bea155ab9a64cf267"
+    },
+    {
       "path": "testing/admin-operations-review-20261125/PRODUCT-REVIEW.md",
       "category": "testing",
       "information_domain": "product_technical",
@@ -576,7 +729,7 @@
       "document_id": "TEST-REPORT",
       "version": "1.0.0",
       "status": "historical",
-      "sha256": "dad8cfa2e2094d06a5a0c89f383ccd5690c6cdba9151f6c60d867fcbcdd5ba8b"
+      "sha256": "03b92554296ceb0303298138cb8d5a507d2d5ac601a737d56d2a24ef90151514"
     },
     {
       "path": "testing/core-recommendations-20261122/preview-info.json",
@@ -642,13 +795,31 @@
       "sha256": "c36b616206268564d351258ce66c4da52e8cb3e9b8ba0d62672405190620056f"
     },
     {
+      "path": "testing/guest-onboarding-review-fix-20261202/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "bf88dc799f900bf35276a73cc09039b2171751149cf2e4b9e5a57db468b691fe"
+    },
+    {
+      "path": "testing/guest-onboarding-review-fix-20261202/upload-info.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "upload-info",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "f6389679f1bbea24f207a96071f6c5f99c72a1d96c4ccdc2ac08a33bd583f6b1"
+    },
+    {
       "path": "testing/home-recovery-20261122/TEST-REPORT.md",
       "category": "testing",
       "information_domain": "product_technical",
       "document_id": "TEST-REPORT",
       "version": "1.0.0",
       "status": "historical",
-      "sha256": "c2ebc9fc4df6ba4368e5d880418246e5ef3def82fe42963bdd7a48a50d7d735f"
+      "sha256": "35ddf61a28b24857a70673b270ff44bcf03da016ce1f9f8441a0e7d64057c0bf"
     },
     {
       "path": "testing/home-recovery-20261122/preview-info.json",
@@ -687,13 +858,40 @@
       "sha256": "1f1e22550687dd0769cb6905e59d1325c7c34efb615be36abada8ac5f32182c8"
     },
     {
+      "path": "testing/parent-actions-llm-preview/provider-output.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "provider-output",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "7a9b9eab0225d6603ea41ee3e99e8e88d21b9335e61541df85825d27b42f46ff"
+    },
+    {
+      "path": "testing/parent-actions-llm-preview/provider-refined.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "provider-refined",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "50f1ccb2fb918dc346ef793574e27aa6a585ecc7dac53e3a9733cdbf1d63d305"
+    },
+    {
+      "path": "testing/parent-actions-llm-preview/validated-cards.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "validated-cards",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "ec2b502a6d5a7d4a8d3165df9d42efd7c1730132952e994c9dbd842dab61555d"
+    },
+    {
       "path": "testing/parent-report-20261122/TEST-REPORT.md",
       "category": "testing",
       "information_domain": "product_technical",
       "document_id": "TEST-REPORT",
       "version": "1.0.0",
       "status": "historical",
-      "sha256": "3bf9defa40390c6e055a0b9abd2440683f86e5162ec4a2f2ea6ff17d9a110e53"
+      "sha256": "38f9678757c1809532e281fce07f764e3d0525eebc41f2291518c662da6ec787"
     },
     {
       "path": "testing/parent-report-20261122/preview-info.json",
@@ -831,13 +1029,382 @@
       "sha256": "e2b0b95c0cea1a16fb9ca8eaede82f9fea0a9937dadd522472487ce0f0f59658"
     },
     {
+      "path": "testing/phase-three-2027-family-validation-20261128/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "9ad7c236e701c6272b6cfb066ea5f84f736c8ccc44d10126bab055dc2671cb80"
+    },
+    {
+      "path": "testing/phase-three-2027-family-validation-20261128/upload-info.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "upload-info",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "c2e15cbeba68cd51b3658df394ae7071e5f74b69d7420d32031bfac00c7e7459"
+    },
+    {
+      "path": "testing/phase-three-2027-round-one-20261128/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "e522d38fef68ffd75baf150aec39bb91317cab88a12fce5d11ebcf8070258dd8"
+    },
+    {
+      "path": "testing/phase-two-2026-evidence-review-20261127/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "4e3422b68813391074777abc45fd0bf36f3d462b8cd6ed23aba61ceba0399a0a"
+    },
+    {
+      "path": "testing/phase-two-2026-evidence-review-20261127/evidence-review.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "evidence-review",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "781ac7d561aab12fec043292d081c68186275efd49bf6b3f481e9abaa1e3ec2f"
+    },
+    {
+      "path": "testing/phase-two-20261125/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "1.0.0",
+      "status": "historical",
+      "sha256": "3ec8265e40b4a630038753409901d68efb5527cf8dbcd55aa09993bf21f11274"
+    },
+    {
+      "path": "testing/phase-two-20261125/manifest.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "manifest",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "73324bf2940a94b56cb9c59149cf48a61869fae9031ef622b51393e3c67508b6"
+    },
+    {
+      "path": "testing/phase-two-20261125/ops-final-manifest.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "ops-final-manifest",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "f5f3ef74599e964aa1872886894369cab8c0cb8aca1b1632d66aadfd4f67dc15"
+    },
+    {
+      "path": "testing/phase-two-20261125/ops-last-manifest.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "ops-last-manifest",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "dfc3bec80d29fc735d3b3656ce7c89f0ad0f126a10db525e9ae2475d4c76efff"
+    },
+    {
+      "path": "testing/phase-two-20261125/production-baseline.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "production-baseline",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "332ac2b2aef0c6f38513225caeda606cd044b8e0618a940b0e9b5d99d98f379d"
+    },
+    {
+      "path": "testing/phase-two-20261125/school-candidate-diagnostics.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "school-candidate-diagnostics",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "60d3a13ba86671d5f43b421487275fedb2d39169cc82c6094816aed68e1f508a"
+    },
+    {
+      "path": "testing/phase-two-attachment-history-20261127/2025-official-vs-legacy.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "2025-official-vs-legacy",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "dd19fdf01585180a0409516436a98d2633155aff970789d662f56c27b07b9691"
+    },
+    {
+      "path": "testing/phase-two-attachment-history-20261127/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "31cdaf8545f244365708afc4ed0a7be144ba2a8cf853697779b711b0c7e6587a"
+    },
+    {
+      "path": "testing/phase-two-attachment-history-20261127/live-attachment-output.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "live-attachment-output",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "bd8b17651a80fe6c3628820252221a0ce69e7d42982344ca4db7cebd33ce89e3"
+    },
+    {
+      "path": "testing/phase-two-attachment-history-20261127/official-plans-comparison.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "official-plans-comparison",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "bba2a22faf1a5bb97210f427b8942e325df880488ae236d7de9e8f4bfbb3a1c1"
+    },
+    {
+      "path": "testing/phase-two-attachment-history-20261127/report-model-review.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "report-model-review",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "3d8519378890a263876f050cfbc79ef4b69e869931a7fbfcd00287d175543d23"
+    },
+    {
+      "path": "testing/phase-two-attachment-history-20261127/report-qa-cases.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "report-qa-cases",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "cb0cd88d10cdcc101fff20802bcd60ae867e86e0a2d1598f10b3dcdcad014c96"
+    },
+    {
+      "path": "testing/phase-two-candidate-20261126/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "a739887d01f760726d3cf840027b8d45b6b9351870f02d892e2d5c040e051feb"
+    },
+    {
+      "path": "testing/phase-two-candidate-20261126/holdout-source-audit.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "holdout-source-audit",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "0e3c57743dd9aea2622596e25a2acd34ab81abdb3c27c55a2bf689a997104924"
+    },
+    {
+      "path": "testing/phase-two-candidate-20261126/public-reference-v1.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "public-reference-v1",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "50554354a41f32f6c6f8b7f7d67264e876cf4058a63ee1993514f6fef15af565"
+    },
+    {
+      "path": "testing/phase-two-candidate-20261126/shadow-results.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "shadow-results",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "3eef8dd4b970c5bcdb26fcba93b715be8fe8ba6f6839ab3eda92ecbc0ada1b9a"
+    },
+    {
+      "path": "testing/phase-two-closeout-20261127/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "d4914e78b86ea2d9c6bc3c13184d41eb133aca5c37dee91dd5a0f17702bc8455"
+    },
+    {
+      "path": "testing/phase-two-closeout-20261127/shadow-results.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "shadow-results",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "5838658330104dc8d20e7ba2e79846b69544bb96861f216120c274fe9b1ba9d9"
+    },
+    {
+      "path": "testing/phase-two-historical-browse-20261127/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "7ceaf75a58508824318928a45c8e478632ff5dd8a82856fbf76f968645deaf51"
+    },
+    {
+      "path": "testing/phase-two-historical-browse-20261127/preview-info.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "preview-info",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "a8514998e4de3383f5b9e951d717d4aa89af678924e6c5732dabe7c2adb4bbae"
+    },
+    {
+      "path": "testing/phase-two-historical-browse-20261127/upload-info.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "upload-info",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "d09a7e9759a65419fa8c7b596237fc4073ed03e76f09cc0e0cd8a417403e43b0"
+    },
+    {
+      "path": "testing/phase-two-low-score-20261126/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "d8b0809c4b51f8542f11b3d689fe06a1413fe2a7fad4f3023f5692355eff4e21"
+    },
+    {
+      "path": "testing/phase-two-low-score-20261126/evidence.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "evidence",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "afb84ec3156df1ae3b392d984f3efc73eeee7b4dd491a4444a07f6f0871198e3"
+    },
+    {
+      "path": "testing/phase-two-low-score-20261126/public-reference-v2.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "public-reference-v2",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "1706649fe9df05d4565eec5485fb193a9bcd2960f0d2befa9faead0bd0317d59"
+    },
+    {
+      "path": "testing/phase-two-low-score-20261126/shadow-results.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "shadow-results",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "10429675cfda5a70f61e4495062bb85a8d925b7bb779f710d88f43c2fdd082c8"
+    },
+    {
+      "path": "testing/phase-two-model-collection-20261127/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "e00e83b553609442b063989b11479d19bcecebacd1e9a667aafa414720275e17"
+    },
+    {
+      "path": "testing/phase-two-model-collection-20261127/actual.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "actual",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "22f0b13a297fa60a1d5667369f721e0da6e1f1c416b6794bb68ffab7132d0d39"
+    },
+    {
+      "path": "testing/phase-two-outcomes-20261127/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "b425e922de74d7e7a9aa94fcef0df89e5e98b97f14667063e72bcaf42e4630ad"
+    },
+    {
+      "path": "testing/phase-two-outcomes-20261127/population-scenarios.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "population-scenarios",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "54c5c52b1702f46de3526f29218c79a2d83a5461ff3f3ec8473d94cc99610c2a"
+    },
+    {
+      "path": "testing/phase-two-outcomes-20261127/upload-info.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "upload-info",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "f089ebab4ebf8b13efa5abf7b95b6a99d8f8fcb21a45669f9fbd515fedd25e52"
+    },
+    {
+      "path": "testing/phase-two-public-validation-20261126/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "e6dd54570a5daf7a790944e358972b1d159b66b0bc2b6f8222f77291d571be42"
+    },
+    {
+      "path": "testing/phase-two-public-validation-20261126/results.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "results",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "82247b7705f3bd971be18fd230af59a43e2f1b9c19bc4a77a3fd2af8cc2c26cf"
+    },
+    {
+      "path": "testing/phase-two-supplement-20261126/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "8dfadd6930aef55c2dd9c225f24cde22fe409a5c8621438bd80df5416835513f"
+    },
+    {
+      "path": "testing/phase-two-supplement-20261126/official-supplementary-admissions.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "official-supplementary-admissions",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "d4211e0cc3f0b42407543a43dd658d848ebde65815f6659333a85e84e946728d"
+    },
+    {
+      "path": "testing/phase-two-supplement-20261126/release-verification.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "release-verification",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "78e797794fd9e0079cbdcecd911bb50a9ed6364e08badecd3027e2f1b0c437f0"
+    },
+    {
+      "path": "testing/phase-two-supplement-20261126/shadow-isolation.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "shadow-isolation",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "6feea4ae611ba8c3c42fcf91c5eaf1ef813ac6566a45c53e9a0a18c0a57fcf01"
+    },
+    {
       "path": "testing/report-mobile-20261123/TEST-REPORT.md",
       "category": "testing",
       "information_domain": "product_technical",
       "document_id": "TEST-REPORT",
       "version": "1.0.0",
       "status": "historical",
-      "sha256": "54fe12b8beafbe4492c72a7e6f5f4c325e8cfe1e67f2bbfec2434b1cde777b65"
+      "sha256": "f62d6f020b24eda8b117b856de45072e95842a5684e9dc8dc5c3c205dda40f4d"
     },
     {
       "path": "testing/report-mobile-20261123/manifest.json",
@@ -883,6 +1450,60 @@
       "version": "legacy-baseline",
       "status": "historical",
       "sha256": "cdcb854e7286f6f5c1b644d06bb031ce5f6936678deb351129ee1406dff0d1e6"
+    },
+    {
+      "path": "testing/score-entry-correction-20261128/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "5d3693a291cdbf5d48025be91601af11bb233b58b503c6cb407cfbe9a3508e86"
+    },
+    {
+      "path": "testing/score-entry-correction-20261128/upload-info.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "upload-info",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "d84b1f04c38c9622d68355b474d8e4973c3fcfd439a921926daae852c3874e31"
+    },
+    {
+      "path": "testing/score-entry-culture-and-pe-20261128/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "c7a496627750658091f25397149216ed7693fe5fa9d5401fc4812479c7ab4098"
+    },
+    {
+      "path": "testing/score-entry-culture-and-pe-20261128/upload-info.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "upload-info",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "6ec9e9354f142785288a2811f393b6807ad0886bd9b74781347ee89b361ee735"
+    },
+    {
+      "path": "testing/score-entry-subject-layout-20261128/TEST-REPORT.md",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "TEST-REPORT",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "9c41a5fe43c6c8d9d8ca51c6c90f2a2035d7c212eeb21b084216b706ae7964f1"
+    },
+    {
+      "path": "testing/score-entry-subject-layout-20261128/upload-info.json",
+      "category": "testing",
+      "information_domain": "product_technical",
+      "document_id": "upload-info",
+      "version": "legacy-baseline",
+      "status": "historical",
+      "sha256": "78bb496784ff0aa18fd3c49241e9dea65b8969f8fdbe2f815eacf2387a6be5dc"
     },
     {
       "path": "testing/two-groups-20261122/TEST-REPORT.md",
@@ -975,4 +1596,4 @@
       "sha256": "81ccc93989fc11058114147198c11cabc0139a3626c892f69c20a1c7e6a51e83"
     }
   ]
-}\n
+}

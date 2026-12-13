@@ -13,14 +13,14 @@ function page(name,request) {
         recommendationPayload=payload;
       }}});
     },
-    redirectTo:({url})=>route=url,showToast:()=>{}
+    redirectTo:({url})=>route=url,showToast:()=>{},showShareMenu(){},hideShareMenu(){}
   };
   const recommendations = {exports:{}};
   vm.runInNewContext(fs.readFileSync(path.join(root,'utils/recommendations.js'),'utf8'),{
     module:recommendations,require:()=>require(path.join(root,'utils/navigation.js')),wx:pageWx
   });
   vm.runInNewContext(fs.readFileSync(path.join(root,`pages/${name}/index.js`),'utf8'),{
-    Page:value=>p=value,getApp:()=>({isSignedIn:()=>true}),require:name=>name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? recommendations.exports : name.endsWith('/navigation') ? navigation : /\/(report-view|school-detail-view)$/.test(name) ? require(path.join(root,'utils',path.basename(name))) : {request},
+    Page:value=>p=value,getApp:()=>({isSignedIn:()=>true}),require:name=>name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? recommendations.exports : name.endsWith('/navigation') ? navigation : /\/(report-view|school-detail-view|home-sample)$/.test(name) ? require(path.join(root,'utils',path.basename(name))) : {request},
     wx:pageWx,
     setTimeout:()=>0,clearTimeout:()=>{},console
   });
