@@ -9,7 +9,7 @@
       "document_id": "CHANGELOG",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "f5a9760aec42f62aa285c7b3d1757c3a4da3bbca008ca0dd219a7522a7d29acc"
+      "sha256": "50d71587170392af5b52d004e64c90e037e186a4b7a209184adb15bafdd71293"
     },
     {
       "path": "README.md",
@@ -340,9 +340,9 @@
       "category": "design",
       "information_domain": "product_technical",
       "document_id": "DES-SHARE-017-share-cards",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "status": "effective",
-      "sha256": "feedd7e86d41d2d8783fd2457209b2b5658c54d70fe9e4f6a21e8310c8e15d32"
+      "sha256": "6d4587e48259ecea0ec2bbecb230722930b886886fa3d208a3f8927bf7392cc2"
     },
     {
       "path": "design/DES-UI-009-parent-visual-interaction.md",
@@ -891,7 +891,7 @@
       "document_id": "TEST-REPORT",
       "version": "1.0.0",
       "status": "historical",
-      "sha256": "38f9678757c1809532e281fce07f764e3d0525eebc41f2291518c662da6ec787"
+      "sha256": "51f5fbaec155fe73ce3f7d10fa53923c99e934aa49485355a276f1c6e5a2f7ab"
     },
     {
       "path": "testing/parent-report-20261122/preview-info.json",
@@ -1404,7 +1404,7 @@
       "document_id": "TEST-REPORT",
       "version": "1.0.0",
       "status": "historical",
-      "sha256": "f62d6f020b24eda8b117b856de45072e95842a5684e9dc8dc5c3c205dda40f4d"
+      "sha256": "f707e346a71eee7406ca4793072c4c5873bcd412acb49eee4c0d582d46def47a"
     },
     {
       "path": "testing/report-mobile-20261123/manifest.json",

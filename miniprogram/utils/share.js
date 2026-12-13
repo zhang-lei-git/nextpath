@@ -14,17 +14,17 @@ function cleanChannel(value) {
   return CHANNEL_PATTERN.test(text) ? text : ''
 }
 
-function activeChannel(options) {
-  const own = cleanChannel(options && options.ch)
-  if (own) return own
+// 只读应用内存中的渠道码（最近一次分享入口），不读页面参数，
+// 这样同一时刻所有页面转发出去的渠道码一致。
+function activeChannel() {
   try {
     const app = typeof getApp === 'function' ? getApp() : null
     return cleanChannel(app && app.globalData && app.globalData.channel)
   } catch (_) { return '' }
 }
 
-function reportQuery(options, from) {
-  const params = { example: '1', ch: activeChannel(options), from }
+function reportQuery(from) {
+  const params = { example: '1', ch: activeChannel(), from }
   return Object.keys(params)
     .filter(key => params[key])
     .map(key => `${key}=${encodeURIComponent(params[key])}`)
@@ -32,13 +32,14 @@ function reportQuery(options, from) {
 }
 
 // 转发给好友：需要 path。
-function shareMessage(options = {}) {
-  return { title: REPORT.title, imageUrl: REPORT.imageUrl, path: `${REPORT.path}?${reportQuery(options, 'share')}` }
+// 页面参数（考试编号、页面上的 ch 等）一律不带出，参数保留只为兼容调用方。
+function shareMessage(_options = {}) {
+  return { title: REPORT.title, imageUrl: REPORT.imageUrl, path: `${REPORT.path}?${reportQuery('share')}` }
 }
 
 // 分享到朋友圈：只有 query，落在当前页面（分析报告页），带 example=1 打开示例。
-function shareTimeline(options = {}) {
-  return { title: REPORT.title, imageUrl: REPORT.imageUrl, query: reportQuery(options, 'timeline') }
+function shareTimeline(_options = {}) {
+  return { title: REPORT.title, imageUrl: REPORT.imageUrl, query: reportQuery('timeline') }
 }
 
 module.exports = { shareMessage, shareTimeline, cleanChannel }
