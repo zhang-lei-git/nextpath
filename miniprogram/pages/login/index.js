@@ -1,6 +1,7 @@
+const { withShare } = require('../../utils/share')
 const { request } = require('../../utils/request')
 
-Page({
+Page(withShare({
   data: { agreed:false, loggingIn:false, error:'', entry:false },
   onLoad(options = {}) {
     if (!['entry','home','profile'].includes(options.intent)) { wx.reLaunch({url:'/pages/home/index'}); return }
@@ -37,4 +38,4 @@ Page({
       if (!this.cancelled) this.setData({loggingIn:false})
     }
   }
-})
+}))

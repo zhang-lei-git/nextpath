@@ -1,7 +1,8 @@
+const { withShare } = require('../../utils/share')
 const { request } = require('../../utils/request')
 const { decodeOption, admissionRegion } = require('../../utils/navigation')
 const {buildSchoolDetail} = require('../../utils/school-detail-view')
-Page({
+Page(withShare({
   data: { name: '', facts: [], schools: [], tier: '', scope: '', region:'西安', year:2027, loading: true, failed:false },
   async onLoad(options = {}) {
     this.options=options
@@ -45,4 +46,4 @@ Page({
     }).filter(Boolean).join('\n')
   },
   openSchool(event) { wx.redirectTo({ url: `/pages/school-detail/index?name=${encodeURIComponent(event.currentTarget.dataset.name)}&year=${this.data.year}&region=${encodeURIComponent(this.data.region)}` }) }
-})
+}))

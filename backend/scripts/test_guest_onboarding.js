@@ -52,10 +52,15 @@ function open(name) {
   assert.equal(routes.pop(),'/pages/login/index?intent=profile')
   nav.methods.select.call(nav,{currentTarget:{dataset:{key:'scores'}}})
   assert.equal(routes.pop(),'/pages/scores/index')
-  for (const name of ['home','schools','school-detail']) {
-    const shared=open(name);assert.equal(shared.onShareAppMessage,undefined,name);assert.equal(shared.onShareTimeline,undefined,name)
-    assert.ok(!fs.readFileSync(path.join(root,'pages',name,'index.wxml'),'utf8').includes('open-type="share"'),name)
+  // 所有页面都能转发，卡片和落地页统一为示例报告，不带页面参数。
+  for (const route of JSON.parse(fs.readFileSync(path.join(root,'app.json'))).pages) {
+    const shared=open(route.split('/')[1]);shared.options={exam_id:'secret-exam',name:'某中学',rank:'1234'}
+    const card=shared.onShareAppMessage.call(shared),moment=shared.onShareTimeline.call(shared)
+    assert.equal(card.path,'/pages/analysis/index?example=1&from=share',route)
+    assert.equal(card.imageUrl,'/assets/share/example.png',route)
+    assert.equal(moment.query,'example=1&from=timeline',route);assert.equal(card.title,moment.title,route)
   }
+  for (const name of ['home','schools','school-detail']) assert.ok(!fs.readFileSync(path.join(root,'pages',name,'index.wxml'),'utf8').includes('open-type="share"'),name)
   track('result_view');assert.equal(requests.length,0)
   await request({path:'/data/consumer/school-directory'})
   await request({path:'/data/consumer/schools/'+encodeURIComponent('西安雁南中学')})
@@ -74,6 +79,8 @@ function open(name) {
   assert.equal(example.onShareTimeline().query,'example=1&from=timeline')
   const reportMarkup=fs.readFileSync(path.join(root,'pages/analysis/index.wxml'),'utf8')
   assert.ok(reportMarkup.includes('>转发给好友<') && !reportMarkup.includes('家长群'))
+  assert.ok(reportMarkup.includes('bindtap="startUsing">开始使用<'))
+  example.startUsing();assert.equal(routes.pop(),'/pages/home/index')
   assert.equal(example.data.latest.total_score,572)
   assert.equal(example.data.view.points.length,2); assert.equal(example.data.view.radar.length,6)
   assert.ok(example.data.groups.every(g=>g.total>0))
@@ -107,5 +114,5 @@ function open(name) {
   reply={statusCode:401,data:{}}
   await assert.rejects(request({path:'/dashboard'}),{status:401})
   assert.equal(routes.at(-1),'/pages/home/index');assert.equal(app.isSignedIn(),false)
-  console.log('Guest onboarding: public pages, private API, example, cancel, login-to-entry, login-to-profile, report-only sharing, logout and stale response passed')
+  console.log('Guest onboarding: public pages, private API, example, cancel, login-to-entry, login-to-profile, sharing on every page, logout and stale response passed')
 })().catch(e=>{console.error(e);process.exitCode=1})

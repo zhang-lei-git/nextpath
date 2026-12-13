@@ -1,7 +1,8 @@
+const { withShare } = require('../../utils/share')
 const { request } = require('../../utils/request')
 const { openResultSchool } = require('../../utils/recommendations')
 
-Page({
+Page(withShare({
   data: { report: null, loading: true, loadError: false },
   async onLoad(options) {
     if (!getApp().isSignedIn()) { wx.reLaunch({url:'/pages/home/index'}); return }
@@ -29,4 +30,4 @@ Page({
     if (target) openResultSchool({...target, historical:true})
   },
   openRevision(event) { wx.navigateTo({url: `/pages/report-web/index?id=${encodeURIComponent(event.currentTarget.dataset.id)}&snapshot=1`}) }
-})
+}))

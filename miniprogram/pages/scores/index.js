@@ -1,7 +1,8 @@
+const { withShare } = require('../../utils/share')
 const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request } = require('../../utils/request')
 
-Page({
+Page(withShare({
   data: {
     guest:false,
     exams: [],
@@ -62,4 +63,4 @@ Page({
   edit(event) { wx.navigateTo({ url: `/pages/score-entry/index?id=${event.currentTarget.dataset.id}` }) },
   goHome() { wx.redirectTo({ url: '/pages/home/index' }) },
   showProfile() { wx.redirectTo({ url: '/pages/profile/index' }) }
-})
+}))

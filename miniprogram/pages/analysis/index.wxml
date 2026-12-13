@@ -95,6 +95,7 @@
     </block>
     <view class="report-note" wx:if="{{first && latest.analysis_status === 'completed' && forecast}}">下次模考再录一次，就能比较分数、名次和看校范围的变化。</view>
     <button wx:if="{{latest}}" class="primary-button" bindtap="recordNext">{{example ? "录入我家孩子的成绩" : "录入下一次成绩"}}</button>
+    <button wx:if="{{example}}" class="secondary-button" bindtap="startUsing">开始使用</button>
     <button class="secondary-button" open-type="share">转发给好友</button>
   </view>
 </view>

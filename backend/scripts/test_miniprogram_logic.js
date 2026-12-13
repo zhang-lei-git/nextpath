@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, '../../miniprogram');
 let checks = 0;
 function page(relative, overrides = {}) {
   let definition;
-  const sandbox = {Page:p=>definition=p,Component:p=>definition=p,require:(name)=>name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? recommendations.exports : name.endsWith('/navigation') || name.endsWith('/report-view') || name.endsWith('/home-sample') ? require(path.join(root,'utils',path.basename(name))) : ({request:async()=>({}),track:()=>{}}),
+  const sandbox = {Page:p=>definition=p,Component:p=>definition=p,require:(name)=>String(name).endsWith('/share') ? require(require('path').resolve(__dirname,'../../miniprogram/utils/share.js')) : name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? recommendations.exports : name.endsWith('/navigation') || name.endsWith('/report-view') || name.endsWith('/home-sample') ? require(path.join(root,'utils',path.basename(name))) : ({request:async()=>({}),track:()=>{}}),
     wx:{},getApp:()=>({globalData:{accessToken:'isolated'}}),setTimeout:()=>0,clearTimeout:()=>{},console,...overrides};
   const pageWx = overrides.wx || {}
   const recommendations = {exports:{}};
@@ -98,7 +98,7 @@ async function verifyHomeRetries() {
   const request = requestModule.exports.request;
   const requestFailure = ({fail})=>fail({errMsg:'模拟连接中断'});
   const liveHome = page('pages/home/index.js', {
-    require:name=>name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? require(path.join(root,'utils/recommendations')) :
+    require:name=>String(name).endsWith('/share') ? require(require('path').resolve(__dirname,'../../miniprogram/utils/share.js')) : name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? require(path.join(root,'utils/recommendations')) :
       name.endsWith('/navigation') ? require(path.join(root,'utils/navigation')) : name.endsWith('/home-sample') ? require(path.join(root,'utils/home-sample')) : {request,track(){}},
     wx:{getStorageSync(){throw Error('模拟本地存储错误');}}
   });
@@ -123,7 +123,7 @@ async function verifyHomeRetries() {
 }
 async function verifyScoreCards() {
   const scores = page('pages/scores/index.js', {
-    require:name=>name.endsWith('/onboarding') ? {signedIn:()=>true} : {
+    require:name=>String(name).endsWith('/share') ? require(require('path').resolve(__dirname,'../../miniprogram/utils/share.js')) : name.endsWith('/onboarding') ? {signedIn:()=>true} : {
       request:async({path})=>{
         if (path === '/exams/trend') throw Error('模拟趋势请求失败');
         return [
@@ -147,7 +147,7 @@ async function verifyDeletingScore() {
   const cleared = [];
   let wentBack = false;
   const edit = page('pages/score-entry/index.js', {
-    require:()=>({request:async({path,method})=>{calls.push([path,method])}}),
+    require:(name)=>String(name).endsWith('/share') ? require(require('path').resolve(__dirname,'../../miniprogram/utils/share.js')) : ({request:async({path,method})=>{calls.push([path,method])}}),
     getCurrentPages:()=>[{route:'pages/scores/index'},{route:'pages/score-entry/index'}],
     wx:{showModal:options=>{modal = options},showToast(){},navigateBack(){wentBack = true},removeStorageSync:key=>cleared.push(key)}
   });

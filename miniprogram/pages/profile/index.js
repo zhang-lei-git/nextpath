@@ -1,7 +1,8 @@
+const { withShare } = require('../../utils/share')
 const { signedIn } = require('../../utils/onboarding')
 const { request } = require('../../utils/request')
 
-Page({
+Page(withShare({
   data: {
     guest:false, profileReady:false,
     form: { student_name: '', junior_school: '', grade: '初三', cohort_year: 2027, class_type_raw: '', class_type_standard: '未知', target_school: '' },
@@ -139,4 +140,4 @@ Page({
   goHome() { wx.redirectTo({ url: '/pages/home/index' }) },
   goScores() { wx.redirectTo({ url: '/pages/scores/index' }) },
   showPrivacy() { wx.navigateTo({ url: '/pages/privacy/index' }) }
-})
+}))

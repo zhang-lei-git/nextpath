@@ -1,10 +1,11 @@
+const { withShare } = require('../../utils/share')
 const { request } = require('../../utils/request')
 
 function optionalNumber(value) {
   return value === '' ? null : Number(value)
 }
 
-Page({
+Page(withShare({
   data: {loading:true, busy:false, error:'', result:null, options:[], examIndex:-1, score:'', rank:'', count:'', agreed:false},
   async onLoad() {
     if (!getApp().isSignedIn()) { wx.reLaunch({url:'/pages/home/index'}); return }
@@ -58,4 +59,4 @@ Page({
       }})
   },
   goBack() { wx.navigateBack() }
-})
+}))

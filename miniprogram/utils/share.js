@@ -1,6 +1,7 @@
-// 转发卡片内容。规则见 docs/design/DES-SHARE-017-share-cards.md。
-// 只有分析报告页可以转发。示例报告和个人报告转发出去的都是示例报告卡片：
-// 固定封面、固定标题，路径只含公开参数，不含孩子的任何信息。
+// 转发卡片内容。规则见 docs/design/DES-SHARE-017-share-cards.md（2.0.0）。
+// 所有页面、无论是否登录都可以转发给朋友和分享到朋友圈；不论从哪一页转发，
+// 卡片都是同一张示例报告卡片：固定封面、固定标题，落地页是示例报告，
+// 只带渠道码和 from，不含孩子信息、考试编号或页面参数。
 
 const CHANNEL_PATTERN = /^[a-z0-9_-]{1,24}$/
 const REPORT = {
@@ -42,4 +43,13 @@ function shareTimeline(_options = {}) {
   return { title: REPORT.title, imageUrl: REPORT.imageUrl, query: reportQuery('timeline') }
 }
 
-module.exports = { shareMessage, shareTimeline, cleanChannel }
+// 给页面配置统一加上转发处理函数，页面自己写的同名函数会被覆盖，保证卡片一致。
+function withShare(config) {
+  return {
+    ...config,
+    onShareAppMessage() { return shareMessage() },
+    onShareTimeline() { return shareTimeline() }
+  }
+}
+
+module.exports = { shareMessage, shareTimeline, cleanChannel, withShare }

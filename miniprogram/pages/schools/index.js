@@ -1,8 +1,9 @@
+const { withShare } = require('../../utils/share')
 const { request } = require('../../utils/request')
 const { admissionRegion, decodeOption } = require('../../utils/navigation')
 const { recommendationGroups, openResultSchool, takeRecommendations } = require('../../utils/recommendations')
 
-Page({
+Page(withShare({
   data: {
     rank: '', rankLow: null, rankHigh: null, query: '', band: 'nearby', region: '西安', year: 2027,
     schools: [], groups: [], total: 0, groupTitle: '', scoreLabel: '', score: '', rankText: '',
@@ -193,4 +194,4 @@ Page({
       ? '&historical=1&score_range=' + encodeURIComponent(this.data.scoreRange) + '&full_mark=' + this.data.fullMark : ''
     wx.navigateTo({ url: `/pages/school-detail/index?name=${encodeURIComponent(name)}&region=${encodeURIComponent(this.data.region)}&year=${this.data.year}${identity.length ? '&' + identity.join('&') : ''}${historical}` })
   }
-})
+}))

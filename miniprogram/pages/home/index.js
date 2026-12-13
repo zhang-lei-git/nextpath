@@ -1,3 +1,4 @@
+const { withShare } = require('../../utils/share')
 const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request, track } = require('../../utils/request')
 const { admissionRegion } = require('../../utils/navigation')
@@ -11,7 +12,7 @@ function targetReadout(gap, relation) {
   return relation || '暂无对比数据'
 }
 
-Page({
+Page(withShare({
   data: { guest:false, sample:null, playing:true, dashboard: null, home: null, loading: true, loadError: false },
 
   onLoad(options = {}) {
@@ -155,4 +156,4 @@ Page({
     if (this.data.dashboard?.profile_complete) wx.redirectTo({ url: '/pages/profile/index' })
     else wx.navigateTo({ url: '/pages/profile/index' })
   }
-})
+}))

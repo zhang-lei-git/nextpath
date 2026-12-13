@@ -1,3 +1,4 @@
+const { withShare } = require('../../utils/share')
 const { request, uploadScoreImage, track } = require('../../utils/request')
 
 const DEFAULT_PE = 60
@@ -24,7 +25,7 @@ function asCultureForm(record) {
   }
 }
 
-Page({
+Page(withShare({
   data: {
     form: { name: '', exam_date: '', culture_total: '', class_rank: '', grade_rank: '', grade_size: '', comparison_mode: 'standard', scores: { pe: String(DEFAULT_PE) } },
     subjects: [],
@@ -346,4 +347,4 @@ Page({
     this.setData(values)
     this.refreshPreview()
   },
-})
+}))

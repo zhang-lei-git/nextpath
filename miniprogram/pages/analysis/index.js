@@ -1,15 +1,13 @@
+const { withShare } = require('../../utils/share')
 const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request } = require('../../utils/request')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
 const { buildReportView, schoolLevel } = require('../../utils/report-view')
-const { shareMessage, shareTimeline } = require('../../utils/share')
-Page({
+Page(withShare({
   data: { example:false, forecast: null, latest: null, targetSchool: null, schoolDetails:{}, year:2027, region:'西安', loading: true, loadError:false },
   async onLoad(options = {}) {
     this.setData({example:options.example === '1', first:options.first === '1' && options.example !== '1'})
-    this.shareOptions = options
-    // 示例报告和个人报告都可以转发给好友、分享到朋友圈。卡片一律是示例报告：
-    // 固定封面和标题，打开后看到示例，不带孩子的任何信息。
+    // 所有页面都可以转发（见 utils/share.js 的 withShare），这里再显式打开朋友圈菜单。
     wx.showShareMenu({ menus:['shareAppMessage','shareTimeline'] })
     if (!this.data.example && !signedIn()) { wx.reLaunch({url:'/pages/home/index'}); return }
     this.examId=options.exam_id || ''
@@ -56,8 +54,6 @@ Page({
   toggleRates() { this.setData({showRates:!this.data.showRates}) },
   selectPoint(event) { this.setData({ selectedPoint:event.detail.point }) },
   onUnload() { this.closed = true; clearTimeout(this.pollTimer) },
-  onShareAppMessage() { return shareMessage(this.shareOptions) },
-  onShareTimeline() { return shareTimeline(this.shareOptions) },
   async retryAnalysis() {
     if (!this.data.latest || this.data.retrying) return
     this.setData({ retrying:true })
@@ -68,6 +64,8 @@ Page({
     finally { this.setData({ retrying:false }) }
   },
   retry() { this.loadResult() },
+  // 示例报告是分享落地页，底部“开始使用”回到首页。
+  startUsing() { wx.reLaunch({ url: '/pages/home/index' }) },
   openTarget() {
     const {targetSchool: name, schoolDetails, year, region, forecast} = this.data
     const details = schoolDetails[name]
@@ -101,4 +99,4 @@ Page({
     if (!group) return
     openHistoricalSchools({ region: this.data.region, year: this.data.year, scenario: group.scenario, score: group.observed })
   }
-})
+}))

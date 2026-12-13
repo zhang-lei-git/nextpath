@@ -7,7 +7,7 @@ let route = '', calls = [], p
 const scheme = {total_full_mark:640,counted_subjects:{chinese:120,math:120,english:120,physics:80,politics:80,history:60,pe:60}}
 vm.runInNewContext(fs.readFileSync(path.join(root,'pages/score-entry/index.js'),'utf8'),{
   Page: value => p=value,
-  require: () => ({track(){}, request: async args => {
+  require: (name) => String(name).endsWith('/share') ? require(require('path').resolve(__dirname,'../../miniprogram/utils/share.js')) :  ({track(){}, request: async args => {
     if (args.path === '/profile/scoring-scheme') return scheme
     calls.push(args)
     return {id:'saved-old-exam'}

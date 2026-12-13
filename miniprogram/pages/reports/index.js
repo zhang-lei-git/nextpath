@@ -1,6 +1,7 @@
+const { withShare } = require('../../utils/share')
 const { request } = require('../../utils/request')
 
-Page({
+Page(withShare({
   data: { reports: [], loading: true },
   onShow() { if (!getApp().isSignedIn()) { wx.reLaunch({url:'/pages/home/index'}); return } this.load() },
   async load() {
@@ -16,4 +17,4 @@ Page({
     finally { this.setData({ loading: false }) }
   },
   open(event) { wx.navigateTo({ url: `/pages/report-web/index?id=${event.currentTarget.dataset.id}` }) }
-})
+}))

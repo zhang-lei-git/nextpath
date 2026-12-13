@@ -1,7 +1,7 @@
 // 运行：node --test miniprogram-tests/*.test.js
 const test = require('node:test')
 const assert = require('node:assert')
-const { shareMessage, shareTimeline, cleanChannel } = require('../miniprogram/utils/share')
+const { shareMessage, shareTimeline, cleanChannel, withShare } = require('../miniprogram/utils/share')
 
 function setApp(channel) { global.getApp = () => ({ globalData: { channel } }) }
 test.beforeEach(() => { delete global.getApp })
@@ -49,4 +49,14 @@ test('卡片标题不含“家长群”和承诺性表述', () => {
   for (const r of [shareMessage({}), shareTimeline({})]) {
     assert.ok(!/保证|包过|必录|家长群/.test(r.title), r.title)
   }
+})
+
+test('withShare：给任意页面加上统一的转发和朋友圈处理函数，覆盖页面自带的同名函数', () => {
+  setApp('xhs')
+  const page = withShare({ data: { a: 1 }, onLoad() {}, onShareAppMessage() { return { path: '/pages/home/index' } } })
+  assert.strictEqual(typeof page.onLoad, 'function')
+  assert.deepStrictEqual(page.data, { a: 1 })
+  const card = page.onShareAppMessage.call({ options: { exam_id: 'secret' } })
+  assert.strictEqual(card.path, '/pages/analysis/index?example=1&ch=xhs&from=share')
+  assert.strictEqual(page.onShareTimeline().query, 'example=1&ch=xhs&from=timeline')
 })
