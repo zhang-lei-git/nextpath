@@ -28,16 +28,18 @@ test('个人报告转发：不带考试编号等个人参数', () => {
   assert.ok(!/secret|rank|score|first/.test(r.path))
 })
 
-test('渠道码：页面参数优先，其次沿用应用内存中的渠道，非法值丢弃', () => {
-  assert.strictEqual(shareMessage({ ch: 'xhs' }).path, '/pages/analysis/index?example=1&ch=xhs&from=share')
+test('渠道码：只取应用内存中的渠道，页面参数里的 ch 不再生效', () => {
+  assert.strictEqual(shareMessage({ ch: 'xhs' }).path, '/pages/analysis/index?example=1&from=share')
   setApp('group')
   assert.strictEqual(shareMessage({}).path, '/pages/analysis/index?example=1&ch=group&from=share')
-  assert.strictEqual(shareMessage({ ch: 'xhs' }).path, '/pages/analysis/index?example=1&ch=xhs&from=share')
-  assert.strictEqual(shareMessage({ ch: 'bad value' }).path, '/pages/analysis/index?example=1&ch=group&from=share')
+  assert.strictEqual(shareMessage({ ch: 'xhs' }).path, '/pages/analysis/index?example=1&ch=group&from=share')
+  setApp('bad value')
+  assert.strictEqual(shareMessage({}).path, '/pages/analysis/index?example=1&from=share')
 })
 
 test('朋友圈：只有 query，落在报告页并打开示例', () => {
-  const r = shareTimeline({ ch: 'mp', exam_id: 'secret' })
+  setApp('mp')
+  const r = shareTimeline({ exam_id: 'secret' })
   assert.strictEqual(r.query, 'example=1&ch=mp&from=timeline')
   assert.strictEqual('path' in r, false)
   assert.strictEqual(r.imageUrl, '/assets/share/example.png')

@@ -1,5 +1,9 @@
 # 文档及产品决策变更记录
 
+## 2026-12-13 Codex 集成审查收尾
+- 用户确认：渠道码以最近一次分享入口为准（热启动被新渠道唤醒后新旧页面一致，无渠道的新分享入口清空旧渠道，普通回前台不变）。[DES-SHARE-017](design/DES-SHARE-017-share-cards.md) 1.2.0，同时删去首页封面和标题附加学校名、地区的旧条款。
+- 两份历史测试报告中指向 Git 外截图的 8 个链接改为文字说明，测试结论不变。
+
 ## 2026-12-13 远端仓库统一
 - 用户确认：所有远端统一使用私有仓库 `zhang-lei-git/nextpath`，不再使用 `zhang-lei-git/nextpath_claude`。独立本地仓库 `NextPath_claude` 的工作已按内容搬入 `zhang-lei-git/nextpath` 的任务分支，沿用原有历史；`work/` 内容稿和测试截图留在 Git 外。取代 2026-12-12 “迁移到新仓库”的记录。[PLAN-GROWTH-016](design/PLAN-GROWTH-016-promotion-phase.md) 0.5.0。
 

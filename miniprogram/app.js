@@ -9,10 +9,13 @@ App({
     this.globalData.privacyAccepted = wx.getStorageSync('nextpath_privacy_version') === PRIVACY_VERSION
   },
   onShow(options) { this.rememberChannel(options) },
-  // 渠道码只留在内存里，供转发时沿用；不写本地存储，也不上传。
+  // 渠道码只留在内存里，以最近一次分享入口为准；不写本地存储，也不上传。
+  // 从分享链接进入（带 ch 或 from）时重新赋值，链接没有渠道码就清空；
+  // 普通切回前台（没有这两个参数）保持不变。
   rememberChannel(options) {
-    const channel = cleanChannel(options && options.query && options.query.ch)
-    if (channel) this.globalData.channel = channel
+    const query = (options && options.query) || {}
+    if (!('ch' in query) && !('from' in query)) return
+    this.globalData.channel = cleanChannel(query.ch)
   },
   isSignedIn() {
     return Boolean(this.globalData.accessToken && this.globalData.privacyAccepted)
