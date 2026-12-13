@@ -3,7 +3,8 @@ const { request } = require('../../utils/request')
 Page({
   data: { agreed:false, loggingIn:false, error:'', entry:false },
   onLoad(options = {}) {
-    if (!['entry','home'].includes(options.intent)) { wx.reLaunch({url:'/pages/home/index'}); return }
+    if (!['entry','home','profile'].includes(options.intent)) { wx.reLaunch({url:'/pages/home/index'}); return }
+    this.intent = options.intent
     this.setData({entry:options.intent === 'entry'})
   },
   agree(event) { this.setData({agreed:event.detail.value.includes('agree'),error:''}) },
@@ -21,7 +22,7 @@ Page({
     try {
       await getApp().login()
       if (this.cancelled) { getApp().clearIdentity(); return }
-      let url = '/pages/home/index'
+      let url = this.intent === 'profile' ? '/pages/profile/index' : '/pages/home/index'
       if (this.data.entry) {
         const profile = await request({path:'/profile',retryRead:true})
         if (this.cancelled) return

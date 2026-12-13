@@ -8,9 +8,9 @@ Page({
   async onLoad(options = {}) {
     this.setData({example:options.example === '1', first:options.first === '1' && options.example !== '1'})
     this.shareOptions = options
-    // 只有示例报告可以转发；个人报告隐藏转发入口，兜底处理函数也只返回首页。
-    if (options.example === '1') wx.showShareMenu({ menus:['shareAppMessage','shareTimeline'] })
-    else wx.hideShareMenu({ menus:['shareAppMessage','shareTimeline'] })
+    // 示例报告和个人报告都可以转发给好友、分享到朋友圈。卡片一律是示例报告：
+    // 固定封面和标题，打开后看到示例，不带孩子的任何信息。
+    wx.showShareMenu({ menus:['shareAppMessage','shareTimeline'] })
     if (!this.data.example && !signedIn()) { wx.reLaunch({url:'/pages/home/index'}); return }
     this.examId=options.exam_id || ''
     await this.loadResult()
@@ -56,8 +56,8 @@ Page({
   toggleRates() { this.setData({showRates:!this.data.showRates}) },
   selectPoint(event) { this.setData({ selectedPoint:event.detail.point }) },
   onUnload() { this.closed = true; clearTimeout(this.pollTimer) },
-  onShareAppMessage() { return shareMessage(this.data.example ? 'example' : 'home', this.shareOptions) },
-  onShareTimeline() { return shareTimeline(this.data.example ? 'example' : 'home', this.shareOptions) },
+  onShareAppMessage() { return shareMessage(this.shareOptions) },
+  onShareTimeline() { return shareTimeline(this.shareOptions) },
   async retryAnalysis() {
     if (!this.data.latest || this.data.retrying) return
     this.setData({ retrying:true })

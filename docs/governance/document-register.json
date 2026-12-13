@@ -9,7 +9,7 @@
       "document_id": "CHANGELOG",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "a65296b82fb7af46948b5e1e58a9c1519a9ed8255620a2604535747fb39e1a2e"
+      "sha256": "f5a9760aec42f62aa285c7b3d1757c3a4da3bbca008ca0dd219a7522a7d29acc"
     },
     {
       "path": "README.md",
@@ -340,9 +340,9 @@
       "category": "design",
       "information_domain": "product_technical",
       "document_id": "DES-SHARE-017-share-cards",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "effective",
-      "sha256": "1adca4bdcd1fc7838aafba6fc20e7926c60c6f3063fd813ea878d880048a252e"
+      "sha256": "feedd7e86d41d2d8783fd2457209b2b5658c54d70fe9e4f6a21e8310c8e15d32"
     },
     {
       "path": "design/DES-UI-009-parent-visual-interaction.md",
@@ -376,9 +376,9 @@
       "category": "design",
       "information_domain": "product_technical",
       "document_id": "PLAN-GROWTH-016-promotion-phase",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "status": "effective",
-      "sha256": "43ea426603cd0b79b48d2d954e5099422a8272276ecbaddc0bfc5dfbfdff403e"
+      "sha256": "90590d513ff3f561b210ddaaaae4d9bfc491e3f284d5998b25ae4250a3dd0a83"
     },
     {
       "path": "design/PLAN-LAUNCH-006-parent-report-implementation.md",
@@ -394,9 +394,9 @@
       "category": "design",
       "information_domain": "product_technical",
       "document_id": "PLAN-LAUNCH-015-guest-onboarding-review-fix",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "status": "effective",
-      "sha256": "0c3b9327ea5b45fa68d6d64a681c27b5bb27881c2f8244227b528fcc3b8b4a84"
+      "sha256": "a862fd8663215f5aae106e841227d0c92dcb9f888942e48c3267f8f31d2dbedb"
     },
     {
       "path": "design/PLAN-PRED-012-phase-two-calibration.md",

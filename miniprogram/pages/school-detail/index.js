@@ -1,7 +1,6 @@
 const { request } = require('../../utils/request')
 const { decodeOption, admissionRegion } = require('../../utils/navigation')
 const {buildSchoolDetail} = require('../../utils/school-detail-view')
-const { shareMessage, shareTimeline } = require('../../utils/share')
 Page({
   data: { name: '', facts: [], schools: [], tier: '', scope: '', region:'西安', year:2027, loading: true, failed:false },
   async onLoad(options = {}) {
@@ -35,10 +34,6 @@ Page({
     finally { this.setData({ loading: false }) }
   },
   retry() { return this.onLoad(this.options || {}) },
-  // 学校名单模式（冲稳保档位列表）没有单一学校，转发为通用查校入口。
-  shareKind() { return decodeOption((this.options || {}).names) ? 'schools' : 'school' },
-  onShareAppMessage() { return shareMessage(this.shareKind(), this.options) },
-  onShareTimeline() { return shareTimeline(this.shareKind(), this.options) },
   toggleQuotas() {
     this.setData({ showQuotas:!this.data.showQuotas })
   },

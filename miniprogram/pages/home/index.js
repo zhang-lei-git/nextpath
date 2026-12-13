@@ -1,7 +1,6 @@
 const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request, track } = require('../../utils/request')
 const { admissionRegion } = require('../../utils/navigation')
-const { shareMessage, shareTimeline } = require('../../utils/share')
 const { buildHomeSample, formatRange, estimateRank, examLabel } = require('../../utils/home-sample')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
 
@@ -16,12 +15,9 @@ Page({
   data: { guest:false, sample:null, playing:true, dashboard: null, home: null, loading: true, loadError: false },
 
   onLoad(options = {}) {
-    this.shareOptions = options
     // 示例卡数据取自示例数据文件；示例报告页使用同一份。
     this.setData({ sample: buildHomeSample(require('../../utils/guest-example'), recommendationGroups) })
   },
-  onShareAppMessage() { return shareMessage('home', this.shareOptions) },
-  onShareTimeline() { return shareTimeline('home', this.shareOptions) },
 
   onShow() {
     this.visible = true
