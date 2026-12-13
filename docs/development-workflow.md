@@ -35,6 +35,7 @@ cd backend
 node scripts/test_miniprogram_logic.js
 node scripts/test_entry_result_flow.js
 node scripts/test_guest_onboarding.js
+node scripts/test_timeline_share.js
 node scripts/test_school_navigation.js
 cd ..
 node --test miniprogram-tests/*.test.js

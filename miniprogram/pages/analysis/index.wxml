@@ -1,3 +1,5 @@
+<timeline-preview wx:if="{{timelinePreview}}" />
+<block wx:else>
 <view class="report-page">
   <view wx:if="{{example}}" class="example-banner">示例报告 · 虚构成绩，仅展示分析方式。参考2026年公开历史资料，学校建议属于示例。</view>
   <view class="report-hero" wx:if="{{latest}}">
@@ -99,3 +101,4 @@
     <button class="secondary-button" open-type="share">转发给好友</button>
   </view>
 </view>
+</block>

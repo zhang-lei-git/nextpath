@@ -1,3 +1,5 @@
+<timeline-preview wx:if="{{timelinePreview}}" />
+<block wx:else>
 <view class="page">
   <button class="upload-card card" bindtap="chooseImage" loading="{{uploading}}" disabled="{{uploading || deleting}}">
     <view class="upload-icon" aria-hidden="true">↥</view>
@@ -52,3 +54,4 @@
     <button class="action-link delete-score" bindtap="confirmDelete" disabled="{{saving || uploading || deleting}}">删除这次成绩</button>
   </view>
 </view>
+</block>

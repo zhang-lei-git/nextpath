@@ -1,3 +1,5 @@
+<timeline-preview wx:if="{{timelinePreview}}" />
+<block wx:else>
 <view class="page">
   <view class="eyebrow">NextPath</view>
   <view class="page-title">隐私说明</view>
@@ -16,3 +18,4 @@
   </view>
   <button class="primary-button continue" bindtap="continue">我已阅读，返回</button>
 </view>
+</block>

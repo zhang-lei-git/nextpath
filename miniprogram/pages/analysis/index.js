@@ -7,8 +7,7 @@ Page(withShare({
   data: { example:false, forecast: null, latest: null, targetSchool: null, schoolDetails:{}, year:2027, region:'西安', loading: true, loadError:false },
   async onLoad(options = {}) {
     this.setData({example:options.example === '1', first:options.first === '1' && options.example !== '1'})
-    // 所有页面都可以转发（见 utils/share.js 的 withShare），这里再显式打开朋友圈菜单。
-    wx.showShareMenu({ menus:['shareAppMessage','shareTimeline'] })
+    // 分享菜单由 utils/share.js 的 withShare 在普通模式统一打开，朋友圈单页模式跳过。
     if (!this.data.example && !signedIn()) { wx.reLaunch({url:'/pages/home/index'}); return }
     this.examId=options.exam_id || ''
     await this.loadResult()
@@ -99,4 +98,4 @@ Page(withShare({
     if (!group) return
     openHistoricalSchools({ region: this.data.region, year: this.data.year, scenario: group.scenario, score: group.observed })
   }
-}))
+}, { exampleReport:true }))

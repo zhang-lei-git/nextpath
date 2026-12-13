@@ -1,3 +1,5 @@
+<timeline-preview wx:if="{{timelinePreview}}" />
+<block wx:else>
 <view class="page">
   <view class="eyebrow">升学报告</view>
   <view class="page-title">历次升学分析报告</view>
@@ -20,3 +22,4 @@
     </view>
   </button>
 </view>
+</block>

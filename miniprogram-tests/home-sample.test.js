@@ -60,6 +60,17 @@ test('示例样式的字号只用规范档位（UI01）', () => {
   for (const size of sizes) assert.ok(allowed.some(item => size.endsWith(item)), size)
 })
 
+// 朋友圈单页预览（DES-SHARE-017 2.1.0）复用示例卡数据，样式同样只用令牌颜色和规范字号。
+test('朋友圈单页预览：数据同首页示例卡，样式只用令牌颜色和规范字号（UI01）', () => {
+  const { buildTimelinePreview } = require('../miniprogram/utils/timeline-preview')
+  assert.deepStrictEqual(buildTimelinePreview().sample, buildHomeSample(example, recommendationGroups))
+  const css = fs.readFileSync(path.join(__dirname, '../miniprogram/components/timeline-preview/index.wxss'), 'utf8')
+  const allowedColors = new Set(['#143F43', '#16766D', '#1C2828', '#566766', '#F5F7F5', '#FFFFFF', '#D8E1DE', '#2C6194', '#EDF4FA', '#9A6614', '#FFF6E8', '#146C43', '#EAF5EF', '#B42318', '#FEF0EE', '#FFF'])
+  assert.deepStrictEqual((css.match(/#[0-9a-fA-F]{3,8}\b/g) || []).map(c => c.toUpperCase()).filter(c => !allowedColors.has(c)), [])
+  const allowedSizes = ['max(17px, 34rpx)', 'max(15px, 30rpx)', 'max(13px, 26rpx)', 'clamp(17px, 5.2vw, 22px)', 'clamp(13px, 4.4vw, 18px)', '13px']
+  for (const size of css.match(/font-size:\s*[^;]+/g) || []) assert.ok(allowedSizes.some(item => size.endsWith(item)), size)
+})
+
 // 3B：底部两个按钮必须显式通栏，否则原生 button 会缩成居中窄条
 test('底部主按钮与查高中行显式通栏（UI03）', () => {
   const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/home/index.wxss'), 'utf8')

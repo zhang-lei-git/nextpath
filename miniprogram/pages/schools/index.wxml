@@ -1,3 +1,5 @@
+<timeline-preview wx:if="{{timelinePreview}}" />
+<block wx:else>
 <view class="page schools-page">
   <block wx:if="{{recommendation}}">
     <view class="heading">{{groupTitle || '本次推荐学校'}}</view>
@@ -56,3 +58,4 @@
     </view>
   </block>
 </view>
+</block>

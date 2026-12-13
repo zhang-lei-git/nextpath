@@ -19,6 +19,9 @@
     "navigationBarTextStyle": "black",
     "backgroundColor": "#F5F7F5"
   },
+  "usingComponents": {
+    "timeline-preview": "/components/timeline-preview/index"
+  },
   "style": "v2",
   "lazyCodeLoading": "requiredComponents",
   "sitemapLocation": "sitemap.json"

@@ -1,3 +1,5 @@
+<timeline-preview wx:if="{{timelinePreview}}" />
+<block wx:else>
 <view class="page">
   <block wx:if="{{guest}}"></block>
   <block wx:elif="{{profileReady}}">
@@ -40,3 +42,4 @@
 </view>
 
 <bottom-nav current="profile" />
+</block>

@@ -1,3 +1,5 @@
+<timeline-preview wx:if="{{timelinePreview}}" />
+<block wx:else>
 <view class="page outcome-page">
   <view class="page-title">中考结果回填</view>
   <view wx:if="{{loading}}" class="status-card">正在读取可配对的模考</view>
@@ -25,3 +27,4 @@
     <button class="secondary-button" bindtap="goBack">{{result.submission || !options.length ? '返回档案' : '暂不填写'}}</button>
   </view>
 </view>
+</block>

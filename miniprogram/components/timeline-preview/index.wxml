@@ -1,0 +1,27 @@
+<view class="tp-page">
+  <view class="tp-banner">{{preview.banner}}</view>
+  <view class="tp-card">
+    <view class="tp-head"><text class="tp-title">{{preview.title}}</text><text class="tp-tag">示例</text></view>
+    <view class="tp-exam">{{preview.sample.examName}} {{preview.sample.score}} / {{preview.sample.fullMark}} 分<text class="tp-muted" wx:if="{{preview.sample.rankText}}"> · {{preview.sample.rankText}}</text></view>
+    <view class="tp-results">
+      <view class="tp-result">
+        <view class="tp-result-title">{{preview.sample.current.title}}</view>
+        <view class="tp-score">{{preview.sample.current.score}}<text class="tp-unit"> 分</text></view>
+        <view class="tp-muted">估算全区排名</view>
+        <view class="tp-rank">{{preview.sample.current.rank}}</view>
+      </view>
+      <view class="tp-result">
+        <view class="tp-result-title">{{preview.sample.projection.title}}</view>
+        <view class="tp-score">{{preview.sample.projection.score}}<text class="tp-unit"> 分</text></view>
+        <view class="tp-muted">估算全区排名</view>
+        <view class="tp-rank">{{preview.sample.projection.rank}}</view>
+      </view>
+    </view>
+    <view class="tp-muted">适合关注的高中（按现在的成绩）</view>
+    <view class="tp-tier" wx:for="{{preview.sample.tiers}}" wx:key="key">
+      <text class="tp-chip {{item.key}}">{{item.label}}</text><text>{{item.text}}</text>
+    </view>
+    <view class="tp-change" wx:if="{{preview.sample.changeText}}"><text class="tp-muted">较上次变化 </text><text>{{preview.sample.changeText}}</text></view>
+  </view>
+  <view class="tp-hint">{{preview.hint}}</view>
+</view>

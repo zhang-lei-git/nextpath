@@ -1,3 +1,5 @@
+<timeline-preview wx:if="{{timelinePreview}}" />
+<block wx:else>
 <view class="page">
   <button class="primary-button top-add" bindtap="add">录入新成绩</button>
 
@@ -39,3 +41,4 @@
 </view>
 
 <bottom-nav current="scores" />
+</block>
