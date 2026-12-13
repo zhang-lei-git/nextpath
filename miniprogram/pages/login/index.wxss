@@ -1,3 +1,9 @@
 .welcome { padding-top: 72rpx; }.welcome-card { margin-top: 44rpx; padding: 32rpx; }.welcome-card .section-title { margin-top: 0; }.consent { display: flex; align-items: flex-start; color: #475569; font-size:26rpx; line-height: 1.7; }.consent checkbox { flex: none; transform: scale(.8); transform-origin: left top; }.login-error { margin: 14rpx 0; color: #B42318; font-size:26rpx; }
 
-.login-mark { width:56px; height:56px; display:flex; align-items:center; justify-content:center; background:var(--summary-bg); color:var(--brand-action); border-radius:14px; font-size:32px; font-weight:700; margin-bottom:24px; }
+.login-head { display:flex; align-items:center; gap:24rpx; }
+.login-mark { flex:none; width:44px; height:44px; display:flex; align-items:center; justify-content:center; background:var(--summary-bg); color:var(--brand-action); border-radius:12px; font-size:26px; font-weight:700; }
+.login-title { margin:0; }
+/* 说明共 25 个字，26rpx 约占 650rpx，在 686rpx 的内容宽度里保持一行。 */
+.login-intro { margin:24rpx 0 0; font-size:26rpx; white-space:nowrap; }
+.login-links { margin-top:16rpx; }
+.login-links button.action-link:first-child { justify-content:flex-start; text-align:left; }

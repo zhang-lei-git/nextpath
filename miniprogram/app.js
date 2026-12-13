@@ -24,7 +24,8 @@ App({
     return Promise.reject(error)
   },
   openLogin(intent = 'home') {
-    wx.navigateTo({ url: '/pages/login/index?intent=' + (intent === 'entry' ? 'entry' : 'home') })
+    const target = ['entry', 'profile'].includes(intent) ? intent : 'home'
+    wx.navigateTo({ url: '/pages/login/index?intent=' + target })
   },
   clearIdentity() {
     const token = this.globalData.accessToken

@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 const root = path.resolve(__dirname,'../../miniprogram')
-let app, page, routes=[], requests=[], stored=new Map(), reply, pending, shareMenu=[]
+let app, page, component, routes=[], requests=[], stored=new Map(), reply, pending, shareMenu=[]
 const wx = {
   getStorageSync:k=>stored.get(k), setStorageSync:(k,v)=>stored.set(k,v),
   removeStorageSync:k=>stored.delete(k), getStorageInfoSync:()=>({keys:[...stored.keys()]}),
@@ -19,7 +19,7 @@ function load(relative) {
   const module={exports:{}}
   vm.runInNewContext(fs.readFileSync(filename,'utf8'),{
     module, exports:module.exports, wx, getApp:()=>app, getCurrentPages:()=>[],
-    App:value=>app=value, Page:value=>page=value,
+    App:value=>app=value, Page:value=>page=value, Component:value=>component=value,
     require:name=>{const resolved=path.resolve(path.dirname(filename),name);return resolved.endsWith('.json')?JSON.parse(fs.readFileSync(resolved)):load(resolved+'.js')},
     setTimeout:()=>0,clearTimeout(){},console
   })
@@ -44,7 +44,18 @@ function open(name) {
   home.openExample(); assert.equal(routes.at(-1),'/pages/analysis/index?example=1'); routes.pop()
   home.findSchools(); assert.ok(routes.at(-1).startsWith('/pages/schools/index?')); routes.pop()
   const scores=open('scores');await scores.load();assert.equal(scores.data.guest,true);assert.equal(requests.length,0)
-  const mine=open('profile');await mine.onLoad();await mine.onShow();assert.equal(mine.data.guest,true);assert.equal(routes.length,0)
+  const mine=open('profile');await mine.onLoad();await mine.onShow();assert.equal(mine.data.guest,true)
+  assert.deepEqual(routes,['/pages/login/index?intent=profile']);routes.pop()
+  await mine.onShow();assert.equal(routes.length,0)
+  load('components/bottom-nav/index.js');const nav=component;nav.data.current='home'
+  nav.methods.select.call(nav,{currentTarget:{dataset:{key:'profile'}}})
+  assert.equal(routes.pop(),'/pages/login/index?intent=profile')
+  nav.methods.select.call(nav,{currentTarget:{dataset:{key:'scores'}}})
+  assert.equal(routes.pop(),'/pages/scores/index')
+  for (const name of ['home','schools','school-detail']) {
+    const shared=open(name);assert.equal(shared.onShareAppMessage,undefined,name);assert.equal(shared.onShareTimeline,undefined,name)
+    assert.ok(!fs.readFileSync(path.join(root,'pages',name,'index.wxml'),'utf8').includes('open-type="share"'),name)
+  }
   track('result_view');assert.equal(requests.length,0)
   await request({path:'/data/consumer/school-directory'})
   await request({path:'/data/consumer/schools/'+encodeURIComponent('西安雁南中学')})
@@ -59,6 +70,10 @@ function open(name) {
   const example=open('analysis');await example.onLoad({example:'1'})
   assert.equal(example.data.example,true); assert.equal(example.data.groups.length,2)
   assert.equal(shareMenu.at(-1)[0],'show')
+  assert.equal(example.onShareAppMessage().path,'/pages/analysis/index?example=1&from=share')
+  assert.equal(example.onShareTimeline().query,'example=1&from=timeline')
+  const reportMarkup=fs.readFileSync(path.join(root,'pages/analysis/index.wxml'),'utf8')
+  assert.ok(reportMarkup.includes('>转发给好友<') && !reportMarkup.includes('家长群'))
   assert.equal(example.data.latest.total_score,572)
   assert.equal(example.data.view.points.length,2); assert.equal(example.data.view.radar.length,6)
   assert.ok(example.data.groups.every(g=>g.total>0))
@@ -73,6 +88,14 @@ function open(name) {
   reply={statusCode:200,data:{student_name:'',junior_school:'',grade:'初三'}}
   const login2=open('login');login2.onLoad({intent:'entry'});login2.data.agreed=true;await login2.login()
   assert.equal(routes.at(-1),'/pages/profile/index?intent=entry')
+  app.globalData.accessToken='';app.globalData.privacyAccepted=false
+  const login3=open('login');login3.onLoad({intent:'profile'});login3.data.agreed=true;await login3.login()
+  assert.equal(routes.at(-1),'/pages/profile/index')
+  pending=null;reply={statusCode:200,data:{schools:[]}};shareMenu.length=0
+  const personal=open('analysis');await personal.onLoad({exam_id:'secret-exam'})
+  assert.equal(shareMenu.at(-1)[0],'show')
+  const card=personal.onShareAppMessage();assert.equal(card.path,'/pages/analysis/index?example=1&from=share');assert.ok(!card.path.includes('secret'))
+  reply={statusCode:200,data:{student_name:'',junior_school:'',grade:'初三'}}
   reply={statusCode:200,data:{student_name:'测试孩子',junior_school:'示例中学',grade:'初三'}}
   await load('utils/onboarding.js').startEntry();assert.equal(routes.at(-1),'/pages/score-entry/index')
   stored.set('nextpath-score-draft-test-token-new',{private:true})
@@ -84,5 +107,5 @@ function open(name) {
   reply={statusCode:401,data:{}}
   await assert.rejects(request({path:'/dashboard'}),{status:401})
   assert.equal(routes.at(-1),'/pages/home/index');assert.equal(app.isSignedIn(),false)
-  console.log('Guest onboarding: public pages, private API, example, cancel, login-to-entry, logout and stale response passed')
+  console.log('Guest onboarding: public pages, private API, example, cancel, login-to-entry, login-to-profile, report-only sharing, logout and stale response passed')
 })().catch(e=>{console.error(e);process.exitCode=1})

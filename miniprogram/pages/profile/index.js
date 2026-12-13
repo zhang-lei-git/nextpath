@@ -14,6 +14,7 @@ Page({
   async onShow() {
     if (!signedIn()) {
       this.setData({guest:true,profileReady:false,canShareOutcome:false,juniorMatches:[],targetMatches:[]})
+      this.toLogin()
       return
     }
     try {
@@ -44,7 +45,12 @@ Page({
       })
     } catch (_) { wx.showToast({ title: '暂时无法读取档案', icon: 'none' }) }
   },
-  login() { getApp().openLogin('home') },
+  // 未登录不显示中间页，直接换成登录页；登录后回到“我的”。
+  toLogin() {
+    if (this.leaving) return
+    this.leaving = true
+    wx.redirectTo({ url: '/pages/login/index?intent=profile' })
+  },
   logout() { getApp().leavePersonalService() },
   input(event) {
     const key = event.currentTarget.dataset.key

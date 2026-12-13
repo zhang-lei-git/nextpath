@@ -1,9 +1,5 @@
 <view class="page">
-  <block wx:if="{{guest}}">
-    <view class="page-title">我的</view>
-    <view class="form card"><view class="field"><view class="label">登录后保存孩子的成绩和报告</view><button class="primary-button" bindtap="login">微信登录</button></view>
-    <view class="action-row"><view>隐私说明</view><button class="action-link" bindtap="showPrivacy">查看 ›</button></view></view>
-  </block>
+  <block wx:if="{{guest}}"></block>
   <block wx:elif="{{profileReady}}">
   <view class="page-title">孩子档案</view>
   <view class="form card">
