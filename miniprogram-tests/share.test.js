@@ -1,4 +1,4 @@
-// 运行：node --test miniprogram-tests/
+// 运行：node --test miniprogram-tests/*.test.js
 const test = require('node:test')
 const assert = require('node:assert')
 const { shareMessage, shareTimeline, cleanChannel } = require('../miniprogram/utils/share')

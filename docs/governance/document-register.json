@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "baseline_date": "2026-12-12",
+  "baseline_date": "2026-12-13",
   "documents": [
     {
       "path": "CHANGELOG.md",
@@ -27,7 +27,7 @@
       "document_id": "SESSION-HANDOFF",
       "version": "0.2.3",
       "status": "effective",
-      "sha256": "670c25af6cb4d67ec58ba1db02e6545c69d33054db657af49f560200a76f5707"
+      "sha256": "499a393759cfdd9667e92a9f8ba480b1e798a84266435e194c386ef789af2048"
     },
     {
       "path": "analysis-engine-requirements.md",
@@ -99,7 +99,7 @@
       "document_id": "README",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "94fa8ef91a1bf2f200b4be28213d14d615ab943cc3801f29213026291a1f3651"
+      "sha256": "5afaf551b123f126afcdd673090954ad5c504009c4d323431fa56954e49b5d63"
     },
     {
       "path": "business/evidence/phase2-20261125/2025-school-plan-extracted.json",
@@ -369,7 +369,7 @@
       "document_id": "PLAN-AI-014-parent-actions-and-data-quality",
       "version": "0.1.0",
       "status": "draft",
-      "sha256": "e6cb5cb57777606449907bb5028bb5acb83972335bb29a785af3bfec20fa71c0"
+      "sha256": "d6788ff5411ded8732076840d9f7b981fa54544b0105b807b8ab99087efeb019"
     },
     {
       "path": "design/PLAN-GROWTH-016-promotion-phase.md",
@@ -396,7 +396,7 @@
       "document_id": "PLAN-LAUNCH-015-guest-onboarding-review-fix",
       "version": "1.0.0",
       "status": "effective",
-      "sha256": "48d7564e89d22df85b61acb93989203f310701431976cd77fe85c0a52ef63f07"
+      "sha256": "0c3b9327ea5b45fa68d6d64a681c27b5bb27881c2f8244227b528fcc3b8b4a84"
     },
     {
       "path": "design/PLAN-PRED-012-phase-two-calibration.md",
@@ -442,6 +442,15 @@
       "version": "legacy-baseline",
       "status": "legacy-baseline",
       "sha256": "a5b9b4581101f823c22d505b057f9fc293a52042ca94bcf2516475d23be63d58"
+    },
+    {
+      "path": "development-workflow.md",
+      "category": "handoff-feedback",
+      "information_domain": "product_technical",
+      "document_id": "development-workflow",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "53921b50c6f3295f8d9d02d8eed53d355624c8cbb972845fd9a6f75a559ef1cb"
     },
     {
       "path": "governance/document-control.md",
