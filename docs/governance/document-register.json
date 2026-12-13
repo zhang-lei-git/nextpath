@@ -9,7 +9,7 @@
       "document_id": "CHANGELOG",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "c170cee873ca332a5a4a2d417874d76a20cd1a4268c67257afea81640d3ab571"
+      "sha256": "f5a9760aec42f62aa285c7b3d1757c3a4da3bbca008ca0dd219a7522a7d29acc"
     },
     {
       "path": "README.md",
@@ -376,9 +376,9 @@
       "category": "design",
       "information_domain": "product_technical",
       "document_id": "PLAN-GROWTH-016-promotion-phase",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "status": "effective",
-      "sha256": "43ea426603cd0b79b48d2d954e5099422a8272276ecbaddc0bfc5dfbfdff403e"
+      "sha256": "90590d513ff3f561b210ddaaaae4d9bfc491e3f284d5998b25ae4250a3dd0a83"
     },
     {
       "path": "design/PLAN-LAUNCH-006-parent-report-implementation.md",

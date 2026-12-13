@@ -1,5 +1,8 @@
 # 文档及产品决策变更记录
 
+## 2026-12-13 远端仓库统一
+- 用户确认：所有远端统一使用私有仓库 `zhang-lei-git/nextpath`，不再使用 `zhang-lei-git/nextpath_claude`。独立本地仓库 `NextPath_claude` 的工作已按内容搬入 `zhang-lei-git/nextpath` 的任务分支，沿用原有历史；`work/` 内容稿和测试截图留在 Git 外。取代 2026-12-12 “迁移到新仓库”的记录。[PLAN-GROWTH-016](design/PLAN-GROWTH-016-promotion-phase.md) 0.5.0。
+
 ## 2026-12-13 分享只保留分析报告；登录页简化
 - 用户确认：分享只针对分析报告，示例报告和个人报告都能转发给微信好友、分享到朋友圈；首页、查校列表、学校详情不再提供转发和朋友圈入口；按钮文案统一为“转发给好友”。个人报告转发出去的是示例报告卡片，不带孩子信息。[DES-SHARE-017](design/DES-SHARE-017-share-cards.md) 1.1.0。
 - 未登录点“我的”直接进入登录页；登录页说明改为“登录后可录入成绩，持续查看孩子的成绩变化和高中选择”，“N”与标题同行，“查看隐私说明”和“暂不登录，继续浏览”在登录按钮下方同一行。[PLAN-LAUNCH-015](design/PLAN-LAUNCH-015-guest-onboarding-review-fix.md) 1.1.0。
@@ -21,7 +24,7 @@
 
 ## 2026-12-12 推广阶段方案与分享卡
 - 用户确认推广阶段执行范围：先做仓库迁移与分享卡，知识卡推广暂缓；不做游客匿名上报，渠道归因待后续从登录起算；获客渠道为小红书、家长群与熟人转发、公众号、学校或机构合作。线上数据库确认为 SQLite。[PLAN-GROWTH-016](design/PLAN-GROWTH-016-promotion-phase.md)、[DES-SHARE-017](design/DES-SHARE-017-share-cards.md)。
-- 代码仓库迁移到私有新仓库 `zhang-lei-git/nextpath_claude`，采用全新历史，旧仓库不再推送。学生报告类测试文件移出版本管理。DES-GROWTH-011 状态保持 effective，实施暂缓。
+- 代码仓库迁移到私有新仓库 `zhang-lei-git/nextpath_claude`，采用全新历史，旧仓库不再推送。（已被 2026-12-13 “远端统一”记录取代。）学生报告类测试文件移出版本管理。DES-GROWTH-011 状态保持 effective，实施暂缓。
 
 ## 2026-12-02 首次使用引导与免登录体验整改 1.0.0
 
