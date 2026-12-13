@@ -48,6 +48,51 @@
       "sha256": "c73ebf20cfd7f09326fa135a2111b37c55362e5f6231fc9a3d29ef1407208393"
     },
     {
+      "path": "business/decision-brief/README.md",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "README",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "94fa8ef91a1bf2f200b4be28213d14d615ab943cc3801f29213026291a1f3651"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/2025-school-plan-extracted.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2025-school-plan-extracted",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "ea8d588dad9b804d1f2c86375a143b7c941c44dba24ed4b2227b6978cbf95b2a"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/2026-curve-public-crosscheck.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2026-curve-public-crosscheck",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "27de4a40eba108dfe806f4737663c078251963be8795d3cb67198c708bb2b6ea"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/2026-plan-identity-supplement.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2026-plan-identity-supplement",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "f3e20d792bd4f7a1a24fd8cc8ab2a228305a6f1349d86f3c2e73c8dbc2a9551f"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/2026-plan-school-identity-review.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2026-plan-school-identity-review",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "54faf0cfe28f1026a82da51bf8ae62c54353b8f7df3290a0d07862e7460e3f38"
+    },
+    {
       "path": "business/evidence/phase2-20261125/2026-school-plan-extracted-candidates.json",
       "category": "business",
       "information_domain": "business",
@@ -57,13 +102,40 @@
       "sha256": "b252635ffa2033bcfe18ad81c741d31ab3404ef902d95920b7aef7719c5a2fcb"
     },
     {
+      "path": "business/evidence/phase2-20261125/2026-wechat-school-table.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2026-wechat-school-table",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "4691ca74a3b513033736d39c794e7d7e93516a1f1341e15e47f72b9a7a293193"
+    },
+    {
       "path": "business/evidence/phase2-20261125/README.md",
       "category": "business",
       "information_domain": "business",
       "document_id": "README",
       "version": "1.0.0",
       "status": "research",
-      "sha256": "3634fb996af123db3fb2e53e0279fde1a15902ebed100744291fef725ebe5a17"
+      "sha256": "c1aad4e0fbfe6ceff9c322febc310743335ccf08204428845a953048347b561b"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/historical-curve-source-audit.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "historical-curve-source-audit",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "84c8a7916f79c7616eb74ba836febf44b264ed732367d2cc47e247ca56e47c5f"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/historical-web-source-check.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "historical-web-source-check",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "c60467d479cf2bfcb05985793669491e12dff1179a8844ed581ff3533aa42f02"
     },
     {
       "path": "business/evidence/phase2-20261125/legacy-reference-candidates.json",
@@ -73,6 +145,24 @@
       "version": "legacy-baseline",
       "status": "legacy-baseline",
       "sha256": "0175b2f74d928b7a44e7ba976602ec079cd2ac3a358cb5f37800c6ddfa99a041"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/social-public-source-pilot.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "social-public-source-pilot",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "3c24c17905e253c1a5c10b39ce4d4b60cc84ffe85ae82f2bee95765e4b571cd6"
+    },
+    {
+      "path": "business/evidence/phase2-20261125/xhs-2026-admission-candidates.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "xhs-2026-admission-candidates",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "0e971f0c7c8d59e90ea84c4698ebda23f3c8f2f759dea2531109e3bfa73cc417"
     },
     {
       "path": "design/legacy-school-inventory-20261121.json",

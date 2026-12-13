@@ -1,5 +1,9 @@
 # 文档及产品决策变更记录
 
+## 2026-12-12 推广阶段方案与分享卡
+- 用户确认推广阶段执行范围：先做仓库迁移与分享卡，知识卡推广暂缓；不做游客匿名上报，渠道归因待后续从登录起算；获客渠道为小红书、家长群与熟人转发、公众号、学校或机构合作。线上数据库确认为 SQLite。[PLAN-GROWTH-016](design/PLAN-GROWTH-016-promotion-phase.md)、[DES-SHARE-017](design/DES-SHARE-017-share-cards.md)。
+- 代码仓库迁移到私有新仓库 `zhang-lei-git/nextpath_claude`，采用全新历史，旧仓库不再推送。学生报告类测试文件移出版本管理。DES-GROWTH-011 状态保持 effective，实施暂缓。
+
 ## 2026-12-02 首次使用引导与免登录体验整改 1.0.0
 
 - 针对 11 月 30 日微信提审反馈，用户确认示例与使用引导合并。首次打开直接进入可免登录体验的首页，提供模考分析示例和公开查校；主动开始个人成绩服务才引导登录，保留个人数据保护。已登录流程不变。重新提审前按 [PLAN-LAUNCH-015](design/PLAN-LAUNCH-015-guest-onboarding-review-fix.md) 验收。
