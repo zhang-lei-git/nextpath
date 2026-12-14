@@ -19,4 +19,6 @@
 
 生产备份保留原数据库、原服务文件和部署后校验记录。若需回退数据版本，在后台发布记录恢复原 2026 计划版本，再核对新分析的参考年份，历史报告继续按修订记录保留。
 
+生产已启用版本 `6cde3129-a2ae-4e2b-b62c-dbd904062598`，服务端代码来自提交 `a914842`。线上 6 场常规模考均完成重算，最新报告的参考年份均为 2026，原 23 份报告保留。公网查校返回 119 所学校，其中 31 所带 2026 位次边界。部署前备份已通过完整性检查，位于服务器 `/root/nextpath-backups/20261214-forecast-reference.jlIdfv/`。
+
 依据：[分段核对](../testing/2026-paired-data-and-curve-pilot-20261129/TEST-REPORT.md)、[逐校复核](../testing/phase-two-2026-evidence-review-20261127/TEST-REPORT.md)、[2027 情景对照](../testing/phase-three-2027-round-one-20261128/TEST-REPORT.md)。
