@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "baseline_date": "2026-12-13",
+  "baseline_date": "2026-12-14",
   "documents": [
     {
       "path": "CHANGELOG.md",
@@ -615,13 +615,22 @@
       "sha256": "2d587ff36a1b30e02cdad7d2996ea97b05409b53403355ec99b517f43c057234"
     },
     {
+      "path": "releases/2026-12-14-xian-forecast-reference.md",
+      "category": "releases",
+      "information_domain": "product_technical",
+      "document_id": "2026-12-14-xian-forecast-reference",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "fe4e9264761c02d5925d22cfe9fb66b5514718d62e4c401d1ff9621613a59d17"
+    },
+    {
       "path": "releases/README.md",
       "category": "releases",
       "information_domain": "product_technical",
       "document_id": "README",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "e299a256251f277ddfcd2ec1725a4bd3a55a4ebbf99c9d870779996c1eaab75a"
+      "sha256": "161a73820ef40f4937a69aa14e38437c259aae28ed5a1ddf0130cd62b120ea2f"
     },
     {
       "path": "requirements/REQ-OPS-002-operations-workspaces.md",

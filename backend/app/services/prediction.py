@@ -573,7 +573,10 @@ class BaselinePredictionEngine:
 
     @property
     def _requires_compatible_curve(self) -> bool:
-        return self.annual_distribution.parameters.get('require_compatible_curve') is True
+        return (
+            self.annual_distribution.parameters.get('require_compatible_curve') is True
+            or getattr(self.reference_data, 'require_compatible_curve', False)
+        )
 
     def _outside_reference_note(self, scores, curve: AnnualDistributionProjection | None) -> str | None:
         if not self._requires_compatible_curve or not curve or not scores:

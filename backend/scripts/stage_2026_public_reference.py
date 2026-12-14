@@ -105,10 +105,10 @@ def build_package(bundle, results_path, supplement_path=None):
                                              for state in sorted({row['decision'] for row in schools})}}
 
 
-async def stage(session, package, *, display):
+async def stage(session, package, *, display, forecast_release_name=None, base_release_id=None):
     service = DataService(session)
     purpose = 'school_directory' if display else 'forecast'
-    name = package['version'] + (' · 学校展示' if display else ' · 隔离验证')
+    name = forecast_release_name or package['version'] + (' · 学校展示' if display else ' · 隔离验证')
     all_facts = await service.repository.list_facts()
     existing = {fact.scope.get('package_key'): fact for fact in all_facts if fact.scope.get('package_key')}
     evidence = {item.url: item for item in await session.scalars(select(DataEvidence).where(DataEvidence.created_by == ACTOR))}
@@ -157,13 +157,16 @@ async def stage(session, package, *, display):
         new_facts.append(await store(
             '西安城六区', '一分一段参考点', {'admission_unit': '西安城六区'}, curve,
             [{'url': curve['public_url'], 'source': '2026年西安城六区公开分段表'}],
-            '公开网页57点与旧图表吻合；历史规模按比例反推；仅用于隔离验证。',
+            '公开网页57点与旧图表吻合；历史规模按比例反推。'
+            + ('仅在511–633分内用于考前历史参考。' if forecast_release_name else '仅用于隔离验证。'),
         ))
     releases = await service.repository.list_releases()
     base = next((item for item in releases if item.reference_year == 2026 and item.region == '西安'
                  and item.environment == 'production' and item.data_purpose == purpose), None)
     if not base:
         raise ValueError(f'2026 base release missing for {purpose}')
+    if base_release_id is not None and base.id != base_release_id:
+        raise ValueError('2026 基础版本已变更，请重新核对发布差异')
     withdrawn = package.get('withdrawn_prior_references', [])
     removed = [
         fact.id for fact in await service.repository.all_facts_in_release(base.id)

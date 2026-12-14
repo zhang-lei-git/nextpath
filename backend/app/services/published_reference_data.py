@@ -44,6 +44,7 @@ class PublishedReferenceData:
     population_evidence_ids: tuple[str, ...] = ()
     school_plans: tuple[dict, ...] = ()
     population_basis: str | None = None
+    require_compatible_curve: bool = False
 
     @property
     def has_any_fact(self) -> bool:
@@ -187,6 +188,7 @@ class PublishedReferenceDataService:
             population_evidence_ids=tuple(dict.fromkeys(population_evidence_ids)),
             school_plans=tuple(plans),
             population_basis=curve_source.population_basis,
+            require_compatible_curve=curve_source.require_compatible_curve,
         )
 
     async def _from_release(self, release, reference_year: int) -> PublishedReferenceData | None:
@@ -197,6 +199,7 @@ class PublishedReferenceDataService:
         rank_full_mark: float | None = None
         candidate_count: int | None = None
         population_basis: str | None = None
+        require_compatible_curve = False
         school_references: list[PublishedSchoolReference] = []
         plan_by_school: dict[tuple, tuple[int | None, int | None]] = {}
         school_plans = []
@@ -215,6 +218,7 @@ class PublishedReferenceDataService:
                 base = fact.value.get("candidate_count")
                 candidate_count = int(base) if isinstance(base, (float, int)) else None
                 population_basis = fact.value.get("population_basis")
+                require_compatible_curve = fact.value.get("require_compatible_curve") is True
             elif fact.field == "招生计划":
                 if fact.scope.get('admission_type') == '统招' and fact.scope.get('school_code') and fact.scope.get('campus'):
                     count = fact.value.get('plan')
@@ -295,5 +299,6 @@ class PublishedReferenceDataService:
             candidate_count=candidate_count,
             school_plans=tuple(school_plans),
             population_basis=population_basis,
+            require_compatible_curve=require_compatible_curve,
         )
         return data if data.has_any_fact else None

@@ -56,6 +56,16 @@ def test_candidate_refuses_incompatible_or_incomplete_score_coordinate():
     assert '目标校暂缺可比录取资料' in report.data_sources
 
 
+def test_published_reference_can_require_compatibility_without_changing_the_active_model(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, 'upload_dir', tmp_path)
+    engine = BaselinePredictionEngine(replace(reference(), require_compatible_curve=True))
+    case = inputs(510)
+    result = engine.predict(case)
+    assert not result.current_snapshot.position_available
+    assert engine._school_boundary('旧记录高中', 80547) is None
+    assert replay(capture_artifact(), replay_context(engine.reference_data, case, engine, ())) == result.model_dump(mode='json')
+
+
 def test_population_estimate_preserves_missing_target_and_replays(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, 'upload_dir', tmp_path)
     historical = reference()
