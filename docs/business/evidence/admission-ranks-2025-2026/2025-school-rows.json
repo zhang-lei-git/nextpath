@@ -1,0 +1,804 @@
+{
+  "source": "高中梯队.docx",
+  "sha256": "04a175ce552de2d5614ae9e610a1903a16bfa2fd250e46b7b6aaabd3fd6aa4e2",
+  "rows": [
+    {
+      "table": 1,
+      "row": 2,
+      "school": "西工大附中",
+      "score_raw": "785.3"
+    },
+    {
+      "table": 1,
+      "row": 3,
+      "school": "铁一中",
+      "score_raw": "781.9"
+    },
+    {
+      "table": 1,
+      "row": 4,
+      "school": "高新一中【1.1w】",
+      "score_raw": "779*"
+    },
+    {
+      "table": 1,
+      "row": 5,
+      "school": "交大附中",
+      "score_raw": "778.3"
+    },
+    {
+      "table": 1,
+      "row": 6,
+      "school": "铁一中国际部【1.1w】",
+      "score_raw": "774.3"
+    },
+    {
+      "table": 1,
+      "row": 7,
+      "school": "高新一中南校区",
+      "score_raw": "777"
+    },
+    {
+      "table": 1,
+      "row": 8,
+      "school": "师大附中",
+      "score_raw": "775"
+    },
+    {
+      "table": 1,
+      "row": 9,
+      "school": "滨河中学【1.1w】",
+      "score_raw": "774"
+    },
+    {
+      "table": 1,
+      "row": 10,
+      "school": "西安中学",
+      "score_raw": "765.8俄语班745"
+    },
+    {
+      "table": 1,
+      "row": 11,
+      "school": "西安市三中",
+      "score_raw": "765.3"
+    },
+    {
+      "table": 1,
+      "row": 12,
+      "school": "西安市一中",
+      "score_raw": "759.4754.9宏志"
+    },
+    {
+      "table": 1,
+      "row": 13,
+      "school": "长安一中",
+      "score_raw": "城六757长安758.8"
+    },
+    {
+      "table": 1,
+      "row": 14,
+      "school": "铁一陆港",
+      "score_raw": "764.9"
+    },
+    {
+      "table": 1,
+      "row": 15,
+      "school": "交大创新港",
+      "score_raw": "761.3"
+    },
+    {
+      "table": 1,
+      "row": 16,
+      "school": "崇是中学【1.1w】",
+      "score_raw": "763.5"
+    },
+    {
+      "table": 1,
+      "row": 17,
+      "school": "铁一金湾",
+      "score_raw": "761.5"
+    },
+    {
+      "table": 1,
+      "row": 18,
+      "school": "交大航天【1.96w】",
+      "score_raw": "747.8"
+    },
+    {
+      "table": 1,
+      "row": 19,
+      "school": "高新陆港",
+      "score_raw": "752.3"
+    },
+    {
+      "table": 1,
+      "row": 20,
+      "school": "西安市83中",
+      "score_raw": "755.4752.6宏志"
+    },
+    {
+      "table": 1,
+      "row": 21,
+      "school": "西安市85中",
+      "score_raw": "754.5"
+    },
+    {
+      "table": 1,
+      "row": 22,
+      "school": "西安市89中",
+      "score_raw": "747.8德语736.5"
+    },
+    {
+      "table": 1,
+      "row": 23,
+      "school": "26中",
+      "score_raw": "748.1"
+    },
+    {
+      "table": 1,
+      "row": 24,
+      "school": "经开一中",
+      "score_raw": "746"
+    },
+    {
+      "table": 1,
+      "row": 25,
+      "school": "曲江一中",
+      "score_raw": "750.1"
+    },
+    {
+      "table": 1,
+      "row": 26,
+      "school": "高新沣东【1.1w】",
+      "score_raw": "749.3"
+    },
+    {
+      "table": 1,
+      "row": 27,
+      "school": "高新二中",
+      "score_raw": "城六745长安734.8"
+    },
+    {
+      "table": 1,
+      "row": 28,
+      "school": "高新实验",
+      "score_raw": "742.7"
+    },
+    {
+      "table": 1,
+      "row": 29,
+      "school": "交大空港",
+      "score_raw": "747.4"
+    },
+    {
+      "table": 1,
+      "row": 30,
+      "school": "89中分校",
+      "score_raw": "741.3"
+    },
+    {
+      "table": 1,
+      "row": 31,
+      "school": "太乙路中学",
+      "score_raw": "745"
+    },
+    {
+      "table": 1,
+      "row": 32,
+      "school": "西安市第八中学",
+      "score_raw": "741"
+    },
+    {
+      "table": 1,
+      "row": 33,
+      "school": "西北大学附中",
+      "score_raw": "737"
+    },
+    {
+      "table": 1,
+      "row": 34,
+      "school": "秦汉中学",
+      "score_raw": "735.3"
+    },
+    {
+      "table": 1,
+      "row": 35,
+      "school": "西安湖滨【1.1w】",
+      "score_raw": "长安730*城六737*"
+    },
+    {
+      "table": 1,
+      "row": 36,
+      "school": "西安高级中学",
+      "score_raw": "733.8"
+    },
+    {
+      "table": 2,
+      "row": 1,
+      "school": "航天城二中",
+      "score_raw": "城六739.5长安737.3"
+    },
+    {
+      "table": 2,
+      "row": 2,
+      "school": "航天城一中",
+      "score_raw": "城六739.3长安724.3"
+    },
+    {
+      "table": 2,
+      "row": 3,
+      "school": "75中",
+      "score_raw": "726.4"
+    },
+    {
+      "table": 2,
+      "row": 4,
+      "school": "西光中学",
+      "score_raw": "727.3"
+    },
+    {
+      "table": 2,
+      "row": 5,
+      "school": "唐南中学【1w】",
+      "score_raw": "729.8"
+    },
+    {
+      "table": 2,
+      "row": 6,
+      "school": "西安市第六中学",
+      "score_raw": "727.5"
+    },
+    {
+      "table": 2,
+      "row": 7,
+      "school": "高新三中",
+      "score_raw": "727"
+    },
+    {
+      "table": 2,
+      "row": 8,
+      "school": "西电附中",
+      "score_raw": "720"
+    },
+    {
+      "table": 2,
+      "row": 9,
+      "school": "师大陆港",
+      "score_raw": "734"
+    },
+    {
+      "table": 2,
+      "row": 10,
+      "school": "西大浐灞",
+      "score_raw": "715.9"
+    },
+    {
+      "table": 2,
+      "row": 11,
+      "school": "72中",
+      "score_raw": "717.5"
+    },
+    {
+      "table": 2,
+      "row": 12,
+      "school": "6中分校",
+      "score_raw": "729.5"
+    },
+    {
+      "table": 2,
+      "row": 13,
+      "school": "曲江二中",
+      "score_raw": "728.9"
+    },
+    {
+      "table": 2,
+      "row": 14,
+      "school": "建大附中",
+      "score_raw": "717.7"
+    },
+    {
+      "table": 2,
+      "row": 15,
+      "school": "东城一中",
+      "score_raw": "718"
+    },
+    {
+      "table": 2,
+      "row": 16,
+      "school": "雁塔二中",
+      "score_raw": "720.2"
+    },
+    {
+      "table": 2,
+      "row": 17,
+      "school": "高新四完",
+      "score_raw": "716.0"
+    },
+    {
+      "table": 2,
+      "row": 18,
+      "school": "西航一中",
+      "score_raw": "717.9"
+    },
+    {
+      "table": 2,
+      "row": 19,
+      "school": "庆安中学",
+      "score_raw": "704.5"
+    },
+    {
+      "table": 2,
+      "row": 20,
+      "school": "远东一中",
+      "score_raw": "709.7"
+    },
+    {
+      "table": 2,
+      "row": 21,
+      "school": "航天中学",
+      "score_raw": "705.8"
+    },
+    {
+      "table": 2,
+      "row": 22,
+      "school": "远东二中",
+      "score_raw": "709.8"
+    },
+    {
+      "table": 2,
+      "row": 23,
+      "school": "五环中学",
+      "score_raw": "707.3"
+    },
+    {
+      "table": 2,
+      "row": 24,
+      "school": "西安市82中",
+      "score_raw": "715.9"
+    },
+    {
+      "table": 2,
+      "row": 25,
+      "school": "经开三中",
+      "score_raw": "709.5"
+    },
+    {
+      "table": 2,
+      "row": 26,
+      "school": "长安一民【6700】",
+      "score_raw": "城六702.3长安720"
+    },
+    {
+      "table": 2,
+      "row": 27,
+      "school": "黄河中学",
+      "score_raw": "702"
+    },
+    {
+      "table": 2,
+      "row": 28,
+      "school": "西安市70中学",
+      "score_raw": "693.8"
+    },
+    {
+      "table": 2,
+      "row": 29,
+      "school": "西安市二中",
+      "score_raw": "719"
+    },
+    {
+      "table": 2,
+      "row": 30,
+      "school": "55中",
+      "score_raw": "724.8"
+    },
+    {
+      "table": 2,
+      "row": 31,
+      "school": "育才中学",
+      "score_raw": "693.7"
+    },
+    {
+      "table": 2,
+      "row": 32,
+      "school": "66中",
+      "score_raw": "697.8"
+    },
+    {
+      "table": 2,
+      "row": 33,
+      "school": "长安二中",
+      "score_raw": "长安704.4"
+    },
+    {
+      "table": 2,
+      "row": 34,
+      "school": "含光中学",
+      "score_raw": "712.5"
+    },
+    {
+      "table": 2,
+      "row": 35,
+      "school": "西安阳光中学",
+      "score_raw": "710.8"
+    },
+    {
+      "table": 2,
+      "row": 36,
+      "school": "沣东一高",
+      "score_raw": ""
+    },
+    {
+      "table": 2,
+      "row": 37,
+      "school": "莲湖一中",
+      "score_raw": "687"
+    },
+    {
+      "table": 2,
+      "row": 38,
+      "school": "雁南中学【7.4-6.6k】",
+      "score_raw": "695"
+    },
+    {
+      "table": 2,
+      "row": 39,
+      "school": "浐灞二中",
+      "score_raw": "696"
+    },
+    {
+      "table": 2,
+      "row": 40,
+      "school": "经开二中",
+      "score_raw": "684.8"
+    },
+    {
+      "table": 2,
+      "row": 41,
+      "school": "中铁中学",
+      "score_raw": "694"
+    },
+    {
+      "table": 2,
+      "row": 42,
+      "school": "86中",
+      "score_raw": "685"
+    },
+    {
+      "table": 2,
+      "row": 43,
+      "school": "48中",
+      "score_raw": "698.8"
+    },
+    {
+      "table": 2,
+      "row": 44,
+      "school": "泾河一中",
+      "score_raw": "690.3"
+    },
+    {
+      "table": 2,
+      "row": 45,
+      "school": "车辆中学",
+      "score_raw": "687"
+    },
+    {
+      "table": 2,
+      "row": 46,
+      "school": "64中",
+      "score_raw": "730*"
+    },
+    {
+      "table": 2,
+      "row": 47,
+      "school": "10中",
+      "score_raw": "670.8"
+    },
+    {
+      "table": 2,
+      "row": 48,
+      "school": "11中",
+      "score_raw": "678"
+    },
+    {
+      "table": 2,
+      "row": 49,
+      "school": "华山中学",
+      "score_raw": "684"
+    },
+    {
+      "table": 2,
+      "row": 50,
+      "school": "71中",
+      "score_raw": "682.4"
+    },
+    {
+      "table": 2,
+      "row": 51,
+      "school": "东仪中学",
+      "score_raw": "678.9"
+    },
+    {
+      "table": 2,
+      "row": 52,
+      "school": "西电中学",
+      "score_raw": "683.3"
+    },
+    {
+      "table": 2,
+      "row": 53,
+      "school": "30中",
+      "score_raw": "674.6"
+    },
+    {
+      "table": 2,
+      "row": 54,
+      "school": "渭北中学",
+      "score_raw": "城六补录179"
+    },
+    {
+      "table": 2,
+      "row": 55,
+      "school": "西安太白学校【7k】",
+      "score_raw": "676.3"
+    },
+    {
+      "table": 2,
+      "row": 56,
+      "school": "锦园中学【6950】",
+      "score_raw": "671"
+    },
+    {
+      "table": 2,
+      "row": 57,
+      "school": "庆华中学",
+      "score_raw": "679"
+    },
+    {
+      "table": 2,
+      "row": 58,
+      "school": "西安工业大学附中",
+      "score_raw": "672.5"
+    },
+    {
+      "table": 2,
+      "row": 59,
+      "school": "藤信中学【1.09w】",
+      "score_raw": "670"
+    },
+    {
+      "table": 2,
+      "row": 60,
+      "school": "34中",
+      "score_raw": "676.8"
+    },
+    {
+      "table": 2,
+      "row": 61,
+      "school": "西安市鄠邑区第一中学",
+      "score_raw": "鄠县684与交大附中结对共建班731城六661*"
+    },
+    {
+      "table": 2,
+      "row": 62,
+      "school": "西飞一中",
+      "score_raw": "城六668.8*"
+    },
+    {
+      "table": 2,
+      "row": 63,
+      "school": "西安市田家炳中学",
+      "score_raw": "蓝田682.5"
+    },
+    {
+      "table": 2,
+      "row": 64,
+      "school": "汉都新苑",
+      "score_raw": "661.5"
+    },
+    {
+      "table": 2,
+      "row": 65,
+      "school": "58中",
+      "score_raw": "667.3"
+    },
+    {
+      "table": 2,
+      "row": 66,
+      "school": "昆仑中学",
+      "score_raw": "659.6"
+    },
+    {
+      "table": 2,
+      "row": 67,
+      "school": "46中",
+      "score_raw": "655.8"
+    },
+    {
+      "table": 2,
+      "row": 68,
+      "school": "东方中学",
+      "score_raw": "652.5"
+    },
+    {
+      "table": 2,
+      "row": 69,
+      "school": "38中",
+      "score_raw": "656.3"
+    },
+    {
+      "table": 2,
+      "row": 70,
+      "school": "长庆二中",
+      "score_raw": "655.4"
+    },
+    {
+      "table": 2,
+      "row": 71,
+      "school": "大明宫",
+      "score_raw": "666.8"
+    },
+    {
+      "table": 2,
+      "row": 72,
+      "school": "45中",
+      "score_raw": "664.8"
+    },
+    {
+      "table": 2,
+      "row": 73,
+      "school": "宇航中学",
+      "score_raw": "651.4"
+    },
+    {
+      "table": 2,
+      "row": 74,
+      "school": "53中",
+      "score_raw": "648.4"
+    },
+    {
+      "table": 2,
+      "row": 75,
+      "school": "44中",
+      "score_raw": "647"
+    },
+    {
+      "table": 2,
+      "row": 76,
+      "school": "外国语附属中学【7300】",
+      "score_raw": "640.5"
+    },
+    {
+      "table": 2,
+      "row": 77,
+      "school": "43中",
+      "score_raw": "650.7"
+    },
+    {
+      "table": 2,
+      "row": 78,
+      "school": "西安惠安中学",
+      "score_raw": "鄠县606与市三中结对共建班666.8城六区645*"
+    },
+    {
+      "table": 2,
+      "row": 79,
+      "school": "西港花园中学【5k】",
+      "score_raw": "642.6"
+    },
+    {
+      "table": 2,
+      "row": 80,
+      "school": "25中",
+      "score_raw": "641"
+    },
+    {
+      "table": 2,
+      "row": 81,
+      "school": "西科中学【6050】",
+      "score_raw": "649.1"
+    },
+    {
+      "table": 2,
+      "row": 82,
+      "school": "62中",
+      "score_raw": "641.9"
+    },
+    {
+      "table": 2,
+      "row": 83,
+      "school": "19中",
+      "score_raw": "638.9"
+    },
+    {
+      "table": 2,
+      "row": 84,
+      "school": "临潼中学",
+      "score_raw": ""
+    },
+    {
+      "table": 2,
+      "row": 85,
+      "school": "42中",
+      "score_raw": "625.1"
+    },
+    {
+      "table": 2,
+      "row": 86,
+      "school": "长安四中",
+      "score_raw": "长安685.3"
+    },
+    {
+      "table": 2,
+      "row": 87,
+      "school": "景泓中学【2.68w】",
+      "score_raw": "补录218"
+    },
+    {
+      "table": 2,
+      "row": 88,
+      "school": "鄠邑区四中",
+      "score_raw": "鄠县616.8"
+    },
+    {
+      "table": 2,
+      "row": 89,
+      "school": "泾华【5.3k】",
+      "score_raw": "624"
+    },
+    {
+      "table": 2,
+      "row": 90,
+      "school": "陕西实验高级中学【7k】",
+      "score_raw": "鄠县594.1城六补录7"
+    },
+    {
+      "table": 2,
+      "row": 91,
+      "school": "蓝田工业园高中【3.6k】",
+      "score_raw": "蓝田613.1城六补录29"
+    },
+    {
+      "table": 2,
+      "row": 92,
+      "school": "思源中学【6.5k】",
+      "score_raw": "补录349"
+    },
+    {
+      "table": 2,
+      "row": 93,
+      "school": "博迪中学【1.8w】",
+      "score_raw": "补录252"
+    },
+    {
+      "table": 2,
+      "row": 94,
+      "school": "博爱【6.5k】",
+      "score_raw": "621.5"
+    },
+    {
+      "table": 2,
+      "row": 95,
+      "school": "黄冈【1.35w】",
+      "score_raw": "补录237"
+    },
+    {
+      "table": 2,
+      "row": 96,
+      "school": "高新五中zz",
+      "score_raw": "617.2"
+    },
+    {
+      "table": 2,
+      "row": 97,
+      "school": "南开中学【1.05w】",
+      "score_raw": "城六630.8长安645.9"
+    },
+    {
+      "table": 2,
+      "row": 98,
+      "school": "鸿德",
+      "score_raw": "城六补录106"
+    }
+  ]
+}

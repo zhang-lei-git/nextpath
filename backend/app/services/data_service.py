@@ -1085,7 +1085,11 @@ class DataService:
                 raise HTTPException(status_code=422, detail=f"{fact.entity_name}仍有待核对字段，请先核对修改再发布")
             if fact.field == '一分一段参考点':
                 from app.services.curve_calibration import validate_curve
-                warnings=validate_curve(tuple(tuple(p) for p in fact.value.get('points',[])),fact.value.get('max_score',0),fact.value.get('candidate_count'))
+                points = tuple(tuple(p) for p in fact.value.get('points', []))
+                candidates = fact.value.get('candidate_count')
+                warnings = validate_curve(points, fact.value.get('max_score', 0), candidates)
+                if candidates is None and fact.value.get('population_basis') == 'rank_coordinate_only':
+                    warnings = [warning for warning in warnings if not warning.startswith('缺少全体考生人数')]
                 if warnings:
                     raise HTTPException(status_code=422,detail='；'.join(warnings))
         mismatched_facts = [
@@ -1108,6 +1112,40 @@ class DataService:
                         *(fact.scope.get(k) for k in ('campus','batch','admission_type','school_code')))
             replacements = {key(f) for f in facts}
             facts = [f for f in previous if f.id not in payload.remove_fact_ids and key(f) not in replacements] + facts
+
+        canonical = [f for f in facts if f.field == '录取参考线' and f.scope.get('canonical_admission') is True]
+        if canonical:
+            from app.services.position_engine import PositionEngine
+            curves = {f.id: f for f in facts if f.field == '一分一段参考点' and f.fact_type == 'admission'}
+            if len(curves) > 1:
+                raise HTTPException(422, '每个年度预测版本只可使用一份分段参考')
+            keys = set()
+            for fact in canonical:
+                scope, value = fact.scope, fact.value
+                key = tuple(scope.get(k) for k in ('admission_unit', 'school_code', 'campus', 'batch', 'admission_type'))
+                if not all(isinstance(v, str) and v.strip() for v in key) or key in keys:
+                    raise HTTPException(422, '录取参考缺少唯一的招生身份或存在同口径重复')
+                keys.add(key)
+                kind, rank, score = value.get('rank_kind'), value.get('rank'), value.get('score')
+                if kind == 'verified_actual':
+                    known_count = next((curve.value.get('candidate_count') for curve in curves.values()
+                                        if curve.scope.get('admission_unit') == scope.get('admission_unit')), None)
+                    if (type(rank) is not int or rank <= 0 or fact.confidence not in ('official', 'verified')
+                            or (known_count is not None and rank > known_count)
+                            or scope['admission_type'] != '统招' or scope['batch'] not in ('第一批次', '第二批次', '正常批', '普通批')):
+                        raise HTTPException(422, '实录位次需要已核实的正常批统招记录')
+                    continue
+                if kind is None and rank is None:
+                    continue
+                if kind != 'curve_derived':
+                    raise HTTPException(422, '请标明已采用位次的来源')
+                curve = curves.get(value.get('rank_curve_fact_id'))
+                if not curve or curve.scope.get('admission_unit') != scope.get('admission_unit'):
+                    raise HTTPException(422, '录取位次须引用本版本内同招生单元的分段表')
+                points = tuple(tuple(p) for p in curve.value['points'])
+                if (value.get('full_mark') != curve.value.get('max_score') or type(rank) is not int
+                        or type(score) not in (float, int) or PositionEngine(points).estimate(score).rank != rank):
+                    raise HTTPException(422, '录取参考位次与对应分段表不一致')
 
         release = await self.repository.add_release(
             DataRelease(
@@ -1191,6 +1229,15 @@ class DataService:
                         if key not in seen:
                             facts.append(fact)
                             seen.add(key)
+            canonical = {(f.reference_year, f.entity_name, f.scope.get('school_code'), f.scope.get('campus'))
+                         for f in facts if f.field == '录取参考线' and f.scope.get('canonical_admission') is True}
+            facts = [f for f in facts if not (
+                f.field == '录取参考线' and f.scope.get('canonical_admission') is not True
+                and f.scope.get('admission_type') in (None, '统招', '统招参考')
+                and any(f.reference_year == year and f.entity_name == name
+                        and f.scope.get('school_code') in (None, code) and f.scope.get('campus') in (None, campus)
+                        for year, name, code, campus in canonical)
+            )]
             return ConsumerDataResponse(release=None, facts=[await self._consumer_fact(f) for f in facts])
         release = await self.repository.latest_release(region, reference_year)
         if not release:

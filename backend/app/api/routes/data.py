@@ -622,7 +622,7 @@ async def search_schools(
 def _public_school_response(response: ConsumerDataResponse) -> ConsumerDataResponse:
     """Return the public school view without internal evidence attachments or review metadata."""
     scope_fields = {'school_code', 'campus', 'batch', 'admission_type', 'admission_unit', 'evidence_kind',
-                    'plan_category', 'source_page', 'source_row', 'kind'}
+                    'plan_category', 'source_page', 'source_row', 'kind', 'canonical_admission'}
     value_fields = {
         'school_stage', 'short_name', 'aliases', 'level', 'ownership', 'district', 'school_code', 'campus',
         'summary', 'address', 'phone', 'website', 'boarding', 'tuition', 'management', 'transport', 'tags',
@@ -664,6 +664,11 @@ async def consume_school(
     code = school_code or (basic.value.get('school_code') if basic else None)
     site = campus or (basic.value.get('campus') if basic else None)
     reference = legacy_school(school_name, code, site) if basic and region == '西安' else None
+    canonical_years = {str(fact.reference_year) for fact in matching
+                       if fact.field == '录取参考线' and fact.scope.get('canonical_admission') is True}
+    if reference and canonical_years:
+        reference = {**reference, 'lines': {year: score for year, score in reference.get('lines', {}).items()
+                                            if str(year) not in canonical_years}}
     options = await service.school_options(region, reference_year, None, query=school_name, band='all') if basic else {}
     rank_range = next((row.get('rank_range') for row in options.get('schools', []) if row['name'] == school_name), None)
     return _public_school_response(ConsumerDataResponse(release=response.release, facts=matching,

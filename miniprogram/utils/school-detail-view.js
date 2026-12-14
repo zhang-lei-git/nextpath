@@ -14,21 +14,32 @@ function buildSchoolDetail(result, identity) {
     basic.campus || identity.campus || legacy.campus, basic.batch || legacy.batch,
     basic.school_code || identity.code || legacy.code].filter(Boolean))].join(' · ')
   const admissions = new Map()
+  const canonicalYears = new Set(facts.filter(row => row.field === '录取参考线' &&
+    row.scope?.canonical_admission).map(row => String(row.reference_year)))
   for (const [year,score] of Object.entries(legacy.lines || {})) {
-    if (!identity.historical && Number.isFinite(score)) admissions.set(year + ':历史参考', {key:year + ':历史参考', year, label:'历史录取参考', score})
+    if (!identity.historical && !canonicalYears.has(year) && Number.isFinite(score)) admissions.set(year + ':历史参考', {key:year + ':历史参考', year, label:'历史录取参考', score})
   }
   for (const fact of facts.filter(row => row.field === '录取参考线')) {
     if (!Number.isFinite(fact.value.score)) continue
     const type = fact.scope?.admission_type || '历史参考'
-    const unified = type === '统招参考' || (type === '统招' && ['正常批', '第一批次', '第二批次'].includes(fact.scope?.batch))
-    if (identity.historical && (!unified || fact.reference_year >= identity.year)) continue
-    const key = fact.reference_year + ':' + type
+    const unified = type === '统招参考' || (type === '统招' && ['正常批', '普通批', '第一批次', '第二批次'].includes(fact.scope?.batch))
+    const scopedHistory = fact.scope?.canonical_admission && type === '历史录取参考'
+    if (identity.historical && (!(unified || scopedHistory) || fact.reference_year >= identity.year)) continue
+    const key = fact.scope?.canonical_admission ? fact.id : fact.reference_year + ':' + type
     const observed = fact.value.score_range
     const validObserved = observed?.length === 2 && observed.every(Number.isFinite) && observed[0] <= observed[1]
     const score = identity.historical && validObserved && observed[0] !== observed[1] ? observed.join('–') : fact.value.score
     const entry = {key,year:fact.reference_year,label:type === '历史参考' ? '历史录取参考' : type,score}
+    if (fact.scope?.canonical_admission) {
+      entry.label = [fact.scope.batch, type === '统招' ? '统招参考' : type].filter(Boolean).join(' · ')
+      if (Number.isSafeInteger(fact.value.rank) && fact.value.rank > 0 &&
+          ['curve_derived', 'verified_actual'].includes(fact.value.rank_kind)) {
+        entry.rank = '第 ' + fact.value.rank.toLocaleString() + ' 名'
+        entry.rankNote = fact.value.rank_kind === 'curve_derived' ? '分段表推算，' : '已核实录取位次，'
+      }
+    }
     const {scoreRange, fullMark} = identity
-    if (identity.historical && fullMark > 0 && fullMark === fact.value.full_mark &&
+    if (identity.historical && unified && fullMark > 0 && fullMark === fact.value.full_mark &&
         scoreRange?.length === 2 && scoreRange.every(value => Number.isFinite(value) && value >= 0 && value <= fullMark)) {
       const [low, high] = validObserved ? observed : [fact.value.score, fact.value.score]
       const minGap = Math.round((Math.min(...scoreRange) - high) * 10) / 10

@@ -57,6 +57,33 @@
       "sha256": "5afaf551b123f126afcdd673090954ad5c504009c4d323431fa56954e49b5d63"
     },
     {
+      "path": "business/evidence/admission-ranks-2025-2026/2025-curve-rows.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2025-curve-rows",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "9e174efb6f392a2a24c34d7160e997e6e6fe9797f9510d5ce4fc049aaed0d56b"
+    },
+    {
+      "path": "business/evidence/admission-ranks-2025-2026/2025-school-rows.json",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "2025-school-rows",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "96743baa50a3ecb1b520091a0273c684b3092bcab6dfc20ff61e91617998ea90"
+    },
+    {
+      "path": "business/evidence/admission-ranks-2025-2026/README.md",
+      "category": "business",
+      "information_domain": "business",
+      "document_id": "README",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "f7b3b08e445a5eba0ce845d60e3505ee9841e189215ba463a2c290ebed644f45"
+    },
+    {
       "path": "business/evidence/phase2-20261125/2025-school-plan-extracted.json",
       "category": "business",
       "information_domain": "business",

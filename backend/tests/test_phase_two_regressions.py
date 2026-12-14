@@ -74,6 +74,63 @@ def test_target_year_published_plan_consumption_and_future_result_exclusion(monk
         school=result.school_references[0];assert school.reference_year==2026 and school.rank==10000 and school.target_plan==120 and school.target_plan_base==100
 
 
+def test_school_detail_and_prediction_share_the_published_rank_fact(monkeypatch):
+    import asyncio
+    from app.core.database import SessionLocal
+    from app.services.published_reference_data import PublishedReferenceDataService
+
+    monkeypatch.setattr(settings, 'data_admin_key', 'rank-fact-test')
+    headers = {'X-Data-Admin-Key': 'rank-fact-test'}
+    region = 'rank-fact-' + uuid4().hex
+    scope = dict(admission_unit=region, school_code='QA01', campus='本部',
+                 admission_type='统招', batch='第二批次', canonical_admission=True)
+    with TestClient(app) as client:
+        evidence = client.post('/api/v1/data/evidence', headers=headers, json={'title': '隔离位次原件'}).json()['id']
+
+        def fact(field, value, fields, kind='admission', name='测试校'):
+            response = client.post('/api/v1/data/facts', headers=headers, json=dict(
+                fact_type=kind, entity_name=name, region=region, reference_year=2026,
+                field=field, value=value, scope=fields, evidence_ids=[evidence]))
+            assert response.status_code == 201, response.text
+            identity = response.json()['id']
+            response = client.post(f'/api/v1/data/facts/{identity}/review', headers=headers,
+                                   json={'decision': 'approved', 'note': '隔离测试'})
+            assert response.status_code == 200, response.text
+            return identity
+
+        def publish(ids, **kwargs):
+            return client.post('/api/v1/data/releases', headers=headers, json=dict(
+                name='隔离发布', reference_year=2026, region=region, fact_ids=ids, **kwargs))
+
+        curve_value = dict(points=[[600, 1000], [500, 11000]], max_score=640, candidate_count=12000)
+        curve = fact('一分一段参考点', curve_value, {'admission_unit': region}, name=region)
+        old = fact('录取参考线', {'score': 516}, {'school_code': 'QA01', 'campus': '本部', 'admission_type': '统招参考'}, kind='school')
+        assert publish([old], data_purpose='school_directory', usable_for_prediction=False).status_code == 201
+        values = dict(score=550, full_mark=640, rank=6000, rank_kind='curve_derived', rank_curve_fact_id=curve)
+        record = fact('录取参考线', values, scope)
+        rejected = fact('录取参考线', {**values, 'rank': 6001}, scope)
+        assert publish([curve, rejected]).status_code == 422
+        assert publish([curve, record, rejected]).status_code == 422
+        response = publish([curve, record])
+        assert response.status_code == 201, response.text
+        release_id = response.json()['id']
+        new_curve = fact('一分一段参考点', {**curve_value, 'points': [[600, 1000], [500, 9000]]},
+                         {'admission_unit': region}, name=region)
+        assert publish([new_curve], base_release_id=release_id).status_code == 422
+
+        async def read():
+            async with SessionLocal() as session:
+                return await PublishedReferenceDataService(session).load_historical_bundle(region, 2027)
+
+        references = asyncio.run(read()).school_references
+        assert [(r.fact_id, r.rank, r.rank_kind) for r in references] == [(record, 6000, 'curve_derived')]
+        response = client.get('/api/v1/data/consumer/schools/测试校', params={'region': region, 'reference_year': 2027})
+        assert response.status_code == 200, response.text
+        facts = response.json()['facts']
+        assert [(f['id'], f['value']['rank']) for f in facts] == [(record, 6000)]
+        assert facts[0]['scope']['canonical_admission'] is True
+
+
 def test_admin_account_update_cannot_disable_current_admin(tmp_path,monkeypatch):
     import os
     from admin_portal.main import app as admin_app

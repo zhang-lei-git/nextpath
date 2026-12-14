@@ -24,6 +24,7 @@ class PublishedSchoolReference:
     rank_kind: str | None = None
     target_plan: int | None = None
     target_plan_base: int | None = None
+    fact_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -200,12 +201,14 @@ class PublishedReferenceDataService:
         candidate_count: int | None = None
         population_basis: str | None = None
         require_compatible_curve = False
+        curve_fact_id = None
         school_references: list[PublishedSchoolReference] = []
         plan_by_school: dict[tuple, tuple[int | None, int | None]] = {}
         school_plans = []
 
         for fact in admissions:
             if fact.field == "一分一段参考点":
+                curve_fact_id = fact.id
                 points = fact.value.get("points", [])
                 parsed_points = []
                 for point in points:
@@ -244,16 +247,24 @@ class PublishedReferenceDataService:
             admission_type = fact.scope.get('admission_type')
             if fact.field == "录取参考线" and "score" in fact.value and (
                 scoped_unified(fact)
+                or (fact.scope.get('canonical_admission') is True and admission_type == '历史录取参考')
                 or (not admission_type and fact.entity_name not in verified_names)
             ):
                 score = float(fact.value["score"])
                 rank = None
+                stored_rank = fact.value.get("rank")
                 if (fact.scope.get("admission_type") == "统招" and fact.scope.get('batch') in allowed_batches
                     and fact.value.get("rank_kind") == "verified_actual" and fact.confidence in ("official", "verified")
-                    and isinstance(fact.value.get("rank"), int) and fact.value["rank"] > 0
-                    and (not candidate_count or fact.value["rank"] <= candidate_count)):
-                    rank=fact.value["rank"]
+                    and type(stored_rank) is int and stored_rank > 0
+                    and (not candidate_count or stored_rank <= candidate_count)):
+                    rank=stored_rank
                     rank_kind="verified_actual"
+                elif fact.scope.get('canonical_admission') is True:
+                    rank_kind = None
+                    if (fact.value.get('rank_kind') == 'curve_derived' and fact.value.get('rank_curve_fact_id') == curve_fact_id
+                        and curve_fact_id and type(stored_rank) is int and stored_rank > 0
+                        and (not candidate_count or stored_rank <= candidate_count)):
+                        rank, rank_kind = stored_rank, 'curve_derived'
                 elif len(rank_points) >= 2:
                     from app.services.position_engine import PositionEngine
                     rank = PositionEngine(rank_points).estimate(score).rank
@@ -277,6 +288,7 @@ class PublishedReferenceDataService:
                         admission_type=admission_type,
                         school_code=fact.scope.get("school_code"), campus=fact.scope.get("campus"),
                         rank_kind=rank_kind if rank is not None else None,
+                        fact_id=fact.id,
                     )
                 )
 

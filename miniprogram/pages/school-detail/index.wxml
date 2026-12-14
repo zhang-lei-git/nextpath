@@ -28,7 +28,8 @@
       <view wx:if="{{detail.rankText}}" class="rank-figure">第 {{detail.rankText}} 名<text>{{detail.savedResult ? ' · 本次分析参考排名' : ' · 城六区参考排名'}}</text></view>
       <view wx:if="{{detail.comparison}}" class="detail-note">{{detail.comparison}}</view>
       <block wx:for="{{detail.admissions}}" wx:key="key">
-        <view class="detail-row"><text>{{item.year}} 年 · {{item.label}}</text><text>{{item.score}} 分</text></view>
+        <view class="detail-row"><text>{{item.year}} 年 · {{item.label}}</text><text>{{item.rank || item.score + ' 分'}}</text></view>
+        <view class="detail-note" wx:if="{{item.rank}}">{{item.rankNote}}录取分数参考 {{item.score}} 分</view>
         <view class="detail-note" wx:if="{{item.gap}}">{{item.gap}}</view>
       </block>
       <view class="detail-note" wx:if="{{detail.admissions.length > 0}}">{{detail.historical ? '分差仅比较相同满分口径的往年统招参考。' : '各年录取分数按当年计分口径展示。'}}</view>

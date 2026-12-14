@@ -890,6 +890,11 @@ class BaselinePredictionEngine:
                 tier, order, label = fit
                 candidates[tier].append((order, name))
                 details[name] = dict(label=label, rank_range=boundary.rank_range)
+                if self._requires_compatible_curve:
+                    details[name]['reference_fact_ids'] = [
+                        reference.fact_id for reference in self._matching_school_references(name)
+                        if reference.rank and reference.fact_id
+                    ]
         return {bucket: [name for _, name in sorted(items)] for bucket, items in candidates.items()}, details
 
     def _school_fit(self, student, school, rank_axis):

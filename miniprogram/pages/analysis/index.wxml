@@ -73,6 +73,10 @@
               </view>
             </view>
             <view class="action-row action-row-end" wx:if="{{group.total > 0}}"><button class="action-link" data-key="{{group.key}}" bindtap="openGroupSchools">查看本组全部 {{group.total}} 所 ›</button></view>
+            <block wx:elif="{{group.scenario.representative_schools.length}}">
+              <view class="report-note">位次区间有重叠，可先关注</view>
+              <button class="report-school" wx:for="{{group.scenario.representative_schools}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" data-group="{{group.key}}" bindtap="openSchool"><text>{{school}}</text><text>›</text></button>
+            </block>
           </view>
           <view class="report-group" wx:elif="{{group.observed !== null || group.scenario.total_range}}">
             <view class="report-group-title tint">{{group.title}}</view>
