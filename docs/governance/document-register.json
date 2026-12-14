@@ -642,6 +642,15 @@
       "sha256": "2d587ff36a1b30e02cdad7d2996ea97b05409b53403355ec99b517f43c057234"
     },
     {
+      "path": "releases/2026-12-14-school-admission-ranks.md",
+      "category": "releases",
+      "information_domain": "product_technical",
+      "document_id": "2026-12-14-school-admission-ranks",
+      "version": "legacy-baseline",
+      "status": "legacy-baseline",
+      "sha256": "0a3ec26cf5307ddc3d1d169f5ea2b4dd449f423f3a5be90418e7d5004ae6bc37"
+    },
+    {
       "path": "releases/2026-12-14-xian-forecast-reference.md",
       "category": "releases",
       "information_domain": "product_technical",
@@ -657,7 +666,7 @@
       "document_id": "README",
       "version": "legacy-baseline",
       "status": "legacy-baseline",
-      "sha256": "161a73820ef40f4937a69aa14e38437c259aae28ed5a1ddf0130cd62b120ea2f"
+      "sha256": "8126d00e201921b86304b31fe0522c28d38c5b4b14268fa2edd6cf4aa6c4bef9"
     },
     {
       "path": "requirements/REQ-OPS-002-operations-workspaces.md",
