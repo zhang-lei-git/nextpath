@@ -12,14 +12,26 @@
       <view class="range-bar action-row"><view class="action-content">显示 {{shownTotal}} / {{total}} 所</view><button class="action-link" bindtap="resetGroupFilters">清空筛选</button></view>
       <view class="action-row action-row-wrap" wx:if="{{directoryFailed}}"><view class="action-content muted">区域和办学性质暂未加载</view><button class="action-link" bindtap="loadDirectory">重新加载</button></view>
     </view>
+    <view class="guardrail-banner" wx:if="{{safetyGuardrailWarning}}">
+      <view class="guardrail-banner-title">保底护栏提醒</view>
+      <view>{{safetyGuardrailWarning}}</view>
+    </view>
     <view class="note" wx:if="{{loading}}">正在打开学校名单…</view>
     <view class="note" wx:if="{{message}}">{{message}}</view>
     <view wx:for="{{shownGroups}}" wx:for-item="tier" wx:key="key" class="group-tier">
       <view class="group-index {{tier.key}}"><text>{{tier.label}}</text><text class="group-count">{{tier.count}} 所</text></view>
       <view class="group-names">
-        <button wx:for="{{tier.rows}}" wx:for-item="school" wx:key="name" class="group-school" data-name="{{school.name}}" data-code="{{school.code}}" data-campus="{{school.campus}}" data-tier="{{tier.key}}" bindtap="open"><view><view>{{school.name}}</view><view class="muted" wx:if="{{school.summary}}">{{school.summary}}</view></view><text>›</text></button>
-        <view wx:if="{{!tier.count}}" class="note">{{tier.key === 'safe' && !filters.district && !filters.ownership ? '现有资料下，暂无留有保档余量的学校' : '这一档暂无符合筛选条件的学校'}}</view>
+        <button wx:for="{{tier.rows}}" wx:for-item="school" wx:key="name" class="group-school" data-name="{{school.name}}" data-code="{{school.code}}" data-campus="{{school.campus}}" data-tier="{{tier.key}}" bindtap="open"><view><view>{{school.name}}</view><view class="muted" wx:if="{{school.summary}}">{{school.summary}}</view><view class="confidence-row" wx:if="{{school.confidenceLabel}}"><text class="confidence-badge {{school.confidenceTone}}">{{school.confidenceLabel}}</text><text class="muted" wx:if="{{school.displayScoreText}}">{{school.displayScoreText}}</text></view><view class="caliber-tags" wx:if="{{school.caliberTags.length}}"><text class="caliber-tag" wx:for="{{school.caliberTags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text></view></view><text>›</text></button>
+        <view wx:if="{{!tier.count}}" class="note">{{tier.key === 'safe' && !filters.district && !filters.ownership ? '现有资料下，暂无满足高确定性门槛的保底校' : '这一档暂无符合筛选条件的学校'}}</view>
       </view>
+    </view>
+    <view class="guardrail-banner" wx:if="{{safetyInterceptedSchools.length}}">
+      <view class="guardrail-banner-title">已拦截非高确定性保底校（{{safetyInterceptedSchools.length}} 所）</view>
+      <view wx:for="{{safetyInterceptedSchools}}" wx:key="school">{{item.school}}（{{item.confidence_label}}）：{{item.safety_guardrail_warning}}</view>
+    </view>
+    <view class="guardrail-unverified" wx:if="{{excludedUnverifiedSchools.length}}">
+      <view class="guardrail-banner-title">未纳入推荐排序的待验证线索（{{excludedUnverifiedSchools.length}} 所）</view>
+      <view wx:for="{{excludedUnverifiedSchools}}" wx:key="school">{{item.school}}（{{item.confidence_label}}）：{{item.reason}}</view>
     </view>
     <button class="secondary-button" bindtap="browseSchools">查找其他学校</button>
   </block>
@@ -50,7 +62,15 @@
     <button class="school" wx:for="{{schools}}" wx:if="{{!loading}}" wx:key="name" data-name="{{item.name}}" data-code="{{item.school_code}}" data-campus="{{item.campus}}" bindtap="open">
       <view class="name"><text>{{item.name}}</text><text>›</text></view>
       <view class="muted" wx:if="{{item.district || item.ownership}}">{{item.district}}{{item.district && item.ownership ? ' · ' : ''}}{{item.ownership}}</view>
-      <view class="position" wx:if="{{!historical && item.rank_range}}">参考录取位置：第{{item.rank_range[0]}}—{{item.rank_range[1]}}名</view>
+      <view class="confidence-row" wx:if="{{item.confidence_label}}">
+        <text class="confidence-badge {{item.confidenceTone}}">{{item.confidence_label}}</text>
+        <text class="muted" wx:if="{{!item.hideScoreLine && item.display_score_text}}">{{item.display_score_text}}</text>
+      </view>
+      <view class="caliber-tags" wx:if="{{item.caliberTagList.length}}">
+        <text class="caliber-tag" wx:for="{{item.caliberTagList}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+      </view>
+      <view class="guardrail-unverified" wx:if="{{item.hideScoreLine}}">{{item.evidence_disclosure.summary || '有效独立样本不足，暂未纳入录取匹配计算，请勿据此安排保底志愿。'}}</view>
+      <view class="position" wx:elif="{{!historical && item.rank_range}}">参考录取位置：第{{item.rank_range[0]}}—{{item.rank_range[1]}}名</view>
     </button>
     <view class="action-row action-row-wrap" wx:if="{{!loading && message}}">
       <view class="note action-content">{{message}}</view>

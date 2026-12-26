@@ -1,3 +1,5 @@
+const { buildConfidenceView, collectSafetyGuardrailWarnings } = require('./confidence-guardrails')
+
 const subjects = [
   ['chinese', '语文', 120], ['math', '数学', 120], ['english', '英语', 120],
   ['physics', '物理', 80], ['history', '历史', 60], ['politics', '道法', 80]
@@ -72,6 +74,11 @@ function buildReportView(result) {
     (Number.isFinite(delta) && delta !== 0 && previous ? '，比' + previous + (delta > 0 ? '高 ' : '低 ') + Math.abs(delta) + ' 分。' : '。')
   const forecast = result.forecast?.reasonable_projection
   const target = result.forecast?.target_comparison
+  const safetyGuardrailWarnings = collectSafetyGuardrailWarnings(result.forecast)
+  const safetyGuardrailWarning = safetyGuardrailWarnings[0] || ''
+  const targetGuardrail = target && (target.confidence_grade || target.caliber_tags || target.safety_guardrail_warning)
+    ? buildConfidenceView(target, { reference_year: result.forecast?.reference_year || null, admission_type: '统招' })
+    : null
   const actions = []
   if (!result.latest_exam?.grade_rank || !result.latest_exam?.grade_size) actions.push({
     title:'跟老师确认孩子的年级排名',
@@ -91,7 +98,8 @@ function buildReportView(result) {
     targetRange:formatRange(target?.school_rank_range),
     currentRange:formatRange(result.forecast?.current_snapshot?.estimated_rank_range),
     currentGap:target?.current_gap_rank_range?.[0] > 0 ? '离目标至少还差 ' + formatRange([target.current_gap_rank_range[0]]) + ' 名。' : target?.current_relation || '',
-    targetRelation:target?.projected_relation || '', actions
+    targetRelation:target?.projected_relation || '',
+    safetyGuardrailWarning, safetyGuardrailWarnings, targetGuardrail, actions
   }
 }
 

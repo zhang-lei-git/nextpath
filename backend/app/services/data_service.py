@@ -1304,23 +1304,73 @@ class DataService:
                 eligible.setdefault(school['name'], []).append(school)
         browse = band == 'all' or (rank is None and rank_low is None)
 
-        def response(rows, no_curve=''):
+        from app.services.evidence_calibration.guardrails import (
+            CalibratedFactGuardrailResolver,
+            build_school_guardrail,
+            resolve_full_mark_for_year,
+        )
+        from app.services.scoring_scheme import scoring_scheme_for_region
+
+        scheme = scoring_scheme_for_region('西安城六区' if region == '西安' else region, reference_year)
+
+        async def response(rows, no_curve='', *, fallback_year=None):
             if browse:
                 present = {row['name'] for row in rows}
                 rows.extend(dict(name=name, district=schools[0]['district'], ownership=schools[0]['ownership'],
                                  school_code=schools[0]['school_code'] if len(schools) == 1 else None,
                                  campus=schools[0]['campus'] if len(schools) == 1 else None)
                             for name, schools in eligible.items() if name not in present)
-            return {'schools': rows, 'filters': available_filters, 'rank': rank,
-                    'message': '' if rows else no_curve or '没有符合条件的学校，可调整区域、办学性质或排名'}
+            calibrated_map = await CalibratedFactGuardrailResolver(self.session).load_for_schools(
+                school_names=[row['name'] for row in rows],
+                school_codes=[row['school_code'] for row in rows if row.get('school_code')],
+                region=region,
+                max_reference_year=reference_year,
+            )
+            enriched_rows = []
+            for row in rows:
+                fact = (
+                    calibrated_map.get(row['school_code'])
+                    if row.get('school_code') and row['school_code'] in calibrated_map
+                    else calibrated_map.get(row['name'])
+                )
+                row_year = row.get('reference_year') or fallback_year or reference_year
+                view = build_school_guardrail(
+                    fact,
+                    school_name=row['name'],
+                    school_code=row.get('school_code'),
+                    campus=row.get('campus'),
+                    region=region,
+                    fallback_year=row_year,
+                    fallback_admission_type='统招',
+                    fallback_full_mark=resolve_full_mark_for_year(row_year, region),
+                )
+                if not browse and view.ranking_excluded:
+                    # D-grade / frozen_anomaly schools must not enter rank-matched recommendations.
+                    continue
+                dumped = view.model_dump(mode='json')
+                enriched = {
+                    **row,
+                    'confidence_grade': view.confidence_grade,
+                    'confidence_label': view.confidence_label,
+                    'display_value_mode': view.display_value_mode,
+                    'display_score_text': view.display_score_text,
+                    'caliber_tags': dumped['caliber_tags'],
+                    'safety_anchor_eligible': view.safety_anchor_eligible,
+                    'safety_guardrail_warning': view.safety_guardrail_warning,
+                    'evidence_disclosure': dumped['evidence_disclosure'],
+                    'ranking_excluded': view.ranking_excluded,
+                }
+                if view.ranking_excluded:
+                    enriched['rank_range'] = None
+                enriched_rows.append(enriched)
+            return {'schools': enriched_rows, 'filters': available_filters, 'rank': rank,
+                    'message': '' if enriched_rows else no_curve or '没有符合条件的学校，可调整区域、办学性质或排名'}
 
         data = await PublishedReferenceDataService(self.session).load_historical_bundle(region, reference_year)
         if not data or not data.candidate_count or not data.rank_points:
-            return response([], '该招生单元的录取位置数据尚未补齐')
-        from app.services.scoring_scheme import scoring_scheme_for_region
-        scheme = scoring_scheme_for_region('西安城六区' if region == '西安' else region, reference_year)
+            return await response([], '该招生单元的录取位置数据尚未补齐')
         if not scheme:
-            return response([], '该招生单元尚未配置计分方案')
+            return await response([], '该招生单元尚未配置计分方案')
         # Read the same active parameters used by prediction, not arbitrary new defaults.
         from app.repositories.analysis_repository import AnalysisRepository
         repo = AnalysisRepository(self.session)
@@ -1333,7 +1383,7 @@ class DataService:
             PredictionInput(total_score=0, class_rank=None, target_school=None, analysis_year=reference_year,
                             admission_region='西安城六区' if region == '西安' else region))
         if not curve:
-            return response([], '暂缺有效位次曲线')
+            return await response([], '暂缺有效位次曲线')
         names = set()
         for school in data.school_references:
             if not school.rank or not school.candidate_count:
@@ -1359,7 +1409,7 @@ class DataService:
                              school_code=metadata.get('school_code') if len(eligible.get(name, [])) == 1 else None,
                              campus=metadata.get('campus') if len(eligible.get(name, [])) == 1 else None,
                              distance=distance, note='历年录取位置推算，供择校参考，不代表录取承诺'))
-        return response(sorted(rows, key=lambda row: (row['distance'], row['name'])))
+        return await response(sorted(rows, key=lambda row: (row['distance'], row['name'])), fallback_year=data.reference_year)
 
     async def _consumer_fact(self, fact: DataFact) -> ConsumerFact:
         evidence = [await self._evidence_read(record) for record in await self.repository.get_evidence(fact.evidence_ids)]

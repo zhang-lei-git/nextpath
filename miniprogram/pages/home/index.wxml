@@ -92,12 +92,21 @@
           <view class="home-tier" wx:for="{{result.groups}}" wx:for-item="tier" wx:key="key">
             <view class="tier-label {{tier.key}}">{{tier.label}}</view>
             <view class="tier-schools">
-              <button class="school-row" wx:for="{{tier.schools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="{{result.key}}" bindtap="openSchool"><text>{{school}}</text><text class="home-chevron">›</text></button>
-              <view wx:if="{{!tier.count}}" class="tier-empty">{{tier.key === 'safe' ? '现有资料下，暂无留有保档余量的学校' : '暂无符合条件的学校'}}</view>
+              <button class="school-row" wx:for="{{tier.schools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="{{result.key}}" bindtap="openSchool">
+                <view class="action-content">
+                  <view>{{school}}</view>
+                  <view class="caliber-tags" wx:if="{{tier.guardrails[school] && tier.guardrails[school].caliber_tags && tier.guardrails[school].caliber_tags.tags.length}}">
+                    <text class="caliber-tag" wx:for="{{tier.guardrails[school].caliber_tags.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+                  </view>
+                </view>
+                <text class="home-chevron">›</text>
+              </button>
+              <view wx:if="{{!tier.count}}" class="tier-empty">{{tier.key === 'safe' ? '现有资料下，暂无满足高确定性门槛的保底校' : '暂无符合条件的学校'}}</view>
             </view>
           </view>
         </view>
         <view class="result-unavailable" wx:else>{{result.scenario.school_discovery_message || '这组成绩暂缺可换算的区域位次，冲稳保暂无法判断。'}}</view>
+        <view class="guardrail-banner" style="margin:0 20rpx 16rpx;" wx:if="{{result.safetyGuardrailWarning}}">{{result.safetyGuardrailWarning}}</view>
         <view class="result-unavailable" wx:if="{{result.groups.length && !result.count && result.scenario.representative_schools.length}}">
           <view>位次区间有重叠，可先关注</view>
           <button class="school-row" wx:for="{{result.scenario.representative_schools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="{{result.key}}" bindtap="openSchool"><text>{{school}}</text><text class="home-chevron">›</text></button>
@@ -123,6 +132,10 @@
           <view class="target-cell"><view class="home-meta">按中考预估</view><view class="target-readout target-projection">{{home.targetRelation}}</view></view>
         </view>
         <view class="target-range home-meta" wx:if="{{home.targetRank}}">该校录取参考排名 {{home.targetRank}} 名</view>
+        <view class="caliber-tags" style="padding:0 28rpx 14rpx;" wx:if="{{home.targetCaliberTags.length}}">
+          <text class="caliber-tag" wx:for="{{home.targetCaliberTags}}" wx:key="*this">{{item}}</text>
+        </view>
+        <view class="guardrail-banner" style="margin:0 24rpx 18rpx;" wx:if="{{home.targetSafetyWarning}}">{{home.targetSafetyWarning}}</view>
       </view>
       <button class="analysis-action" bindtap="goToAnalysis"><text>查看升学报告</text><text class="home-chevron">›</text></button>
       <view class="action-row action-row-end"><button class="action-link find-school-link" data-scenario="current" bindtap="findHistoricalSchools">按校名查往年统招 ›</button></view>

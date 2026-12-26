@@ -17,11 +17,17 @@ function recommendationGroups(scenario, preview = false) {
   const groups = TIERS.map(([key, label]) => {
     const schools = (Array.isArray(candidates[key]) ? candidates[key] : []).filter(name => {
       if (!name || seen.has(name)) return false
+      const g = scenario?.school_guardrails?.[name] || scenario?.school_fit?.[name]
+      if (g?.confidence_grade === 'D_low_lead' || g?.ranking_excluded === true) return false
       seen.add(name)
       return true
     })
     const fit = Object.fromEntries(schools.filter(name => scenario?.school_fit?.[name]).map(name => [name, scenario.school_fit[name]]))
-    return { key, label, count: schools.length, schools, fit }
+    const guardrails = Object.fromEntries(schools.map(name => {
+      const item = scenario?.school_guardrails?.[name] || scenario?.school_fit?.[name]
+      return item ? [name, item] : null
+    }).filter(Boolean))
+    return { key, label, count: schools.length, schools, fit, guardrails }
   })
   if (!preview) return groups
   return groups.map(group => ({
@@ -38,7 +44,16 @@ function openRecommendations(scenario, context) {
   const names = groups.flatMap(group => group.schools)
   const url = `/pages/schools/index?year=${year || 2027}&region=${encodeURIComponent(admissionRegion(region))}${interval}`
   if (!names.length && !title) return wx.navigateTo({ url })
-  const payload = { groups, title:example ? '示例 · ' + title : title, label, score, example }
+  const payload = {
+    groups,
+    title: example ? '示例 · ' + title : title,
+    label,
+    score,
+    example,
+    safetyGuardrailWarning: scenario?.safety_guardrail_warning || '',
+    safetyInterceptedSchools: scenario?.safety_intercepted_schools || [],
+    excludedUnverifiedSchools: scenario?.excluded_unverified_schools || []
+  }
   const id = String(++nextList)
   pendingLists.set(id, payload)
   if (pendingLists.size > 8) pendingLists.delete(pendingLists.keys().next().value)

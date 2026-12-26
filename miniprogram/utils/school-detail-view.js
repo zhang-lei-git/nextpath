@@ -1,4 +1,5 @@
 const {schoolLevel} = require('./report-view')
+const {buildConfidenceView} = require('./confidence-guardrails')
 
 function buildSchoolDetail(result, identity) {
   const facts = result.facts || []
@@ -95,14 +96,34 @@ function buildSchoolDetail(result, identity) {
   const reference = !identity.historical && estimate?.range?.every(Number.isFinite) ? estimate.range.join('–') + ' 分' : ''
   const feederQuotas = (legacy.feederQuotas || []).filter(row => row[0] && Number.isFinite(row[1]) && row[1] > 0)
     .map(([name,count]) => ({name,count}))
-  return {info, overview:basic.summary, tags, rankText, comparison, historical:identity.historical, savedResult:identity.savedResult,
-    admissions:[...admissions.values()].sort((a,b)=>Number(b.year)-Number(a.year)),
+  const hasGuardrailPayload = Boolean(
+    result.calibrated_fact || result.confidence_grade || result.caliber_tags || result.safety_guardrail_warning
+  )
+  const confidence = hasGuardrailPayload
+    ? buildConfidenceView(result, { reference_year: identity.year ? identity.year - 1 : null, admission_type: '统招' })
+    : null
+  const hideUnverified = Boolean(confidence?.hideScoreLine)
+  const effectiveRankText = hideUnverified ? undefined : rankText
+  const effectiveComparison = hideUnverified ? '' : comparison
+  const effectiveAdmissions = hideUnverified
+    ? []
+    : [...admissions.values()]
+        .filter(entry => !(
+          confidence?.mode === 'interval_only'
+          && confidence?.caliberTags?.reference_year
+          && Number(entry.year) === Number(confidence.caliberTags.reference_year)
+        ))
+        .sort((a,b)=>Number(b.year)-Number(a.year))
+  return {info, overview:basic.summary, tags, rankText: effectiveRankText, comparison: effectiveComparison,
+    historical:identity.historical, savedResult:identity.savedResult,
+    admissions: effectiveAdmissions,
+    confidence,
     planRows:unique(planRows), planYear, classes, classNote:classData?.note,
     historicalClasses:!publishedClasses && classes.length > 0,
     outcomeRows:unique(outcomeRows), outcomeYear:outcome?.cohort_year || outcome?.year,
     outcomeNote:outcome?.note, historicalOutcome:!publishedOutcome && outcomeRows.length > 0,
-    conditions, reference, referenceDate:estimate?.publishedAt, referenceNote:estimate?.note,
+    conditions, reference: hideUnverified ? '' : reference, referenceDate:estimate?.publishedAt, referenceNote:estimate?.note,
     feederQuotas, quotaYear:legacy.quotaYear,
-    hasInfo:Boolean(info || facts.length || result.historical_school_reference)}
+    hasInfo:Boolean(info || facts.length || result.historical_school_reference || confidence?.calibrated)}
 }
 module.exports = {buildSchoolDetail}

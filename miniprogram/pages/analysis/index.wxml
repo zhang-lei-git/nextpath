@@ -60,6 +60,10 @@
       </view>
       <view class="scenario" id="schools">
         <view class="report-heading">可以关注的高中</view>
+        <view class="guardrail-banner" wx:if="{{view.safetyGuardrailWarning}}">
+          <view class="guardrail-banner-title">保底护栏提醒</view>
+          <view>{{view.safetyGuardrailWarning}}</view>
+        </view>
         <block wx:for="{{groups}}" wx:for-item="group" wx:key="key">
           <view class="report-group" wx:if="{{group.scenario.position_available}}">
             <view class="report-group-title tint">{{group.title}}</view>
@@ -67,9 +71,15 @@
               <view class="report-tier-label {{tier.key}}">{{tier.label}}</view>
               <view>
                 <button class="report-school" wx:for="{{tier.schools}}" wx:for-item="school" wx:key="*this" data-school="{{school}}" data-group="{{group.key}}" bindtap="openSchool">
-                  <view class="action-content"><view>{{school}}</view><view class="report-note">{{schoolDetails[school].level}}{{schoolDetails[school].district ? ' · ' + schoolDetails[school].district : ''}}{{schoolDetails[school].ownership ? ' · ' + schoolDetails[school].ownership : ''}}</view></view><text>›</text>
+                  <view class="action-content">
+                    <view>{{school}}</view>
+                    <view class="report-note">{{schoolDetails[school].level}}{{schoolDetails[school].district ? ' · ' + schoolDetails[school].district : ''}}{{schoolDetails[school].ownership ? ' · ' + schoolDetails[school].ownership : ''}}</view>
+                    <view class="caliber-tags" wx:if="{{tier.guardrails[school] && tier.guardrails[school].caliber_tags && tier.guardrails[school].caliber_tags.tags.length}}">
+                      <text class="caliber-tag" wx:for="{{tier.guardrails[school].caliber_tags.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+                    </view>
+                  </view><text>›</text>
                 </button>
-                <view class="report-note" wx:if="{{tier.count === 0}}">{{tier.key === 'safe' ? '现有资料下，暂无留有保档余量的学校' : '暂无符合条件的学校'}}</view>
+                <view class="report-note" wx:if="{{tier.count === 0}}">{{tier.key === 'safe' ? '现有资料下，暂无满足高确定性门槛的保底校' : '暂无符合条件的学校'}}</view>
               </view>
             </view>
             <view class="action-row action-row-end" wx:if="{{group.total > 0}}"><button class="action-link" data-key="{{group.key}}" bindtap="openGroupSchools">查看本组全部 {{group.total}} 所 ›</button></view>
@@ -90,7 +100,18 @@
       </view>
       <view class="scenario" wx:if="{{targetSchool}}">
         <view class="action-row"><view class="report-heading action-content">目标高中 · {{targetSchool}}</view><button class="action-link" bindtap="openTarget">详情 ›</button></view>
-        <view class="target-bounds" wx:if="{{view.targetRange}}">{{schoolDetails[targetSchool].level}}{{schoolDetails[targetSchool].level ? ' · ' : ''}}录取参考排名 {{view.targetRange}} 名</view>
+        <view class="confidence-row" wx:if="{{view.targetGuardrail}}">
+          <text class="confidence-badge {{view.targetGuardrail.tone}}">{{view.targetGuardrail.shortLabel}}</text>
+        </view>
+        <view class="caliber-tags" wx:if="{{view.targetGuardrail && view.targetGuardrail.tags.length}}">
+          <text class="caliber-tag" wx:for="{{view.targetGuardrail.tags}}" wx:key="*this">{{item}}</text>
+        </view>
+        <view class="guardrail-banner" wx:if="{{view.targetGuardrail && view.targetGuardrail.safetyGuardrailWarning}}">
+          <view class="guardrail-banner-title">保底护栏提醒</view>
+          <view>{{view.targetGuardrail.safetyGuardrailWarning}}</view>
+        </view>
+        <view class="target-bounds" wx:if="{{view.targetRange && !(view.targetGuardrail && view.targetGuardrail.hideScoreLine)}}">{{schoolDetails[targetSchool].level}}{{schoolDetails[targetSchool].level ? ' · ' : ''}}录取参考排名 {{view.targetRange}} 名</view>
+        <view class="report-note" wx:if="{{view.targetGuardrail && view.targetGuardrail.disclosureSummary}}">{{view.targetGuardrail.disclosureSummary}}</view>
         <view class="target-comparison"><view class="report-group-title">按现在的成绩看</view><view wx:if="{{view.currentRange}}">估算排名 {{view.currentRange}} 名</view><view>{{view.currentGap || '暂无对比数据'}}</view></view>
         <view class="target-comparison"><view class="report-group-title">按中考预估看</view><view wx:if="{{view.forecastRank}}">估算排名 {{view.forecastRank}} 名</view><view>{{view.targetRelation || '暂无对比数据'}}</view></view>
       </view>
