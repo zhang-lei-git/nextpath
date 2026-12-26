@@ -1,0 +1,79 @@
+name: Offline Regression Gate
+
+on:
+  push:
+  pull_request:
+    branches:
+      - main
+      - integration
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  offline-regression-gate:
+    name: Offline Regression Gate (Python 3.12 + Node 22)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHON_VERSION: "3.12"
+      NODE_VERSION: "22"
+      LOG_DIR: ${{ runner.temp }}/regression-gate
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Set up Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install backend dependencies in clean virtual environment
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/python -m pip install --upgrade pip
+          backend/.venv/bin/pip install -r backend/requirements.txt
+
+      - name: Verify backend pytest collection
+        run: |
+          mkdir -p "${LOG_DIR}"
+          (cd backend && .venv/bin/python -m pytest --collect-only -q) | tee "${LOG_DIR}/pytest-collect.log"
+
+      - name: Run unified offline regression gate
+        run: |
+          chmod +x scripts/run_regression_gate.sh
+          ./scripts/run_regression_gate.sh \
+            --python backend/.venv/bin/python \
+            --log-file "${LOG_DIR}/regression-gate.log"
+
+      - name: Publish gate summary
+        if: always()
+        run: |
+          if [ -f "${LOG_DIR}/regression-gate.log" ]; then
+            echo "## Offline Regression Gate Summary" >> "${GITHUB_STEP_SUMMARY}"
+            echo '```text' >> "${GITHUB_STEP_SUMMARY}"
+            awk '/^Regression Gate Summary$/{flag=1} flag{print}' "${LOG_DIR}/regression-gate.log" >> "${GITHUB_STEP_SUMMARY}"
+            echo '```' >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
+      - name: Upload regression gate logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-regression-gate-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.LOG_DIR }}
+          if-no-files-found: warn
+          retention-days: 14
