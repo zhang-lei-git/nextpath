@@ -4,7 +4,7 @@
 
 ## 统一入口
 
-在仓库根目录执行：
+在仓库根目录使用 `bash` 执行（直接调用可执行脚本或 `bash scripts/run_regression_gate.sh`）：
 
 ```bash
 ./scripts/run_regression_gate.sh
@@ -12,7 +12,7 @@
 
 常用参数：
 
-- `--python <path>`：显式指定运行 `pytest` 的 Python 解释器（默认依次查找 `PYTHON_BIN`、`backend/.venv/bin/python`、`.venv/bin/python`、`python3`）。
+- `--python <path|cmd>`：显式指定运行 `pytest` 的 Python 解释器路径（支持相对路径、绝对路径或命令名，脚本会自动规范化为绝对路径；默认依次查找 `PYTHON_BIN`、`backend/.venv/bin/python`、`.venv/bin/python`、`python3`）。
 - `--log-file <path>`：在终端输出的同时将完整日志写入指定文件（也可通过 `GATE_LOG_FILE` 指定）。
 
 任一检查项失败时，脚本会立即输出失败详情与汇总表、阻断后续检查，并返回非零退出码。

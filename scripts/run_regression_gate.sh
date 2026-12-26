@@ -26,23 +26,30 @@
 #   - backend/scripts/check_two_group_readonly.py（依赖线上库与本机 127.0.0.1:8000 服务）
 #   - backend/scripts/check_two_group_rollout.py（显式生产灰度评估，会写入分析记录）
 #
-# 用法：
-#   ./scripts/run_regression_gate.sh [--python <path>] [--log-file <path>]
+# 用法（需使用 bash 执行）：
+#   ./scripts/run_regression_gate.sh [--python <path-or-cmd>] [--log-file <path>]
+
+if [ -z "${BASH_VERSION:-}" ]; then
+  echo "ERROR: Please run this script with bash (e.g. ./scripts/run_regression_gate.sh or bash scripts/run_regression_gate.sh)." >&2
+  exit 2
+fi
 
 set -uo pipefail
 
+CALLER_PWD="$(pwd)"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 PYTHON_ARG=""
 LOG_FILE="${GATE_LOG_FILE:-}"
+GATE_TMPDIR=""
 
 usage() {
   cat <<'EOF'
 Usage: ./scripts/run_regression_gate.sh [options]
 
 Options:
-  --python <path>     Python executable to run pytest (default: backend/.venv/bin/python -> .venv/bin/python -> python3)
+  --python <path|cmd> Python executable path or command name (default: backend/.venv/bin/python -> .venv/bin/python -> python3)
   --log-file <path>   Write full gate output to the given file in addition to stdout
   -h, --help          Show this help message
 EOF
@@ -52,7 +59,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --python)
       if [[ $# -lt 2 ]]; then
-        echo "ERROR: --python requires a path argument" >&2
+        echo "ERROR: --python requires a path or command argument" >&2
         exit 2
       fi
       PYTHON_ARG="$2"
@@ -78,17 +85,68 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# Convert a path (relative to CALLER_PWD) or bare command name into an absolute
+# executable path WITHOUT dereferencing symlinks (preserving Python venv argv[0]).
+canonicalize_executable() {
+  local raw="$1"
+  if [[ -z "${raw}" ]]; then
+    return 0
+  fi
+
+  if [[ "${raw}" == */* ]]; then
+    local dir_part base_part abs_dir
+    dir_part="$(dirname "${raw}")"
+    base_part="$(basename "${raw}")"
+    if [[ "${dir_part}" != /* ]]; then
+      dir_part="${CALLER_PWD}/${dir_part}"
+    fi
+    if abs_dir="$(cd "${dir_part}" 2>/dev/null && pwd)"; then
+      echo "${abs_dir}/${base_part}"
+    else
+      echo "${raw}"
+    fi
+  else
+    command -v "${raw}" 2>/dev/null || true
+  fi
+}
+
+canonicalize_output_path() {
+  local raw="$1"
+  if [[ -z "${raw}" ]]; then
+    return 0
+  fi
+  if [[ "${raw}" == /* ]]; then
+    echo "${raw}"
+  else
+    echo "${CALLER_PWD}/${raw}"
+  fi
+}
+
 resolve_python() {
   if [[ -n "${PYTHON_ARG}" ]]; then
-    echo "${PYTHON_ARG}"
+    canonicalize_executable "${PYTHON_ARG}"
   elif [[ -n "${PYTHON_BIN:-}" ]]; then
-    echo "${PYTHON_BIN}"
+    canonicalize_executable "${PYTHON_BIN}"
   elif [[ -x "${REPO_ROOT}/backend/.venv/bin/python" ]]; then
     echo "${REPO_ROOT}/backend/.venv/bin/python"
   elif [[ -x "${REPO_ROOT}/.venv/bin/python" ]]; then
     echo "${REPO_ROOT}/.venv/bin/python"
   else
-    command -v python3 || true
+    command -v python3 2>/dev/null || true
+  fi
+}
+
+resolve_node() {
+  if [[ -n "${NODE_BIN:-}" ]]; then
+    canonicalize_executable "${NODE_BIN}"
+  else
+    command -v node 2>/dev/null || true
+  fi
+}
+
+cleanup_tmpdir() {
+  if [[ "${GATE_KEEP_TMP:-0}" != "1" && -n "${GATE_TMPDIR}" && -d "${GATE_TMPDIR}" ]]; then
+    rm -rf "${GATE_TMPDIR}"
   fi
 }
 
@@ -136,7 +194,7 @@ extract_step_detail() {
       echo "${pass_cnt:-0}/${tests_cnt:-0} tests passed (${fail_cnt:-0} failed)"
       ;;
     git-diff-check)
-      echo "working tree & index clean"
+      echo "no whitespace errors or conflict markers"
       ;;
     *)
       local last_line
@@ -153,39 +211,23 @@ extract_step_detail() {
 }
 
 run_gate() {
-  local python_bin node_bin
-  python_bin="$(resolve_python)"
-  node_bin="${NODE_BIN:-$(command -v node || true)}"
-
-  if [[ -z "${python_bin}" || ! -x "${python_bin}" ]]; then
-    echo "ERROR: Python executable not found. Install backend/.venv or pass --python <path>." >&2
-    return 2
-  fi
-  if [[ -z "${node_bin}" || ! -x "${node_bin}" ]]; then
-    echo "ERROR: Node.js executable not found in PATH." >&2
-    return 2
-  fi
-
-  local gate_tmpdir
-  gate_tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/nextpath-regression-gate.XXXXXX")"
-  cleanup_tmpdir() {
-    if [[ "${GATE_KEEP_TMP:-0}" != "1" && -n "${gate_tmpdir:-}" && -d "${gate_tmpdir}" ]]; then
-      rm -rf "${gate_tmpdir}"
-    fi
-  }
-  trap cleanup_tmpdir EXIT
+  local python_bin="$1"
+  local node_bin="$2"
 
   # Enforce strict database/storage isolation for the entire gate run.
-  export NEXTPATH_DATA_DIR="${gate_tmpdir}/data"
-  export DATABASE_URL="sqlite+aiosqlite:///${gate_tmpdir}/gate.db"
-  export UPLOAD_DIR="${gate_tmpdir}/uploads"
-  export NEXT_PATH_ADMIN_DATA_DIR="${gate_tmpdir}/admin-data"
+  export NEXTPATH_DATA_DIR="${GATE_TMPDIR}/data"
+  export DATABASE_URL="sqlite+aiosqlite:///${GATE_TMPDIR}/gate.db"
+  export UPLOAD_DIR="${GATE_TMPDIR}/uploads"
+  export NEXT_PATH_ADMIN_DATA_DIR="${GATE_TMPDIR}/admin-data"
   export ALLOW_DEMO_IDENTITY="true"
 
-  # Prevent any inherited external/production credentials from leaking into offline tests.
+  # Prevent any inherited external/production credentials or host overrides from leaking into offline tests.
   unset ALIYUN_OCR_ACCESS_KEY_ID ALIYUN_OCR_ACCESS_KEY_SECRET ALIYUN_OCR_INSTANCE_ID \
         DASHSCOPE_API_KEY WECHAT_APP_ID WECHAT_APP_SECRET DATA_ADMIN_KEY \
-        NEXT_PATH_ADMIN_USERNAME NEXT_PATH_ADMIN_PASSWORD NEXT_PATH_ADMIN_SESSION_SECRET
+        AUTH_SIGNING_SECRET REPORT_SIGNING_SECRET PUBLIC_API_BASE_URL ALLOWED_ORIGINS \
+        OCR_PRICE_PER_IMAGE OCR_PRICE_VERSION OCR_DAILY_CALL_LIMIT \
+        NEXT_PATH_ADMIN_USERNAME NEXT_PATH_ADMIN_PASSWORD NEXT_PATH_ADMIN_SESSION_SECRET \
+        NEXT_PATH_ADMIN_REQUIRE_HTTPS NEXT_PATH_API_BASE NEXT_PATH_ANALYSIS_API_BASE
 
   local git_branch git_sha git_dirty_count git_state
   git_branch="$(git -C "${REPO_ROOT}" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
@@ -213,7 +255,7 @@ run_gate() {
   echo "Working Tree     : ${git_state}"
   echo "Python           : ${python_bin} (${py_version}, pytest=${pytest_version}, aiosqlite=${aiosqlite_version})"
   echo "Node.js          : ${node_bin} (${node_version})"
-  echo "Isolated Root    : ${gate_tmpdir}"
+  echo "Isolated Root    : ${GATE_TMPDIR}"
   echo "Isolated DB URL  : ${DATABASE_URL}"
   echo "Excluded Checks  : backend/scripts/test_live_school_pages.js (P0-2 live public API),"
   echo "                   backend/scripts/check_live_*.py & check_two_group_*.py (prod host only)"
@@ -274,7 +316,7 @@ run_gate() {
     local sid="${step_ids[idx]}"
     local scmd="${step_cmds[idx]}"
     local human_idx=$((idx + 1))
-    step_log="${gate_tmpdir}/step-${human_idx}-${sid}.log"
+    step_log="${GATE_TMPDIR}/step-${human_idx}-${sid}.log"
 
     echo ""
     echo "------------------------------------------------------------------------"
@@ -389,10 +431,34 @@ run_gate() {
   return 0
 }
 
+PYTHON_RESOLVED="$(resolve_python)"
+NODE_RESOLVED="$(resolve_node)"
+
+if [[ -z "${PYTHON_RESOLVED}" || ! -x "${PYTHON_RESOLVED}" ]]; then
+  echo "ERROR: Python executable not found. Install backend/.venv or pass --python <path|cmd>." >&2
+  exit 2
+fi
+if [[ -z "${NODE_RESOLVED}" || ! -x "${NODE_RESOLVED}" ]]; then
+  echo "ERROR: Node.js executable not found in PATH." >&2
+  exit 2
+fi
+
+if [[ -n "${LOG_FILE}" ]]; then
+  LOG_FILE="$(canonicalize_output_path "${LOG_FILE}")"
+fi
+
+# Create isolated temp workspace in top-level scope so EXIT/INT/TERM trap always cleans it up,
+# including when run_gate runs in a pipe subshell with --log-file.
+TMP_BASE="${TMPDIR:-/tmp}"
+TMP_BASE="${TMP_BASE%/}"
+GATE_TMPDIR="$(mktemp -d "${TMP_BASE}/nextpath-regression-gate.XXXXXX")"
+trap cleanup_tmpdir EXIT INT TERM
+
 if [[ -n "${LOG_FILE}" ]]; then
   mkdir -p "$(dirname "${LOG_FILE}")"
-  run_gate 2>&1 | tee "${LOG_FILE}"
+  run_gate "${PYTHON_RESOLVED}" "${NODE_RESOLVED}" 2>&1 | tee "${LOG_FILE}"
   exit "${PIPESTATUS[0]}"
 else
-  run_gate
+  run_gate "${PYTHON_RESOLVED}" "${NODE_RESOLVED}"
+  exit $?
 fi
