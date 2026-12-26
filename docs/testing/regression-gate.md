@@ -66,3 +66,40 @@ GitHub Actions 工作流位于 `.github/workflows/ci.yml`：
 | `backend/scripts/check_live_school_scope.py` | 读取线上 `/var/lib/nextpath/nextpath.db` 并请求 `http://127.0.0.1:8000/api/v1/dashboard`，属于生产只读验收脚本。 |
 | `backend/scripts/check_two_group_readonly.py` | 读取线上 `/var/lib/nextpath/nextpath.db` 并请求本机 API，属于生产只读冒烟脚本。 |
 | `backend/scripts/check_two_group_rollout.py` | 直接连接配置数据库并对既有家庭生成新分析记录与报告快照，属于显式发布评估脚本，严禁在离线回归中执行。 |
+
+## P0-2 学校页面真实网络回归（手动 / 定时巡检）
+
+`backend/scripts/test_live_school_pages.js` 直接驱动小程序真实页面与 `miniprogram/utils/*` 模块（含 `withShare`、`navigation`、`recommendations`、`request`、`school-detail-view`）请求线上公开查校 API，**刻意排除在 `./scripts/run_regression_gate.sh` 离线必选门禁之外**，适用于发布后验收或独立定时巡检。
+
+### 运行命令
+
+```bash
+# 默认指向 miniprogram/utils/config.js 中的生产 API 基址（https://nextpath.top/api/v1）
+node backend/scripts/test_live_school_pages.js
+
+# 指定目标 API 基址、超时时间与并发度（例如用于预发环境或定时巡检）
+node backend/scripts/test_live_school_pages.js \
+  --api-base https://nextpath.top/api/v1 \
+  --timeout-ms 15000 \
+  --concurrency 6
+```
+
+常用参数与环境变量：
+
+- `--api-base <url>`（环境变量 `NEXT_PATH_LIVE_API_BASE` / `LIVE_API_BASE_URL`）：覆盖目标 API 基址，默认读取 `miniprogram/utils/config.js` 的 `API_BASE_URL`。
+- `--timeout-ms <ms>`（环境变量 `LIVE_REQUEST_TIMEOUT_MS`）：单次 HTTP(S) 请求超时时间，默认 `15000`。
+- `--concurrency <n>`（环境变量 `LIVE_PROFILE_CONCURRENCY`）：全部学校资料巡检时的并发批大小，默认 `6`。
+- `--year <year>` / `--region <name>` / `--target-school <name>` / `--search-query <text>` / `--expected-school <name>`：覆盖回归默认年份、区域、目标校及搜索样例。
+- `--fail-fast`：首个场景失败后立即中止后续场景并输出失败摘要。
+
+### 覆盖场景与诊断语义
+
+脚本依次执行并断言五类场景：
+
+1. **学校列表 → 学校详情（含已有情景）**：覆盖 `current`、`projection`、`strong`、`variable` 四组排名区间导航、URL 参数编码/解码还原及详情页基础 `facts`（学校基本信息、层次/批次、录取参考）校验。
+2. **目标学校详情**：从首页 `openTarget()` 导航进入目标校详情页，核对编码参数与基础 `facts` 结构。
+3. **全部学校资料浏览**：校验 `band=all` 全量列表、`/data/consumer/school-directory` 目录字段与过滤项，并批量巡检全部学校详情资料。
+4. **校名搜索与 URL 参数编码**：验证中文校名搜索命中预期学校，并验证含中文及特殊字符（`&`、`+`、`%`、`#`、括号）的导航与请求参数编码还原。
+5. **空结果搜索**：验证不存在校名返回 HTTP 200、页面 `failed=false`、空数组及正常提示文案，不被误判为接口崩溃。
+
+运行结束时在标准输出打印结构化 JSON 摘要（含当前 `git_commit`、`api_base`、`requests_total`、`school_samples`、各场景 `passed/failed` 状态与 `failure` 详情）。遇到网络超时、连接错误、HTTP 5xx、非预期状态码或 JSON 解析失败时，将在 `stderr` 输出清晰错误分类、目标 URL 与状态信息，并以非零退出码退出。
