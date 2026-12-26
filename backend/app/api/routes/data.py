@@ -307,11 +307,54 @@ async def consumer_school_directory(
     region: str = Query(max_length=80), reference_year: int = Query(ge=2020, le=2100),
     session: AsyncSession = Depends(get_session),
 ):
+    from app.services.evidence_calibration.guardrails import (
+        CalibratedFactGuardrailResolver,
+        build_school_guardrail,
+    )
     from app.services.school_library_service import SchoolLibraryService
     from app.services.school_reference import school_districts
+    from app.services.scoring_scheme import scoring_scheme_for_region
+
     schools = await SchoolLibraryService(session).schools(region, reference_year)
+    calibrated_map = await CalibratedFactGuardrailResolver(session).load_for_schools(
+        school_names=[school['name'] for school in schools],
+        school_codes=[school['school_code'] for school in schools if school.get('school_code')],
+        region=region,
+        max_reference_year=reference_year,
+    )
+    scheme = scoring_scheme_for_region('西安城六区' if region == '西安' else region, reference_year)
+    fallback_full_mark = scheme.total_full_mark if scheme else None
     fields = ('name', 'campus', 'school_code', 'district', 'ownership', 'aliases', 'level')
-    return {'schools': [{field: school[field] for field in fields} for school in schools],
+    enriched = []
+    for school in schools:
+        fact = (
+            calibrated_map.get(school['school_code'])
+            if school.get('school_code') and school['school_code'] in calibrated_map
+            else calibrated_map.get(school['name'])
+        )
+        view = build_school_guardrail(
+            fact,
+            school_name=school['name'],
+            school_code=school.get('school_code'),
+            campus=school.get('campus'),
+            fallback_year=school.get('reference_year') or reference_year,
+            fallback_admission_type='统招',
+            fallback_full_mark=fallback_full_mark,
+        )
+        dumped = view.model_dump(mode='json')
+        enriched.append({
+            **{field: school[field] for field in fields},
+            'confidence_grade': view.confidence_grade,
+            'confidence_label': view.confidence_label,
+            'display_value_mode': view.display_value_mode,
+            'display_score_text': view.display_score_text,
+            'caliber_tags': dumped['caliber_tags'],
+            'safety_anchor_eligible': view.safety_anchor_eligible,
+            'safety_guardrail_warning': view.safety_guardrail_warning,
+            'evidence_disclosure': dumped['evidence_disclosure'],
+            'ranking_excluded': view.ranking_excluded,
+        })
+    return {'schools': enriched,
             'filters': {'district': school_districts(school['district'] for school in schools),
                         'ownership': sorted({school['ownership'] for school in schools if school['ownership']})}}
 
@@ -657,7 +700,13 @@ async def consume_school(
     campus: str | None = None,
     session: AsyncSession = Depends(get_session),
 ) -> ConsumerDataResponse:
+    from app.services.evidence_calibration.guardrails import (
+        CalibratedFactGuardrailResolver,
+        build_school_guardrail,
+    )
     from app.services.school_reference import legacy_school
+    from app.services.scoring_scheme import scoring_scheme_for_region
+
     service = DataService(session)
     response = await service.consume("school", region, reference_year, school_name)
     matching = [fact for fact in response.facts if
@@ -674,8 +723,72 @@ async def consume_school(
                                             if str(year) not in canonical_years}}
     options = await service.school_options(region, reference_year, None, query=school_name, band='all') if basic else {}
     rank_range = next((row.get('rank_range') for row in options.get('schools', []) if row['name'] == school_name), None)
-    return _public_school_response(ConsumerDataResponse(release=response.release, facts=matching,
-                                historical_school_reference=reference, school_rank_range=rank_range))
+
+    admission_fact = next(
+        (fact for fact in sorted(matching, key=lambda item: item.reference_year, reverse=True)
+         if fact.field == '录取参考线'),
+        None,
+    )
+    fallback_year = admission_fact.reference_year if admission_fact else (reference_year - 1 if reference_year > 2020 else reference_year)
+    fallback_admission_type = (
+        admission_fact.scope.get('admission_type') if admission_fact else None
+    ) or '统招'
+    scheme = scoring_scheme_for_region('西安城六区' if region == '西安' else region, fallback_year)
+    fallback_full_mark = (
+        admission_fact.value.get('full_mark') if admission_fact and isinstance(admission_fact.value.get('full_mark'), (int, float))
+        else (scheme.total_full_mark if scheme else None)
+    )
+
+    calibrated_rows = await CalibratedFactGuardrailResolver(session).list_for_school(
+        school_name=school_name,
+        school_code=code,
+        campus=site if site and site != '本部' else None,
+        region=region,
+        max_reference_year=reference_year,
+    )
+    calibrated_views = [
+        build_school_guardrail(
+            row,
+            school_name=school_name,
+            school_code=code,
+            campus=site,
+            fallback_year=fallback_year,
+            fallback_admission_type=fallback_admission_type,
+            fallback_full_mark=fallback_full_mark,
+        )
+        for row in calibrated_rows
+    ]
+    primary_view = (
+        calibrated_views[0]
+        if calibrated_views
+        else build_school_guardrail(
+            None,
+            school_name=school_name,
+            school_code=code,
+            campus=site,
+            fallback_year=fallback_year,
+            fallback_admission_type=fallback_admission_type,
+            fallback_full_mark=fallback_full_mark,
+        )
+    )
+    if primary_view.ranking_excluded:
+        rank_range = None
+    primary_dumped = primary_view.model_dump(mode='json')
+    return _public_school_response(ConsumerDataResponse(
+        release=response.release,
+        facts=matching,
+        historical_school_reference=reference,
+        school_rank_range=rank_range,
+        confidence_grade=primary_view.confidence_grade,
+        confidence_label=primary_view.confidence_label,
+        display_value_mode=primary_view.display_value_mode,
+        caliber_tags=primary_dumped['caliber_tags'],
+        safety_anchor_eligible=primary_view.safety_anchor_eligible,
+        safety_guardrail_warning=primary_view.safety_guardrail_warning,
+        evidence_disclosure=primary_dumped['evidence_disclosure'],
+        calibrated_fact=primary_dumped,
+        calibrated_facts=[item.model_dump(mode='json') for item in calibrated_views],
+    ))
 
 
 @router.get("/consumer/admissions", response_model=ConsumerDataResponse)

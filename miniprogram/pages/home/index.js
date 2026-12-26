@@ -80,7 +80,8 @@ Page(withShare({
         const groups = card.scenario?.position_available ? recommendationGroups(card.scenario, true) : []
         return { ...card, groups, fullList: Boolean(card.scenario?.school_candidates),
           count: groups.reduce((total, item) => total + item.count, 0),
-          rank: estimateRank(card.scenario) }
+          rank: estimateRank(card.scenario),
+          safetyGuardrailWarning: card.scenario?.safety_guardrail_warning || '' }
       })
     return {
       cards, current, projection,
@@ -93,7 +94,10 @@ Page(withShare({
       hasTarget: Boolean(dashboard.target_school),
       targetCurrent: targetReadout(activeTarget?.current_gap_rank_range, activeTarget?.current_relation),
       targetRelation: targetReadout(activeTarget?.projected_gap_rank_range, activeTarget?.projected_relation),
-      targetRank: formatRange(activeTarget?.school_rank_range)
+      targetRank: activeTarget?.confidence_grade === 'D_low_lead' ? '' : formatRange(activeTarget?.school_rank_range),
+      targetCaliberTags: activeTarget?.caliber_tags?.tags || [],
+      targetSafetyWarning: activeTarget?.safety_guardrail_warning || '',
+      safetyGuardrailWarning: forecast?.safety_guardrail_warning || ''
     }
   },
 

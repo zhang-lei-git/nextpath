@@ -266,12 +266,23 @@ class StudentReportService:
                 "target": item.get("target") or "",
                 "groups": item.get("groups") or [],
                 "position_available": item.get("position_available"),
+                "safety_anchor_eligible": item.get("safety_anchor_eligible"),
+                "safety_guardrail_warning": item.get("safety_guardrail_warning"),
+                "school_guardrails": item.get("school_guardrails") or {},
+                "safety_intercepted_schools": item.get("safety_intercepted_schools") or [],
+                "excluded_unverified_schools": item.get("excluded_unverified_schools") or [],
             }
             for item in (report_json.get("outcomes") or [])
         ]
+        confidence_guardrails = report_json.get("confidence_guardrails")
         return {
             "title": meta.get("title") or "升学分析报告",
             "parent_analysis": report_json.get("parent_analysis"),
+            "confidence_guardrails": confidence_guardrails,
+            "safety_guardrail_warning": (
+                (confidence_guardrails or {}).get("safety_guardrail_warning")
+                or (report_json.get("parent_analysis") or {}).get("safety_guardrail_warning")
+            ),
             "revisions": report_json.get("revisions") or [],
             "change_summary": report_json.get('change_summary'),
             "description": meta.get("description") or "围绕目标，持续记录成绩变化。",
@@ -402,8 +413,44 @@ class StudentReportService:
             if context.exam.grade_rank and context.exam.grade_size else "下次可补全年级排名和年级人数。"
         )
         parent_analysis = self._parent_analysis(context)
+        merged_school_guardrails: dict = {}
+        for scenario in (current_scenario, reasonable_scenario):
+            if scenario and scenario.school_guardrails:
+                merged_school_guardrails.update(scenario.school_guardrails)
+        target_comp = context.forecast.target_comparison
+        target_guardrail = (
+            {
+                "school": target_comp.school,
+                "confidence_grade": target_comp.confidence_grade,
+                "confidence_label": target_comp.confidence_label,
+                "display_value_mode": target_comp.display_value_mode,
+                "caliber_tags": target_comp.caliber_tags,
+                "safety_anchor_eligible": target_comp.safety_anchor_eligible,
+                "safety_guardrail_warning": target_comp.safety_guardrail_warning,
+                "evidence_disclosure": target_comp.evidence_disclosure,
+            }
+            if target_comp
+            else None
+        )
+        confidence_guardrails = {
+            "safety_guardrail_warning": context.forecast.safety_guardrail_warning,
+            "summary": context.forecast.confidence_guardrail_summary,
+            "target_guardrail": target_guardrail,
+            "school_guardrails": merged_school_guardrails,
+            "safety_intercepted_schools": (
+                list(reasonable_scenario.safety_intercepted_schools)
+                if reasonable_scenario
+                else []
+            ),
+            "excluded_unverified_schools": (
+                list(reasonable_scenario.excluded_unverified_schools)
+                if reasonable_scenario
+                else []
+            ),
+        }
         return {
             "parent_analysis": parent_analysis,
+            "confidence_guardrails": confidence_guardrails,
             "meta": {
                 "year": context.forecast.reference_year,
                 "eyebrow": "中考升学位置分析",
@@ -426,6 +473,11 @@ class StudentReportService:
                     "scope": item.school_scope or "学校范围仍需观察",
                     "target": self._scenario_target(item is current_scenario, context.forecast),
                     "groups": [{"key":key,"label":label,"schools":item.school_tiers.get(key,[])} for key,label in (("reach","冲"),("match","稳"),("safe","保"))],
+                    "safety_anchor_eligible": item.safety_anchor_eligible,
+                    "safety_guardrail_warning": item.safety_guardrail_warning,
+                    "school_guardrails": item.school_guardrails,
+                    "safety_intercepted_schools": item.safety_intercepted_schools,
+                    "excluded_unverified_schools": item.excluded_unverified_schools,
                 }
                 for item in (context.forecast.current_snapshot,context.forecast.reasonable_projection) if item
             ],
@@ -625,6 +677,7 @@ class StudentReportService:
             ),
             'position_note': context.forecast.position_note,
             'target': target.model_dump(mode='json') if target else None,
+            'safety_guardrail_warning': context.forecast.safety_guardrail_warning,
         }
 
     @classmethod

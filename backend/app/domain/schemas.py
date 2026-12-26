@@ -92,6 +92,7 @@ class HomeFirstScreen(BaseModel):
     clarity: str
     school_tiers: list[dict] = Field(default_factory=list)
     rank_basis_note: str | None = None
+    safety_guardrail_warning: str | None = None
 
 
 class Forecast(BaseModel):
@@ -126,6 +127,8 @@ class Forecast(BaseModel):
     missing_inputs: list[str] = Field(default_factory=list)
     candidate_count_range: tuple[int, int] | None = None
     candidate_count_confidence: str | None = None
+    safety_guardrail_warning: str | None = None
+    confidence_guardrail_summary: dict | None = None
 
 
 class ForecastScenario(BaseModel):
@@ -150,6 +153,11 @@ class ForecastScenario(BaseModel):
     parent_reasons: list[str] = Field(default_factory=list)
     representative_schools: list[str] = Field(default_factory=list)
     school_discovery_message: str = ""
+    safety_anchor_eligible: bool | None = None
+    safety_guardrail_warning: str | None = None
+    school_guardrails: dict[str, dict] = Field(default_factory=dict)
+    safety_intercepted_schools: list[dict] = Field(default_factory=list)
+    excluded_unverified_schools: list[dict] = Field(default_factory=list)
 
 
 class ExamOutcomeScenario(ForecastScenario):
@@ -165,6 +173,13 @@ class TargetComparison(BaseModel):
     risk: Literal["已进入", "稳妥", "匹配", "边界冲刺", "仍有差距", "数据不足"]
     current_relation: str | None = None
     projected_relation: str | None = None
+    confidence_grade: str | None = None
+    confidence_label: str | None = None
+    display_value_mode: str | None = None
+    caliber_tags: dict | None = None
+    safety_anchor_eligible: bool | None = None
+    safety_guardrail_warning: str | None = None
+    evidence_disclosure: dict | None = None
 
 
 class DashboardResponse(BaseModel):
@@ -674,6 +689,15 @@ class ConsumerDataResponse(BaseModel):
     facts: list[ConsumerFact]
     historical_school_reference: dict | None = None
     school_rank_range: tuple[int, int] | None = None
+    confidence_grade: str | None = None
+    confidence_label: str | None = None
+    display_value_mode: str | None = None
+    caliber_tags: dict | None = None
+    safety_anchor_eligible: bool | None = None
+    safety_guardrail_warning: str | None = None
+    evidence_disclosure: dict | None = None
+    calibrated_fact: dict | None = None
+    calibrated_facts: list[dict] = Field(default_factory=list)
 
 
 class AnalysisModelUpdate(BaseModel):

@@ -157,8 +157,17 @@ function renderSources(report) {
 }
 
 function renderBody(report) {
-  const groups=(report.outcomes || []).map(item=>`<div class="panel"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.score)} · ${escapeHtml(item.rank)}</p>${(item.groups || []).map(group=>`<p><strong>${escapeHtml(group.label)}</strong> ${(group.schools || []).map(escapeHtml).join('、') || '暂无符合条件的学校'}</p>`).join('')}</div>`).join('');
-  return `<div class="report">${renderHero(report)}${renderGlance(report)}${renderNav(report)}<main>${groups?`<section><h2>本次学校建议</h2><div class="two-col">${groups}</div></section>`:''}${renderConclusion(report)}${renderData(report)}${renderSubjects(report)}${renderSchool(report)}${renderPath(report)}${renderAction(report)}${renderDecisions(report)}</main><footer class="footer">${escapeHtml(report.footer)}</footer></div>`;
+  const formatSchoolWithTags = (school, guardrails) => {
+    const tags = guardrails?.[school]?.caliber_tags?.tags;
+    return Array.isArray(tags) && tags.length
+      ? `${escapeHtml(school)}（${tags.map(escapeHtml).join(' · ')}）`
+      : escapeHtml(school);
+  };
+  const guardrailBanner = report.confidence_guardrails?.safety_guardrail_warning
+    ? `<div class="panel amber" style="margin-bottom:16px"><strong>保底护栏提醒</strong><p style="margin:6px 0 0">${escapeHtml(report.confidence_guardrails.safety_guardrail_warning)}</p></div>`
+    : '';
+  const groups=(report.outcomes || []).map(item=>`<div class="panel"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.score)} · ${escapeHtml(item.rank)}</p>${(item.groups || []).map(group=>`<p><strong>${escapeHtml(group.label)}</strong> ${(group.schools || []).map(school => formatSchoolWithTags(school, item.school_guardrails)).join('、') || (group.key === 'safe' ? '现有资料下，暂无满足高确定性门槛的保底锚点' : '暂无符合条件的学校')}</p>`).join('')}${item.safety_guardrail_warning ? `<p class="small muted" style="margin-top:8px">${escapeHtml(item.safety_guardrail_warning)}</p>` : ''}</div>`).join('');
+  return `<div class="report">${renderHero(report)}${renderGlance(report)}${renderNav(report)}<main>${groups?`<section><h2>本次学校建议</h2>${guardrailBanner}<div class="two-col">${groups}</div></section>`:''}${renderConclusion(report)}${renderData(report)}${renderSubjects(report)}${renderSchool(report)}${renderPath(report)}${renderAction(report)}${renderDecisions(report)}</main><footer class="footer">${escapeHtml(report.footer)}</footer></div>`;
 }
 
 function buildReport(report) {

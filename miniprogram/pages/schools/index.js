@@ -7,6 +7,7 @@ Page(withShare({
   data: {
     rank: '', rankLow: null, rankHigh: null, query: '', band: 'nearby', region: '西安', year: 2027,
     schools: [], groups: [], total: 0, groupTitle: '', scoreLabel: '', score: '', rankText: '',
+    safetyGuardrailWarning: '', safetyInterceptedSchools: [], excludedUnverifiedSchools: [],
     recommendation: false, loading: false, failed: false, filtersOpen: false, message: '',
     filters: { district:'', ownership:'', tier:'' }, filterOptions: [], shownGroups: [], shownTotal:0,
     district:'', ownership:'', browseFilters:[
@@ -64,10 +65,15 @@ Page(withShare({
     return this.search()
   },
 
-  showRecommendations({ groups, title = '', label = '', score = '', example = false }) {
+  showRecommendations({ groups, title = '', label = '', score = '', example = false,
+    safetyGuardrailWarning = '', safetyInterceptedSchools = [], excludedUnverifiedSchools = [] }) {
     clearTimeout(this.groupTimer)
     const total = groups.reduce((sum, group) => sum + group.schools.length, 0)
-    this.setData({ example, groups, groupTitle: title, scoreLabel: label, score, total, recommendation: true, loading: false, message: '' })
+    this.setData({
+      example, groups, groupTitle: title, scoreLabel: label, score, total,
+      safetyGuardrailWarning, safetyInterceptedSchools, excludedUnverifiedSchools,
+      recommendation: true, loading: false, message: ''
+    })
     this.applyGroupFilters()
     this.loadDirectory()
     if (title && wx.setNavigationBarTitle) wx.setNavigationBarTitle({ title })
@@ -107,7 +113,19 @@ Page(withShare({
         if (!matches.length && (filters.district || filters.ownership)) return []
         const metadata = [...new Set(matches.map(row => [row.campus === '本部' ? '' : row.campus, row.district, row.ownership].filter(Boolean).join(' · ')).filter(Boolean))].join(' / ')
         const matched = matches.length === 1 ? matches[0] : null
-        return [{ name:school, summary:metadata, code:matched?.school_code, campus:matched?.campus }]
+        const guardrail = group.guardrails?.[school] || group.fit?.[school] || matched || null
+        const grade = guardrail?.confidence_grade || null
+        const toneMap = { A_official: 'official', B_high: 'high', C_medium: 'medium', D_low_lead: 'low' }
+        return [{
+          name: school,
+          summary: metadata,
+          code: matched?.school_code,
+          campus: matched?.campus,
+          confidenceLabel: guardrail?.confidence_label || '',
+          confidenceTone: toneMap[grade] || (guardrail?.confidence_label ? 'uncalibrated' : ''),
+          caliberTags: guardrail?.caliber_tags?.tags || [],
+          displayScoreText: guardrail?.display_value_mode === 'hidden_unverified' ? '' : (guardrail?.display_score_text || '')
+        }]
       })
       return { ...group, rows, count:rows.length }
     })
@@ -173,7 +191,14 @@ Page(withShare({
           const values = ['不限', ...new Set([...(result.filters?.[option.key] || []), this.data[option.key]].filter(Boolean))]
           return { ...option, values, index:Math.max(0, values.indexOf(this.data[option.key])) }
         })
-        this.setData({ schools:result.schools || [], message:result.message || '', browseFilters })
+        const toneMap = { A_official: 'official', B_high: 'high', C_medium: 'medium', D_low_lead: 'low' }
+        const normalizedSchools = (result.schools || []).map(item => ({
+          ...item,
+          confidenceTone: toneMap[item.confidence_grade] || (item.confidence_label ? 'uncalibrated' : ''),
+          caliberTagList: item.caliber_tags?.tags || [],
+          hideScoreLine: item.confidence_grade === 'D_low_lead' || item.display_value_mode === 'hidden_unverified' || item.ranking_excluded === true
+        }))
+        this.setData({ schools: normalizedSchools, message:result.message || '', browseFilters })
       }
     } catch (_) {
       if (requestId === this.requestId) this.setData({ schools: [], failed: true, message: '暂时没有加载成功，请重试' })
