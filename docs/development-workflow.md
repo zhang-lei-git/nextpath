@@ -27,19 +27,32 @@
 
 每个 worktree 使用自己的测试数据库。不要让两个 worktree 共享 `backend/var/nextpath.db`，也不要把线上 `/var/lib/nextpath/nextpath.db` 复制进 Git 工作区。学生资料、报告样本、QA 截图和本地生成文件默认保留在工作区外或由 `.gitignore` 排除。
 
+运行自动化回归时，`scripts/run_regression_gate.sh` 与 `backend/tests/conftest.py` 会将 `NEXTPATH_DATA_DIR`、`DATABASE_URL`、`UPLOAD_DIR` 与 `NEXT_PATH_ADMIN_DATA_DIR` 强制指向本次运行的独立临时目录，确保不读写线上数据库、共享 worktree 数据库或上传文件。
+
 ## 合并前检查
+
+优先运行统一离线回归门禁脚本（与 `.github/workflows/ci.yml` 中的 CI 门禁一致）：
+
+```bash
+./scripts/run_regression_gate.sh
+```
+
+该脚本按顺序固化了以下全部离线检查，并在任一项失败时返回非零退出码阻断后续步骤：
 
 ```bash
 cd backend
-.venv/bin/pytest
+.venv/bin/python -m pytest --tb=short
 node scripts/test_miniprogram_logic.js
 node scripts/test_entry_result_flow.js
 node scripts/test_guest_onboarding.js
 node scripts/test_timeline_share.js
 node scripts/test_school_navigation.js
+node scripts/test_admin_initialization.js
 cd ..
 node --test miniprogram-tests/*.test.js
-git diff --check
+git diff --check && git diff --cached --check
 ```
+
+公网线上验收脚本（例如 `backend/scripts/test_live_school_pages.js`）及依赖线上 `/var/lib/nextpath/nextpath.db` 的生产检查脚本不纳入离线门禁，详细边界见 [docs/testing/regression-gate.md](testing/regression-gate.md)。
 
 涉及数据库结构时，先在临时数据库执行 Alembic 升级并验证回退策略，再安排线上迁移。代码回滚和 SQLite 数据回滚必须分别确认。

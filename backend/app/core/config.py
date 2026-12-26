@@ -5,7 +5,7 @@ import os
 class Settings:
     app_name = "NextPath API"
     api_prefix = "/api/v1"
-    data_dir = Path(__file__).resolve().parents[2] / "var"
+    data_dir = Path(os.getenv("NEXTPATH_DATA_DIR", str(Path(__file__).resolve().parents[2] / "var")))
     database_url = os.getenv(
         "DATABASE_URL",
         f"sqlite+aiosqlite:///{data_dir / 'nextpath.db'}",
