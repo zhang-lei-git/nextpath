@@ -1,11 +1,13 @@
+import asyncio
 import hashlib
 from datetime import datetime, time, timezone, timedelta
 from pathlib import Path
+from time import perf_counter
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile
-from sqlalchemy import delete, select, update, or_, and_
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import case, delete, select, update, or_, and_
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -38,6 +40,62 @@ class StudentService:
         self.profiles = ProfileRepository(session)
         self.exams = ExamRepository(session)
         self.predictor = predictor
+        self._last_analysis_run_id: str | None = None
+
+    @staticmethod
+    def _as_utc(value: datetime | None) -> datetime | None:
+        if value is None:
+            return None
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+    @staticmethod
+    def _effective_cycle_attempts(exam: Exam) -> int:
+        if exam.analysis_status in ("failed", "running") and exam.analysis_cycle_attempts == 0:
+            return exam.analysis_attempts
+        return exam.analysis_cycle_attempts
+
+    @staticmethod
+    def _effective_cycle_attempts_expr():
+        return case(
+            (
+                Exam.analysis_status.in_(["failed", "running"]),
+                case((Exam.analysis_cycle_attempts > 0, Exam.analysis_cycle_attempts), else_=Exam.analysis_attempts),
+            ),
+            else_=Exam.analysis_cycle_attempts,
+        )
+
+    @classmethod
+    def _is_running_stale(cls, exam: Exam, now: datetime) -> bool:
+        if exam.analysis_status != "running":
+            return False
+        reference = cls._as_utc(exam.updated_at or exam.analysis_started_at)
+        if reference is None:
+            return True
+        return reference < now - timedelta(minutes=settings.analysis_running_timeout_minutes)
+
+    @staticmethod
+    def _is_sqlite_locked(exc: OperationalError) -> bool:
+        message = str(exc).lower()
+        return "locked" in message or "busy" in message
+
+    @staticmethod
+    def _format_analysis_error(exc: Exception) -> tuple[str, str, str]:
+        error_type = type(exc).__name__
+        raw_detail = (str(exc.detail) if isinstance(exc, HTTPException) else str(exc)).strip()
+        if isinstance(exc, (ValueError, HTTPException)) and raw_detail:
+            user_message = raw_detail[:500]
+        elif raw_detail:
+            user_message = f"成绩已保存，分析暂未完成：{raw_detail}"[:500]
+        else:
+            user_message = "成绩已保存，分析暂未完成，请重试"
+        return user_message, error_type, (raw_detail or user_message)[:1000]
+
+    @staticmethod
+    def _normalize_submission_key(profile_id: str, submission_key: str | None) -> str | None:
+        cleaned = (submission_key or "").strip()
+        if not cleaned:
+            return None
+        return hashlib.sha256(f"{profile_id}:{cleaned}".encode()).hexdigest()
 
     async def queue_reference_refresh(self, region: str, reference_year: int | None = None, *,
                                       cohort_year: int | None = None, junior_school: str | None = None) -> None:
@@ -50,7 +108,13 @@ class StudentService:
             profiles = profiles.where(StudentProfile.junior_school == junior_school)
         await self.session.execute(update(Exam).where(
             Exam.profile_id.in_(profiles), Exam.comparison_mode == 'standard', Exam.analysis_status.in_(('completed', 'running', 'failed')),
-        ).values(analysis_status='pending', analysis_error=None, updated_at=datetime.now(timezone.utc)))
+        ).values(
+            analysis_status='pending',
+            analysis_error=None,
+            analysis_cycle_attempts=0,
+            revision=Exam.revision + 1,
+            updated_at=datetime.now(timezone.utc),
+        ))
 
     async def dashboard(self, owner_id: str, exam_id: str | None = None) -> DashboardResponse:
         profile = await self.profiles.get_or_create_demo(owner_id)
@@ -435,6 +499,7 @@ class StudentService:
                     },
                 },
             )
+            self._last_analysis_run_id = analysis_run.id
             if publish_report:
                 await StudentReportService(self.session).publish(ReportContext(
                     profile=profile,
@@ -598,6 +663,9 @@ class StudentService:
         exams = await self.exams.list(profile.id)
         if exams and changed:
             exams[0].analysis_status = 'pending'
+            exams[0].analysis_error = None
+            exams[0].analysis_cycle_attempts = 0
+            exams[0].revision += 1
             exams[0].updated_at = datetime.now(timezone.utc)
         await self.session.commit()
         return StudentProfileRead.model_validate(profile)
@@ -605,7 +673,12 @@ class StudentService:
     async def _invalidate_following_exams(self, profile_id: str, from_date, exclude_id: str) -> None:
         await self.session.execute(update(Exam).where(Exam.profile_id == profile_id,
             Exam.id != exclude_id, Exam.exam_date >= from_date).values(
-                analysis_status='pending', analysis_error=None, updated_at=datetime.now(timezone.utc)))
+                analysis_status='pending',
+                analysis_error=None,
+                analysis_cycle_attempts=0,
+                revision=Exam.revision + 1,
+                updated_at=datetime.now(timezone.utc),
+            ))
 
     async def process_pending_exams(self, owner_id: str) -> None:
         profile = await self.profiles.get_or_create_demo(owner_id)
@@ -615,30 +688,49 @@ class StudentService:
             await self.process_exam(owner_id, exam_id)
 
     async def create_exam(self, owner_id: str, payload: ExamCreate) -> ExamRead:
+        exam, _ = await self.create_exam_with_dedup(owner_id, payload)
+        return exam
+
+    async def create_exam_with_dedup(self, owner_id: str, payload: ExamCreate) -> tuple[ExamRead, bool]:
         profile = await self.profiles.get_or_create_demo(owner_id)
+        profile_id = profile.id
         values = payload.model_dump()
+        values['submission_key'] = self._normalize_submission_key(profile_id, payload.submission_key)
         default_name = f'{"专项" if payload.comparison_mode == "special" else "模考"}-{payload.exam_date:%y%m%d}'
         if values.get('name') in {'', '本次模考', '待确认成绩', default_name}:
-            values['name'] = self._short_exam_name(values.get('comparison_mode'), values.get('exam_date'), await self.exams.list(profile.id))
-        if payload.submission_key:
-            values['submission_key'] = hashlib.sha256(f"{profile.id}:{payload.submission_key}".encode()).hexdigest()
+            values['name'] = self._short_exam_name(values.get('comparison_mode'), values.get('exam_date'), await self.exams.list(profile_id))
+        if values['submission_key']:
             existing = await self.session.scalar(select(Exam).where(Exam.submission_key == values['submission_key']))
             if existing:
-                return ExamRead.model_validate(existing)
+                return ExamRead.model_validate(existing), False
         await self._validate_subject_total(profile, payload)
-        exam = Exam(profile_id=profile.id, **values)
-        try:
-            await self.exams.add(exam)
-            await self._record_exam_save(owner_id, exam)
-            await self._invalidate_following_exams(profile.id, exam.exam_date, exam.id)
-            await self.session.commit()
-        except IntegrityError:
-            await self.session.rollback()
-            existing = await self.session.scalar(select(Exam).where(Exam.submission_key == values.get('submission_key')))
-            if not existing:
-                raise
-            return ExamRead.model_validate(existing)
-        return ExamRead.model_validate(exam)
+        await self.session.commit()
+        for attempt_idx in range(4):
+            exam = Exam(profile_id=profile_id, **values)
+            try:
+                await self.exams.add(exam)
+                await self._record_exam_save(owner_id, exam)
+                await self._invalidate_following_exams(profile_id, exam.exam_date, exam.id)
+                await self.session.commit()
+                return ExamRead.model_validate(exam), True
+            except IntegrityError:
+                await self.session.rollback()
+                if not values['submission_key']:
+                    raise
+                existing = await self.session.scalar(select(Exam).where(Exam.submission_key == values['submission_key']))
+                if not existing:
+                    raise
+                return ExamRead.model_validate(existing), False
+            except OperationalError as exc:
+                await self.session.rollback()
+                if not self._is_sqlite_locked(exc) or attempt_idx == 3:
+                    raise
+                if values['submission_key']:
+                    existing = await self.session.scalar(select(Exam).where(Exam.submission_key == values['submission_key']))
+                    if existing:
+                        return ExamRead.model_validate(existing), False
+                await asyncio.sleep(0.02 * (attempt_idx + 1))
+        raise RuntimeError("成绩保存失败，请重试")
 
     async def _validate_subject_total(self, profile, payload: ExamCreate) -> None:
         if not payload.scores:
@@ -666,44 +758,352 @@ class StudentService:
             suffix += 1
         return f'{base}-{suffix}'
 
-    async def process_exam(self, owner_id: str, exam_id: str) -> None:
+    async def process_exam(self, owner_id: str, exam_id: str) -> bool:
         profile = await self.profiles.get_or_create_demo(owner_id)
         exam = await self.exams.get(profile.id, exam_id)
         if not exam or exam.analysis_status == "completed":
-            return
+            return False
         profile_id = profile.id
-        # Persist analysis input before releasing the request transaction.
-        now = datetime.now(timezone.utc)
-        claimed = await self.session.execute(update(Exam).where(Exam.id == exam_id,
-            or_(Exam.analysis_status.in_(['pending','failed']),
-                and_(Exam.analysis_status=='running', Exam.updated_at < now-timedelta(minutes=5))))
-            .values(analysis_status='running',analysis_attempts=Exam.analysis_attempts+1,updated_at=now))
+        max_attempts = max(1, settings.analysis_max_attempts)
+        timeout = timedelta(minutes=settings.analysis_running_timeout_minutes)
+        effective_cycle = self._effective_cycle_attempts_expr()
+        # End the read transaction before atomic claim to prevent SQLite SHARED->RESERVED upgrade deadlocks.
         await self.session.commit()
-        if claimed.rowcount != 1:
-            return
-        await self.session.refresh(exam)
+        claimed_rowcount = 0
+        started_at = datetime.now(timezone.utc)
+        for lock_retry in range(4):
+            started_at = datetime.now(timezone.utc)
+            stale_cutoff = started_at - timeout
+            try:
+                claimed = await self.session.execute(
+                    update(Exam)
+                    .where(
+                        Exam.id == exam_id,
+                        Exam.profile_id == profile_id,
+                        effective_cycle < max_attempts,
+                        or_(
+                            Exam.analysis_status.in_(["pending", "failed"]),
+                            and_(Exam.analysis_status == "running", Exam.updated_at < stale_cutoff),
+                        ),
+                    )
+                    .values(
+                        analysis_status="running",
+                        analysis_error=None,
+                        analysis_attempts=Exam.analysis_attempts + 1,
+                        analysis_cycle_attempts=effective_cycle + 1,
+                        analysis_started_at=started_at,
+                        analysis_finished_at=None,
+                        analysis_duration_ms=None,
+                        updated_at=started_at,
+                    )
+                    .execution_options(synchronize_session=False)
+                )
+                await self.session.commit()
+                claimed_rowcount = claimed.rowcount or 0
+                break
+            except OperationalError as exc:
+                await self.session.rollback()
+                if not self._is_sqlite_locked(exc) or lock_retry == 3:
+                    raise
+                await asyncio.sleep(0.02 * (lock_retry + 1))
+        if claimed_rowcount != 1:
+            return False
+
+        self.session.expire_all()
+        profile = await self.session.get(StudentProfile, profile_id)
+        exam = await self.exams.get(profile_id, exam_id)
+        if not profile or not exam:
+            return False
         revision = exam.revision
         attempt = exam.analysis_attempts
+        cycle_attempt = exam.analysis_cycle_attempts
+        started_perf = perf_counter()
+        self._last_analysis_run_id = None
+        error_type: str | None = None
+        error_detail: str | None = None
+        analysis_run_id: str | None = None
         try:
             if not profile.student_name or not profile.junior_school:
                 raise ValueError("请先补充孩子称呼和所在初中，再重试分析")
             exams = await self.exams.list(profile.id)
             await self._analyze_exam(profile, exam, exams, publish_report=True)
-            status, error = 'completed', None
-        except Exception:
+            status, error = "completed", None
+            analysis_run_id = self._last_analysis_run_id
+        except Exception as exc:
             await self.session.rollback()
-            status, error = 'failed', '成绩已保存，分析暂未完成，请重试'
-        saved = await self.session.execute(update(Exam).where(
-            Exam.id == exam_id, Exam.profile_id == profile_id, Exam.revision == revision,
-            Exam.analysis_attempts == attempt, Exam.analysis_status == 'running',
-        ).values(analysis_status=status, analysis_error=error, updated_at=datetime.now(timezone.utc)))
+            status = "failed"
+            error, error_type, error_detail = self._format_analysis_error(exc)
+
+        finished_at = datetime.now(timezone.utc)
+        duration_ms = max(0, round((perf_counter() - started_perf) * 1000))
+        saved = await self.session.execute(
+            update(Exam)
+            .where(
+                Exam.id == exam_id,
+                Exam.profile_id == profile_id,
+                Exam.revision == revision,
+                Exam.analysis_attempts == attempt,
+                Exam.analysis_status == "running",
+            )
+            .values(
+                analysis_status=status,
+                analysis_error=error,
+                analysis_cycle_attempts=0 if status == "completed" else cycle_attempt,
+                analysis_finished_at=finished_at,
+                analysis_duration_ms=duration_ms,
+                updated_at=finished_at,
+            )
+            .execution_options(synchronize_session=False)
+        )
         if saved.rowcount != 1:
             await self.session.rollback()
-            return
+            return False
         from app.services.usage_service import record_usage
-        await record_usage(self.session,provider='internal',operation='analysis_complete' if status=='completed' else 'analysis_failure',
-            owner_id=owner_id,metadata={'exam_id':exam_id,'revision':revision})
+        await record_usage(
+            self.session,
+            provider="internal",
+            operation="analysis_complete" if status == "completed" else "analysis_failure",
+            status="succeeded" if status == "completed" else "failed",
+            owner_id=owner_id,
+            metadata={
+                "exam_id": exam_id,
+                "revision": revision,
+                "attempt": attempt,
+                "cycle_attempt": cycle_attempt,
+                "started_at": started_at.isoformat(),
+                "finished_at": finished_at.isoformat(),
+                "duration_ms": duration_ms,
+                "analysis_run_id": analysis_run_id,
+                "error_type": error_type,
+                "error_message": error_detail,
+                "external_calls": 0,
+            },
+        )
         await self.session.commit()
+        return True
+
+    async def request_retry(self, owner_id: str, exam_id: str) -> tuple[ExamRead, bool]:
+        profile = await self.profiles.get_or_create_demo(owner_id)
+        exam = await self.exams.get(profile.id, exam_id)
+        if not exam:
+            raise HTTPException(status_code=404, detail="未找到这次成绩")
+        if exam.analysis_status == "completed":
+            return ExamRead.model_validate(exam), False
+        now = datetime.now(timezone.utc)
+        if exam.analysis_status == "running" and not self._is_running_stale(exam, now):
+            return ExamRead.model_validate(exam), False
+        max_attempts = max(1, settings.analysis_max_attempts)
+        effective_cycle = self._effective_cycle_attempts(exam)
+        if effective_cycle >= max_attempts:
+            if exam.analysis_status == "running":
+                await self._mark_stale_exhausted(exam, owner_id, now, max_attempts)
+                await self.session.commit()
+            raise HTTPException(
+                status_code=409,
+                detail=f"已达到本次分析允许的最大重试次数（{max_attempts}次），请核对成绩或档案信息后修改保存",
+            )
+        if exam.analysis_status == "pending":
+            return ExamRead.model_validate(exam), True
+        stale_cutoff = now - timedelta(minutes=settings.analysis_running_timeout_minutes)
+        effective_expr = self._effective_cycle_attempts_expr()
+        profile_id = profile.id
+        await self.session.commit()
+        updated = await self.session.execute(
+            update(Exam)
+            .where(
+                Exam.id == exam_id,
+                Exam.profile_id == profile_id,
+                effective_expr < max_attempts,
+                or_(
+                    Exam.analysis_status == "failed",
+                    and_(Exam.analysis_status == "running", Exam.updated_at < stale_cutoff),
+                ),
+            )
+            .values(
+                analysis_status="pending",
+                analysis_cycle_attempts=effective_expr,
+                updated_at=now,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        await self.session.commit()
+        self.session.expire_all()
+        refreshed = await self.exams.get(profile_id, exam_id)
+        return ExamRead.model_validate(refreshed or exam), (updated.rowcount or 0) == 1
+
+    async def request_refresh(self, owner_id: str, exam_id: str | None = None) -> dict:
+        profile = await self.profiles.get_or_create_demo(owner_id)
+        if exam_id:
+            exam = await self.exams.get(profile.id, exam_id)
+            if not exam:
+                raise HTTPException(404, "未找到这次成绩")
+        else:
+            exams = await self.exams.list(profile.id)
+            if not exams:
+                return {"scheduled": False}
+            exam = exams[0]
+            if exam.comparison_mode == "special":
+                exam = next((item for item in exams if item.comparison_mode == "standard"), exam)
+        now = datetime.now(timezone.utc)
+        if exam.analysis_status == "pending" or (
+            exam.analysis_status == "running" and not self._is_running_stale(exam, now)
+        ):
+            return {
+                "scheduled": False,
+                "exam_id": exam.id,
+                "analysis_status": exam.analysis_status,
+                "reason": "already_in_progress",
+            }
+        max_attempts = max(1, settings.analysis_max_attempts)
+        effective_cycle = self._effective_cycle_attempts(exam)
+        if exam.analysis_status in ("failed", "running") and effective_cycle >= max_attempts:
+            if exam.analysis_status == "running":
+                await self._mark_stale_exhausted(exam, owner_id, now, max_attempts)
+                await self.session.commit()
+            return {
+                "scheduled": False,
+                "exam_id": exam.id,
+                "analysis_status": "failed",
+                "reason": "max_attempts_reached",
+            }
+        stale_cutoff = now - timedelta(minutes=settings.analysis_running_timeout_minutes)
+        effective_expr = self._effective_cycle_attempts_expr()
+        target_exam_id = exam.id
+        profile_id = profile.id
+        await self.session.commit()
+        for lock_retry in range(4):
+            try:
+                updated = await self.session.execute(
+                    update(Exam)
+                    .where(
+                        Exam.id == target_exam_id,
+                        Exam.profile_id == profile_id,
+                        or_(
+                            Exam.analysis_status == "completed",
+                            and_(Exam.analysis_status == "failed", effective_expr < max_attempts),
+                            and_(
+                                Exam.analysis_status == "running",
+                                Exam.updated_at < stale_cutoff,
+                                effective_expr < max_attempts,
+                            ),
+                        ),
+                    )
+                    .values(
+                        analysis_status="pending",
+                        analysis_error=case((Exam.analysis_status == "completed", None), else_=Exam.analysis_error),
+                        analysis_cycle_attempts=case(
+                            (Exam.analysis_status == "completed", 0),
+                            else_=effective_expr,
+                        ),
+                        updated_at=now,
+                    )
+                    .execution_options(synchronize_session=False)
+                )
+                await self.session.commit()
+                if (updated.rowcount or 0) == 1:
+                    return {"scheduled": True, "exam_id": target_exam_id, "analysis_status": "pending"}
+                return {
+                    "scheduled": False,
+                    "exam_id": target_exam_id,
+                    "reason": "already_in_progress",
+                }
+            except OperationalError as exc:
+                await self.session.rollback()
+                if not self._is_sqlite_locked(exc) or lock_retry == 3:
+                    raise
+                await asyncio.sleep(0.02 * (lock_retry + 1))
+        return {"scheduled": False, "exam_id": target_exam_id, "reason": "already_in_progress"}
+
+    async def _mark_stale_exhausted(
+        self, exam: Exam, owner_id: str, now: datetime, max_attempts: int
+    ) -> bool:
+        stale_cutoff = now - timedelta(minutes=settings.analysis_running_timeout_minutes)
+        effective_cycle = self._effective_cycle_attempts(exam)
+        started_at = self._as_utc(exam.analysis_started_at or exam.updated_at) or now
+        duration_ms = max(0, round((now - started_at).total_seconds() * 1000))
+        error_msg = f"分析任务超时且已达最大重试次数（{max_attempts}次）"
+        updated = await self.session.execute(
+            update(Exam)
+            .where(
+                Exam.id == exam.id,
+                Exam.analysis_status == "running",
+                Exam.updated_at < stale_cutoff,
+            )
+            .values(
+                analysis_status="failed",
+                analysis_error=error_msg,
+                analysis_cycle_attempts=effective_cycle,
+                analysis_finished_at=now,
+                analysis_duration_ms=duration_ms,
+                updated_at=now,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        if (updated.rowcount or 0) != 1:
+            return False
+        from app.services.usage_service import record_usage
+        await record_usage(
+            self.session,
+            provider="internal",
+            operation="analysis_failure",
+            status="failed",
+            owner_id=owner_id,
+            metadata={
+                "exam_id": exam.id,
+                "revision": exam.revision,
+                "attempt": exam.analysis_attempts,
+                "cycle_attempt": effective_cycle,
+                "started_at": started_at.isoformat(),
+                "finished_at": now.isoformat(),
+                "duration_ms": duration_ms,
+                "analysis_run_id": None,
+                "error_type": "TimeoutError",
+                "error_message": error_msg,
+                "external_calls": 0,
+            },
+        )
+        return True
+
+    async def recover_stale_running_exams(self) -> dict[str, int]:
+        now = datetime.now(timezone.utc)
+        stale_cutoff = now - timedelta(minutes=settings.analysis_running_timeout_minutes)
+        max_attempts = max(1, settings.analysis_max_attempts)
+        effective_expr = self._effective_cycle_attempts_expr()
+
+        exhausted_rows = list(
+            await self.session.execute(
+                select(Exam, StudentProfile.owner_id)
+                .join(StudentProfile, Exam.profile_id == StudentProfile.id)
+                .where(
+                    Exam.analysis_status == "running",
+                    Exam.updated_at < stale_cutoff,
+                    effective_expr >= max_attempts,
+                )
+            )
+        )
+        exhausted = 0
+        for exam, owner_id in exhausted_rows:
+            if await self._mark_stale_exhausted(exam, owner_id, now, max_attempts):
+                exhausted += 1
+
+        recovered_result = await self.session.execute(
+            update(Exam)
+            .where(
+                Exam.analysis_status == "running",
+                Exam.updated_at < stale_cutoff,
+                effective_expr < max_attempts,
+            )
+            .values(
+                analysis_status="pending",
+                analysis_error="分析任务超时，已自动恢复待重试",
+                analysis_cycle_attempts=effective_expr,
+                updated_at=now,
+            )
+            .execution_options(synchronize_session=False)
+        )
+        recovered = recovered_result.rowcount or 0
+        await self.session.commit()
+        return {"recovered": recovered, "exhausted": exhausted}
 
     async def update_exam(self, owner_id: str, exam_id: str, payload: ExamCreate) -> ExamRead:
         profile = await self.profiles.get_or_create_demo(owner_id)
@@ -718,6 +1118,7 @@ class StudentService:
             await self._validate_subject_total(profile, payload)
         from_date = min(exam.exam_date, payload.exam_date)
         exam = await self.exams.update(exam, {**values, 'analysis_status': 'pending', 'analysis_error': None,
+                                               'analysis_cycle_attempts': 0,
                                                'revision': exam.revision + 1, 'updated_at': datetime.now(timezone.utc)})
         await self._record_exam_save(owner_id, exam)
         await self._invalidate_following_exams(profile.id, from_date, exam.id)
@@ -764,7 +1165,13 @@ class StudentService:
             await self.session.execute(update(Exam).where(
                 Exam.profile_id == profile.id, Exam.id.in_(affected_exam_ids),
                 Exam.exam_date < exam.exam_date,
-            ).values(analysis_status='pending', analysis_error=None, updated_at=datetime.now(timezone.utc)))
+            ).values(
+                analysis_status='pending',
+                analysis_error=None,
+                analysis_cycle_attempts=0,
+                revision=Exam.revision + 1,
+                updated_at=datetime.now(timezone.utc),
+            ))
         if report_ids:
             await self.session.execute(delete(StudentReport).where(StudentReport.id.in_(report_ids)))
         if run_ids:

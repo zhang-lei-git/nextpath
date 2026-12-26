@@ -216,7 +216,10 @@ async def operations_health(_:str=Depends(current_data_admin),session:AsyncSessi
     age=(now-datetime.fromtimestamp(heartbeat.stat().st_mtime,timezone.utc)).total_seconds() if heartbeat.exists() else None
     pending=await session.scalar(select(func.count(Exam.id)).where(Exam.analysis_status=='pending'))
     failed=await session.scalar(select(func.count(Exam.id)).where(Exam.analysis_status=='failed'))
-    stale=await session.scalar(select(func.count(Exam.id)).where(Exam.analysis_status=='running',Exam.updated_at<now-timedelta(minutes=5)))
+    stale=await session.scalar(select(func.count(Exam.id)).where(
+        Exam.analysis_status=='running',
+        Exam.updated_at<now-timedelta(minutes=settings.analysis_running_timeout_minutes),
+    ))
     return dict(scheduler_heartbeat_age_seconds=round(age) if age is not None else None,
         scheduler_status='ok' if age is not None and age<180 else 'stale',
         analysis_pending=pending,analysis_failed=failed,analysis_stale=stale,

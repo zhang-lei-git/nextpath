@@ -45,8 +45,8 @@ async def create_exam(
     owner_id: str = Depends(current_owner_id),
     session: AsyncSession = Depends(get_session),
 ) -> ExamRead:
-    result = await StudentService(session).create_exam(owner_id, payload)
-    if result.analysis_status != 'completed':
+    result, created = await StudentService(session).create_exam_with_dedup(owner_id, payload)
+    if created and result.analysis_status != 'completed':
         background_tasks.add_task(analyze_saved_exam, owner_id, result.id)
     return result
 
@@ -103,7 +103,7 @@ async def delete_exam(
 async def retry_analysis(exam_id: str, background_tasks: BackgroundTasks,
     owner_id: str = Depends(current_owner_id), session: AsyncSession = Depends(get_session)):
     service = StudentService(session)
-    result = await service.get_exam(owner_id, exam_id)
-    if result.analysis_status != 'completed':
+    result, should_schedule = await service.request_retry(owner_id, exam_id)
+    if should_schedule:
         background_tasks.add_task(analyze_saved_exam, owner_id, exam_id)
     return result
