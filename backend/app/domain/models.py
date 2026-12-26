@@ -2,11 +2,9 @@ from datetime import date, datetime
 from uuid import uuid4
 
 from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
 
-
-class Base(DeclarativeBase):
-    pass
+from app.domain.base import Base
 
 
 class StudentProfile(Base):
@@ -450,3 +448,7 @@ class CalibrationDataset(Base):
     created_by: Mapped[str] = mapped_column(String(64))
     note: Mapped[str] = mapped_column(String(2000))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# Re-export P1-1 two-layer admission evidence models so Base.metadata always registers them.
+from app.domain.evidence_models import CalibratedAdmissionFact, RawAdmissionEvidence  # noqa: E402, F401
