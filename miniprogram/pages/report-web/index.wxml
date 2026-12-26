@@ -20,6 +20,14 @@
     <view class="hero-label">一页结论</view>
     <view class="hero-target">{{report.content.preview.scope || report.content.target}}</view>
     <view class="hero-school">目标：{{report.content.target}} · {{report.content.junior_school}}</view>
+    <view class="caliber-tags" wx:if="{{report.content.confidence_guardrails && report.content.confidence_guardrails.target_guardrail && report.content.confidence_guardrails.target_guardrail.caliber_tags && report.content.confidence_guardrails.target_guardrail.caliber_tags.tags.length}}">
+      <text class="caliber-tag" wx:for="{{report.content.confidence_guardrails.target_guardrail.caliber_tags.tags}}" wx:key="*this">{{item}}</text>
+    </view>
+    <view class="hero-school" wx:if="{{report.content.confidence_guardrails && report.content.confidence_guardrails.target_guardrail && report.content.confidence_guardrails.target_guardrail.evidence_disclosure && report.content.confidence_guardrails.target_guardrail.evidence_disclosure.summary}}">{{report.content.confidence_guardrails.target_guardrail.evidence_disclosure.summary}}</view>
+    <view class="guardrail-banner" wx:if="{{report.content.confidence_guardrails && report.content.confidence_guardrails.target_guardrail && report.content.confidence_guardrails.target_guardrail.safety_guardrail_warning}}">
+      <view class="guardrail-banner-title">目标校保底护栏提醒</view>
+      <view>{{report.content.confidence_guardrails.target_guardrail.safety_guardrail_warning}}</view>
+    </view>
     <view class="hero-verdict" wx:if="{{report.content.verdict}}">{{report.content.verdict}}</view>
   </view>
 
@@ -44,7 +52,11 @@
   </view>
 
   <view class="section-title" wx:if="{{report.content.outcomes.length}}">中考预估与学校范围</view>
-  <view class="guardrail-banner" wx:if="{{report.content.safety_guardrail_warning}}">
+  <view class="guardrail-banner" wx:if="{{report.content.guardrail_warnings && report.content.guardrail_warnings.length}}">
+    <view class="guardrail-banner-title">保底护栏提醒</view>
+    <view wx:for="{{report.content.guardrail_warnings}}" wx:key="*this">{{item}}</view>
+  </view>
+  <view class="guardrail-banner" wx:elif="{{report.content.safety_guardrail_warning}}">
     <view class="guardrail-banner-title">保底护栏提醒</view>
     <view>{{report.content.safety_guardrail_warning}}</view>
   </view>
@@ -54,7 +66,18 @@
       <view class="outcome-score">{{item.score}}</view>
       <view class="outcome-rank">{{item.rank}}</view>
       <block wx:if="{{item.position_available !== false}}">
-        <view class="tier-row" wx:for="{{item.groups}}" wx:for-item="group" wx:key="key"><text>{{group.label}}</text><view><text wx:for="{{group.schools}}" wx:for-item="school" wx:key="*this">{{school}} </text><text wx:if="{{!group.schools.length}}">{{group.key === 'safe' ? '现有资料下，暂无满足高确定性门槛的保底校' : '暂无符合条件的学校'}}</text></view></view>
+        <view class="tier-row" wx:for="{{item.groups}}" wx:for-item="group" wx:key="key">
+          <text>{{group.label}}</text>
+          <view>
+            <view wx:for="{{group.schools}}" wx:for-item="school" wx:key="*this">
+              <text>{{school}}</text>
+              <view class="caliber-tags" wx:if="{{item.school_guardrails && item.school_guardrails[school] && item.school_guardrails[school].caliber_tags && item.school_guardrails[school].caliber_tags.tags.length}}">
+                <text class="caliber-tag" wx:for="{{item.school_guardrails[school].caliber_tags.tags}}" wx:for-item="tag" wx:key="*this">{{tag}}</text>
+              </view>
+            </view>
+            <text wx:if="{{!group.schools.length}}">{{group.key === 'safe' ? '现有资料下，暂无满足高确定性门槛的保底校' : '暂无符合条件的学校'}}</text>
+          </view>
+        </view>
       </block>
       <view class="guardrail-banner" wx:if="{{item.safety_guardrail_warning}}">{{item.safety_guardrail_warning}}</view>
       <view class="outcome-target" wx:if="{{item.target}}">{{item.target}}</view>

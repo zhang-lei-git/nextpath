@@ -400,6 +400,7 @@ class StudentService:
                 from app.services.evidence_calibration.guardrails import (
                     CalibratedFactGuardrailResolver,
                     apply_forecast_guardrails,
+                    resolve_full_mark_for_year,
                 )
                 guardrail_school_names: set[str] = set()
                 for scenario in (forecast.current_snapshot, forecast.reasonable_projection, *(forecast.exam_outcomes or [])):
@@ -410,34 +411,51 @@ class StudentService:
                     guardrail_school_names.update(scenario.representative_schools or [])
                 if forecast.target_comparison and forecast.target_comparison.school:
                     guardrail_school_names.add(forecast.target_comparison.school)
+                guardrail_region = profile.admission_region or profile.city
                 calibrated_map = await CalibratedFactGuardrailResolver(self.session).load_for_schools(
                     school_names=guardrail_school_names,
-                    region=profile.admission_region or profile.city,
+                    region=guardrail_region,
                     max_reference_year=profile.cohort_year,
                 )
                 display_limit = max(1, int(combined_parameters.get('school_tier_display_limit', 3)))
+                fallback_year = forecast.reference_year or (profile.cohort_year - 1)
                 apply_forecast_guardrails(
                     forecast,
                     calibrated_map,
-                    fallback_year=forecast.reference_year or (profile.cohort_year - 1),
-                    fallback_full_mark=(
-                        (forecast.reasonable_projection.total_full_mark if forecast.reasonable_projection else None)
-                        or exam.total_full_mark
+                    region=guardrail_region,
+                    fallback_year=fallback_year,
+                    fallback_full_mark=resolve_full_mark_for_year(
+                        fallback_year,
+                        guardrail_region,
+                        explicit_full_mark=(
+                            (forecast.reasonable_projection.total_full_mark if forecast.reasonable_projection else None)
+                            or exam.total_full_mark
+                        ),
                     ),
                     display_limit=display_limit,
                 )
-                if (
-                    forecast.target_comparison
-                    and forecast.target_comparison.confidence_grade == 'D_low_lead'
-                ):
-                    report = report.model_copy(
-                        update={
-                            'target_summary': (
-                                f"已记录目标 {forecast.target_comparison.school}。"
-                                "该校有效独立样本不足，暂未纳入录取匹配计算，请勿据此安排保底志愿。"
+                if forecast.target_comparison:
+                    target_comp = forecast.target_comparison
+                    if target_comp.confidence_grade == 'D_low_lead':
+                        report = report.model_copy(
+                            update={
+                                'target_summary': (
+                                    f"已记录目标 {target_comp.school}。"
+                                    "该校有效独立样本不足，暂未纳入录取匹配计算，请勿据此安排保底志愿。"
+                                )
+                            }
+                        )
+                    elif not target_comp.safety_anchor_eligible:
+                        updated_summary = report.target_summary.replace(
+                            '目标关系为“稳妥”',
+                            f'目标关系为“{target_comp.risk}”',
+                        ).replace('稳妥', target_comp.risk)
+                        if target_comp.safety_guardrail_warning and '严防滑档' not in updated_summary:
+                            updated_summary = (
+                                f"{updated_summary}（{target_comp.confidence_label}，"
+                                "未达到高确定性保底门槛，建议追加至少 1 所历史位次稳定的高确定性保底校，严防滑档。）"
                             )
-                        }
-                    )
+                        report = report.model_copy(update={'target_summary': updated_summary})
             if not record_result:
                 return forecast, report
             change = await self._change_summary(profile, exam, exams, forecast) if publish_report else None

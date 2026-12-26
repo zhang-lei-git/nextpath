@@ -127,8 +127,17 @@ function renderSchool(report) {
   const gapNotes=[entrance.cityGapLabel, entrance.schoolGapLabel].filter(Boolean).map((note,index)=>`<span class="gap-note${index ? ' amber' : ''}">${escapeHtml(note)}</span>`).join('&nbsp;');
   const scaleNote=entrance.note ? `<p class="small muted" style="margin:12px 4px 0">${escapeHtml(entrance.note)}</p>` : '';
   const positionPanel=report.school.position ? renderPositionPanel(report.school.position) : `<h3>${escapeHtml(report.school.entranceTitle || `${report.meta.year} 入口位置`)}</h3><div class="entrance-scale" aria-label="招生政策与当前位置参照"><div class="entrance-line"></div>${marker('city', entrance.cityLine, entrance.cityLabel)}${marker('school', entrance.schoolLine, entrance.schoolLabel, '约')}${marker('student', entrance.studentScore, entrance.studentLabel || '学生')}</div>${gapNotes}${scaleNote}`;
+  const targetGuardrail = report.confidence_guardrails?.target_guardrail;
+  const targetTags = targetGuardrail?.caliber_tags?.tags;
+  const targetCaliberHtml = targetGuardrail && Array.isArray(targetTags) && targetTags.length
+    ? `<div class="panel" style="margin-top:16px"><h3>目标校口径与置信度</h3><p style="margin:6px 0"><strong>${escapeHtml(targetGuardrail.school || report.meta.targetLabel)}</strong>（${targetTags.map(escapeHtml).join(' · ')}）</p>${targetGuardrail.evidence_disclosure?.summary ? `<p class="small muted" style="margin:6px 0 0">${escapeHtml(targetGuardrail.evidence_disclosure.summary)}</p>` : ''}</div>`
+    : '';
+  const targetWarningHtml = targetGuardrail?.safety_guardrail_warning
+    ? `<div class="panel amber" style="margin-top:14px"><strong>目标校保底护栏提醒</strong><p style="margin:6px 0 0">${escapeHtml(targetGuardrail.safety_guardrail_warning)}</p></div>`
+    : '';
   return `<section id="school">${sectionHead('04','学校',report.school.title,report.school.lead)}<div class="two-col"><div class="panel">${positionPanel}</div>
     <div class="panel blue"><h3>${escapeHtml(report.school.environmentTitle || '学校培养环境')}</h3>${rich(report.school.environmentHtml)}</div></div>
+    ${targetCaliberHtml}${targetWarningHtml}
     ${evidence ? `<div class="evidence-list" style="margin-top:22px">${evidence}</div>` : ''}<div class="panel amber" style="margin-top:18px"><h3>${escapeHtml(report.school.interpretationTitle || '当前关注')}</h3><p style="margin-bottom:0">${rich(report.school.interpretationHtml)}</p></div><div class="takeaway"><span>${rich(report.school.takeawayHtml)}</span></div></section>`;
 }
 
@@ -163,8 +172,17 @@ function renderBody(report) {
       ? `${escapeHtml(school)}（${tags.map(escapeHtml).join(' · ')}）`
       : escapeHtml(school);
   };
-  const guardrailBanner = report.confidence_guardrails?.safety_guardrail_warning
-    ? `<div class="panel amber" style="margin-bottom:16px"><strong>保底护栏提醒</strong><p style="margin:6px 0 0">${escapeHtml(report.confidence_guardrails.safety_guardrail_warning)}</p></div>`
+  const uniqueWarnings = [];
+  for (const w of [
+    ...(report.confidence_guardrails?.warnings || []),
+    ...(report.confidence_guardrails?.summary?.warnings || []),
+    report.confidence_guardrails?.safety_guardrail_warning,
+    report.confidence_guardrails?.target_guardrail?.safety_guardrail_warning,
+  ]) {
+    if (w && !uniqueWarnings.includes(w)) uniqueWarnings.push(w);
+  }
+  const guardrailBanner = uniqueWarnings.length
+    ? `<div class="panel amber" style="margin-bottom:16px"><strong>保底护栏提醒</strong>${uniqueWarnings.map(w => `<p style="margin:6px 0 0">${escapeHtml(w)}</p>`).join('')}</div>`
     : '';
   const groups=(report.outcomes || []).map(item=>`<div class="panel"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.score)} · ${escapeHtml(item.rank)}</p>${(item.groups || []).map(group=>`<p><strong>${escapeHtml(group.label)}</strong> ${(group.schools || []).map(school => formatSchoolWithTags(school, item.school_guardrails)).join('、') || (group.key === 'safe' ? '现有资料下，暂无满足高确定性门槛的保底锚点' : '暂无符合条件的学校')}</p>`).join('')}${item.safety_guardrail_warning ? `<p class="small muted" style="margin-top:8px">${escapeHtml(item.safety_guardrail_warning)}</p>` : ''}</div>`).join('');
   return `<div class="report">${renderHero(report)}${renderGlance(report)}${renderNav(report)}<main>${groups?`<section><h2>本次学校建议</h2>${guardrailBanner}<div class="two-col">${groups}</div></section>`:''}${renderConclusion(report)}${renderData(report)}${renderSubjects(report)}${renderSchool(report)}${renderPath(report)}${renderAction(report)}${renderDecisions(report)}</main><footer class="footer">${escapeHtml(report.footer)}</footer></div>`;

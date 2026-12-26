@@ -105,8 +105,8 @@
             </view>
           </view>
         </view>
-        <view class="guardrail-banner" style="margin:0 20rpx 16rpx;" wx:if="{{result.safetyGuardrailWarning}}">{{result.safetyGuardrailWarning}}</view>
         <view class="result-unavailable" wx:else>{{result.scenario.school_discovery_message || '这组成绩暂缺可换算的区域位次，冲稳保暂无法判断。'}}</view>
+        <view class="guardrail-banner" style="margin:0 20rpx 16rpx;" wx:if="{{result.safetyGuardrailWarning}}">{{result.safetyGuardrailWarning}}</view>
         <view class="result-unavailable" wx:if="{{result.groups.length && !result.count && result.scenario.representative_schools.length}}">
           <view>位次区间有重叠，可先关注</view>
           <button class="school-row" wx:for="{{result.scenario.representative_schools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="{{result.key}}" bindtap="openSchool"><text>{{school}}</text><text class="home-chevron">›</text></button>

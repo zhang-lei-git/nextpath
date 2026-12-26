@@ -22,6 +22,7 @@ from app.services.evidence_calibration.schemas import (
     EffectiveStatus,
     MetricType,
 )
+from app.services.scoring_scheme import scoring_scheme_for_region
 
 DisplayValueMode = Literal[
     "exact",
@@ -162,10 +163,27 @@ def _format_full_mark_label(full_mark: float | None) -> str:
 def _format_admission_type(admission_type: str | None) -> str:
     cleaned = (admission_type or "").strip()
     if not cleaned or cleaned in ("未知", "历史参考", "历史录取参考"):
-        return "统招" if cleaned == "统招参考" else "路径待核实"
+        return "路径待核实"
     if cleaned == "统招参考":
         return "统招"
     return cleaned
+
+
+def resolve_full_mark_for_year(
+    reference_year: int | None,
+    region: str | None = None,
+    *,
+    explicit_full_mark: float | None = None,
+) -> float | None:
+    """Resolve the scoring full mark consistent with `reference_year` (e.g. Xi'an 2025->820, 2026+->640)."""
+    if reference_year is not None:
+        normalized_region = "西安城六区" if region in (None, "", "西安", "西安城六区") else region
+        scheme = scoring_scheme_for_region(normalized_region, reference_year)
+        if scheme is not None:
+            return float(scheme.total_full_mark)
+    if explicit_full_mark is not None and explicit_full_mark > 0:
+        return float(explicit_full_mark)
+    return None
 
 
 def _format_rank_range_text(low: int | None, high: int | None) -> str | None:
@@ -250,6 +268,7 @@ def build_school_guardrail(
     school_name: str,
     school_code: str | None = None,
     campus: str | None = None,
+    region: str | None = None,
     fallback_year: int | None = None,
     fallback_admission_type: str | None = None,
     fallback_full_mark: float | None = None,
@@ -257,10 +276,15 @@ def build_school_guardrail(
 ) -> SchoolGuardrailView:
     """Convert an optional `CalibratedAdmissionFact` into a parent-facing guardrail view."""
     if fact is None:
+        resolved_full_mark = resolve_full_mark_for_year(
+            fallback_year,
+            region,
+            explicit_full_mark=fallback_full_mark,
+        )
         caliber = _build_caliber_tags(
             reference_year=fallback_year,
             admission_type=fallback_admission_type,
-            score_full_mark=fallback_full_mark,
+            score_full_mark=resolved_full_mark,
             confidence_grade=None,
             confidence_label=UNCALIBRATED_CONFIDENCE_LABEL,
         )
@@ -275,7 +299,7 @@ def build_school_guardrail(
             label=UNCALIBRATED_CONFIDENCE_LABEL,
             reference_year=fallback_year,
             admission_type=caliber.admission_type,
-            score_full_mark=fallback_full_mark,
+            score_full_mark=resolved_full_mark,
             summary="暂无已校准事实记录，当前仅基于历史公开资料参考，请以学校招办当年公告为准。",
         )
         return SchoolGuardrailView(
@@ -285,7 +309,7 @@ def build_school_guardrail(
             calibrated=False,
             reference_year=fallback_year,
             admission_type=caliber.admission_type,
-            score_full_mark=fallback_full_mark,
+            score_full_mark=resolved_full_mark,
             confidence_grade=None,
             confidence_label=UNCALIBRATED_CONFIDENCE_LABEL,
             display_value_mode="uncalibrated",
@@ -299,7 +323,11 @@ def build_school_guardrail(
 
     effective_status = fact.effective_status or EffectiveStatus.ACTIVE.value
     grade = fact.confidence_grade or ConfidenceGrade.D_LOW_LEAD.value
-    if effective_status == EffectiveStatus.FROZEN_ANOMALY.value:
+    non_live_status = effective_status in (
+        EffectiveStatus.FROZEN_ANOMALY.value,
+        EffectiveStatus.SUPERSEDED.value,
+    )
+    if non_live_status:
         grade = ConfidenceGrade.D_LOW_LEAD.value
 
     label = CONFIDENCE_GRADE_LABELS.get(grade, CONFIDENCE_GRADE_LABELS[ConfidenceGrade.D_LOW_LEAD.value])
@@ -308,14 +336,14 @@ def build_school_guardrail(
     can_enter = bool(
         fact.can_enter_prediction_model
         and grade != ConfidenceGrade.D_LOW_LEAD.value
-        and effective_status != EffectiveStatus.FROZEN_ANOMALY.value
+        and not non_live_status
     )
     ranking_excluded = not can_enter
     safety_eligible = bool(
         fact.can_serve_as_safety_anchor
         and can_enter
         and grade in (ConfidenceGrade.A_OFFICIAL.value, ConfidenceGrade.B_HIGH.value)
-        and effective_status != EffectiveStatus.FROZEN_ANOMALY.value
+        and not non_live_status
     )
 
     conditions = dict(fact.applicability_conditions_json or {})
@@ -326,7 +354,15 @@ def build_school_guardrail(
         or ("教育考试院/学校官方发布" if grade == ConfidenceGrade.A_OFFICIAL.value else None)
     )
     admission_type_str = fact.admission_type or fallback_admission_type or AdmissionType.GENERAL.value
-    score_full_mark = fact.score_full_mark if fact.score_full_mark is not None else fallback_full_mark
+    score_full_mark = (
+        fact.score_full_mark
+        if fact.score_full_mark is not None
+        else resolve_full_mark_for_year(
+            fact.reference_year,
+            fact.admission_unit or fact.city or region,
+            explicit_full_mark=fallback_full_mark,
+        )
+    )
     caliber = _build_caliber_tags(
         reference_year=fact.reference_year,
         admission_type=admission_type_str,
@@ -410,8 +446,13 @@ def build_school_guardrail(
                 display_score_text = f"{_format_number(lo_adj)}–{_format_number(hi_adj)} 分（区间参考）"
             else:
                 display_score_text = f"{_format_number(lo)}–{_format_number(hi)} 分（区间参考）"
-        display_rank_range = rank_pair
-        display_rank_text = _format_rank_range_text(rank_pair[0], rank_pair[1]) if rank_pair else None
+        # Strict C-grade rule: interval ONLY for both score and rank (never expose single-point exact rank).
+        if rank_pair is not None and rank_pair[0] < rank_pair[1]:
+            display_rank_range = rank_pair
+            display_rank_text = _format_rank_range_text(rank_pair[0], rank_pair[1])
+        else:
+            display_rank_range = None
+            display_rank_text = None
         neff = round(float(fact.effective_independent_samples or 0.0), 1)
         platforms = int(fact.independent_platform_count or 0)
         disclosure_summary = (
@@ -601,6 +642,7 @@ def _apply_scenario_guardrails(
     scenario,
     calibrated_by_school: Mapping[str, CalibratedAdmissionFact],
     *,
+    region: str | None = None,
     fallback_year: int | None,
     fallback_full_mark: float | None,
     display_limit: int = 3,
@@ -638,6 +680,7 @@ def _apply_scenario_guardrails(
         return build_school_guardrail(
             fact,
             school_name=name,
+            region=region,
             fallback_year=fallback_year,
             fallback_admission_type=AdmissionType.GENERAL.value,
             fallback_full_mark=fallback_full_mark,
@@ -805,13 +848,18 @@ def apply_forecast_guardrails(
     forecast,
     calibrated_by_school: Mapping[str, CalibratedAdmissionFact],
     *,
+    region: str | None = None,
     fallback_year: int | None = None,
     fallback_full_mark: float | None = None,
     display_limit: int = 3,
 ):
     """Apply P1-3 confidence grading, D-grade exclusion, and safety guardrails onto a Forecast."""
     year = fallback_year or (forecast.reference_year if getattr(forecast, "reference_year", 0) else None)
-    full_mark = fallback_full_mark
+    full_mark = resolve_full_mark_for_year(
+        year,
+        region,
+        explicit_full_mark=fallback_full_mark,
+    )
     if full_mark is None:
         if forecast.reasonable_projection and forecast.reasonable_projection.total_full_mark:
             full_mark = forecast.reasonable_projection.total_full_mark
@@ -822,6 +870,7 @@ def apply_forecast_guardrails(
     total_intercepted = 0
     total_excluded = 0
     warnings: list[str] = []
+    reasonable_safe_anchor_count: int | None = None
 
     for scenario in (forecast.current_snapshot, forecast.reasonable_projection):
         if scenario is None:
@@ -829,11 +878,14 @@ def apply_forecast_guardrails(
         stats = _apply_scenario_guardrails(
             scenario,
             calibrated_by_school,
+            region=region,
             fallback_year=year,
             fallback_full_mark=full_mark,
             display_limit=display_limit,
             is_outcome=False,
         )
+        if scenario is forecast.reasonable_projection:
+            reasonable_safe_anchor_count = stats["safety_anchor_count"]
         for k, v in stats["grade_counts"].items():
             total_grade_counts[k] = total_grade_counts.get(k, 0) + v
         total_intercepted += stats["intercepted_safe_count"]
@@ -845,6 +897,7 @@ def apply_forecast_guardrails(
         _apply_scenario_guardrails(
             outcome,
             calibrated_by_school,
+            region=region,
             fallback_year=year,
             fallback_full_mark=full_mark,
             display_limit=display_limit,
@@ -861,6 +914,7 @@ def apply_forecast_guardrails(
         target_view = build_school_guardrail(
             target_fact,
             school_name=target.school,
+            region=region,
             fallback_year=year,
             fallback_admission_type=AdmissionType.GENERAL.value,
             fallback_full_mark=full_mark,
@@ -893,9 +947,13 @@ def apply_forecast_guardrails(
                 warnings.append(target_warning)
 
     safe_anchor_count = (
-        len((forecast.reasonable_projection.school_candidates or forecast.reasonable_projection.school_tiers).get("safe", []))
-        if forecast.reasonable_projection
-        else 0
+        reasonable_safe_anchor_count
+        if reasonable_safe_anchor_count is not None
+        else (
+            len((forecast.reasonable_projection.school_candidates or forecast.reasonable_projection.school_tiers).get("safe", []))
+            if forecast.reasonable_projection
+            else 0
+        )
     )
     forecast.safety_guardrail_warning = warnings[0] if warnings else None
     forecast.confidence_guardrail_summary = {

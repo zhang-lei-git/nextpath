@@ -275,14 +275,23 @@ class StudentReportService:
             for item in (report_json.get("outcomes") or [])
         ]
         confidence_guardrails = report_json.get("confidence_guardrails")
+        target_guardrail = (confidence_guardrails or {}).get("target_guardrail")
+        guardrail_warnings: list[str] = []
+        for candidate_warn in [
+            *((confidence_guardrails or {}).get("warnings") or []),
+            (confidence_guardrails or {}).get("safety_guardrail_warning"),
+            (target_guardrail or {}).get("safety_guardrail_warning"),
+            (report_json.get("parent_analysis") or {}).get("safety_guardrail_warning"),
+        ]:
+            if candidate_warn and candidate_warn not in guardrail_warnings:
+                guardrail_warnings.append(candidate_warn)
         return {
             "title": meta.get("title") or "升学分析报告",
             "parent_analysis": report_json.get("parent_analysis"),
             "confidence_guardrails": confidence_guardrails,
-            "safety_guardrail_warning": (
-                (confidence_guardrails or {}).get("safety_guardrail_warning")
-                or (report_json.get("parent_analysis") or {}).get("safety_guardrail_warning")
-            ),
+            "target_guardrail": target_guardrail,
+            "guardrail_warnings": guardrail_warnings,
+            "safety_guardrail_warning": guardrail_warnings[0] if guardrail_warnings else None,
             "revisions": report_json.get("revisions") or [],
             "change_summary": report_json.get('change_summary'),
             "description": meta.get("description") or "围绕目标，持续记录成绩变化。",
@@ -414,9 +423,25 @@ class StudentReportService:
         )
         parent_analysis = self._parent_analysis(context)
         merged_school_guardrails: dict = {}
+        merged_intercepted: list[dict] = []
+        seen_intercepted: set[str] = set()
+        merged_excluded: list[dict] = []
+        seen_excluded: set[str] = set()
         for scenario in (current_scenario, reasonable_scenario):
-            if scenario and scenario.school_guardrails:
+            if not scenario:
+                continue
+            if scenario.school_guardrails:
                 merged_school_guardrails.update(scenario.school_guardrails)
+            for item in scenario.safety_intercepted_schools or []:
+                school_key = item.get("school")
+                if school_key and school_key not in seen_intercepted:
+                    seen_intercepted.add(school_key)
+                    merged_intercepted.append(item)
+            for item in scenario.excluded_unverified_schools or []:
+                school_key = item.get("school")
+                if school_key and school_key not in seen_excluded:
+                    seen_excluded.add(school_key)
+                    merged_excluded.append(item)
         target_comp = context.forecast.target_comparison
         target_guardrail = (
             {
@@ -432,21 +457,22 @@ class StudentReportService:
             if target_comp
             else None
         )
+        all_warnings: list[str] = []
+        for warn in [
+            *((context.forecast.confidence_guardrail_summary or {}).get("warnings") or []),
+            context.forecast.safety_guardrail_warning,
+            (target_guardrail or {}).get("safety_guardrail_warning"),
+        ]:
+            if warn and warn not in all_warnings:
+                all_warnings.append(warn)
         confidence_guardrails = {
             "safety_guardrail_warning": context.forecast.safety_guardrail_warning,
+            "warnings": all_warnings,
             "summary": context.forecast.confidence_guardrail_summary,
             "target_guardrail": target_guardrail,
             "school_guardrails": merged_school_guardrails,
-            "safety_intercepted_schools": (
-                list(reasonable_scenario.safety_intercepted_schools)
-                if reasonable_scenario
-                else []
-            ),
-            "excluded_unverified_schools": (
-                list(reasonable_scenario.excluded_unverified_schools)
-                if reasonable_scenario
-                else []
-            ),
+            "safety_intercepted_schools": merged_intercepted,
+            "excluded_unverified_schools": merged_excluded,
         }
         return {
             "parent_analysis": parent_analysis,

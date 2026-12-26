@@ -1307,11 +1307,11 @@ class DataService:
         from app.services.evidence_calibration.guardrails import (
             CalibratedFactGuardrailResolver,
             build_school_guardrail,
+            resolve_full_mark_for_year,
         )
         from app.services.scoring_scheme import scoring_scheme_for_region
 
         scheme = scoring_scheme_for_region('西安城六区' if region == '西安' else region, reference_year)
-        fallback_full_mark = scheme.total_full_mark if scheme else None
 
         async def response(rows, no_curve='', *, fallback_year=None):
             if browse:
@@ -1333,14 +1333,16 @@ class DataService:
                     if row.get('school_code') and row['school_code'] in calibrated_map
                     else calibrated_map.get(row['name'])
                 )
+                row_year = row.get('reference_year') or fallback_year or reference_year
                 view = build_school_guardrail(
                     fact,
                     school_name=row['name'],
                     school_code=row.get('school_code'),
                     campus=row.get('campus'),
-                    fallback_year=row.get('reference_year') or fallback_year or reference_year,
+                    region=region,
+                    fallback_year=row_year,
                     fallback_admission_type='统招',
-                    fallback_full_mark=fallback_full_mark,
+                    fallback_full_mark=resolve_full_mark_for_year(row_year, region),
                 )
                 if not browse and view.ranking_excluded:
                     # D-grade / frozen_anomaly schools must not enter rank-matched recommendations.

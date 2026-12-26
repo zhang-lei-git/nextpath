@@ -20,6 +20,7 @@ from app.services.evidence_calibration.guardrails import (
     build_safety_warning,
     build_school_guardrail,
     find_prohibited_promise_terms,
+    resolve_full_mark_for_year,
     scan_payload_for_prohibited_terms,
 )
 from app.services.evidence_calibration.repository import EvidenceCalibrationRepository
@@ -120,6 +121,7 @@ __all__ = [
     "find_prohibited_promise_terms",
     "load_pilot_dataset_bundle",
     "render_pilot_markdown_report",
+    "resolve_full_mark_for_year",
     "resolve_pilot_school",
     "run_cross_validation_engine",
     "run_evaluation_a",

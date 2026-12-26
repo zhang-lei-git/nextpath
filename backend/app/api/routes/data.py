@@ -310,10 +310,10 @@ async def consumer_school_directory(
     from app.services.evidence_calibration.guardrails import (
         CalibratedFactGuardrailResolver,
         build_school_guardrail,
+        resolve_full_mark_for_year,
     )
     from app.services.school_library_service import SchoolLibraryService
     from app.services.school_reference import school_districts
-    from app.services.scoring_scheme import scoring_scheme_for_region
 
     schools = await SchoolLibraryService(session).schools(region, reference_year)
     calibrated_map = await CalibratedFactGuardrailResolver(session).load_for_schools(
@@ -322,8 +322,6 @@ async def consumer_school_directory(
         region=region,
         max_reference_year=reference_year,
     )
-    scheme = scoring_scheme_for_region('西安城六区' if region == '西安' else region, reference_year)
-    fallback_full_mark = scheme.total_full_mark if scheme else None
     fields = ('name', 'campus', 'school_code', 'district', 'ownership', 'aliases', 'level')
     enriched = []
     for school in schools:
@@ -332,14 +330,16 @@ async def consumer_school_directory(
             if school.get('school_code') and school['school_code'] in calibrated_map
             else calibrated_map.get(school['name'])
         )
+        row_year = school.get('reference_year') or reference_year
         view = build_school_guardrail(
             fact,
             school_name=school['name'],
             school_code=school.get('school_code'),
             campus=school.get('campus'),
-            fallback_year=school.get('reference_year') or reference_year,
+            region=region,
+            fallback_year=row_year,
             fallback_admission_type='统招',
-            fallback_full_mark=fallback_full_mark,
+            fallback_full_mark=resolve_full_mark_for_year(row_year, region),
         )
         dumped = view.model_dump(mode='json')
         enriched.append({
@@ -703,9 +703,9 @@ async def consume_school(
     from app.services.evidence_calibration.guardrails import (
         CalibratedFactGuardrailResolver,
         build_school_guardrail,
+        resolve_full_mark_for_year,
     )
     from app.services.school_reference import legacy_school
-    from app.services.scoring_scheme import scoring_scheme_for_region
 
     service = DataService(session)
     response = await service.consume("school", region, reference_year, school_name)
@@ -733,10 +733,15 @@ async def consume_school(
     fallback_admission_type = (
         admission_fact.scope.get('admission_type') if admission_fact else None
     ) or '统招'
-    scheme = scoring_scheme_for_region('西安城六区' if region == '西安' else region, fallback_year)
-    fallback_full_mark = (
-        admission_fact.value.get('full_mark') if admission_fact and isinstance(admission_fact.value.get('full_mark'), (int, float))
-        else (scheme.total_full_mark if scheme else None)
+    explicit_fact_full_mark = (
+        admission_fact.value.get('full_mark')
+        if admission_fact and isinstance(admission_fact.value.get('full_mark'), (int, float))
+        else None
+    )
+    fallback_full_mark = resolve_full_mark_for_year(
+        fallback_year,
+        region,
+        explicit_full_mark=explicit_fact_full_mark,
     )
 
     calibrated_rows = await CalibratedFactGuardrailResolver(session).list_for_school(
@@ -752,6 +757,7 @@ async def consume_school(
             school_name=school_name,
             school_code=code,
             campus=site,
+            region=region,
             fallback_year=fallback_year,
             fallback_admission_type=fallback_admission_type,
             fallback_full_mark=fallback_full_mark,
@@ -766,13 +772,18 @@ async def consume_school(
             school_name=school_name,
             school_code=code,
             campus=site,
+            region=region,
             fallback_year=fallback_year,
             fallback_admission_type=fallback_admission_type,
             fallback_full_mark=fallback_full_mark,
         )
     )
     if primary_view.ranking_excluded:
+        # Defense-in-depth (N5): do not leak definite cutoff score/rank lines on D-grade schools.
         rank_range = None
+        matching = [fact for fact in matching if fact.field != '录取参考线']
+        if reference:
+            reference = {**reference, 'lines': {}, 'estimate': None}
     primary_dumped = primary_view.model_dump(mode='json')
     return _public_school_response(ConsumerDataResponse(
         release=response.release,

@@ -60,7 +60,7 @@ function gradeMeta(grade) {
 function formatNum(value) {
   if (!Number.isFinite(Number(value))) return ''
   const num = Math.round(Number(value) * 10) / 10
-  return Number.isInteger(num) ? String(num) : String(num)
+  return String(num)
 }
 
 function normalizeCaliberTags(source, fallback = {}) {
@@ -99,14 +99,16 @@ function formatIntervalScore(interval, suffix = '') {
   return `${formatNum(lo)}–${formatNum(hi)} 分${suffix}`
 }
 
-function formatRankRange(range) {
+function formatRankRange(range, { intervalOnly = false } = {}) {
   if (!Array.isArray(range) || range.length !== 2) return ''
   const low = Number(range[0])
   const high = Number(range[1])
   if (!Number.isFinite(low) || !Number.isFinite(high) || low <= 0 || high <= 0) return ''
   const lo = Math.min(low, high)
   const hi = Math.max(low, high)
-  if (lo === hi) return `第 ${lo.toLocaleString()} 名`
+  if (lo === hi) {
+    return intervalOnly ? '' : `第 ${lo.toLocaleString()} 名`
+  }
   return `第 ${lo.toLocaleString()}–${hi.toLocaleString()} 名`
 }
 
@@ -138,7 +140,13 @@ function buildConfidenceView(source, fallback = {}) {
           ? `${formatNum(calibratedFact.display_point_estimate)} 分`
           : formatIntervalScore(calibratedFact.display_interval))
     }
-    displayRankText = calibratedFact.display_rank_text || formatRankRange(calibratedFact.display_rank_range)
+    if (grade === 'C_medium' || mode === 'interval_only') {
+      displayRankText = (typeof calibratedFact.display_rank_text === 'string' && calibratedFact.display_rank_text.includes('–'))
+        ? calibratedFact.display_rank_text
+        : formatRankRange(calibratedFact.display_rank_range, { intervalOnly: true })
+    } else {
+      displayRankText = calibratedFact.display_rank_text || formatRankRange(calibratedFact.display_rank_range)
+    }
   }
 
   const disclosure = calibratedFact.evidence_disclosure || source.evidence_disclosure || {}

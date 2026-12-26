@@ -51,13 +51,14 @@ test('A/B/C/D 置信度分级视图映射、四要素口径标签与保底资格
   assert.equal(viewB.effectiveIndependentSamples, 6.5)
   assert.equal(viewB.safetyAnchorEligible, true)
 
-  // C_medium 只展示区间，即使上游误传单点分也不输出单点线
+  // C_medium 只展示区间，即使上游误传单点分或单点位次也不输出单点线（N2）
   const viewC = buildConfidenceView({
     confidence_grade: 'C_medium',
     confidence_label: '参考区间（存在波动）',
     display_value_mode: 'interval_only',
     display_point_estimate: 530,
     display_interval: [526, 534],
+    display_rank_range: [25000, 25000],
     caliber_tags: { tags: ['2025年', '定向', '820分制', '参考区间（存在波动）'] },
     safety_anchor_eligible: false,
     safety_guardrail_warning: '该校未达到高确定性保底门槛，建议追加至少 1 所历史位次稳定的高确定性保底校，严防滑档。'
@@ -65,6 +66,7 @@ test('A/B/C/D 置信度分级视图映射、四要素口径标签与保底资格
   assert.equal(viewC.mode, 'interval_only')
   assert.equal(viewC.hideScoreLine, false)
   assert.equal(viewC.displayScoreText, '526–534 分（区间参考）')
+  assert.equal(viewC.displayRankText, '')
   assert.equal(viewC.safetyAnchorEligible, false)
   assert.match(viewC.safetyGuardrailWarning, /严防滑档/)
   assert.equal(viewC.tags.length, 4)
@@ -233,4 +235,63 @@ test('小程序文案审计：禁止出现稳录、必录、100%录取、保上�
     assert.deepEqual(found, [], `${rel} contains prohibited promise terms: ${found.join(', ')}`)
   }
   assert.deepEqual(findProhibitedPromiseTerms('今年稳录必上'), ['稳录', '必上'])
+})
+
+function validateWxmlConditionalChains(wxml, fileLabel) {
+  const cleaned = wxml.replace(/<!--[\s\S]*?-->/g, '')
+  const tokenRe = /<(\/)?([a-zA-Z][\w-]*)([^>]*?)(\/)?>/g
+  // Track previous sibling conditional attribute at each nesting depth.
+  const prevCondByDepth = [null]
+  let match
+  while ((match = tokenRe.exec(cleaned)) !== null) {
+    const [, isClose, , attrs, selfClose] = match
+    if (isClose) {
+      prevCondByDepth.pop()
+      continue
+    }
+    const hasIf = /\bwx:if\s*=/.test(attrs)
+    const hasElif = /\bwx:elif\s*=/.test(attrs)
+    const hasElse = /\bwx:else(?:\b|=|\s|$)/.test(attrs)
+    const depth = prevCondByDepth.length - 1
+    if (hasElif || hasElse) {
+      const prev = prevCondByDepth[depth]
+      assert.ok(
+        prev === 'if' || prev === 'elif',
+        `${fileLabel}: detached ${hasElse ? 'wx:else' : 'wx:elif'} without immediately preceding wx:if/wx:elif (prev=${prev})`
+      )
+    }
+    prevCondByDepth[depth] = hasIf ? 'if' : hasElif ? 'elif' : hasElse ? 'else' : null
+    if (!selfClose) {
+      prevCondByDepth.push(null)
+    }
+  }
+}
+
+test('WXML 条件链完整性（B1）与 report-web 四要素/目标护栏绑定（B3）', () => {
+  const root = path.resolve(__dirname, '../miniprogram')
+  const wxmlFiles = [
+    'pages/home/index.wxml',
+    'pages/report-web/index.wxml',
+    'pages/analysis/index.wxml',
+    'pages/schools/index.wxml',
+    'pages/school-detail/index.wxml'
+  ]
+  for (const rel of wxmlFiles) {
+    const content = fs.readFileSync(path.join(root, rel), 'utf8')
+    validateWxmlConditionalChains(content, rel)
+  }
+
+  // B1: home/index.wxml 的 home-tiers 与 result-unavailable 必须直接紧邻，护栏横幅位于其后
+  const homeWxml = fs.readFileSync(path.join(root, 'pages/home/index.wxml'), 'utf8')
+  assert.match(
+    homeWxml,
+    /<view class="home-tiers" wx:if="\{\{result\.groups\.length\}\}">[\s\S]*?<\/view>\s*<view class="result-unavailable" wx:else>[\s\S]*?<\/view>\s*<view class="guardrail-banner"[^>]*wx:if="\{\{result\.safetyGuardrailWarning\}\}"/
+  )
+
+  // B3: report-web/index.wxml 必须渲染目标校四要素、目标校护栏提醒与分组学校四要素标签
+  const reportWebWxml = fs.readFileSync(path.join(root, 'pages/report-web/index.wxml'), 'utf8')
+  assert.ok(reportWebWxml.includes('confidence_guardrails.target_guardrail.caliber_tags.tags'))
+  assert.ok(reportWebWxml.includes('confidence_guardrails.target_guardrail.safety_guardrail_warning'))
+  assert.ok(reportWebWxml.includes('report.content.guardrail_warnings'))
+  assert.ok(reportWebWxml.includes('item.school_guardrails[school].caliber_tags.tags'))
 })
