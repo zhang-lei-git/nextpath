@@ -9,18 +9,43 @@ from app.core.database import SessionLocal
 from app.services.data_service import DataService
 logger = logging.getLogger(__name__)
 
-async def recover_analysis_jobs():
-    from sqlalchemy import select, or_
+async def recover_analysis_jobs(session_factory=None, *, process: bool = True) -> dict[str, int]:
+    from sqlalchemy import select
+    from app.core.config import settings
     from app.domain.models import Exam, StudentProfile
     from app.services.student_service import StudentService
-    async with SessionLocal() as session:
-        stale = datetime.now(timezone.utc) - timedelta(minutes=5)
-        rows = list(await session.execute(select(Exam.id, StudentProfile.owner_id).join(StudentProfile, Exam.profile_id == StudentProfile.id)
-            .where(or_(Exam.analysis_status == 'pending', (Exam.analysis_status == 'running') & (Exam.updated_at < stale)))
-            .limit(10)))
+
+    factory = session_factory or SessionLocal
+    async with factory() as session:
+        summary = await StudentService(session).recover_stale_running_exams()
+
+    processed = 0
+    if not process:
+        return {**summary, "processed": processed}
+
+    max_attempts = max(1, settings.analysis_max_attempts)
+    async with factory() as session:
+        rows = list(
+            await session.execute(
+                select(Exam.id, StudentProfile.owner_id)
+                .join(StudentProfile, Exam.profile_id == StudentProfile.id)
+                .where(
+                    Exam.analysis_status == "pending",
+                    Exam.analysis_cycle_attempts < max_attempts,
+                )
+                .order_by(Exam.updated_at.asc(), Exam.created_at.asc())
+                .limit(10)
+            )
+        )
     for exam_id, owner_id in rows:
-        async with SessionLocal() as session:
-            await StudentService(session).process_exam(owner_id, exam_id)
+        async with factory() as session:
+            try:
+                if await StudentService(session).process_exam(owner_id, exam_id):
+                    processed += 1
+            except Exception:
+                await session.rollback()
+                logger.exception("Analysis recovery failed for exam %s", exam_id)
+    return {**summary, "processed": processed}
 
 
 async def run_due_jobs() -> int:

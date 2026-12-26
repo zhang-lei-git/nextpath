@@ -55,6 +55,10 @@ class ExamRead(ExamCreate):
     id: str
     analysis_status: str = "pending"
     analysis_error: str | None = None
+    analysis_attempts: int = 0
+    analysis_started_at: datetime | None = None
+    analysis_finished_at: datetime | None = None
+    analysis_duration_ms: int | None = None
     revision: int = 1
 
     model_config = {"from_attributes": True}

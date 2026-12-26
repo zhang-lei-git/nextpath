@@ -30,6 +30,8 @@ class Settings:
     ocr_price_version = os.getenv('OCR_PRICE_VERSION', 'unconfigured')
     dashscope_api_key = os.getenv("DASHSCOPE_API_KEY")
     ocr_daily_call_limit = int(os.getenv('OCR_DAILY_CALL_LIMIT', '200'))
+    analysis_max_attempts = int(os.getenv("ANALYSIS_MAX_ATTEMPTS", "3"))
+    analysis_running_timeout_minutes = int(os.getenv("ANALYSIS_RUNNING_TIMEOUT_MINUTES", "5"))
 
 
 settings = Settings()
