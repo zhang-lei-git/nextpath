@@ -64,6 +64,7 @@ class RawAdmissionEvidence(Base):
     source_tier: Mapped[str] = mapped_column(
         String(8), nullable=False, default="L3", server_default="L3", index=True
     )
+    effective_tier: Mapped[str | None] = mapped_column(String(8), nullable=True, index=True)
     has_primary_artifact: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )

@@ -264,10 +264,11 @@ async def test_repository_idempotent_upsert_and_service_end_to_end(tmp_path: Pat
             assert "nwpu-stale-1" not in fact_v1.supporting_evidence_ids_json
             assert len(fact_v1.step_audit_log_json) == 5
 
-            # Verify stale_repost_flag & validation flags were backfilled onto raw row
+            # Verify stale_repost_flag, effective_tier, & validation flags were backfilled onto raw row (N9)
             stale_row = await session.get(RawAdmissionEvidence, "nwpu-stale-1")
             assert stale_row is not None
             assert stale_row.stale_repost_flag is True
+            assert stale_row.effective_tier == EvidenceTier.L4.value
             assert "stale_repost_downgraded_l4" in stale_row.validation_flags_json
 
             # Idempotent recalibration of v1 updates in place (same row id, no duplicate)
@@ -283,6 +284,50 @@ async def test_repository_idempotent_upsert_and_service_end_to_end(tmp_path: Pat
             assert fact_v1.effective_status == EffectiveStatus.SUPERSEDED.value
             assert fact_v2.effective_status == EffectiveStatus.ACTIVE.value
 
+            # N1: Re-calibrating superseded v1 without supersede_previous must NOT resurrect v1 to active
+            fact_v1_recal = await service.calibrate_scope(
+                scope, context=ctx, fact_version="v1", supersede_previous=False
+            )
+            assert fact_v1_recal.id == fact_v1.id
+            assert fact_v1_recal.effective_status == EffectiveStatus.SUPERSEDED.value
+
+            # N1: Querying without fact_version returns the active v2 fact (never the superseded v1)
+            active_default = await repo.get_calibrated_fact(
+                admission_unit="西安城六区",
+                school_code="010101",
+                campus="",
+                reference_year=2026,
+                batch="第二批次",
+                admission_type="统招",
+                metric_type="cutoff_score",
+            )
+            assert active_default is not None
+            assert active_default.id == fact_v2.id
+
+            # N1: Supersede also covers different engine_version rows for the same scope
+            from app.services.evidence_calibration import run_cross_validation_engine
+            from app.services.evidence_calibration.service import _orm_to_evidence_input
+
+            raw_rows = await repo.list_raw_evidence(
+                admission_unit="西安城六区",
+                school_code="010101",
+                campus="",
+                reference_year=2026,
+                batch="第二批次",
+                admission_type="统招",
+                metric_type="cutoff_score",
+            )
+            new_eng_out = run_cross_validation_engine(
+                scope, [_orm_to_evidence_input(r) for r in raw_rows], context=ctx, fact_version="v2"
+            ).model_copy(update={"engine_version": "evidence_calibration_v2"})
+            fact_v2_eng2 = await repo.upsert_calibrated_fact(
+                new_eng_out, supersede_previous_versions=True
+            )
+            await session.commit()
+            await session.refresh(fact_v2)
+            assert fact_v2.effective_status == EffectiveStatus.SUPERSEDED.value
+            assert fact_v2_eng2.effective_status == EffectiveStatus.ACTIVE.value
+
             # Querying via repository returns expected active fact and never touches DataRelease
             fetched = await repo.get_calibrated_fact(
                 admission_unit="西安城六区",
@@ -293,9 +338,10 @@ async def test_repository_idempotent_upsert_and_service_end_to_end(tmp_path: Pat
                 admission_type="统招",
                 metric_type="cutoff_score",
                 fact_version="v2",
+                engine_version="evidence_calibration_v2",
             )
             assert fetched is not None
-            assert fetched.id == fact_v2.id
+            assert fetched.id == fact_v2_eng2.id
 
             releases = (await session.execute(sa.select(DataRelease))).scalars().all()
             assert releases == []

@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.evidence_models import CalibratedAdmissionFact, RawAdmissionEvidence
@@ -103,10 +104,21 @@ class EvidenceCalibrationRepository:
             await self.session.flush()
             return existing
 
-        row = RawAdmissionEvidence(id=item.id, **payload)
-        self.session.add(row)
-        await self.session.flush()
-        return row
+        try:
+            async with self.session.begin_nested():
+                row = RawAdmissionEvidence(id=item.id, **payload)
+                self.session.add(row)
+                await self.session.flush()
+                return row
+        except IntegrityError:
+            # Concurrency fallback: re-fetch the row inserted by a racing transaction and update it.
+            existing = await self.session.get(RawAdmissionEvidence, item.id)
+            if existing is None:
+                raise
+            for key, val in payload.items():
+                setattr(existing, key, val)
+            await self.session.flush()
+            return existing
 
     async def bulk_upsert_raw_evidence(
         self, items: Sequence[RawEvidenceCreate]
@@ -124,6 +136,7 @@ class EvidenceCalibrationRepository:
             row = await self.session.get(RawAdmissionEvidence, upd.evidence_id)
             if row is None:
                 continue
+            row.effective_tier = upd.effective_tier.value
             row.stale_repost_flag = upd.stale_repost_flag
             if upd.normalized_rank is not None:
                 row.normalized_rank = upd.normalized_rank
@@ -209,28 +222,41 @@ class EvidenceCalibrationRepository:
         )
         existing = (await self.session.execute(stmt)).scalars().first()
 
-        if supersede_previous_versions:
-            prev_stmt = select(CalibratedAdmissionFact).where(
-                CalibratedAdmissionFact.admission_unit == output.admission_unit,
-                CalibratedAdmissionFact.school_code == norm_code,
-                CalibratedAdmissionFact.school_name == output.school_name,
-                CalibratedAdmissionFact.campus == norm_campus,
-                CalibratedAdmissionFact.reference_year == output.reference_year,
-                CalibratedAdmissionFact.batch == output.batch,
-                CalibratedAdmissionFact.admission_type == output.admission_type.value,
-                CalibratedAdmissionFact.metric_type == output.metric_type.value,
+        other_versions_stmt = select(CalibratedAdmissionFact).where(
+            CalibratedAdmissionFact.admission_unit == output.admission_unit,
+            CalibratedAdmissionFact.school_code == norm_code,
+            CalibratedAdmissionFact.school_name == output.school_name,
+            CalibratedAdmissionFact.campus == norm_campus,
+            CalibratedAdmissionFact.reference_year == output.reference_year,
+            CalibratedAdmissionFact.batch == output.batch,
+            CalibratedAdmissionFact.admission_type == output.admission_type.value,
+            CalibratedAdmissionFact.metric_type == output.metric_type.value,
+            or_(
                 CalibratedAdmissionFact.fact_version != output.fact_version,
-                CalibratedAdmissionFact.effective_status != EffectiveStatus.SUPERSEDED.value,
-            )
-            for prev_row in (await self.session.execute(prev_stmt)).scalars().all():
+                CalibratedAdmissionFact.engine_version != output.engine_version,
+            ),
+            CalibratedAdmissionFact.effective_status != EffectiveStatus.SUPERSEDED.value,
+        )
+        other_non_superseded = list((await self.session.execute(other_versions_stmt)).scalars().all())
+
+        effective_status_to_write = output.effective_status.value
+        if supersede_previous_versions:
+            for prev_row in other_non_superseded:
                 prev_row.effective_status = EffectiveStatus.SUPERSEDED.value
                 prev_row.updated_at = datetime.now(timezone.utc)
+        elif (
+            existing is not None
+            and existing.effective_status == EffectiveStatus.SUPERSEDED.value
+            and any(r.effective_status == EffectiveStatus.ACTIVE.value for r in other_non_superseded)
+        ):
+            # Prevent silently resurrecting a superseded historical version when another active version exists.
+            effective_status_to_write = EffectiveStatus.SUPERSEDED.value
 
         payload = {
             "fact_version": output.fact_version,
             "engine_version": output.engine_version,
             "calibrated_at": output.calibrated_at,
-            "effective_status": output.effective_status.value,
+            "effective_status": effective_status_to_write,
             "city": output.city,
             "admission_unit": output.admission_unit,
             "district": output.district,
@@ -278,10 +304,20 @@ class EvidenceCalibrationRepository:
             await self.session.flush()
             return existing
 
-        row = CalibratedAdmissionFact(**payload)
-        self.session.add(row)
-        await self.session.flush()
-        return row
+        try:
+            async with self.session.begin_nested():
+                row = CalibratedAdmissionFact(**payload)
+                self.session.add(row)
+                await self.session.flush()
+                return row
+        except IntegrityError:
+            existing = (await self.session.execute(stmt)).scalars().first()
+            if existing is None:
+                raise
+            for key, val in payload.items():
+                setattr(existing, key, val)
+            await self.session.flush()
+            return existing
 
     async def get_calibrated_fact(
         self,
@@ -312,6 +348,16 @@ class EvidenceCalibrationRepository:
             stmt = stmt.where(CalibratedAdmissionFact.fact_version == fact_version)
         if engine_version:
             stmt = stmt.where(CalibratedAdmissionFact.engine_version == engine_version)
+        if not fact_version:
+            active_first = (
+                await self.session.execute(
+                    stmt.where(
+                        CalibratedAdmissionFact.effective_status != EffectiveStatus.SUPERSEDED.value
+                    ).order_by(CalibratedAdmissionFact.calibrated_at.desc())
+                )
+            ).scalars().first()
+            if active_first is not None:
+                return active_first
         stmt = stmt.order_by(CalibratedAdmissionFact.calibrated_at.desc())
         return (await self.session.execute(stmt)).scalars().first()
 

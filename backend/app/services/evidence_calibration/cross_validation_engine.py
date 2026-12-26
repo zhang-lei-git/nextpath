@@ -113,9 +113,9 @@ class _PropagationCluster:
     members: list[_NormalizedEvidence]
     origin_platform: str
     highest_tier: EvidenceTier
-    value: float
-    value_low: float
-    value_high: float
+    value: float | None
+    value_low: float | None
+    value_high: float | None
     estimation_weight: float
     n_eff_contribution: float
     is_marketing_only: bool
@@ -509,6 +509,17 @@ def run_cross_validation_engine(
     stale_flagged_count = 0
     marketing_capped_count = 0
     missing_scope_count = 0
+    scope_mismatch_count = 0
+
+    allowed_metrics = (
+        {
+            MetricType.CUTOFF_SCORE,
+            MetricType.INDIVIDUAL_ADMITTED,
+            MetricType.INDIVIDUAL_REJECTED,
+        }
+        if scope.metric_type == MetricType.CUTOFF_SCORE
+        else {scope.metric_type}
+    )
 
     for ev in evidences:
         flags = list(ev.validation_flags_json)
@@ -520,17 +531,18 @@ def run_cross_validation_engine(
             effective_tier = EvidenceTier.L4
             flags.append("isolated_ai_summary_without_source")
             ai_isolated_count += 1
-            item = _NormalizedEvidence(
-                raw=ev,
-                effective_tier=EvidenceTier.L4,
-                estimation_weight=0.0,
-                n_eff_contribution=0.0,
-                is_marketing_capped=False,
-                stale_repost_flag=stale_flag,
-                excluded_reason="isolated_ai_summary_without_source",
-                flags=sorted(set(flags)),
+            filtered_out.append(
+                _NormalizedEvidence(
+                    raw=ev,
+                    effective_tier=EvidenceTier.L4,
+                    estimation_weight=0.0,
+                    n_eff_contribution=0.0,
+                    is_marketing_capped=False,
+                    stale_repost_flag=stale_flag,
+                    excluded_reason="isolated_ai_summary_without_source",
+                    flags=sorted(set(flags)),
+                )
             )
-            filtered_out.append(item)
             continue
 
         # 1b. Core scope completeness check (region, year, admission_type, full_mark, value)
@@ -551,44 +563,106 @@ def run_cross_validation_engine(
         if missing_reasons:
             flags.extend(["rejected_missing_core_scope", *missing_reasons])
             missing_scope_count += 1
-            item = _NormalizedEvidence(
-                raw=ev,
-                effective_tier=effective_tier,
-                estimation_weight=0.0,
-                n_eff_contribution=0.0,
-                is_marketing_capped=False,
-                stale_repost_flag=stale_flag,
-                excluded_reason=",".join(missing_reasons),
-                flags=sorted(set(flags)),
+            filtered_out.append(
+                _NormalizedEvidence(
+                    raw=ev,
+                    effective_tier=effective_tier,
+                    estimation_weight=0.0,
+                    n_eff_contribution=0.0,
+                    is_marketing_capped=False,
+                    stale_repost_flag=stale_flag,
+                    excluded_reason=",".join(missing_reasons),
+                    flags=sorted(set(flags)),
+                )
             )
-            filtered_out.append(item)
             continue
 
-        assert raw_mid is not None and raw_lo is not None and raw_hi is not None
+        # 1b-2. Scope consistency isolation (N2): ensure evidence matches target CalibrationScope
+        mismatch_reasons: list[str] = []
+        if ev.admission_unit.strip() != scope.admission_unit.strip():
+            mismatch_reasons.append("admission_unit")
+        if scope.school_code and ev.school_code and ev.school_code.strip() != scope.school_code.strip():
+            mismatch_reasons.append("school_code")
+        elif not (scope.school_code and ev.school_code) and ev.school_name.strip() != scope.school_name.strip():
+            mismatch_reasons.append("school_name")
+        if (ev.campus or "").strip() != (scope.campus or "").strip():
+            mismatch_reasons.append("campus")
+        if ev.batch.strip() != scope.batch.strip():
+            mismatch_reasons.append("batch")
+        if ev.metric_type not in allowed_metrics:
+            mismatch_reasons.append("metric_type")
+        if scope.metric_type != MetricType.REPUTATION_TAG and ev.admission_type != scope.admission_type:
+            mismatch_reasons.append("admission_type")
+        if ev.reference_year != scope.reference_year:
+            is_cross_scale_candidate = (
+                ev.metric_type in SCORE_METRICS
+                and scope.metric_type in SCORE_METRICS
+                and target_full_mark is not None
+                and ev.score_full_mark is not None
+                and abs(ev.score_full_mark - target_full_mark) > 1.0
+            )
+            if not is_cross_scale_candidate:
+                mismatch_reasons.append("reference_year")
+
+        if mismatch_reasons:
+            flags.extend(["rejected_scope_mismatch", *(f"scope_mismatch_{r}" for r in mismatch_reasons)])
+            scope_mismatch_count += 1
+            filtered_out.append(
+                _NormalizedEvidence(
+                    raw=ev,
+                    effective_tier=effective_tier,
+                    estimation_weight=0.0,
+                    n_eff_contribution=0.0,
+                    is_marketing_capped=False,
+                    stale_repost_flag=stale_flag,
+                    excluded_reason="scope_mismatch:" + ",".join(mismatch_reasons),
+                    flags=sorted(set(flags)),
+                )
+            )
+            continue
+
+        # 1b-3. Enforce author_type <-> source_tier L1 consistency & anti-marketing L1 gate (B4)
+        effective_marketing_risk = ev.marketing_risk_score
+        if ev.author_type == AuthorType.AGENCY_SUSPECTED:
+            effective_marketing_risk = max(effective_marketing_risk, cfg.marketing_risk_threshold + 0.05)
+
+        if effective_tier == EvidenceTier.L1:
+            if effective_marketing_risk >= cfg.marketing_risk_threshold:
+                effective_tier = EvidenceTier.L3
+                flags.append("downgraded_invalid_l1_marketing")
+            elif ev.author_type != AuthorType.OFFICIAL:
+                effective_tier = EvidenceTier.L2 if ev.has_primary_artifact else EvidenceTier.L3
+                flags.append("downgraded_non_official_l1")
 
         # 1c. Impossible score above declared full mark (e.g. 820-era number pasted into 640 full mark)
-        if ev.metric_type in SCORE_METRICS and ev.score_full_mark and raw_hi > ev.score_full_mark:
+        if raw_hi is not None and ev.metric_type in SCORE_METRICS and ev.score_full_mark and raw_hi > ev.score_full_mark:
             stale_flag = True
             effective_tier = EvidenceTier.L4
             flags.append("score_exceeds_declared_full_mark")
             stale_flagged_count += 1
-            item = _NormalizedEvidence(
-                raw=ev,
-                effective_tier=EvidenceTier.L4,
-                estimation_weight=0.0,
-                n_eff_contribution=0.0,
-                is_marketing_capped=False,
-                stale_repost_flag=True,
-                excluded_reason="score_exceeds_declared_full_mark",
-                flags=sorted(set(flags)),
+            filtered_out.append(
+                _NormalizedEvidence(
+                    raw=ev,
+                    effective_tier=EvidenceTier.L4,
+                    estimation_weight=0.0,
+                    n_eff_contribution=0.0,
+                    is_marketing_capped=False,
+                    stale_repost_flag=True,
+                    excluded_reason="score_exceeds_declared_full_mark",
+                    flags=sorted(set(flags)),
+                )
             )
-            filtered_out.append(item)
             continue
 
         # 1d. Stale repost detection (matches recent 2-3y baseline or pre-exam publish time)
-        is_stale, stale_reason = _is_stale_repost_candidate(
-            ev, raw_mid, scope, target_full_mark, recent_baselines, peer_same_scale_values, cfg
-        )
+        if raw_mid is not None:
+            is_stale, stale_reason = _is_stale_repost_candidate(
+                ev, raw_mid, scope, target_full_mark, recent_baselines, peer_same_scale_values, cfg
+            )
+        else:
+            is_stale = ev.stale_repost_flag
+            stale_reason = "stale_repost_pre_flagged" if is_stale else None
+
         if is_stale:
             stale_flag = True
             effective_tier = EvidenceTier.L4
@@ -596,33 +670,35 @@ def run_cross_validation_engine(
             if stale_reason:
                 flags.append(stale_reason)
             stale_flagged_count += 1
-            item = _NormalizedEvidence(
-                raw=ev,
-                effective_tier=EvidenceTier.L4,
-                estimation_weight=0.0,
-                n_eff_contribution=0.0,
-                is_marketing_capped=False,
-                stale_repost_flag=True,
-                excluded_reason=stale_reason or "stale_repost",
-                flags=sorted(set(flags)),
+            filtered_out.append(
+                _NormalizedEvidence(
+                    raw=ev,
+                    effective_tier=EvidenceTier.L4,
+                    estimation_weight=0.0,
+                    n_eff_contribution=0.0,
+                    is_marketing_capped=False,
+                    stale_repost_flag=True,
+                    excluded_reason=stale_reason or "stale_repost",
+                    flags=sorted(set(flags)),
+                )
             )
-            filtered_out.append(item)
             continue
 
         # 1e. Native L4 items have weight 0 and are isolated
         if effective_tier == EvidenceTier.L4:
             flags.append("isolated_l4_zero_weight")
-            item = _NormalizedEvidence(
-                raw=ev,
-                effective_tier=EvidenceTier.L4,
-                estimation_weight=0.0,
-                n_eff_contribution=0.0,
-                is_marketing_capped=False,
-                stale_repost_flag=stale_flag,
-                excluded_reason="native_l4_zero_weight",
-                flags=sorted(set(flags)),
+            filtered_out.append(
+                _NormalizedEvidence(
+                    raw=ev,
+                    effective_tier=EvidenceTier.L4,
+                    estimation_weight=0.0,
+                    n_eff_contribution=0.0,
+                    is_marketing_capped=False,
+                    stale_repost_flag=stale_flag,
+                    excluded_reason="native_l4_zero_weight",
+                    flags=sorted(set(flags)),
+                )
             )
-            filtered_out.append(item)
             continue
 
         # 1f. Cross-scale normalization (e.g., Xi'an 820 -> 640 via score-rank table)
@@ -633,7 +709,14 @@ def run_cross_validation_engine(
         norm_pct = ev.normalized_percentile
         converted_from: float | None = None
 
-        if ev.metric_type in SCORE_METRICS and target_full_mark is not None and ev.score_full_mark is not None:
+        if (
+            raw_mid is not None
+            and raw_lo is not None
+            and raw_hi is not None
+            and ev.metric_type in SCORE_METRICS
+            and target_full_mark is not None
+            and ev.score_full_mark is not None
+        ):
             same_scale = abs(ev.score_full_mark - target_full_mark) <= 1.0
             if not same_scale:
                 # NEVER average raw scores across different full marks!
@@ -664,7 +747,26 @@ def run_cross_validation_engine(
                             flags.append(f"mapped_to_target_scale_{int(target_full_mark)}")
                         else:
                             flags.append("cross_scale_rank_only_no_target_mapping")
-                            item = _NormalizedEvidence(
+                            filtered_out.append(
+                                _NormalizedEvidence(
+                                    raw=ev,
+                                    effective_tier=effective_tier,
+                                    estimation_weight=0.0,
+                                    n_eff_contribution=0.0,
+                                    is_marketing_capped=False,
+                                    stale_repost_flag=stale_flag,
+                                    normalized_rank=norm_rank,
+                                    normalized_percentile=norm_pct,
+                                    excluded_reason="incompatible_scale_no_target_table",
+                                    flags=sorted(set(flags)),
+                                )
+                            )
+                            continue
+                    else:
+                        # No target-scale score table -> cannot mix 820 raw score with 640 raw score
+                        flags.append("incompatible_score_full_mark_no_target_table")
+                        filtered_out.append(
+                            _NormalizedEvidence(
                                 raw=ev,
                                 effective_tier=effective_tier,
                                 estimation_weight=0.0,
@@ -673,27 +775,10 @@ def run_cross_validation_engine(
                                 stale_repost_flag=stale_flag,
                                 normalized_rank=norm_rank,
                                 normalized_percentile=norm_pct,
-                                excluded_reason="incompatible_scale_no_target_table",
+                                excluded_reason="incompatible_score_full_mark_no_target_table",
                                 flags=sorted(set(flags)),
                             )
-                            filtered_out.append(item)
-                            continue
-                    else:
-                        # No target-scale score table -> cannot mix 820 raw score with 640 raw score
-                        flags.append("incompatible_score_full_mark_no_target_table")
-                        item = _NormalizedEvidence(
-                            raw=ev,
-                            effective_tier=effective_tier,
-                            estimation_weight=0.0,
-                            n_eff_contribution=0.0,
-                            is_marketing_capped=False,
-                            stale_repost_flag=stale_flag,
-                            normalized_rank=norm_rank,
-                            normalized_percentile=norm_pct,
-                            excluded_reason="incompatible_score_full_mark_no_target_table",
-                            flags=sorted(set(flags)),
                         )
-                        filtered_out.append(item)
                         continue
                 elif norm_rank is not None or norm_pct is not None:
                     if target_rank_table is not None:
@@ -754,17 +839,40 @@ def run_cross_validation_engine(
                 # Same scale: enrich with normalized rank/percentile if target table is available
                 if target_rank_table is not None:
                     norm_rank, norm_pct = _score_to_rank_and_percentile(target_rank_table, raw_mid)
+        elif raw_mid is not None and ev.metric_type == MetricType.CUTOFF_RANK:
+            norm_rank = max(1, round(raw_mid))
+            if target_rank_table is not None and target_rank_table.total_candidates:
+                norm_pct = round(max(0.0, min(1.0, norm_rank / target_rank_table.total_candidates)), 6)
 
-        # 1g. Marketing risk down-weighting
-        base_weight = cfg.tier_estimation_weights[effective_tier]
-        effective_marketing_risk = ev.marketing_risk_score
-        if ev.author_type == AuthorType.AGENCY_SUSPECTED:
-            effective_marketing_risk = max(effective_marketing_risk, cfg.marketing_risk_threshold + 0.05)
+        # 1g. Tier base weight & zero-weight exclusion (N6) + marketing risk down-weighting (B4)
+        base_weight = cfg.tier_estimation_weights.get(effective_tier, 0.0)
+        if base_weight <= 0.0:
+            flags.append("excluded_zero_tier_weight")
+            filtered_out.append(
+                _NormalizedEvidence(
+                    raw=ev,
+                    effective_tier=effective_tier,
+                    estimation_weight=0.0,
+                    n_eff_contribution=0.0,
+                    is_marketing_capped=False,
+                    stale_repost_flag=stale_flag,
+                    normalized_rank=norm_rank,
+                    normalized_percentile=norm_pct,
+                    excluded_reason="excluded_zero_tier_weight",
+                    flags=sorted(set(flags)),
+                )
+            )
+            continue
 
-        is_marketing_capped = effective_marketing_risk >= cfg.marketing_risk_threshold and effective_tier != EvidenceTier.L1
+        # Marketing cap applies unconditionally (no L1 exemption; invalid L1 was already downgraded in 1b-3)
+        is_marketing_capped = effective_marketing_risk >= cfg.marketing_risk_threshold
         if is_marketing_capped:
             # Cap strictly <= 0.10 (scales down smoothly between 0.10 and 0.05)
-            risk_ratio = min(1.0, (effective_marketing_risk - cfg.marketing_risk_threshold) / max(1e-6, 1.0 - cfg.marketing_risk_threshold))
+            risk_ratio = min(
+                1.0,
+                (effective_marketing_risk - cfg.marketing_risk_threshold)
+                / max(1e-6, 1.0 - cfg.marketing_risk_threshold),
+            )
             est_weight = round(min(base_weight, cfg.marketing_weight_cap * (1.0 - 0.5 * risk_ratio)), 4)
             n_eff_contrib = est_weight
             flags.append("marketing_risk_downweighted")
@@ -792,9 +900,8 @@ def run_cross_validation_engine(
             )
         )
 
-    mixed_score_basis = (
-        ScoreBasis.RAW in score_bases_seen and ScoreBasis.WITH_BONUS in score_bases_seen
-    )
+    known_score_bases = {b for b in score_bases_seen if b != ScoreBasis.UNKNOWN}
+    mixed_score_basis = len(known_score_bases) > 1
     audit_log.append(
         StepAuditEntry(
             step=1,
@@ -802,7 +909,8 @@ def run_cross_validation_engine(
             summary=(
                 f"Input={len(evidences)}, kept={len(normalized_items)}, filtered={len(filtered_out)}, "
                 f"ai_isolated={ai_isolated_count}, stale_flagged={stale_flagged_count}, "
-                f"marketing_capped={marketing_capped_count}, cross_scale_converted={cross_scale_converted_count}"
+                f"marketing_capped={marketing_capped_count}, scope_mismatch={scope_mismatch_count}, "
+                f"cross_scale_converted={cross_scale_converted_count}"
             ),
             details={
                 "input_count": len(evidences),
@@ -812,6 +920,7 @@ def run_cross_validation_engine(
                 "stale_flagged_count": stale_flagged_count,
                 "marketing_capped_count": marketing_capped_count,
                 "missing_scope_count": missing_scope_count,
+                "scope_mismatch_count": scope_mismatch_count,
                 "cross_scale_converted_count": cross_scale_converted_count,
                 "target_score_full_mark": target_full_mark,
                 "mixed_score_basis": mixed_score_basis,
@@ -905,6 +1014,7 @@ def run_cross_validation_engine(
 
     clusters: list[_PropagationCluster] = []
     for c_idx, rep_indices in enumerate(grouped_indices.values(), start=1):
+        rep_members = [author_folded[r_idx] for r_idx in rep_indices]
         all_members: list[_NormalizedEvidence] = []
         for r_idx in rep_indices:
             all_members.extend(author_member_map[author_folded[r_idx].raw.id])
@@ -921,14 +1031,23 @@ def run_cross_validation_engine(
         if is_marketing_only:
             c_n_eff = min(cfg.marketing_weight_cap, c_n_eff)
 
-        vals = [m.value for m in all_members if m.value is not None]
-        weights = [max(m.estimation_weight, 1e-6) for m in all_members if m.value is not None]
-        c_val = _weighted_median(vals, weights)
-        c_lo = _weighted_median([m.value_low for m in all_members if m.value_low is not None], weights)
-        c_hi = _weighted_median([m.value_high for m in all_members if m.value_high is not None], weights)
+        # N5: Compute cluster representative value from author-folded representatives (1 per unique author)
+        # so duplicate spam posts from one author cannot skew the cluster median.
+        vals = [m.value for m in rep_members if m.value is not None]
+        weights = [max(m.estimation_weight, 1e-6) for m in rep_members if m.value is not None]
+        if vals:
+            c_val: float | None = _weighted_median(vals, weights)
+            c_lo: float | None = _weighted_median(
+                [m.value_low for m in rep_members if m.value_low is not None], weights
+            )
+            c_hi: float | None = _weighted_median(
+                [m.value_high for m in rep_members if m.value_high is not None], weights
+            )
+        else:
+            c_val = c_lo = c_hi = None
 
-        ranks = [m.normalized_rank for m in all_members if m.normalized_rank is not None]
-        pcts = [m.normalized_percentile for m in all_members if m.normalized_percentile is not None]
+        ranks = [m.normalized_rank for m in rep_members if m.normalized_rank is not None]
+        pcts = [m.normalized_percentile for m in rep_members if m.normalized_percentile is not None]
         c_rank = round(median(ranks)) if ranks else None
         c_pct = round(float(median(pcts)), 6) if pcts else None
 
@@ -1086,17 +1205,10 @@ def run_cross_validation_engine(
     # =======================================================================
     scale_ref = target_full_mark or 640.0
     is_rank_metric = scope.metric_type == MetricType.CUTOFF_RANK
+    is_reputation_metric = scope.metric_type == MetricType.REPUTATION_TAG
     gap_threshold = max(4.5, 0.0075 * scale_ref) if not is_rank_metric else 500.0
     min_robust_scale = max(1.0, 0.002 * scale_ref) if not is_rank_metric else 120.0
     min_outlier_delta = max(7.5, 0.012 * scale_ref) if not is_rank_metric else 900.0
-
-    admitted_clusters = [c for c in clusters if c.metric_type == MetricType.INDIVIDUAL_ADMITTED]
-    rejected_clusters = [c for c in clusters if c.metric_type == MetricType.INDIVIDUAL_REJECTED]
-    direct_clusters = [
-        c
-        for c in clusters
-        if c.metric_type not in (MetricType.INDIVIDUAL_ADMITTED, MetricType.INDIVIDUAL_REJECTED)
-    ]
 
     outlier_clusters: list[_PropagationCluster] = []
     inlier_clusters: list[_PropagationCluster] = []
@@ -1105,282 +1217,381 @@ def run_cross_validation_engine(
     sub_track_split_applied = False
     bimodal_modes_summary: list[dict] = []
     bracket_info: dict[str, float | bool | str] = {}
+    reputation_tag_counts: dict[str, int] = {}
 
-    # 3a. Compute admitted/rejected bracketing if individual outcome evidence exists
-    bracket_low: float | None = None
-    bracket_high: float | None = None
-    bracket_inverted = False
-
-    if admitted_clusters:
-        adm_inliers, adm_outliers = _reject_extreme_outliers(
-            admitted_clusters, min_scale=min_robust_scale, min_delta=min_outlier_delta
-        )
-        outlier_clusters.extend(adm_outliers)
-        inlier_clusters.extend(adm_inliers)
-        adm_vals = [c.value for c in adm_inliers]
-        adm_weights = [c.estimation_weight for c in adm_inliers]
-        # Low quantile of admitted students serves as upper bound for cutoff score
-        bracket_high = _weighted_quantile(adm_vals, adm_weights, 0.15 if len(adm_vals) >= 3 else 0.0)
-        bracket_info["admitted_cluster_count"] = len(adm_inliers)
-        bracket_info["bracket_upper_from_admitted"] = round(bracket_high, 2)
-
-    if rejected_clusters:
-        rej_inliers, rej_outliers = _reject_extreme_outliers(
-            rejected_clusters, min_scale=min_robust_scale, min_delta=min_outlier_delta
-        )
-        outlier_clusters.extend(rej_outliers)
-        inlier_clusters.extend(rej_inliers)
-        rej_vals = [c.value for c in rej_inliers]
-        rej_weights = [c.estimation_weight for c in rej_inliers]
-        # High quantile of rejected students serves as lower bound for cutoff score
-        bracket_low = _weighted_quantile(rej_vals, rej_weights, 0.85 if len(rej_vals) >= 3 else 1.0)
-        bracket_info["rejected_cluster_count"] = len(rej_inliers)
-        bracket_info["bracket_lower_from_rejected"] = round(bracket_low, 2)
-
-    if bracket_low is not None and bracket_high is not None:
-        if bracket_low > bracket_high + 1.0:
-            bracket_inverted = True
-            bracket_info["bracket_inverted"] = True
-            resolution_notes.append(
-                f"滑档高分({bracket_low:.1f})高于已录低分({bracket_high:.1f})，存在口径或志愿填报冲突。"
-            )
-        else:
-            if bracket_low > bracket_high:
-                mid_b = (bracket_low + bracket_high) / 2.0
-                bracket_low = bracket_high = round(mid_b, 2)
-            bracket_info["bracket_inverted"] = False
-
-    # 3b. Direct metric clusters: L1 precedence, multimodal detection, outlier rejection
     center_value: float | None = None
     interval_low: float | None = None
     interval_high: float | None = None
     dispersion_metric: float | None = None
 
-    l1_direct_clusters = [c for c in direct_clusters if c.highest_tier == EvidenceTier.L1]
-    non_l1_direct_clusters = [c for c in direct_clusters if c.highest_tier != EvidenceTier.L1]
-
-    if l1_direct_clusters:
-        # L1 absolute precedence over social media
-        l1_vals = [c.value for c in l1_direct_clusters]
-        l1_spread = max(l1_vals) - min(l1_vals)
-        if l1_spread > gap_threshold:
-            conflict_status = ConflictStatus.MAJOR_CONFLICT
-            interval_low = min(c.value_low for c in l1_direct_clusters)
-            interval_high = max(c.value_high for c in l1_direct_clusters)
-            center_value = None
-            dispersion_metric = round(l1_spread, 4)
-            inlier_clusters.extend(l1_direct_clusters)
-            resolution_notes.append(
-                f"多条 L1 官方证据存在显著冲突(极差 {l1_spread:.2f})，需人工核查。"
+    if is_reputation_metric:
+        # B1: Non-numeric qualitative reputation tags bypass numeric estimation completely.
+        inlier_clusters.extend(clusters)
+        for cluster in clusters:
+            tag_val = next(
+                (
+                    (m.raw.raw_value or "").strip()
+                    for m in cluster.members
+                    if m.raw.raw_value and m.raw.raw_value.strip()
+                ),
+                None,
             )
-        else:
-            inlier_clusters.extend(l1_direct_clusters)
-            l1_weights = [c.estimation_weight for c in l1_direct_clusters]
-            center_value = round(_weighted_median(l1_vals, l1_weights), 2)
-            interval_low = round(min(c.value_low for c in l1_direct_clusters), 2)
-            interval_high = round(max(c.value_high for c in l1_direct_clusters), 2)
-            mad, iqr = _compute_mad_and_iqr(l1_vals)
-            dispersion_metric = round(mad if mad > 0 else iqr, 4)
-            # Check social media against L1 without allowing social media to dilute L1
-            conflicting_social = [
-                c for c in non_l1_direct_clusters if abs(c.value - center_value) > gap_threshold
-            ]
-            consistent_social = [
-                c for c in non_l1_direct_clusters if abs(c.value - center_value) <= gap_threshold
-            ]
-            inlier_clusters.extend(consistent_social)
-            outlier_clusters.extend(conflicting_social)
-            if conflicting_social:
+            if tag_val:
+                reputation_tag_counts[tag_val] = reputation_tag_counts.get(tag_val, 0) + 1
+        conflict_status = (
+            ConflictStatus.CONSISTENT if len(clusters) >= 2 else ConflictStatus.INSUFFICIENT
+        )
+        resolution_notes.append(
+            "口碑标签(reputation_tag)为非数值定性指标，不生成数值点估计，禁止进入数值预测模型与保底锚点。"
+        )
+    else:
+        admitted_clusters = [
+            c for c in clusters if c.metric_type == MetricType.INDIVIDUAL_ADMITTED and c.value is not None
+        ]
+        rejected_clusters = [
+            c for c in clusters if c.metric_type == MetricType.INDIVIDUAL_REJECTED and c.value is not None
+        ]
+        direct_clusters = [
+            c
+            for c in clusters
+            if c.metric_type not in (MetricType.INDIVIDUAL_ADMITTED, MetricType.INDIVIDUAL_REJECTED)
+            and c.value is not None
+        ]
+
+        # 3a. Compute admitted/rejected bracketing (keep separate until reconciled with direct/L1)
+        bracket_low: float | None = None
+        bracket_high: float | None = None
+        bracket_inverted = False
+        adm_inliers: list[_PropagationCluster] = []
+        rej_inliers: list[_PropagationCluster] = []
+
+        if admitted_clusters:
+            adm_inliers, adm_outliers = _reject_extreme_outliers(
+                admitted_clusters, min_scale=min_robust_scale, min_delta=min_outlier_delta
+            )
+            outlier_clusters.extend(adm_outliers)
+            adm_vals = [c.value for c in adm_inliers if c.value is not None]
+            adm_weights = [c.estimation_weight for c in adm_inliers if c.value is not None]
+            # Low quantile of admitted students serves as upper bound for cutoff score
+            bracket_high = _weighted_quantile(adm_vals, adm_weights, 0.15 if len(adm_vals) >= 3 else 0.0)
+            bracket_info["admitted_cluster_count"] = len(adm_inliers)
+            bracket_info["bracket_upper_from_admitted"] = round(bracket_high, 2)
+
+        if rejected_clusters:
+            rej_inliers, rej_outliers = _reject_extreme_outliers(
+                rejected_clusters, min_scale=min_robust_scale, min_delta=min_outlier_delta
+            )
+            outlier_clusters.extend(rej_outliers)
+            rej_vals = [c.value for c in rej_inliers if c.value is not None]
+            rej_weights = [c.estimation_weight for c in rej_inliers if c.value is not None]
+            # High quantile of rejected students serves as lower bound for cutoff score
+            bracket_low = _weighted_quantile(rej_vals, rej_weights, 0.85 if len(rej_vals) >= 3 else 1.0)
+            bracket_info["rejected_cluster_count"] = len(rej_inliers)
+            bracket_info["bracket_lower_from_rejected"] = round(bracket_low, 2)
+
+        if bracket_low is not None and bracket_high is not None:
+            if bracket_low > bracket_high + 1.0:
+                bracket_inverted = True
+                bracket_info["bracket_inverted"] = True
                 resolution_notes.append(
-                    f"L1 官方数据({center_value:.1f})绝对优先，已隔离 {len(conflicting_social)} 个冲突社媒簇。"
+                    f"滑档高分({bracket_low:.1f})高于已录低分({bracket_high:.1f})，存在口径或志愿填报冲突。"
                 )
-    elif direct_clusters:
-        # Partition sorted direct clusters by gap_threshold to detect multimodal distributions
-        sorted_direct = sorted(direct_clusters, key=lambda c: c.value)
-        modes: list[list[_PropagationCluster]] = [[sorted_direct[0]]]
-        for cluster in sorted_direct[1:]:
-            if cluster.value - modes[-1][-1].value >= gap_threshold:
-                modes.append([cluster])
             else:
-                modes[-1].append(cluster)
+                if bracket_low > bracket_high:
+                    mid_b = (bracket_low + bracket_high) / 2.0
+                    bracket_low = bracket_high = round(mid_b, 2)
+                bracket_info["bracket_inverted"] = False
 
-        active_direct = list(direct_clusters)
-        is_bimodal = False
+        # 3b. Direct metric clusters: L1 precedence, multimodal detection, outlier rejection
+        l1_direct_clusters = [c for c in direct_clusters if c.highest_tier == EvidenceTier.L1]
+        non_l1_direct_clusters = [c for c in direct_clusters if c.highest_tier != EvidenceTier.L1]
 
-        if len(modes) >= 2:
-            total_w = sum(c.estimation_weight for c in direct_clusters)
-            mode_stats = sorted(
-                [
-                    (
-                        mode,
-                        len(mode),
-                        sum(c.estimation_weight for c in mode),
-                        _weighted_median([c.value for c in mode], [c.estimation_weight for c in mode]),
-                    )
-                    for mode in modes
-                ],
-                key=lambda item: (item[2], item[1]),
-                reverse=True,
-            )
-            primary_mode, primary_n, _, _ = mode_stats[0]
-            secondary_mode, secondary_n, secondary_w, _ = mode_stats[1]
-            secondary_share = secondary_w / total_w if total_w > 0 else 0.0
-
-            # Distinguish single isolated outlier (1 cluster vs >=2 clusters, <=30% weight) from bimodal split
-            is_single_outlier_pattern = (
-                len(direct_clusters) >= 3
-                and secondary_n == 1
-                and primary_n >= 2
-                and secondary_share <= 0.30
-            )
-            if not is_single_outlier_pattern:
-                # Check if modes cleanly separate by admission_type / sub_track tag
-                matching_modes = [
-                    m for m in modes if _mode_matches_scope_track(m, scope.admission_type.value)
-                ]
-                non_matching_modes = [
-                    m for m in modes if _mode_explicitly_other_track(m, scope.admission_type.value)
-                ]
-                if len(matching_modes) == 1 and len(non_matching_modes) == len(modes) - 1:
-                    active_direct = matching_modes[0]
-                    for other_mode in non_matching_modes:
-                        for c in other_mode:
-                            for m in c.members:
-                                m.flags = sorted(set([*m.flags, "split_mismatched_sub_track"]))
-                        outlier_clusters.extend(other_mode)
-                    sub_track_split_applied = True
-                    resolution_notes.append(
-                        f"检测到双峰并按口径拆出非「{scope.admission_type.value}」子簇，保留目标口径主峰。"
-                    )
-                else:
-                    is_bimodal = True
-                    for m_list, m_cnt, m_w, m_med in mode_stats:
-                        bimodal_modes_summary.append(
-                            {
-                                "mode_median": round(m_med, 2),
-                                "cluster_count": m_cnt,
-                                "weight": round(m_w, 4),
-                                "evidence_ids": [ev.raw.id for c in m_list for ev in c.members],
-                            }
-                        )
-
-        if is_bimodal:
-            # NEVER take midpoint mean of unattributable bimodal distribution!
-            conflict_status = ConflictStatus.BIMODAL_SPLIT
-            inlier_clusters.extend(active_direct)
-            interval_low = round(min(c.value_low for c in active_direct), 2)
-            interval_high = round(max(c.value_high for c in active_direct), 2)
-            center_value = None
-            mad, iqr = _compute_mad_and_iqr([c.value for c in active_direct])
-            dispersion_metric = round(max(mad, iqr), 4)
-            resolution_notes.append(
-                f"检测到无法归因的双峰/多峰分布(区间 {interval_low:.1f}~{interval_high:.1f})，禁止取均值，已扩宽区间并降级。"
-            )
-        else:
-            direct_inliers, direct_outliers = _reject_extreme_outliers(
-                active_direct, min_scale=min_robust_scale, min_delta=min_outlier_delta
-            )
-            inlier_clusters.extend(direct_inliers)
-            outlier_clusters.extend(direct_outliers)
-            if direct_outliers:
-                for oc in direct_outliers:
-                    for m in oc.members:
-                        m.flags = sorted(set([*m.flags, "rejected_statistical_outlier"]))
-                resolution_notes.append(
-                    f"通过加权中位数 + MAD/IQR 自动剔除 {len(direct_outliers)} 个孤立极端离群簇。"
-                )
-
-            vals = [c.value for c in direct_inliers]
-            weights = [c.estimation_weight for c in direct_inliers]
-            center_value = round(_weighted_median(vals, weights), 2)
-            mad, iqr = _compute_mad_and_iqr(vals)
-            dispersion_metric = round(mad if mad > 0 else iqr, 4)
-
-            if len(direct_inliers) == 1:
-                pad = max(2.0, 0.004 * scale_ref) if not is_rank_metric else 300.0
-                interval_low = round(direct_inliers[0].value_low - pad, 2)
-                interval_high = round(direct_inliers[0].value_high + pad, 2)
-            else:
-                q10 = _weighted_quantile(vals, weights, 0.10)
-                q90 = _weighted_quantile(vals, weights, 0.90)
-                interval_low = round(min(q10, min(c.value_low for c in direct_inliers)), 2)
-                interval_high = round(max(q90, max(c.value_high for c in direct_inliers)), 2)
-
-            spread = interval_high - interval_low
-            minor_spread_threshold = max(3.0, 0.005 * scale_ref) if not is_rank_metric else 400.0
-            major_spread_threshold = max(10.0, 0.018 * scale_ref) if not is_rank_metric else 1500.0
-            if spread > major_spread_threshold:
+        if l1_direct_clusters:
+            # L1 absolute precedence over unverified social media, WITH individual bracketing conflict checks (B3)
+            l1_vals = [c.value for c in l1_direct_clusters if c.value is not None]
+            l1_spread = max(l1_vals) - min(l1_vals)
+            if l1_spread > gap_threshold:
                 conflict_status = ConflictStatus.MAJOR_CONFLICT
-            elif spread > minor_spread_threshold:
-                conflict_status = ConflictStatus.MINOR_SPREAD
+                interval_low = min(c.value_low for c in l1_direct_clusters if c.value_low is not None)
+                interval_high = max(c.value_high for c in l1_direct_clusters if c.value_high is not None)
+                center_value = None
+                dispersion_metric = round(l1_spread, 4)
+                inlier_clusters.extend(l1_direct_clusters)
+                outlier_clusters.extend(adm_inliers)
+                outlier_clusters.extend(rej_inliers)
+                resolution_notes.append(
+                    f"多条 L1 官方证据存在显著冲突(极差 {l1_spread:.2f})，需人工核查。"
+                )
             else:
-                conflict_status = ConflictStatus.CONSISTENT
+                inlier_clusters.extend(l1_direct_clusters)
+                l1_weights = [c.estimation_weight for c in l1_direct_clusters]
+                center_value = round(_weighted_median(l1_vals, l1_weights), 2)
+                interval_low = round(min(c.value_low for c in l1_direct_clusters if c.value_low is not None), 2)
+                interval_high = round(max(c.value_high for c in l1_direct_clusters if c.value_high is not None), 2)
+                mad, iqr = _compute_mad_and_iqr(l1_vals)
+                dispersion_metric = round(mad if mad > 0 else iqr, 4)
+                # Check social media against L1 without allowing social media to dilute L1
+                conflicting_social = [
+                    c
+                    for c in non_l1_direct_clusters
+                    if c.value is not None and abs(c.value - center_value) > gap_threshold
+                ]
+                consistent_social = [
+                    c
+                    for c in non_l1_direct_clusters
+                    if c.value is not None and abs(c.value - center_value) <= gap_threshold
+                ]
+                inlier_clusters.extend(consistent_social)
+                outlier_clusters.extend(conflicting_social)
+                if conflicting_social:
+                    resolution_notes.append(
+                        f"L1 官方数据({center_value:.1f})绝对优先，已隔离 {len(conflicting_social)} 个冲突社媒簇。"
+                    )
 
-        # Integrate bracketing with direct estimate if both exist
-        if bracket_low is not None or bracket_high is not None:
+                # B3: Reconcile individual admitted/rejected evidence against L1 & bracketing consistency
+                if adm_inliers or rej_inliers:
+                    conflicting_individual: list[_PropagationCluster] = []
+                    consistent_individual: list[_PropagationCluster] = []
+                    if bracket_inverted:
+                        conflicting_individual.extend(adm_inliers)
+                        conflicting_individual.extend(rej_inliers)
+                    else:
+                        for c in adm_inliers:
+                            if c.value is not None and c.value < center_value - gap_threshold:
+                                conflicting_individual.append(c)
+                            else:
+                                consistent_individual.append(c)
+                        for c in rej_inliers:
+                            if c.value is not None and c.value > center_value + gap_threshold:
+                                conflicting_individual.append(c)
+                            else:
+                                consistent_individual.append(c)
+
+                    for oc in conflicting_individual:
+                        for m in oc.members:
+                            m.flags = sorted(set([*m.flags, "conflicts_with_l1_or_inverted_bracket"]))
+                    outlier_clusters.extend(conflicting_individual)
+                    inlier_clusters.extend(consistent_individual)
+
+                    l2_conflicting_ind = [
+                        c
+                        for c in conflicting_individual
+                        if not c.is_marketing_only and c.highest_tier in (EvidenceTier.L1, EvidenceTier.L2)
+                    ]
+                    if bracket_inverted or len(l2_conflicting_ind) >= 2:
+                        conflict_status = ConflictStatus.MAJOR_CONFLICT
+                        resolution_notes.append(
+                            f"L1 官方数据({center_value:.1f})与个案录取/滑档夹逼存在显著矛盾（已隔离 {len(conflicting_individual)} 个冲突个案簇，禁止直接作为 A_official 保底锚点）。"
+                        )
+                    elif conflicting_individual:
+                        resolution_notes.append(
+                            f"已隔离 {len(conflicting_individual)} 个与 L1 官方线矛盾的零星个案簇。"
+                        )
+        elif direct_clusters:
+            # Partition sorted direct clusters by gap_threshold to detect multimodal distributions
+            sorted_direct = sorted(direct_clusters, key=lambda c: c.value if c.value is not None else 0.0)
+            modes: list[list[_PropagationCluster]] = [[sorted_direct[0]]]
+            for cluster in sorted_direct[1:]:
+                prev_v = modes[-1][-1].value
+                cur_v = cluster.value
+                if prev_v is not None and cur_v is not None and cur_v - prev_v >= gap_threshold:
+                    modes.append([cluster])
+                else:
+                    modes[-1].append(cluster)
+
+            active_direct = list(direct_clusters)
+            is_bimodal = False
+
+            if len(modes) >= 2:
+                total_w = sum(c.estimation_weight for c in direct_clusters)
+                mode_stats = sorted(
+                    [
+                        (
+                            mode,
+                            len(mode),
+                            sum(c.estimation_weight for c in mode),
+                            _weighted_median(
+                                [c.value for c in mode if c.value is not None],
+                                [c.estimation_weight for c in mode if c.value is not None],
+                            ),
+                        )
+                        for mode in modes
+                    ],
+                    key=lambda item: (item[2], item[1]),
+                    reverse=True,
+                )
+                primary_mode, primary_n, _, _ = mode_stats[0]
+                secondary_mode, secondary_n, secondary_w, _ = mode_stats[1]
+                secondary_share = secondary_w / total_w if total_w > 0 else 0.0
+
+                # Distinguish single isolated outlier (1 cluster vs >=2 clusters, <=30% weight) from bimodal split
+                is_single_outlier_pattern = (
+                    len(direct_clusters) >= 3
+                    and secondary_n == 1
+                    and primary_n >= 2
+                    and secondary_share <= 0.30
+                )
+                if not is_single_outlier_pattern:
+                    # Check if modes cleanly separate by admission_type / sub_track tag
+                    matching_modes = [
+                        m for m in modes if _mode_matches_scope_track(m, scope.admission_type.value)
+                    ]
+                    non_matching_modes = [
+                        m for m in modes if _mode_explicitly_other_track(m, scope.admission_type.value)
+                    ]
+                    if len(matching_modes) == 1 and len(non_matching_modes) == len(modes) - 1:
+                        active_direct = matching_modes[0]
+                        for other_mode in non_matching_modes:
+                            for c in other_mode:
+                                for m in c.members:
+                                    m.flags = sorted(set([*m.flags, "split_mismatched_sub_track"]))
+                            outlier_clusters.extend(other_mode)
+                        sub_track_split_applied = True
+                        resolution_notes.append(
+                            f"检测到双峰并按口径拆出非「{scope.admission_type.value}」子簇，保留目标口径主峰。"
+                        )
+                    else:
+                        is_bimodal = True
+                        for m_list, m_cnt, m_w, m_med in mode_stats:
+                            bimodal_modes_summary.append(
+                                {
+                                    "mode_median": round(m_med, 2),
+                                    "cluster_count": m_cnt,
+                                    "weight": round(m_w, 4),
+                                    "evidence_ids": [ev.raw.id for c in m_list for ev in c.members],
+                                }
+                            )
+
+            if is_bimodal:
+                # NEVER take midpoint mean of unattributable bimodal distribution!
+                conflict_status = ConflictStatus.BIMODAL_SPLIT
+                inlier_clusters.extend(active_direct)
+                interval_low = round(min(c.value_low for c in active_direct if c.value_low is not None), 2)
+                interval_high = round(max(c.value_high for c in active_direct if c.value_high is not None), 2)
+                center_value = None
+                mad, iqr = _compute_mad_and_iqr([c.value for c in active_direct if c.value is not None])
+                dispersion_metric = round(max(mad, iqr), 4)
+                resolution_notes.append(
+                    f"检测到无法归因的双峰/多峰分布(区间 {interval_low:.1f}~{interval_high:.1f})，禁止取均值，已扩宽区间并降级。"
+                )
+            else:
+                direct_inliers, direct_outliers = _reject_extreme_outliers(
+                    active_direct, min_scale=min_robust_scale, min_delta=min_outlier_delta
+                )
+                inlier_clusters.extend(direct_inliers)
+                outlier_clusters.extend(direct_outliers)
+                if direct_outliers:
+                    for oc in direct_outliers:
+                        for m in oc.members:
+                            m.flags = sorted(set([*m.flags, "rejected_statistical_outlier"]))
+                    resolution_notes.append(
+                        f"通过加权中位数 + MAD/IQR 自动剔除 {len(direct_outliers)} 个孤立极端离群簇。"
+                    )
+
+                vals = [c.value for c in direct_inliers if c.value is not None]
+                weights = [c.estimation_weight for c in direct_inliers if c.value is not None]
+                center_value = round(_weighted_median(vals, weights), 2)
+                mad, iqr = _compute_mad_and_iqr(vals)
+                dispersion_metric = round(mad if mad > 0 else iqr, 4)
+
+                if len(direct_inliers) == 1:
+                    pad = max(2.0, 0.004 * scale_ref) if not is_rank_metric else 300.0
+                    lo0 = direct_inliers[0].value_low if direct_inliers[0].value_low is not None else center_value
+                    hi0 = direct_inliers[0].value_high if direct_inliers[0].value_high is not None else center_value
+                    interval_low = round(lo0 - pad, 2)
+                    interval_high = round(hi0 + pad, 2)
+                else:
+                    q10 = _weighted_quantile(vals, weights, 0.10)
+                    q90 = _weighted_quantile(vals, weights, 0.90)
+                    interval_low = round(min(q10, min(c.value_low for c in direct_inliers if c.value_low is not None)), 2)
+                    interval_high = round(max(q90, max(c.value_high for c in direct_inliers if c.value_high is not None)), 2)
+
+                spread = interval_high - interval_low
+                minor_spread_threshold = max(3.0, 0.005 * scale_ref) if not is_rank_metric else 400.0
+                major_spread_threshold = max(10.0, 0.018 * scale_ref) if not is_rank_metric else 1500.0
+                if spread > major_spread_threshold:
+                    conflict_status = ConflictStatus.MAJOR_CONFLICT
+                elif spread > minor_spread_threshold:
+                    conflict_status = ConflictStatus.MINOR_SPREAD
+                else:
+                    conflict_status = ConflictStatus.CONSISTENT
+
+            # Integrate bracketing with direct estimate if both exist
+            if bracket_low is not None or bracket_high is not None:
+                if bracket_inverted:
+                    conflict_status = ConflictStatus.MAJOR_CONFLICT
+                    outlier_clusters.extend(adm_inliers)
+                    outlier_clusters.extend(rej_inliers)
+                elif interval_low is not None and interval_high is not None and conflict_status != ConflictStatus.BIMODAL_SPLIT:
+                    if bracket_high is not None and center_value is not None and center_value > bracket_high + gap_threshold:
+                        conflict_status = ConflictStatus.MAJOR_CONFLICT
+                        outlier_clusters.extend(adm_inliers)
+                        outlier_clusters.extend(rej_inliers)
+                        resolution_notes.append(
+                            f"直接线({center_value:.1f})显著高于已录低分上界({bracket_high:.1f})，存在冲突。"
+                        )
+                    elif bracket_low is not None and center_value is not None and center_value < bracket_low - gap_threshold:
+                        conflict_status = ConflictStatus.MAJOR_CONFLICT
+                        outlier_clusters.extend(adm_inliers)
+                        outlier_clusters.extend(rej_inliers)
+                        resolution_notes.append(
+                            f"直接线({center_value:.1f})显著低于滑档高分下界({bracket_low:.1f})，存在冲突。"
+                        )
+                    else:
+                        inlier_clusters.extend(adm_inliers)
+                        inlier_clusters.extend(rej_inliers)
+                        tightened_lo = max(interval_low, bracket_low) if bracket_low is not None else interval_low
+                        tightened_hi = min(interval_high, bracket_high) if bracket_high is not None else interval_high
+                        if tightened_lo <= tightened_hi:
+                            interval_low = round(tightened_lo, 2)
+                            interval_high = round(tightened_hi, 2)
+                            if center_value is not None:
+                                center_value = round(max(interval_low, min(interval_high, center_value)), 2)
+                            resolution_notes.append("结合已录/滑档个案夹逼收紧校准区间。")
+                else:
+                    inlier_clusters.extend(adm_inliers)
+                    inlier_clusters.extend(rej_inliers)
+        else:
+            # Pure bracketing mode (only individual_admitted and/or individual_rejected)
+            inlier_clusters.extend(adm_inliers)
+            inlier_clusters.extend(rej_inliers)
             if bracket_inverted:
                 conflict_status = ConflictStatus.MAJOR_CONFLICT
-            elif interval_low is not None and interval_high is not None and conflict_status != ConflictStatus.BIMODAL_SPLIT:
-                # Check contradiction between direct estimate and admitted/rejected bracket
-                if bracket_high is not None and center_value is not None and center_value > bracket_high + gap_threshold:
-                    conflict_status = ConflictStatus.MAJOR_CONFLICT
-                    resolution_notes.append(
-                        f"直接线({center_value:.1f})显著高于已录低分上界({bracket_high:.1f})，存在冲突。"
-                    )
-                elif bracket_low is not None and center_value is not None and center_value < bracket_low - gap_threshold:
-                    conflict_status = ConflictStatus.MAJOR_CONFLICT
-                    resolution_notes.append(
-                        f"直接线({center_value:.1f})显著低于滑档高分下界({bracket_low:.1f})，存在冲突。"
-                    )
-                else:
-                    # Tighten interval using consistent bracket bounds
-                    tightened_lo = max(interval_low, bracket_low) if bracket_low is not None else interval_low
-                    tightened_hi = min(interval_high, bracket_high) if bracket_high is not None else interval_high
-                    if tightened_lo <= tightened_hi:
-                        interval_low = round(tightened_lo, 2)
-                        interval_high = round(tightened_hi, 2)
-                        if center_value is not None:
-                            center_value = round(max(interval_low, min(interval_high, center_value)), 2)
-                        resolution_notes.append("结合已录/滑档个案夹逼收紧校准区间。")
-    else:
-        # Pure bracketing mode (only individual_admitted and/or individual_rejected)
-        if bracket_inverted:
-            conflict_status = ConflictStatus.MAJOR_CONFLICT
-            interval_low = round(min(bracket_low, bracket_high), 2) if bracket_low and bracket_high else None
-            interval_high = round(max(bracket_low, bracket_high), 2) if bracket_low and bracket_high else None
-            center_value = None
-            dispersion_metric = (
-                round(abs(bracket_low - bracket_high), 4)
-                if bracket_low is not None and bracket_high is not None
-                else None
-            )
-        elif bracket_low is not None and bracket_high is not None:
-            interval_low = round(bracket_low, 2)
-            interval_high = round(bracket_high, 2)
-            center_value = round((interval_low + interval_high) / 2.0, 2)
-            width = interval_high - interval_low
-            dispersion_metric = round(width / 2.0, 4)
-            conflict_status = (
-                ConflictStatus.CONSISTENT
-                if width <= max(4.0, 0.007 * scale_ref)
-                else ConflictStatus.MINOR_SPREAD
-            )
-            resolution_notes.append(
-                f"基于滑档高分下界({interval_low:.1f})与已录低分上界({interval_high:.1f})夹逼估计录取线区间。"
-            )
-        elif bracket_high is not None:
-            # One-sided bound only (admitted only)
-            interval_high = round(bracket_high, 2)
-            interval_low = round(bracket_high - max(6.0, 0.01 * scale_ref), 2)
-            center_value = None
-            conflict_status = ConflictStatus.INSUFFICIENT
-            resolution_notes.append("仅有已录个案提供上界，缺少滑档下界，无法精确夹逼。")
-        elif bracket_low is not None:
-            interval_low = round(bracket_low, 2)
-            interval_high = round(bracket_low + max(6.0, 0.01 * scale_ref), 2)
-            center_value = None
-            conflict_status = ConflictStatus.INSUFFICIENT
-            resolution_notes.append("仅有滑档个案提供下界，缺少已录上界，无法精确夹逼。")
+                interval_low = round(min(bracket_low, bracket_high), 2) if bracket_low and bracket_high else None
+                interval_high = round(max(bracket_low, bracket_high), 2) if bracket_low and bracket_high else None
+                center_value = None
+                dispersion_metric = (
+                    round(abs(bracket_low - bracket_high), 4)
+                    if bracket_low is not None and bracket_high is not None
+                    else None
+                )
+            elif bracket_low is not None and bracket_high is not None:
+                interval_low = round(bracket_low, 2)
+                interval_high = round(bracket_high, 2)
+                center_value = round((interval_low + interval_high) / 2.0, 2)
+                width = interval_high - interval_low
+                dispersion_metric = round(width / 2.0, 4)
+                conflict_status = (
+                    ConflictStatus.CONSISTENT
+                    if width <= max(4.0, 0.007 * scale_ref)
+                    else ConflictStatus.MINOR_SPREAD
+                )
+                resolution_notes.append(
+                    f"基于滑档高分下界({interval_low:.1f})与已录低分上界({interval_high:.1f})夹逼估计录取线区间。"
+                )
+            elif bracket_high is not None:
+                # One-sided bound only (admitted only)
+                interval_high = round(bracket_high, 2)
+                interval_low = round(bracket_high - max(6.0, 0.01 * scale_ref), 2)
+                center_value = None
+                conflict_status = ConflictStatus.INSUFFICIENT
+                resolution_notes.append("仅有已录个案提供上界，缺少滑档下界，无法精确夹逼。")
+            elif bracket_low is not None:
+                interval_low = round(bracket_low, 2)
+                interval_high = round(bracket_low + max(6.0, 0.01 * scale_ref), 2)
+                center_value = None
+                conflict_status = ConflictStatus.INSUFFICIENT
+                resolution_notes.append("仅有滑档个案提供下界，缺少已录上界，无法精确夹逼。")
 
     # Derive rank & percentile intervals from target score-rank table or pre-normalized ranks
     rank_interval_low: int | None = None
@@ -1388,9 +1599,14 @@ def run_cross_validation_engine(
     percentile_low: float | None = None
     percentile_high: float | None = None
 
-    if is_rank_metric and interval_low is not None and interval_high is not None:
+    if is_reputation_metric:
+        pass
+    elif is_rank_metric and interval_low is not None and interval_high is not None:
         rank_interval_low = max(1, round(interval_low))
         rank_interval_high = max(rank_interval_low, round(interval_high))
+        if target_rank_table is not None and target_rank_table.total_candidates:
+            percentile_low = round(max(0.0, min(1.0, rank_interval_low / target_rank_table.total_candidates)), 6)
+            percentile_high = round(max(0.0, min(1.0, rank_interval_high / target_rank_table.total_candidates)), 6)
     elif target_rank_table is not None and interval_low is not None and interval_high is not None:
         # Higher score -> smaller (better) rank number
         r_best, p_best = _score_to_rank_and_percentile(target_rank_table, interval_high)
@@ -1500,7 +1716,20 @@ def run_cross_validation_engine(
     point_estimate: float | None = None
     confidence_score = 0.0
 
-    if trigger_freeze:
+    if is_reputation_metric:
+        # B1: Qualitative reputation tags never enter numerical prediction or serve as safety anchors.
+        if inlier_non_marketing_n_eff >= 2.0 and len(inlier_non_marketing) >= 2:
+            confidence_grade = ConfidenceGrade.C_MEDIUM
+            effective_status = EffectiveStatus.ACTIVE
+            confidence_score = round(min(0.65, 0.45 + 0.04 * inlier_non_marketing_n_eff), 4)
+        else:
+            confidence_grade = ConfidenceGrade.D_LOW_LEAD
+            effective_status = EffectiveStatus.DOWNGRADED
+            confidence_score = round(min(0.35, 0.15 + 0.08 * inlier_non_marketing_n_eff), 4)
+        point_estimate = None
+        can_enter_prediction = False
+        can_serve_safety_anchor = False
+    elif trigger_freeze:
         effective_status = EffectiveStatus.FROZEN_ANOMALY
         conflict_status = ConflictStatus.FROZEN_ANOMALY
         confidence_grade = ConfidenceGrade.D_LOW_LEAD
@@ -1532,8 +1761,8 @@ def run_cross_validation_engine(
             effective_status = EffectiveStatus.ACTIVE
             point_estimate = center_value
             can_enter_prediction = True
-            can_serve_safety_anchor = len(warning_checks) == 0
-            confidence_score = round(0.98 if len(warning_checks) == 0 else 0.91, 4)
+            can_serve_safety_anchor = len(warning_checks) == 0 and not mixed_score_basis
+            confidence_score = round(0.98 if (len(warning_checks) == 0 and not mixed_score_basis) else 0.91, 4)
         else:
             # Check B_high thresholds
             is_core_general_cutoff = (
@@ -1575,13 +1804,15 @@ def run_cross_validation_engine(
                 effective_status = EffectiveStatus.ACTIVE
                 point_estimate = center_value
                 can_enter_prediction = True
-                # Only stable B_high (consistent + zero warnings) can serve as safety anchor
+                # Only stable B_high (consistent + zero warnings + homogeneous score basis) can serve as safety anchor
                 can_serve_safety_anchor = (
-                    conflict_status == ConflictStatus.CONSISTENT and len(warning_checks) == 0
+                    conflict_status == ConflictStatus.CONSISTENT
+                    and len(warning_checks) == 0
+                    and not mixed_score_basis
                 )
                 sample_bonus = min(0.10, 0.01 * inlier_non_marketing_n_eff)
                 platform_bonus = min(0.05, 0.015 * max(0, len(inlier_non_marketing_platforms) - 1))
-                warn_penalty = 0.05 * len(warning_checks)
+                warn_penalty = 0.05 * (len(warning_checks) + (1 if mixed_score_basis else 0))
                 confidence_score = round(max(0.72, min(0.89, 0.75 + sample_bonus + platform_bonus - warn_penalty)), 4)
             else:
                 # Candidate for C_medium vs D_low_lead
@@ -1599,7 +1830,8 @@ def run_cross_validation_engine(
                         else EffectiveStatus.ACTIVE
                     )
                     point_estimate = None  # Strict invariant: C_medium never fills point_estimate
-                    can_enter_prediction = True
+                    # N4: Only ACTIVE C_medium interval facts enter prediction; DOWNGRADED facts stay offline.
+                    can_enter_prediction = effective_status == EffectiveStatus.ACTIVE
                     can_serve_safety_anchor = False  # Strict invariant: C_medium never safety anchor
                     base_c = 0.50 if conflict_status == ConflictStatus.BIMODAL_SPLIT else 0.56
                     confidence_score = round(
@@ -1612,18 +1844,18 @@ def run_cross_validation_engine(
                         )
                     elif single_cluster_dominance_exceeded:
                         resolution_notes.append(
-                            f"单一传播簇占比({single_cluster_share:.1%})超过 50% 红线，降级为 C_medium。"
+                            f"单一传播簇占比({single_cluster_share:.1%})超过 50% 红线，降级为 C_medium 且暂不入模。"
                         )
                 elif has_c_support and len(failed_checks) == 1 and meets_sample_gate and meets_platform_gate:
-                    # Strong evidence with 1 baseline failure -> downgrade from B_high to C_medium
+                    # Strong evidence with 1 baseline failure -> downgrade from B_high to C_medium (offline)
                     confidence_grade = ConfidenceGrade.C_MEDIUM
                     effective_status = EffectiveStatus.DOWNGRADED
                     point_estimate = None
-                    can_enter_prediction = True
+                    can_enter_prediction = False
                     can_serve_safety_anchor = False
                     confidence_score = 0.48
                     resolution_notes.append(
-                        f"存在 1 项基准校验未通过({failed_checks[0].check_name})，由高置信降级为 C_medium。"
+                        f"存在 1 项基准校验未通过({failed_checks[0].check_name})，由高置信降级为 C_medium（暂不入模）。"
                     )
                 else:
                     confidence_grade = ConfidenceGrade.D_LOW_LEAD
@@ -1636,14 +1868,25 @@ def run_cross_validation_engine(
                         f"有效独立样本不足或校验未通过(簇={len(inlier_non_marketing)}, N_eff={inlier_non_marketing_n_eff})，定级为 D_low_lead 且禁止进入预测模型。"
                     )
 
+    if mixed_score_basis and not is_reputation_metric:
+        can_serve_safety_anchor = False
+        resolution_notes.append(
+            f"样本混用多种计分口径({sorted(b.value for b in known_score_bases)})，禁止作为保底锚点。"
+        )
+
     # Final safety assertion of hard red-line invariants
     if confidence_grade in (ConfidenceGrade.C_MEDIUM, ConfidenceGrade.D_LOW_LEAD):
         point_estimate = None
         can_serve_safety_anchor = False
-    if confidence_grade == ConfidenceGrade.D_LOW_LEAD or effective_status == EffectiveStatus.FROZEN_ANOMALY:
+    if (
+        confidence_grade == ConfidenceGrade.D_LOW_LEAD
+        or effective_status in (EffectiveStatus.FROZEN_ANOMALY, EffectiveStatus.DOWNGRADED)
+        or is_reputation_metric
+    ):
         can_enter_prediction = False
         can_serve_safety_anchor = False
-        point_estimate = None
+        if confidence_grade != ConfidenceGrade.A_OFFICIAL and confidence_grade != ConfidenceGrade.B_HIGH:
+            point_estimate = None
 
     audit_log.append(
         StepAuditEntry(
@@ -1678,6 +1921,8 @@ def run_cross_validation_engine(
         "cross_scale_converted_count": cross_scale_converted_count,
         "single_cluster_max_share": round(single_cluster_share, 4),
     }
+    if is_reputation_metric:
+        applicability["reputation_tag_summary"] = reputation_tag_counts
 
     return CalibratedFactOutput(
         fact_version=fact_version,
@@ -1745,10 +1990,11 @@ def _reject_extreme_outliers(
     min_scale: float,
     min_delta: float,
 ) -> tuple[list[_PropagationCluster], list[_PropagationCluster]]:
-    if len(clusters) < 3:
+    numeric_clusters = [c for c in clusters if c.value is not None]
+    if len(numeric_clusters) < 3:
         return list(clusters), []
-    vals = [c.value for c in clusters]
-    weights = [c.estimation_weight for c in clusters]
+    vals = [c.value for c in numeric_clusters if c.value is not None]
+    weights = [c.estimation_weight for c in numeric_clusters]
     med = _weighted_median(vals, weights)
     mad, iqr = _compute_mad_and_iqr(vals)
     robust_sigma = max(1.4826 * mad, (iqr / 1.349) * 0.75, min_scale)
@@ -1756,14 +2002,14 @@ def _reject_extreme_outliers(
 
     inliers: list[_PropagationCluster] = []
     outliers: list[_PropagationCluster] = []
-    for cluster in clusters:
-        if cluster.highest_tier != EvidenceTier.L1 and abs(cluster.value - med) > cutoff:
+    for cluster in numeric_clusters:
+        if cluster.highest_tier != EvidenceTier.L1 and cluster.value is not None and abs(cluster.value - med) > cutoff:
             outliers.append(cluster)
         else:
             inliers.append(cluster)
 
     if not inliers:
-        return list(clusters), []
+        return list(numeric_clusters), []
     return inliers, outliers
 
 
@@ -1781,7 +2027,22 @@ def _run_step4_checks(
     pct_high: float | None,
 ) -> dict[str, CrossValidationCheckResult]:
     results: dict[str, CrossValidationCheckResult] = {}
+    if scope.metric_type == MetricType.REPUTATION_TAG:
+        for check_name in (
+            "score_rank_consistency",
+            "inter_school_hierarchy",
+            "historical_rank_trend",
+            "quota_capacity_conservation",
+        ):
+            results[check_name] = CrossValidationCheckResult(
+                check_name=check_name,
+                status="skipped_no_baseline",
+                detail="口碑标签(reputation_tag)为非数值指标，显式跳过数值基准校验。",
+            )
+        return results
+
     scale_ref = target_full_mark or 640.0
+    is_rank_metric = scope.metric_type == MetricType.CUTOFF_RANK
     center_rank = (
         round((rank_low + rank_high) / 2.0)
         if rank_low is not None and rank_high is not None
@@ -1793,51 +2054,61 @@ def _run_step4_checks(
         else None
     )
 
-    # Check 1: Score-rank bidirectional self-consistency
-    reported_rank_pairs = [
-        (m.value, m.raw.reported_rank)
-        for c in inlier_clusters
-        for m in c.members
-        if m.value is not None and m.raw.reported_rank is not None
-    ]
-    if target_rank_table is None or not reported_rank_pairs:
+    # Check 1: Score-rank bidirectional self-consistency (B2: strictly distinguish SCORE_METRICS vs CUTOFF_RANK)
+    if is_rank_metric or scope.metric_type not in SCORE_METRICS:
         results["score_rank_consistency"] = CrossValidationCheckResult(
             check_name="score_rank_consistency",
             status="skipped_no_baseline",
-            detail="缺少目标年份一分一段表或样本未报告对应位次，显式跳过分数-位次双向自洽校验。",
+            detail=f"当前指标为位次/非分制口径({scope.metric_type.value})，不适用分数-位次一分一段双向校验，显式跳过。",
         )
     else:
-        max_score_gap = 0.0
-        max_rel_rank_err = 0.0
-        for score_val, rep_rank in reported_rank_pairs:
-            expected_rank, _ = _score_to_rank_and_percentile(target_rank_table, score_val)
-            expected_score = _rank_or_percentile_to_score(target_rank_table, rank=rep_rank)
-            rel_err = abs(rep_rank - expected_rank) / max(expected_rank, 100)
-            score_gap = abs(score_val - expected_score) if expected_score is not None else 0.0
-            max_rel_rank_err = max(max_rel_rank_err, rel_err)
-            max_score_gap = max(max_score_gap, score_gap)
-
-        pass_score_tol = max(3.0, 0.005 * scale_ref)
-        warn_score_tol = max(8.0, 0.0125 * scale_ref)
-        if max_score_gap <= pass_score_tol and max_rel_rank_err <= 0.12:
-            status_1 = "passed"
-            detail_1 = f"分数与报告位次双向自洽（最大等效分差 {max_score_gap:.2f}，位次相对误差 {max_rel_rank_err:.1%}）。"
-        elif max_score_gap <= warn_score_tol and max_rel_rank_err <= 0.25:
-            status_1 = "warning"
-            detail_1 = f"分数与报告位次存在轻度偏差（最大等效分差 {max_score_gap:.2f}，位次相对误差 {max_rel_rank_err:.1%}）。"
+        reported_rank_pairs = [
+            (m.value, m.raw.reported_rank)
+            for c in inlier_clusters
+            for m in c.members
+            if m.raw.metric_type in SCORE_METRICS
+            and m.converted_from_scale is None
+            and m.value is not None
+            and m.raw.reported_rank is not None
+        ]
+        if target_rank_table is None or not reported_rank_pairs:
+            results["score_rank_consistency"] = CrossValidationCheckResult(
+                check_name="score_rank_consistency",
+                status="skipped_no_baseline",
+                detail="缺少目标年份一分一段表或样本未报告对应位次，显式跳过分数-位次双向自洽校验。",
+            )
         else:
-            status_1 = "failed"
-            detail_1 = f"分数与报告位次严重不自洽（最大等效分差 {max_score_gap:.2f}，位次相对误差 {max_rel_rank_err:.1%}）。"
-        results["score_rank_consistency"] = CrossValidationCheckResult(
-            check_name="score_rank_consistency",
-            status=status_1,
-            detail=detail_1,
-            metrics={
-                "pair_count": len(reported_rank_pairs),
-                "max_score_gap": round(max_score_gap, 2),
-                "max_relative_rank_error": round(max_rel_rank_err, 4),
-            },
-        )
+            max_score_gap = 0.0
+            max_rel_rank_err = 0.0
+            for score_val, rep_rank in reported_rank_pairs:
+                expected_rank, _ = _score_to_rank_and_percentile(target_rank_table, score_val)
+                expected_score = _rank_or_percentile_to_score(target_rank_table, rank=rep_rank)
+                rel_err = abs(rep_rank - expected_rank) / max(expected_rank, 100)
+                score_gap = abs(score_val - expected_score) if expected_score is not None else 0.0
+                max_rel_rank_err = max(max_rel_rank_err, rel_err)
+                max_score_gap = max(max_score_gap, score_gap)
+
+            pass_score_tol = max(3.0, 0.005 * scale_ref)
+            warn_score_tol = max(8.0, 0.0125 * scale_ref)
+            if max_score_gap <= pass_score_tol and max_rel_rank_err <= 0.12:
+                status_1 = "passed"
+                detail_1 = f"分数与报告位次双向自洽（最大等效分差 {max_score_gap:.2f}，位次相对误差 {max_rel_rank_err:.1%}）。"
+            elif max_score_gap <= warn_score_tol and max_rel_rank_err <= 0.25:
+                status_1 = "warning"
+                detail_1 = f"分数与报告位次存在轻度偏差（最大等效分差 {max_score_gap:.2f}，位次相对误差 {max_rel_rank_err:.1%}）。"
+            else:
+                status_1 = "failed"
+                detail_1 = f"分数与报告位次严重不自洽（最大等效分差 {max_score_gap:.2f}，位次相对误差 {max_rel_rank_err:.1%}）。"
+            results["score_rank_consistency"] = CrossValidationCheckResult(
+                check_name="score_rank_consistency",
+                status=status_1,
+                detail=detail_1,
+                metrics={
+                    "pair_count": len(reported_rank_pairs),
+                    "max_score_gap": round(max_score_gap, 2),
+                    "max_relative_rank_error": round(max_rel_rank_err, 4),
+                },
+            )
 
     # Check 2: Inter-school hierarchy ordering check
     if not ctx.peer_school_hierarchy or (center_value is None and center_rank is None):
@@ -1862,7 +2133,7 @@ def _run_step4_checks(
                     severe_violations.append(f"{peer.peer_school_name}(位次倒挂 {inversion})")
                 elif inversion > peer.tolerance_rank:
                     minor_violations.append(f"{peer.peer_school_name}(轻度倒挂 {inversion})")
-            elif center_value is not None and peer.peer_score is not None:
+            elif not is_rank_metric and center_value is not None and peer.peer_score is not None:
                 if (
                     peer.peer_score_full_mark is not None
                     and target_full_mark is not None
@@ -1934,7 +2205,7 @@ def _run_step4_checks(
                 hist_ranks.append(b_rank)
                 if b_pct is not None:
                     hist_pcts.append(b_pct)
-            elif target_full_mark is not None and abs(b.score_full_mark - target_full_mark) <= 1.0:
+            elif not is_rank_metric and target_full_mark is not None and abs(b.score_full_mark - target_full_mark) <= 1.0:
                 hist_same_scale_scores.append(b.cutoff_score)
 
     if center_pct is not None and hist_pcts:
@@ -1967,7 +2238,7 @@ def _run_step4_checks(
             detail=dt3,
             metrics={"historical_median_rank": round(hist_med_rank, 1), "relative_shift": round(rel_shift, 4)},
         )
-    elif center_value is not None and hist_same_scale_scores:
+    elif not is_rank_metric and center_value is not None and hist_same_scale_scores:
         hist_med_score = float(median(hist_same_scale_scores))
         delta_score = abs(center_value - hist_med_score)
         if delta_score <= 15.0:
@@ -1989,16 +2260,20 @@ def _run_step4_checks(
             detail="缺少近3年可比历史位次/基准线，显式跳过历史位次趋势校验。",
         )
 
-    # Check 4: Quota capacity conservation check
+    # Check 4: Quota capacity conservation check (N3: require real rank bounds + containment check)
     qctx = ctx.quota_capacity_context
-    if qctx is None or (rank_low is None and rank_high is None):
+    has_capacity_bounds = qctx is not None and (
+        qctx.expected_rank_floor is not None
+        or qctx.expected_rank_ceiling is not None
+        or qctx.higher_tier_cumulative_quota is not None
+    )
+    if qctx is None or rank_low is None or rank_high is None or not has_capacity_bounds:
         results["quota_capacity_conservation"] = CrossValidationCheckResult(
             check_name="quota_capacity_conservation",
             status="skipped_no_baseline",
-            detail="未提供招生计划容量上下文或缺少校准位次，显式跳过招生计划容量守恒校验。",
+            detail="缺少前序累计计划/理论位次上下界或校准位次，显式跳过招生计划容量守恒校验。",
         )
     else:
-        assert rank_low is not None and rank_high is not None
         floor = qctx.expected_rank_floor
         ceiling = qctx.expected_rank_ceiling
         if floor is None and qctx.higher_tier_cumulative_quota is not None:
@@ -2010,13 +2285,14 @@ def _run_step4_checks(
         if floor is None:
             floor = 1
         if ceiling is None:
-            ceiling = qctx.total_candidates or max(rank_high, qctx.planned_quota * 100)
+            ceiling = qctx.total_candidates or max(rank_high, floor + qctx.planned_quota * 10)
 
         warn_margin = max(250, int((ceiling - floor) * 0.20))
-        if rank_high >= floor and rank_low <= ceiling:
+        # Containment check: full calibrated rank interval must fit within [floor, ceiling]
+        if rank_low >= floor and rank_high <= ceiling:
             st4 = "passed"
-            dt4 = f"校准位次 [{rank_low}, {rank_high}] 落在招生计划容量合理区间 [{floor}, {ceiling}] 内。"
-        elif rank_high >= max(1, floor - warn_margin) and rank_low <= ceiling + warn_margin:
+            dt4 = f"校准位次 [{rank_low}, {rank_high}] 完整落在招生计划容量合理区间 [{floor}, {ceiling}] 内。"
+        elif rank_low >= max(1, floor - warn_margin) and rank_high <= ceiling + warn_margin:
             st4 = "warning"
             dt4 = f"校准位次 [{rank_low}, {rank_high}] 轻度超出招生计划容量区间 [{floor}, {ceiling}]。"
         else:
@@ -2031,6 +2307,7 @@ def _run_step4_checks(
                 "expected_rank_floor": floor,
                 "expected_rank_ceiling": ceiling,
                 "calibrated_rank_interval": [rank_low, rank_high],
+                "check_mode": "interval_containment",
             },
         )
 

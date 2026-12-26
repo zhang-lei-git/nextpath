@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from app.services.evidence_calibration import (
     AdmissionType,
     AuthorType,
+    CalibrationConfig,
     CalibrationScope,
     ConfidenceGrade,
     ConflictStatus,
@@ -70,7 +71,7 @@ def _make_evidence(
     ev_id: str,
     *,
     school_name: str = "西安市第三中学",
-    school_code: str = "010203",
+    school_code: str = "010103",
     district: str = "碑林区",
     score: float | None = 598.0,
     score_max: float | None = None,
@@ -93,6 +94,8 @@ def _make_evidence(
     publish_time: datetime | None = None,
     conditions_json: dict | None = None,
     raw_payload_json: dict | None = None,
+    score_basis: ScoreBasis = ScoreBasis.WITH_PE,
+    raw_value: str | None = None,
 ) -> RawEvidenceInput:
     return RawEvidenceInput(
         id=ev_id,
@@ -113,10 +116,11 @@ def _make_evidence(
         batch="第二批次",
         admission_type=admission_type,
         metric_type=metric_type,
+        raw_value=raw_value,
         numeric_min=score,
         numeric_max=score_max if score_max is not None else score,
         score_full_mark=score_full_mark,
-        score_basis=ScoreBasis.WITH_PE,
+        score_basis=score_basis,
         reported_rank=reported_rank,
         origin_cluster_key=origin_cluster_key,
         content_fingerprint=content_fingerprint,
@@ -293,6 +297,7 @@ def test_bimodal_split_hanguang_and_no6_branch_unattributable_and_attributable()
     assert res_hg.interval_high == 583.5
     assert res_hg.confidence_grade == ConfidenceGrade.C_MEDIUM
     assert res_hg.effective_status == EffectiveStatus.DOWNGRADED
+    assert res_hg.can_enter_prediction_model is False
     assert res_hg.can_serve_as_safety_anchor is False
 
     # Case B: Unattributable bimodal split on 六中分校 (585.9 vs 593.8)
@@ -400,6 +405,8 @@ def test_single_cluster_dominance_over_50_percent_caps_grade():
     res = run_cross_validation_engine(scope, evidences)
     assert res.independent_cluster_count == 5
     assert res.confidence_grade == ConfidenceGrade.C_MEDIUM
+    assert res.effective_status == EffectiveStatus.DOWNGRADED
+    assert res.can_enter_prediction_model is False
     assert res.point_estimate is None
     assert res.can_serve_as_safety_anchor is False
     assert res.step_audit_log_json[1]["details"]["single_cluster_dominance_exceeded"] is True
@@ -571,13 +578,13 @@ def test_admitted_and_rejected_bracketing_interval():
     )
     evidences = [
         # Admitted students: 612, 610.5, 609.0
-        _make_evidence("adm-1", school_name="西安市第一中学", score=612.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="xiaohongshu"),
-        _make_evidence("adm-2", school_name="西安市第一中学", score=610.5, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="wechat_mp"),
-        _make_evidence("adm-3", school_name="西安市第一中学", score=609.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="douyin"),
+        _make_evidence("adm-1", school_name="西安市第一中学", school_code="010201", score=612.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="xiaohongshu"),
+        _make_evidence("adm-2", school_name="西安市第一中学", school_code="010201", score=610.5, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="wechat_mp"),
+        _make_evidence("adm-3", school_name="西安市第一中学", school_code="010201", score=609.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="douyin"),
         # Rejected students: 605.0, 606.5, 607.5
-        _make_evidence("rej-1", school_name="西安市第一中学", score=605.0, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="zhihu"),
-        _make_evidence("rej-2", school_name="西安市第一中学", score=606.5, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="tieba"),
-        _make_evidence("rej-3", school_name="西安市第一中学", score=607.5, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="forum"),
+        _make_evidence("rej-1", school_name="西安市第一中学", school_code="010201", score=605.0, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="zhihu"),
+        _make_evidence("rej-2", school_name="西安市第一中学", school_code="010201", score=606.5, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="tieba"),
+        _make_evidence("rej-3", school_name="西安市第一中学", school_code="010201", score=607.5, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="forum"),
     ]
     res = run_cross_validation_engine(
         scope,
@@ -711,10 +718,10 @@ def test_inverted_admitted_rejected_bracket_marks_major_conflict():
         reference_year=2026,
     )
     evidences = [
-        _make_evidence("adm-1", school_name="西安市第一中学", score=602.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="xiaohongshu"),
-        _make_evidence("adm-2", school_name="西安市第一中学", score=603.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="wechat_mp"),
-        _make_evidence("rej-1", school_name="西安市第一中学", score=608.0, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="douyin"),
-        _make_evidence("rej-2", school_name="西安市第一中学", score=609.0, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="zhihu"),
+        _make_evidence("adm-1", school_name="西安市第一中学", school_code="010201", score=602.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="xiaohongshu"),
+        _make_evidence("adm-2", school_name="西安市第一中学", school_code="010201", score=603.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="wechat_mp"),
+        _make_evidence("rej-1", school_name="西安市第一中学", school_code="010201", score=608.0, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="douyin"),
+        _make_evidence("rej-2", school_name="西安市第一中学", school_code="010201", score=609.0, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="zhihu"),
     ]
     res = run_cross_validation_engine(scope, evidences)
     assert res.conflict_status == ConflictStatus.MAJOR_CONFLICT
@@ -746,4 +753,358 @@ def test_simhash_fingerprint_folding_and_engine_determinism():
     res2 = run_cross_validation_engine(scope, evidences)
     assert res1.independent_cluster_count == 2
     assert res1.model_dump(exclude={"calibrated_at"}) == res2.model_dump(exclude={"calibrated_at"})
+
+
+# ---------------------------------------------------------------------------
+# DeepSeek Cross-Review Blocker (B1-B4) & Non-blocking (N2-N7) Regression Tests
+# ---------------------------------------------------------------------------
+
+
+def test_b1_reputation_tag_without_or_with_numeric_values_never_crashes_or_enters_model():
+    """B1: REPUTATION_TAG with no numeric value does not raise AssertionError and never enters numeric model."""
+    scope = CalibrationScope(
+        admission_unit="西安城六区",
+        district="碑林区",
+        school_name="西安市第三中学",
+        school_code="010103",
+        reference_year=2026,
+        admission_type=AdmissionType.UNKNOWN,
+        metric_type=MetricType.REPUTATION_TAG,
+    )
+    evidences_no_num = [
+        _make_evidence(
+            "rep-1",
+            score=None,
+            score_full_mark=None,
+            admission_type=AdmissionType.UNKNOWN,
+            metric_type=MetricType.REPUTATION_TAG,
+            raw_value="管理严格",
+            source_platform="xiaohongshu",
+        ),
+        _make_evidence(
+            "rep-2",
+            score=None,
+            score_full_mark=None,
+            admission_type=AdmissionType.UNKNOWN,
+            metric_type=MetricType.REPUTATION_TAG,
+            raw_value="管理严格",
+            source_platform="zhihu",
+        ),
+    ]
+    res = run_cross_validation_engine(
+        scope,
+        evidences_no_num,
+        CrossValidationContext(score_rank_tables=[_xian_2026_640_table()]),
+    )
+    assert res.point_estimate is None
+    assert res.interval_low is None and res.interval_high is None
+    assert res.can_enter_prediction_model is False
+    assert res.can_serve_as_safety_anchor is False
+    assert res.applicability_conditions_json["reputation_tag_summary"] == {"管理严格": 2}
+    for check in res.cross_validation_checks_json.values():
+        assert check["status"] == "skipped_no_baseline"
+
+    # Even if numeric values are present on REPUTATION_TAG, it stays qualitative and out of numeric model
+    evidences_with_num = [
+        _make_evidence(
+            f"rep-num-{i}",
+            score=92.0,
+            score_full_mark=100.0,
+            admission_type=AdmissionType.UNKNOWN,
+            metric_type=MetricType.REPUTATION_TAG,
+            raw_value="口碑良好",
+            source_platform=plat,
+        )
+        for i, plat in enumerate(["xiaohongshu", "zhihu", "douyin", "wechat_mp", "tieba"])
+    ]
+    res_num = run_cross_validation_engine(scope, evidences_with_num)
+    assert res_num.point_estimate is None
+    assert res_num.can_enter_prediction_model is False
+    assert res_num.can_serve_as_safety_anchor is False
+
+
+def test_b2_cutoff_rank_not_misread_as_score_in_step4():
+    """B2: Valid CUTOFF_RANK evidence with target ScoreRankTable passes rank baselines and reaches B_high."""
+    scope = CalibrationScope(
+        admission_unit="西安城六区",
+        district="碑林区",
+        school_name="西安市第三中学",
+        school_code="010103",
+        reference_year=2026,
+        admission_type=AdmissionType.GENERAL,
+        metric_type=MetricType.CUTOFF_RANK,
+    )
+    evidences = [
+        _make_evidence(
+            f"rank-{i}",
+            score=None,
+            score_full_mark=None,
+            metric_type=MetricType.CUTOFF_RANK,
+            reported_rank=7000 + i * 20,
+            source_platform=plat,
+        )
+        for i, plat in enumerate(["xiaohongshu", "wechat_mp", "douyin", "zhihu", "tieba"])
+    ]
+    ctx = CrossValidationContext(
+        target_score_full_mark=640.0,
+        score_rank_tables=[_xian_2026_640_table()],
+        peer_school_hierarchy=[
+            PeerSchoolConstraint(peer_school_name="西北工业大学附属中学", relation="higher_than_target", peer_rank=1200, peer_score=623.3),
+            PeerSchoolConstraint(peer_school_name="西安市第二十五中学", relation="lower_than_target", peer_rank=20500, peer_score=561.0),
+        ],
+        historical_baselines=[
+            HistoricalBaseline(reference_year=2025, cutoff_rank=6900, cutoff_percentile=6900 / 70000),
+            HistoricalBaseline(reference_year=2024, cutoff_rank=7100, cutoff_percentile=7100 / 70000),
+        ],
+        quota_capacity_context=QuotaCapacityContext(
+            planned_quota=450,
+            expected_rank_floor=5000,
+            expected_rank_ceiling=9500,
+        ),
+    )
+    res = run_cross_validation_engine(scope, evidences, ctx)
+    assert res.cross_validation_checks_json["score_rank_consistency"]["status"] == "skipped_no_baseline"
+    assert res.cross_validation_checks_json["inter_school_hierarchy"]["status"] == "passed"
+    assert res.cross_validation_checks_json["historical_rank_trend"]["status"] == "passed"
+    assert res.cross_validation_checks_json["quota_capacity_conservation"]["status"] == "passed"
+    assert res.confidence_grade == ConfidenceGrade.B_HIGH
+    assert res.effective_status == EffectiveStatus.ACTIVE
+    assert res.can_enter_prediction_model is True
+    assert res.can_serve_as_safety_anchor is True
+    assert res.rank_interval_low == 7000
+    assert res.rank_interval_high == 7080
+
+
+def test_b3_l1_official_reconciles_individual_bracketing_conflicts():
+    """B3: L1 with inverted/contradicting L2 individual cases blocks A_official anchor & isolates outliers."""
+    scope = CalibrationScope(
+        admission_unit="西安城六区",
+        district="碑林区",
+        school_name="西安市第三中学",
+        school_code="010103",
+        reference_year=2026,
+    )
+    # Inverted bracket (rejected 608/609 > admitted 602/603) alongside L1=598
+    evidences_inverted = [
+        _make_evidence(
+            "official-1",
+            score=598.0,
+            source_platform="official_portal",
+            source_tier=EvidenceTier.L1,
+            author_type=AuthorType.OFFICIAL,
+        ),
+        _make_evidence("adm-1", score=602.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="xiaohongshu"),
+        _make_evidence("adm-2", score=603.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="wechat_mp"),
+        _make_evidence("rej-1", score=608.0, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="douyin"),
+        _make_evidence("rej-2", score=609.0, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="zhihu"),
+    ]
+    res_bad = run_cross_validation_engine(scope, evidences_inverted)
+    assert res_bad.conflict_status == ConflictStatus.MAJOR_CONFLICT
+    assert res_bad.confidence_grade != ConfidenceGrade.A_OFFICIAL
+    assert res_bad.can_serve_as_safety_anchor is False
+    assert res_bad.can_enter_prediction_model is False
+    assert set(res_bad.supporting_evidence_ids_json) == {"official-1"}
+    assert set(res_bad.outlier_evidence_ids_json) == {"adm-1", "adm-2", "rej-1", "rej-2"}
+    assert res_bad.effective_independent_samples == 1.0
+
+    # Consistent individual cases alongside L1=598 still confirm A_official + safety anchor
+    evidences_consistent = [
+        _make_evidence(
+            "official-1",
+            score=598.0,
+            source_platform="official_portal",
+            source_tier=EvidenceTier.L1,
+            author_type=AuthorType.OFFICIAL,
+        ),
+        _make_evidence("adm-ok", score=600.0, metric_type=MetricType.INDIVIDUAL_ADMITTED, source_platform="xiaohongshu"),
+        _make_evidence("rej-ok", score=596.5, metric_type=MetricType.INDIVIDUAL_REJECTED, source_platform="douyin"),
+    ]
+    res_ok = run_cross_validation_engine(scope, evidences_consistent)
+    assert res_ok.confidence_grade == ConfidenceGrade.A_OFFICIAL
+    assert res_ok.can_serve_as_safety_anchor is True
+    assert res_ok.outlier_evidence_ids_json == []
+
+
+def test_b4_agency_or_non_official_cannot_abuse_l1_tier():
+    """B4: AGENCY_SUSPECTED / high marketing risk tagged L1 is downgraded, capped <= 0.1, blocked from A_official."""
+    scope = CalibrationScope(
+        admission_unit="西安城六区",
+        district="碑林区",
+        school_name="西安市第三中学",
+        school_code="010103",
+        reference_year=2026,
+    )
+    agency_l1 = [
+        _make_evidence(
+            "fake-l1-agency",
+            score=598.0,
+            source_platform="douyin",
+            source_tier=EvidenceTier.L1,
+            author_type=AuthorType.AGENCY_SUSPECTED,
+            marketing_risk_score=0.95,
+        )
+    ]
+    res = run_cross_validation_engine(scope, agency_l1)
+    assert res.confidence_grade == ConfidenceGrade.D_LOW_LEAD
+    assert res.effective_status == EffectiveStatus.DOWNGRADED
+    assert res.can_enter_prediction_model is False
+    assert res.can_serve_as_safety_anchor is False
+    assert res.point_estimate is None
+    assert res.effective_independent_samples <= 0.1
+    upd = res.evidence_updates[0]
+    assert upd.effective_tier == EvidenceTier.L3
+    assert "downgraded_invalid_l1_marketing" in upd.validation_flags
+
+    # Non-official parent mistakenly tagged L1 is downgraded to L2 (cannot yield A_official alone)
+    parent_l1 = [
+        _make_evidence(
+            "non-official-l1",
+            score=598.0,
+            source_platform="xiaohongshu",
+            source_tier=EvidenceTier.L1,
+            author_type=AuthorType.PARENT_STUDENT,
+            has_primary_artifact=True,
+        )
+    ]
+    res_parent = run_cross_validation_engine(scope, parent_l1)
+    assert res_parent.confidence_grade == ConfidenceGrade.D_LOW_LEAD
+    assert res_parent.evidence_updates[0].effective_tier == EvidenceTier.L2
+    assert "downgraded_non_official_l1" in res_parent.evidence_updates[0].validation_flags
+
+
+def test_n2_scope_mismatch_isolated_in_pure_engine():
+    """N2: Cross-year same-scale and mismatched metric_type evidence are rejected in Step 1."""
+    scope = CalibrationScope(
+        admission_unit="西安城六区",
+        district="碑林区",
+        school_name="西安市第三中学",
+        school_code="010103",
+        reference_year=2026,
+        admission_type=AdmissionType.GENERAL,
+        metric_type=MetricType.CUTOFF_SCORE,
+    )
+    evidences = [
+        _make_evidence("ok-1", score=598.0, source_platform="xiaohongshu"),
+        _make_evidence("ok-2", score=598.2, source_platform="wechat_mp"),
+        # 2024 same-scale (640) leaked into 2026 scope -> rejected
+        _make_evidence("old-2024", score=598.0, score_full_mark=640.0, reference_year=2024, source_platform="douyin"),
+        # CUTOFF_RANK leaked into CUTOFF_SCORE scope -> rejected
+        _make_evidence("wrong-metric", score=None, score_full_mark=None, reported_rank=7000, metric_type=MetricType.CUTOFF_RANK, source_tier=EvidenceTier.L1, author_type=AuthorType.OFFICIAL, source_platform="official_portal"),
+    ]
+    res = run_cross_validation_engine(scope, evidences)
+    assert set(res.supporting_evidence_ids_json) == {"ok-1", "ok-2"}
+    assert res.independent_cluster_count == 2
+    assert res.confidence_grade == ConfidenceGrade.C_MEDIUM
+    upd_map = {u.evidence_id: u for u in res.evidence_updates}
+    assert "scope_mismatch_reference_year" in upd_map["old-2024"].validation_flags
+    assert "scope_mismatch_metric_type" in upd_map["wrong-metric"].validation_flags
+
+
+def test_n3_quota_capacity_requires_real_bounds_and_uses_containment():
+    """N3: Bare planned_quota skips check instead of vacuum-passing; partial overlap fails/warns."""
+    scope = CalibrationScope(
+        admission_unit="西安城六区",
+        district="碑林区",
+        school_name="西安市第三中学",
+        school_code="010103",
+        reference_year=2026,
+    )
+    evidences = [
+        _make_evidence(f"ok-{i}", score=598.0 + i * 0.1, source_platform=plat)
+        for i, plat in enumerate(["xiaohongshu", "wechat_mp", "douyin", "zhihu", "tieba"])
+    ]
+    # Bare planned_quota without cumulative quota or floor/ceiling -> skipped_no_baseline
+    res_bare = run_cross_validation_engine(
+        scope,
+        evidences,
+        CrossValidationContext(
+            score_rank_tables=[_xian_2026_640_table()],
+            quota_capacity_context=QuotaCapacityContext(planned_quota=400),
+        ),
+    )
+    assert res_bare.cross_validation_checks_json["quota_capacity_conservation"]["status"] == "skipped_no_baseline"
+
+    # Wide interval [572, 598] -> rank [7000, 16500] extends way beyond ceiling=9000 -> failed under containment
+    wide_evidences = [
+        _make_evidence("w-1", score=572.0, source_platform="xiaohongshu"),
+        _make_evidence("w-2", score=572.2, source_platform="wechat_mp"),
+        _make_evidence("w-3", score=598.0, source_platform="douyin"),
+        _make_evidence("w-4", score=598.2, source_platform="zhihu"),
+    ]
+    res_wide = run_cross_validation_engine(
+        scope,
+        wide_evidences,
+        CrossValidationContext(
+            score_rank_tables=[_xian_2026_640_table()],
+            quota_capacity_context=QuotaCapacityContext(
+                planned_quota=400, expected_rank_floor=5000, expected_rank_ceiling=9000
+            ),
+        ),
+    )
+    assert res_wide.cross_validation_checks_json["quota_capacity_conservation"]["status"] == "failed"
+
+
+def test_n5_n6_n7_author_spam_zero_weight_and_mixed_score_basis():
+    """N5: Same-author spam folded before cluster median; N6: Zero-weight tier excluded; N7: mixed score_basis blocks anchor."""
+    scope = CalibrationScope(
+        admission_unit="西安城六区",
+        district="碑林区",
+        school_name="西安市第三中学",
+        school_code="010103",
+        reference_year=2026,
+    )
+
+    # N5: Author A spams 10 posts at 598.0; Author B posts 1 at 580.0; Author C posts 1 at 580.0 in same cluster
+    # With author-folded median, distinct authors are [598.0, 580.0, 580.0] -> median is 580.0 (not 598.0!)
+    spam_cluster = [
+        *[
+            _make_evidence(
+                f"spam-{i}",
+                score=598.0,
+                author_id_hash="spammer-A",
+                origin_cluster_key="shared-cluster",
+                source_platform="xiaohongshu",
+            )
+            for i in range(10)
+        ],
+        _make_evidence("honest-b", score=580.0, author_id_hash="author-B", origin_cluster_key="shared-cluster", source_platform="douyin"),
+        _make_evidence("honest-c", score=580.0, author_id_hash="author-C", origin_cluster_key="shared-cluster", source_platform="wechat_mp"),
+    ]
+    res_spam = run_cross_validation_engine(scope, spam_cluster)
+    assert res_spam.independent_cluster_count == 1
+    assert res_spam.interval_low is not None and res_spam.interval_high is not None
+    assert 575.0 <= (res_spam.interval_low + res_spam.interval_high) / 2.0 <= 585.0
+
+    # N6: Custom zero-weight config excludes L2 from N_eff and grading
+    zero_cfg = CalibrationConfig(
+        tier_estimation_weights={
+            EvidenceTier.L1: 1.0,
+            EvidenceTier.L2: 0.0,
+            EvidenceTier.L3: 0.35,
+            EvidenceTier.L4: 0.0,
+        }
+    )
+    five_l2 = [
+        _make_evidence(f"zl2-{i}", score=598.0, source_platform=plat)
+        for i, plat in enumerate(["xiaohongshu", "wechat_mp", "douyin", "zhihu", "tieba"])
+    ]
+    res_zero = run_cross_validation_engine(scope, five_l2, config=zero_cfg)
+    assert res_zero.effective_independent_samples == 0.0
+    assert res_zero.confidence_grade == ConfidenceGrade.D_LOW_LEAD
+    assert res_zero.can_enter_prediction_model is False
+
+    # N7: Mixed score_basis (RAW + WITH_BONUS) blocks safety anchor even with 5 L2 sources
+    mixed_basis_ev = [
+        _make_evidence(
+            f"mb-{i}",
+            score=598.0,
+            source_platform=plat,
+            score_basis=ScoreBasis.RAW if i < 3 else ScoreBasis.WITH_BONUS,
+        )
+        for i, plat in enumerate(["xiaohongshu", "wechat_mp", "douyin", "zhihu", "tieba"])
+    ]
+    res_mb = run_cross_validation_engine(scope, mixed_basis_ev)
+    assert res_mb.applicability_conditions_json["mixed_score_basis"] is True
+    assert res_mb.can_serve_as_safety_anchor is False
+
 

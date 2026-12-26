@@ -144,6 +144,7 @@ class RawEvidenceInput(RawEvidenceCreate):
 
 
 class RawEvidenceRead(RawEvidenceCreate):
+    effective_tier: EvidenceTier | None = None
     created_at: datetime | None = None
 
     model_config = {"from_attributes": True}
