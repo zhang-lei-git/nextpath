@@ -31,9 +31,29 @@ from app.services.evidence_calibration.schemas import (
     ScoreRankTable,
     StepAuditEntry,
 )
+from app.services.evidence_calibration.pilot_blind_test import (
+    AdversarialNoiseManifest,
+    build_standard_adversarial_noise_suite,
+    render_pilot_markdown_report,
+    run_evaluation_a,
+    run_evaluation_b_blind_test,
+    run_full_pilot_pipeline,
+)
+from app.services.evidence_calibration.pilot_loader import (
+    PILOT_27_SCHOOLS,
+    PILOT_BY_CODE,
+    ExternalSocialLeadRecord,
+    OfficialPlanSummary,
+    PilotDatasetBundle,
+    PilotSchoolSpec,
+    adapt_external_social_leads,
+    load_pilot_dataset_bundle,
+    resolve_pilot_school,
+)
 from app.services.evidence_calibration.service import EvidenceCalibrationService
 
 __all__ = [
+    "AdversarialNoiseManifest",
     "AdmissionType",
     "AuthorType",
     "CalibratedFactOutput",
@@ -49,9 +69,15 @@ __all__ = [
     "EvidenceCalibrationRepository",
     "EvidenceCalibrationService",
     "EvidenceTier",
+    "ExternalSocialLeadRecord",
     "HistoricalBaseline",
     "MetricType",
+    "OfficialPlanSummary",
+    "PILOT_27_SCHOOLS",
+    "PILOT_BY_CODE",
     "PeerSchoolConstraint",
+    "PilotDatasetBundle",
+    "PilotSchoolSpec",
     "QuotaCapacityContext",
     "RawEvidenceCreate",
     "RawEvidenceInput",
@@ -60,6 +86,14 @@ __all__ = [
     "ScoreRankPoint",
     "ScoreRankTable",
     "StepAuditEntry",
+    "adapt_external_social_leads",
+    "build_standard_adversarial_noise_suite",
     "compute_fingerprint_similarity",
+    "load_pilot_dataset_bundle",
+    "render_pilot_markdown_report",
+    "resolve_pilot_school",
     "run_cross_validation_engine",
+    "run_evaluation_a",
+    "run_evaluation_b_blind_test",
+    "run_full_pilot_pipeline",
 ]
