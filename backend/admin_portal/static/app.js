@@ -83,6 +83,8 @@ async function load() {
   const [me]=await Promise.all([api('auth/me')]);
   state.operatorRole = me.role;
   $('#currentUser').textContent=me.username;
+  const ecNav = document.querySelector('.nav-item[data-view="evidenceCalibration"]');
+  if (ecNav) ecNav.hidden = me.role !== 'admin';
   if(typeof loadWorkspace==='function') { await loadWorkspace(active); return; }
 }
 async function loadPublishedFacts() { state.publishedFacts = state.selectedReleaseId ? await dataApi(`releases/${state.selectedReleaseId}/facts`) : []; }

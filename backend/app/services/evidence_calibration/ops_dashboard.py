@@ -6,6 +6,7 @@ from collections import Counter
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.evidence_models import CalibratedAdmissionFact, RawAdmissionEvidence
@@ -293,15 +294,49 @@ class EvidenceCalibrationOpsService:
         page: int = 1,
         page_size: int = 50,
     ) -> dict[str, Any]:
-        raw_evidence_total = int(
-            (await self.session.scalar(select(func.count(RawAdmissionEvidence.id)))) or 0
-        )
+        try:
+            raw_evidence_total = int(
+                (await self.session.scalar(select(func.count(RawAdmissionEvidence.id)))) or 0
+            )
 
-        # Load all non-superseded calibrated facts for global KPIs and filter options.
-        active_stmt = select(CalibratedAdmissionFact).where(
-            CalibratedAdmissionFact.effective_status != EffectiveStatus.SUPERSEDED.value
-        )
-        all_active_facts = list((await self.session.execute(active_stmt)).scalars().all())
+            # Load all non-superseded calibrated facts for global KPIs and filter options.
+            active_stmt = select(CalibratedAdmissionFact).where(
+                CalibratedAdmissionFact.effective_status != EffectiveStatus.SUPERSEDED.value
+            )
+            all_active_facts = list((await self.session.execute(active_stmt)).scalars().all())
+        except OperationalError as exc:
+            if "no such table" not in str(exc).lower():
+                raise
+            return {
+                "kpis": {
+                    "raw_evidence_total": 0,
+                    "covered_school_count": 0,
+                    "raw_covered_school_count": 0,
+                    "active_calibrated_fact_count": 0,
+                    "confidence_grade_distribution": {k: 0 for k in _GRADE_KEYS},
+                    "conflict_status_distribution": {k: 0 for k in _CONFLICT_ORDER},
+                    "outlier_evidence_total": 0,
+                    "safety_anchor_eligible_count": 0,
+                    "safety_anchor_intercepted_count": 0,
+                    "ranking_excluded_count": 0,
+                    "district_coverage": [],
+                },
+                "filters": {
+                    "districts": [],
+                    "admission_types": [],
+                    "reference_years": [],
+                    "confidence_grades": [
+                        {"value": key, "label": CONFIDENCE_GRADE_LABELS[key]} for key in _GRADE_KEYS
+                    ],
+                    "conflict_statuses": [
+                        {"value": key, "label": CONFLICT_STATUS_LABELS[key]} for key in _CONFLICT_ORDER
+                    ],
+                },
+                "total": 0,
+                "page": page,
+                "page_size": page_size,
+                "items": [],
+            }
 
         # Compute global KPIs across all non-superseded calibrated facts.
         covered_school_keys: set[str] = set()
@@ -402,12 +437,17 @@ class EvidenceCalibrationOpsService:
                     continue
             filtered.append(fact)
 
+        def _effective_grade(f: CalibratedAdmissionFact) -> str:
+            if f.effective_status == EffectiveStatus.FROZEN_ANOMALY.value:
+                return ConfidenceGrade.D_LOW_LEAD.value
+            return f.confidence_grade or ConfidenceGrade.D_LOW_LEAD.value
+
         filtered.sort(
             key=lambda f: (
                 -(f.reference_year or 0),
                 0 if f.admission_type == "统招" else 1,
                 (f.district or "zzz"),
-                _GRADE_ORDER.get(f.confidence_grade, 9),
+                _GRADE_ORDER.get(_effective_grade(f), 9),
                 (f.school_code or "zzz"),
                 f.school_name,
             )

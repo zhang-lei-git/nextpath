@@ -6,6 +6,7 @@ import asyncio
 import importlib.util
 import json
 from pathlib import Path
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -380,7 +381,7 @@ def test_evidence_calibration_frontend_strictly_avoids_innerhtml_xss():
 
 
 def test_ops_evidence_calibration_grades_superseded_and_readonly_method_guards(monkeypatch, tmp_path: Path):
-    """Verify A/B/C/D & frozen_anomaly display rules, superseded exclusion, viewer access, and 405 on writes."""
+    """Verify admin-only RBAC (B2), A/B/C/D & frozen_anomaly display/sort rules, superseded exclusion, and 405 on writes."""
     isolated_db = tmp_path / "grades_guard.db"
     db_url = f"sqlite+aiosqlite:///{isolated_db}"
     asyncio.run(_create_all_tables(db_url))
@@ -493,7 +494,7 @@ def test_ops_evidence_calibration_grades_superseded_and_readonly_method_guards(m
                         interval_high=560.0,
                         score_full_mark=640.0,
                         highest_evidence_tier="L3",
-                        confidence_grade="C_medium",
+                        confidence_grade="A_official",
                         can_enter_prediction_model=False,
                         can_serve_as_safety_anchor=False,
                         conflict_status="frozen_anomaly",
@@ -507,7 +508,7 @@ def test_ops_evidence_calibration_grades_superseded_and_readonly_method_guards(m
             await eng.dispose()
         return ids
 
-    asyncio.run(_seed_grade_cases())
+    seeded_ids = asyncio.run(_seed_grade_cases())
 
     monkeypatch.setenv("NEXT_PATH_ADMIN_DATA_DIR", str(tmp_path / "admin-data"))
     monkeypatch.setenv("NEXT_PATH_ADMIN_USERNAME", "ops-admin")
@@ -524,28 +525,49 @@ def test_ops_evidence_calibration_grades_superseded_and_readonly_method_guards(m
     backend_app.dependency_overrides[get_session] = session_override
     try:
         with TestClient(admin_module.app, base_url="https://testserver") as client:
-            # Create an active viewer account and a disabled account.
+            # Create non-admin operator accounts (viewer, collector, reviewer) and a disabled account.
             with admin_module.connection() as db:
-                db.execute(
-                    "INSERT INTO admin_users (username, password_hash, role, is_active, created_at, updated_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
-                    ("qa-viewer", admin_module.password_hash("viewer-pass-1"), "viewer", 1, 1, 1),
-                )
-                db.execute(
-                    "INSERT INTO admin_users (username, password_hash, role, is_active, created_at, updated_at) "
-                    "VALUES (?, ?, ?, ?, ?, ?)",
-                    ("qa-disabled", admin_module.password_hash("disabled-pass-1"), "viewer", 0, 1, 1),
-                )
+                for uname, role, active in (
+                    ("qa-viewer", "viewer", 1),
+                    ("qa-collector", "collector", 1),
+                    ("qa-reviewer", "reviewer", 1),
+                    ("qa-disabled", "viewer", 0),
+                ):
+                    db.execute(
+                        "INSERT INTO admin_users (username, password_hash, role, is_active, created_at, updated_at) "
+                        "VALUES (?, ?, ?, ?, ?, ?)",
+                        (uname, admin_module.password_hash(f"{uname}-pass-1"), role, active, 1, 1),
+                    )
 
             assert (
-                client.post("/api/auth/login", json={"username": "qa-disabled", "password": "disabled-pass-1"}).status_code
+                client.post(
+                    "/api/auth/login", json={"username": "qa-disabled", "password": "qa-disabled-pass-1"}
+                ).status_code
                 == 401
             )
+
+            # B2: Non-admin roles MUST receive 403 on BOTH dedicated routes AND generic /api/data proxy.
+            fact_id_a = seeded_ids["官方校A:active"]
+            for uname in ("qa-viewer", "qa-collector", "qa-reviewer"):
+                assert (
+                    client.post(
+                        "/api/auth/login", json={"username": uname, "password": f"{uname}-pass-1"}
+                    ).status_code
+                    == 200
+                )
+                assert client.get("/api/evidence-calibration/overview").status_code == 403
+                assert client.get(f"/api/evidence-calibration/facts/{fact_id_a}").status_code == 403
+                assert client.get("/api/data/ops/evidence-calibration/overview").status_code == 403
+                assert client.get(f"/api/data/ops/evidence-calibration/facts/{fact_id_a}").status_code == 403
+                assert client.get("/api/data//ops/evidence-calibration/overview").status_code == 403
+
+            # Login as admin -> 200 on read endpoints, 405 on write methods.
             assert (
-                client.post("/api/auth/login", json={"username": "qa-viewer", "password": "viewer-pass-1"}).status_code
+                client.post(
+                    "/api/auth/login", json={"username": "ops-admin", "password": "ops-secret-password-1"}
+                ).status_code
                 == 200
             )
-            # Strictly read-only: POST/DELETE rejected with 405.
             assert client.post("/api/evidence-calibration/overview", json={}).status_code == 405
 
             body = client.get("/api/evidence-calibration/overview").json()
@@ -561,6 +583,10 @@ def test_ops_evidence_calibration_grades_superseded_and_readonly_method_guards(m
                 "D_low_lead": 1,  # frozen_anomaly forced to D_low_lead
             }
             assert body["kpis"]["conflict_status_distribution"]["frozen_anomaly"] == 1
+
+            # N5: frozen_anomaly with raw A_official must sort AFTER B_high within same district (莲湖区).
+            lianhu_codes = [row["school_code"] for row in body["items"] if row["district"] == "莲湖区"]
+            assert lianhu_codes == ["990002", "990003"]
 
             by_code = {row["school_code"]: row for row in body["items"]}
             assert by_code["990001"]["display_value_mode"] == "exact"
@@ -579,4 +605,178 @@ def test_ops_evidence_calibration_grades_superseded_and_readonly_method_guards(m
     finally:
         backend_app.dependency_overrides.pop(get_session, None)
         asyncio.run(engine.dispose())
+
+
+def test_seed_p1_pilot_cloud_backend_only_layout_with_repo_root(tmp_path: Path):
+    """B1: Simulate cloud `/opt/nextpath-api` backend-only layout with separate read-only `--repo-root`."""
+    from app.services.evidence_calibration.pilot_loader import (
+        OPTIONAL_PILOT_EVIDENCE_FILES,
+        REQUIRED_PILOT_EVIDENCE_FILES,
+    )
+
+    # 1. Create a cloud backend-only directory containing ONLY `app/` and `scripts/seed_p1_pilot_to_db.py`.
+    cloud_app_dir = tmp_path / "opt-nextpath-api"
+    shutil.copytree(
+        REPO_ROOT / "backend" / "app",
+        cloud_app_dir / "app",
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+    )
+    (cloud_app_dir / "scripts").mkdir(parents=True)
+    cloud_script = cloud_app_dir / "scripts" / "seed_p1_pilot_to_db.py"
+    shutil.copy2(SEED_SCRIPT, cloud_script)
+
+    cloud_db = tmp_path / "cloud_var" / "nextpath.db"
+    cloud_db_url = f"sqlite+aiosqlite:///{cloud_db}"
+
+    # Clean env with NO PYTHONPATH pointing to the repo checkout.
+    clean_env = {"PATH": str(Path(sys.executable).parent)}
+
+    # 2. `--list-evidence-files` works in backend-only layout without ModuleNotFoundError.
+    list_proc = subprocess.run(
+        [sys.executable, str(cloud_script), "--list-evidence-files"],
+        cwd=str(cloud_app_dir),
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    manifest = json.loads(list_proc.stdout)
+    assert len(manifest["required_files"]) == 10
+
+    # 3. Running without `--repo-root` in backend-only layout fails cleanly with exit 2 and Chinese guidance.
+    missing_proc = subprocess.run(
+        [sys.executable, str(cloud_script), "--dry-run", "--database-url", cloud_db_url],
+        cwd=str(cloud_app_dir),
+        env=clean_env,
+        capture_output=True,
+        text=True,
+    )
+    assert missing_proc.returncode == 2
+    assert "ModuleNotFoundError" not in missing_proc.stderr
+    assert "Traceback" not in missing_proc.stderr
+    assert "--repo-root" in missing_proc.stderr
+    assert "2025-curve-rows.json" in missing_proc.stderr
+    assert not cloud_db.exists()
+
+    # 4. Sync ONLY the read-only `docs/...` evidence files into a separate directory (NO `backend/` dir inside!).
+    evidence_dir = tmp_path / "pilot-evidence-readonly"
+    for rel in (*REQUIRED_PILOT_EVIDENCE_FILES, *OPTIONAL_PILOT_EVIDENCE_FILES):
+        src = REPO_ROOT / rel
+        if src.is_file():
+            dst = evidence_dir / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+
+    # 5. `--dry-run --repo-root` succeeds with zero DB creation.
+    dry_proc = subprocess.run(
+        [
+            sys.executable,
+            str(cloud_script),
+            "--dry-run",
+            "--repo-root",
+            str(evidence_dir),
+            "--database-url",
+            cloud_db_url,
+        ],
+        cwd=str(cloud_app_dir),
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    dry_out = json.loads(dry_proc.stdout)
+    assert dry_out["projected_seed"] == {"raw_evidence_items": 263, "calibrated_fact_items": 41}
+    assert not cloud_db.exists()
+
+    # 6. Real apply with `--evidence-root` succeeds and populates 263 raw / 41 calibrated rows.
+    apply_proc = subprocess.run(
+        [
+            sys.executable,
+            str(cloud_script),
+            "--evidence-root",
+            str(evidence_dir),
+            "--database-url",
+            cloud_db_url,
+        ],
+        cwd=str(cloud_app_dir),
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    apply_out = json.loads(apply_proc.stdout)
+    assert apply_out["after"] == {
+        "raw_evidence_rows": 263,
+        "calibrated_fact_rows": 41,
+        "active_calibrated_fact_rows": 41,
+    }
+    assert apply_out["excluded_outliers_count"] == 8
+
+
+def test_seed_p1_pilot_atomic_rollback_and_version_switch_single_active(monkeypatch, tmp_path: Path):
+    """N1 & N2: Verify atomic SQLite rollback on mid-run failure and single-active semantics on version switch."""
+    seed_mod = _load_seed_module()
+
+    # ---- N1: Inject exception on 2nd calibrate_scope call -> full rollback (0 raw, 0 facts) ----
+    rollback_db = tmp_path / "atomic_rollback.db"
+    rollback_url = f"sqlite+aiosqlite:///{rollback_db}"
+    asyncio.run(_create_all_tables(rollback_url))
+
+    orig_calibrate = seed_mod.EvidenceCalibrationService.calibrate_scope
+    call_counter = {"n": 0}
+
+    async def _failing_calibrate(self, *args, **kwargs):
+        call_counter["n"] += 1
+        if call_counter["n"] == 2:
+            raise RuntimeError("injected mid-run calibration error")
+        return await orig_calibrate(self, *args, **kwargs)
+
+    monkeypatch.setattr(seed_mod.EvidenceCalibrationService, "calibrate_scope", _failing_calibrate)
+    with pytest.raises(RuntimeError, match="injected mid-run calibration error"):
+        asyncio.run(seed_mod.run_seed_pilot_to_db(database_url=rollback_url, dry_run=False))
+
+    with sqlite3.connect(rollback_db) as conn:
+        raw_after_fail = conn.execute("SELECT COUNT(*) FROM raw_admission_evidence").fetchone()[0]
+        fact_after_fail = conn.execute("SELECT COUNT(*) FROM calibrated_admission_fact").fetchone()[0]
+    assert raw_after_fail == 0, f"Expected atomic rollback of raw_admission_evidence, got {raw_after_fail}"
+    assert fact_after_fail == 0, f"Expected atomic rollback of calibrated_admission_fact, got {fact_after_fail}"
+
+    # Restore original method for N2 check.
+    monkeypatch.setattr(seed_mod.EvidenceCalibrationService, "calibrate_scope", orig_calibrate)
+
+    # ---- N2: Switch --fact-version from v1 to v2 -> previous v1 superseded, strictly 41 active facts ----
+    version_db = tmp_path / "version_switch.db"
+    version_url = f"sqlite+aiosqlite:///{version_db}"
+    asyncio.run(_create_all_tables(version_url))
+
+    v1 = asyncio.run(
+        seed_mod.run_seed_pilot_to_db(database_url=version_url, dry_run=False, fact_version="pilot_2026_v1")
+    )
+    assert v1["after"] == {
+        "raw_evidence_rows": 263,
+        "calibrated_fact_rows": 41,
+        "active_calibrated_fact_rows": 41,
+    }
+
+    v2 = asyncio.run(
+        seed_mod.run_seed_pilot_to_db(database_url=version_url, dry_run=False, fact_version="pilot_2026_v2")
+    )
+    assert v2["after"] == {
+        "raw_evidence_rows": 263,
+        "calibrated_fact_rows": 82,
+        "active_calibrated_fact_rows": 41,
+    }
+    with sqlite3.connect(version_db) as conn:
+        v1_statuses = {
+            row[0]
+            for row in conn.execute(
+                "SELECT DISTINCT effective_status FROM calibrated_admission_fact WHERE fact_version = 'pilot_2026_v1'"
+            ).fetchall()
+        }
+        v2_active = conn.execute(
+            "SELECT COUNT(*) FROM calibrated_admission_fact "
+            "WHERE fact_version = 'pilot_2026_v2' AND effective_status != 'superseded'"
+        ).fetchone()[0]
+    assert v1_statuses == {"superseded"}
+    assert v2_active == 41
 

@@ -332,7 +332,8 @@ async def reset_password(user_id: int, payload: PasswordReset, _: str = Depends(
 
 
 @app.get("/api/evidence-calibration/overview")
-async def evidence_calibration_overview(request: Request, _: str = Depends(current_user)) -> JSONResponse:
+async def evidence_calibration_overview(request: Request, username: str = Depends(current_user)) -> JSONResponse:
+    require_role(username, set())
     return await proxy_to_nextpath(
         os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
         "ops/evidence-calibration/overview",
@@ -341,7 +342,8 @@ async def evidence_calibration_overview(request: Request, _: str = Depends(curre
 
 
 @app.get("/api/evidence-calibration/facts/{fact_id}")
-async def evidence_calibration_fact_detail(fact_id: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
+async def evidence_calibration_fact_detail(fact_id: str, request: Request, username: str = Depends(current_user)) -> JSONResponse:
+    require_role(username, set())
     safe_id = quote(fact_id, safe="")
     return await proxy_to_nextpath(
         os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
@@ -352,13 +354,16 @@ async def evidence_calibration_fact_detail(fact_id: str, request: Request, _: st
 
 @app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])
 async def proxy_data(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
+    normalized_path = path.lstrip("/")
+    if normalized_path == "ops/evidence-calibration" or normalized_path.startswith("ops/evidence-calibration/"):
+        require_role(_, set())
     if request.method != 'GET':
-        if path == 'ops/model-service' or path.startswith('ops/model-service/'):
+        if normalized_path == 'ops/model-service' or normalized_path.startswith('ops/model-service/'):
             require_role(_, set())
         else:
-            role='publisher' if path.startswith('releases') or path.endswith('/publish') or path in {'ops/release-apply','ops/release-preview'} else 'reviewer' if path.endswith('/review') or path=='ops/batch-review' else 'admin' if path=='service-pricing' else 'collector'
+            role='publisher' if normalized_path.startswith('releases') or normalized_path.endswith('/publish') or normalized_path in {'ops/release-apply','ops/release-preview'} else 'reviewer' if normalized_path.endswith('/review') or normalized_path=='ops/batch-review' else 'admin' if normalized_path=='service-pricing' else 'collector'
             require_role(_,{role})
-    return await proxy_to_nextpath(os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"), path, request)
+    return await proxy_to_nextpath(os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"), normalized_path, request)
 
 
 @app.api_route("/api/analysis/{path:path}", methods=["GET", "POST", "PUT"])

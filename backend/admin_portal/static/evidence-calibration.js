@@ -116,7 +116,7 @@
     return String(num);
   }
 
-  function renderKpis(container, kpis) {
+  function renderKpis(container, kpis, filters) {
     const grid = el("div", { className: "metrics ec-metrics" });
 
     // Card 1: Raw evidence & school coverage
@@ -185,15 +185,27 @@
     // Distribution strip: Confidence Grades & Conflict Statuses
     const strip = el("div", { className: "ec-dist-strip" });
 
+    const gradeLabelMap = Object.assign(
+      {},
+      GRADE_LABELS,
+      Object.fromEntries(((filters && filters.confidence_grades) || []).map((g) => [g.value, g.label]))
+    );
+    const conflictLabelMap = Object.assign(
+      {},
+      CONFLICT_LABELS,
+      Object.fromEntries(((filters && filters.conflict_statuses) || []).map((c) => [c.value, c.label]))
+    );
+
     const gradeGroup = el("div", { className: "ec-dist-group" }, el("span", { className: "ec-dist-title" }, "置信度分布"));
     const gradePills = el("div", { className: "ec-pill-row" });
     for (const key of GRADE_ORDER) {
       const count = gradeDist[key] || 0;
+      const prefix = key.split("_")[0];
       gradePills.appendChild(
         el(
           "span",
           { className: `ec-pill ${GRADE_CLASS[key] || ""}` },
-          `${GRADE_SHORT_LABELS[key] || key}：${count}`
+          `${prefix} · ${gradeLabelMap[key] || GRADE_SHORT_LABELS[key] || key}：${count}`
         )
       );
     }
@@ -208,7 +220,7 @@
         el(
           "span",
           { className: `ec-pill ${CONFLICT_CLASS[key] || ""}` },
-          `${CONFLICT_LABELS[key] || key}：${count}`
+          `${conflictLabelMap[key] || key}：${count}`
         )
       );
     }
@@ -316,19 +328,23 @@
     const items = data.items || [];
 
     if (!items.length) {
-      const isTrulyEmpty =
-        (kpis.active_calibrated_fact_count || 0) === 0 && (kpis.raw_evidence_total || 0) === 0;
+      const activeFacts = kpis.active_calibrated_fact_count || 0;
+      const rawTotal = kpis.raw_evidence_total || 0;
+      let titleText = "暂无符合筛选条件的校准事实";
+      let descText = "请调整区县、置信度、冲突状态或校名关键词筛选条件，或点击「重置」查看全部校准事实。";
+      if (activeFacts === 0 && rawTotal === 0) {
+        titleText = "暂无证据与校准数据";
+        descText =
+          "当前数据库中的 raw_admission_evidence 与 calibrated_admission_fact 为空。请在服务端显式传入 --database-url 与 --repo-root 执行幂等导入脚本 scripts/seed_p1_pilot_to_db.py 后刷新查看 27 校试点结果。";
+      } else if (activeFacts === 0 && rawTotal > 0) {
+        titleText = "已有原始证据，但暂无有效校准事实";
+        descText = `当前已入库 ${rawTotal} 条原始证据，但尚未生成有效的校准事实。请在服务端执行 scripts/seed_p1_pilot_to_db.py 完成 5 步交叉验证校准后刷新页面。`;
+      }
       const emptyBox = el(
         "div",
         { className: "ec-empty-state" },
-        el("strong", null, isTrulyEmpty ? "暂无证据与校准数据" : "暂无符合筛选条件的校准事实"),
-        el(
-          "p",
-          { className: "muted" },
-          isTrulyEmpty
-            ? "当前数据库中的 raw_admission_evidence 与 calibrated_admission_fact 为空。在服务端执行幂等导入脚本 backend/scripts/seed_p1_pilot_to_db.py 后，点击右上角「刷新」即可查看 27 校试点结果。"
-            : "请调整区县、置信度、冲突状态或校名关键词筛选条件，或点击「重置」查看全部校准事实。"
-        )
+        el("strong", null, titleText),
+        el("p", { className: "muted" }, descText)
       );
       host.replaceChildren(emptyBox);
       return;
@@ -938,9 +954,8 @@
       });
       if (controller && controller.signal.aborted) return;
 
-      renderKpis(root.querySelector("#ecKpiArea"), data.kpis || {});
-
       const filters = data.filters || {};
+      renderKpis(root.querySelector("#ecKpiArea"), data.kpis || {}, filters);
       populateSelect(root.querySelector("#ecDistrictFilter"), filters.districts || [], ecState.district, "全部行政区");
       populateSelect(
         root.querySelector("#ecGradeFilter"),
