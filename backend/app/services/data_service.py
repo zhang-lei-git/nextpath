@@ -6,6 +6,7 @@ import re
 import socket
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin, urlparse
 from uuid import uuid4
 from zipfile import ZipFile
@@ -64,11 +65,25 @@ from app.domain.schemas import (
 )
 from app.repositories.data_repository import DataRepository
 
+if TYPE_CHECKING:
+    from app.services.evidence_calibration.public_search_radar import (
+        PublicSearchClient,
+        PublicSearchRadarConfig,
+    )
+
+PUBLIC_SEARCH_RADAR_COLLECTION_TYPE = "public_search_radar"
+
 
 class DataService:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(
+        self,
+        session: AsyncSession,
+        *,
+        public_search_client: "PublicSearchClient | None" = None,
+    ) -> None:
         self.session = session
         self.repository = DataRepository(session)
+        self.public_search_client = public_search_client
 
     async def create_source(self, payload: DataSourceCreate) -> DataSourceRead:
         source = await self.repository.add_source(DataSource(**payload.model_dump()))
@@ -364,7 +379,10 @@ class DataService:
             raise HTTPException(status_code=404, detail="未找到数据来源")
         if payload.governance_rule_version:
             await self._require_governance_rule(payload.governance_rule_version)
-        self._validate_collect_url(payload.target_url)
+        if payload.collection_type == PUBLIC_SEARCH_RADAR_COLLECTION_TYPE:
+            self._validate_radar_target_url(payload.target_url)
+        else:
+            self._validate_collect_url(payload.target_url)
         if payload.source_id and payload.is_active and not (await self.repository.get_source(payload.source_id)).is_active:
             raise HTTPException(409,"来源已停用")
         job = await self.repository.add_collection_job(CollectionJob(**payload.model_dump()))
@@ -398,7 +416,11 @@ class DataService:
             if not await self.repository.get_source(changes["source_id"]):
                 raise HTTPException(status_code=404, detail="未找到数据来源")
         if changes.get("target_url"):
-            self._validate_collect_url(changes["target_url"])
+            effective_collection_type = changes.get("collection_type", job.collection_type)
+            if effective_collection_type == PUBLIC_SEARCH_RADAR_COLLECTION_TYPE:
+                self._validate_radar_target_url(changes["target_url"])
+            else:
+                self._validate_collect_url(changes["target_url"])
         if changes.get("governance_rule_version"):
             await self._require_governance_rule(changes["governance_rule_version"])
         updated = await self.repository.update_collection_job(job, changes)
@@ -424,6 +446,11 @@ class DataService:
         *,
         trigger_type: str = "manual",
         attempt: int = 1,
+        search_client: "PublicSearchClient | None" = None,
+        radar_config: "PublicSearchRadarConfig | None" = None,
+        repo_root: Path | None = None,
+        extract_mode: str | None = None,
+        llm_client: Any = None,
     ) -> DataIngestionRead:
         job = await self.repository.get_collection_job(job_id)
         if not job:
@@ -446,6 +473,17 @@ class DataService:
             started_at=now,
             scheduled_at=now if trigger_type == "scheduled" else None,
         ))
+        if job.collection_type == PUBLIC_SEARCH_RADAR_COLLECTION_TYPE:
+            return await self._run_public_search_radar_job(
+                job=job,
+                run=run,
+                actor=actor,
+                search_client=search_client or self.public_search_client,
+                radar_config=radar_config,
+                repo_root=repo_root,
+                extract_mode=extract_mode,
+                llm_client=llm_client,
+            )
         try:
             self._validate_collect_url(job.target_url)
             async with httpx.AsyncClient(timeout=job.timeout_seconds, follow_redirects=False) as client:
@@ -672,6 +710,239 @@ class DataService:
             job.last_message = str(error)
             await self.session.commit()
             raise HTTPException(status_code=422, detail=f"采集失败：{error}") from error
+
+    async def _run_public_search_radar_job(
+        self,
+        *,
+        job: CollectionJob,
+        run: CollectionRun,
+        actor: str,
+        search_client: "PublicSearchClient | None" = None,
+        radar_config: "PublicSearchRadarConfig | None" = None,
+        repo_root: Path | None = None,
+        extract_mode: str | None = None,
+        llm_client: Any = None,
+    ) -> DataIngestionRead:
+        from app.services.evidence_calibration.public_search_radar import (
+            PublicSearchRadarConfig,
+            parse_job_radar_overrides,
+            run_public_search_radar,
+        )
+
+        job_id = job.id
+        job_name = job.name
+        job_source_id = job.source_id
+        job_target_url = job.target_url
+        run_id = run.id
+        run_trigger_type = run.trigger_type
+        run_attempt = run.attempt
+        run_started_at = run.started_at
+        run_scheduled_at = run.scheduled_at
+
+        overrides = parse_job_radar_overrides(job.extraction_hint)
+        if extract_mode in ("llm", "rule"):
+            overrides["extract_mode"] = extract_mode
+        active_config = radar_config or PublicSearchRadarConfig.from_settings(overrides=overrides)
+        input_payload = {
+            "provider": getattr(search_client, "provider_name", None) or active_config.provider,
+            "reference_year": active_config.reference_year,
+            "admission_type": active_config.admission_type,
+            "district": active_config.district,
+            "max_schools_per_run": active_config.max_schools_per_run,
+            "max_results_per_school": active_config.max_results_per_school,
+            "extract_mode": active_config.extract_mode,
+        }
+        try:
+            report = await run_public_search_radar(
+                self.session,
+                config=active_config,
+                search_client=search_client,
+                llm_client=llm_client,
+                repo_root=repo_root,
+                commit=False,
+            )
+        except Exception as error:
+            finished_at = datetime.now(timezone.utc)
+            error_text = (str(error).strip() or type(error).__name__)[:2000]
+            # Roll back any partial writes from the failed radar pass and re-query using
+            # snapshotted scalar IDs only (never touch expired ORM instances after rollback).
+            await self.session.rollback()
+            refreshed_job = await self.repository.get_collection_job(job_id)
+            existing_run = await self.repository.get_collection_run(run_id)
+            if existing_run is None:
+                failed_run = await self.repository.add_collection_run(CollectionRun(
+                    id=run_id,
+                    job_id=job_id,
+                    trigger_type=run_trigger_type,
+                    status="failed",
+                    idempotency_key=f"{job_id}:{uuid4()}",
+                    attempt=run_attempt,
+                    started_at=run_started_at,
+                    scheduled_at=run_scheduled_at,
+                    finished_at=finished_at,
+                    error_message=error_text,
+                ))
+            else:
+                failed_run = existing_run
+                failed_run.status = "failed"
+                failed_run.error_message = error_text
+                failed_run.finished_at = finished_at
+            await self._record_step(
+                failed_run.id,
+                None,
+                PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
+                "failed",
+                processor_version=f"public-search-radar:{input_payload['provider']}",
+                input_payload=input_payload,
+                error_message=error_text,
+            )
+            recent_runs = await self.repository.recent_runs_for_job(job_id)
+            consecutive_failures = 0
+            for recent_item in recent_runs:
+                if recent_item.status != "failed":
+                    break
+                consecutive_failures += 1
+            if consecutive_failures >= 2:
+                await self.repository.add_alert(OperationAlert(
+                    alert_type="collection_failed",
+                    severity="high" if consecutive_failures >= 3 else "medium",
+                    source_id=job_source_id,
+                    job_id=job_id,
+                    run_id=failed_run.id,
+                    title=f"连续 {consecutive_failures} 次采集失败：{job_name}",
+                    details={
+                        "error": error_text,
+                        "target_url": job_target_url,
+                        "consecutive_failures": consecutive_failures,
+                    },
+                ))
+            if refreshed_job is not None:
+                refreshed_job.last_run_at = finished_at
+                refreshed_job.last_status = "failed"
+                refreshed_job.last_message = f"公开搜索雷达执行失败：{error_text[:1900]}"
+            await self.session.commit()
+            raise HTTPException(status_code=422, detail=f"公开搜索雷达执行失败：{error_text}") from error
+
+        finished_at = datetime.now(timezone.utc)
+        summary_dict = report.to_run_summary_dict()
+        summary_message = report.format_summary_message()
+
+        if report.status == "skipped_unconfigured":
+            run.status = "skipped_unconfigured"
+            run.item_count = 0
+            run.changed_count = 0
+            run.error_message = report.skip_reason
+            run.finished_at = finished_at
+            await self._record_step(
+                run.id,
+                None,
+                PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
+                "skipped_unconfigured",
+                processor_version=f"public-search-radar:{report.provider}",
+                input_payload=input_payload,
+                output_payload=summary_dict,
+                error_message=report.skip_reason,
+            )
+            ingestion = await self.repository.add_ingestion(DataIngestion(
+                source_id=job.source_id,
+                ingestion_type=PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
+                title=job.name,
+                source_url=job.target_url,
+                status="skipped_unconfigured",
+                extraction_text=json.dumps(summary_dict, ensure_ascii=False),
+                suggested_facts=[],
+                error_message=report.skip_reason,
+                created_by=actor,
+            ))
+            job.last_run_at = finished_at
+            job.last_status = "skipped_unconfigured"
+            job.last_message = summary_message[:2000]
+            await self.session.commit()
+            return self._ingestion_read(ingestion)
+
+        error_summary = (
+            "; ".join(
+                f"{item.school_name}: {item.error_type}: {item.error_message}"
+                for item in report.school_errors
+            )[:1900]
+            if report.school_errors
+            else None
+        )
+
+        if report.status == "failed":
+            run.status = "failed"
+            run.item_count = report.search_results_count
+            run.changed_count = 0
+            run.error_message = error_summary
+            run.finished_at = finished_at
+            await self._record_step(
+                run.id,
+                None,
+                PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
+                "failed",
+                processor_version=f"public-search-radar:{report.provider}",
+                input_payload=input_payload,
+                output_payload=summary_dict,
+                error_message=error_summary,
+            )
+            recent_runs = await self.repository.recent_runs_for_job(job.id)
+            consecutive_failures = 0
+            for recent_item in recent_runs:
+                if recent_item.status != "failed":
+                    break
+                consecutive_failures += 1
+            if consecutive_failures >= 2:
+                await self.repository.add_alert(OperationAlert(
+                    alert_type="collection_failed",
+                    severity="high" if consecutive_failures >= 3 else "medium",
+                    source_id=job.source_id,
+                    job_id=job.id,
+                    run_id=run.id,
+                    title=f"连续 {consecutive_failures} 次采集失败：{job.name}",
+                    details={
+                        "error": error_summary,
+                        "target_url": job.target_url,
+                        "consecutive_failures": consecutive_failures,
+                    },
+                ))
+            job.last_run_at = finished_at
+            job.last_status = "failed"
+            job.last_message = summary_message[:2000]
+            await self.session.commit()
+            raise HTTPException(status_code=422, detail=f"公开搜索雷达全部检索失败：{error_summary}")
+
+        run.status = report.status
+        run.item_count = report.search_results_count
+        run.changed_count = report.inserted_valid_count
+        run.error_message = error_summary
+        run.finished_at = finished_at
+        await self._record_step(
+            run.id,
+            None,
+            PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
+            report.status,
+            processor_version=f"public-search-radar:{report.provider}",
+            input_payload=input_payload,
+            output_payload=summary_dict,
+            error_message=error_summary,
+        )
+        ingestion = await self.repository.add_ingestion(DataIngestion(
+            source_id=job.source_id,
+            ingestion_type=PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
+            title=job.name,
+            source_url=job.target_url,
+            status=report.status,
+            extraction_text=json.dumps(summary_dict, ensure_ascii=False),
+            suggested_facts=[],
+            error_message=error_summary,
+            created_by=actor,
+        ))
+        job.last_run_at = finished_at
+        job.last_status = report.status
+        job.last_message = summary_message[:2000]
+        await self._resolve_collection_failure_alerts(job.id)
+        await self.session.commit()
+        return self._ingestion_read(ingestion)
 
     async def list_collection_runs(
         self, *, job_id: str | None = None, status: str | None = None
@@ -1697,6 +1968,31 @@ class DataService:
             address = ipaddress.ip_address(item[4][0])
             if address.is_private or address.is_loopback or address.is_link_local or address.is_reserved:
                 raise ValueError("采集地址不能指向内网或本机")
+
+    @staticmethod
+    def _validate_radar_target_url(value: str) -> None:
+        from urllib.parse import urlparse
+        stripped = (value or "").strip()
+        if (
+            not stripped
+            or len(stripped) > 1024
+            or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in stripped)
+        ):
+            raise ValueError("公开搜索雷达任务地址必须是有效的 HTTP 或 HTTPS 地址")
+        parsed = urlparse(stripped)
+        host = (parsed.hostname or "").strip().lower().rstrip(".")
+        if parsed.scheme not in {"http", "https"} or not host or ".." in host or host.startswith("."):
+            raise ValueError("公开搜索雷达任务地址必须是有效的 HTTP 或 HTTPS 地址")
+        if host in {"localhost", "localhost.localdomain"} or host.endswith(".local"):
+            raise ValueError("公开搜索雷达任务地址不能指向本机或内网")
+        try:
+            address = ipaddress.ip_address(host)
+        except ValueError:
+            address = None
+        if address is not None and (
+            address.is_private or address.is_loopback or address.is_link_local or address.is_reserved
+        ):
+            raise ValueError("公开搜索雷达任务地址不能指向本机或内网")
 
     @staticmethod
     def _normalize_school_name(value: str) -> str:
