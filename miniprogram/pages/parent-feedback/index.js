@@ -11,7 +11,10 @@ const {
   scoreScaleForYear,
   defaultReferenceYear,
   hasSensitiveContactHint,
-  validateParentFeedbackForm
+  validateParentFeedbackForm,
+  buildSchoolOptionsParams,
+  normalizeSchoolOptions,
+  filterSchoolOptions
 } = require('../../utils/parent-feedback')
 
 Page(withShare({
@@ -64,35 +67,49 @@ Page(withShare({
   onShow() {
     this.setData({ signedIn: getApp().isSignedIn() })
   },
-  async loadSchoolOptions() {
+  async loadSchoolOptions(query = '') {
     try {
-      const result = await request({ path: '/data/consumer/school-options', retryRead: true })
-      const list = Array.isArray(result?.schools) ? result.schools : []
-      this.setData({ schoolOptions: list, filteredSchools: list.slice(0, 12) })
+      const data = buildSchoolOptionsParams(this.data.referenceYear, query)
+      const result = await request({ path: '/data/consumer/school-options', data, retryRead: true })
+      const list = normalizeSchoolOptions(result?.schools)
+      this.setData({
+        schoolOptions: list,
+        filteredSchools: filterSchoolOptions(list, this.data.schoolQuery)
+      })
     } catch (_) {
       this.setData({ schoolOptions: [], filteredSchools: [] })
     }
   },
   inputSchoolQuery(event) {
     const query = String(event.detail.value || '').trim()
-    const matched = query
-      ? this.data.schoolOptions.filter(name => String(name).includes(query)).slice(0, 12)
-      : this.data.schoolOptions.slice(0, 12)
+    const matched = filterSchoolOptions(this.data.schoolOptions, query)
     this.setData({ schoolQuery: query, filteredSchools: matched, error: '' })
   },
   chooseSchool(event) {
-    const name = event.currentTarget.dataset.name || ''
-    this.setData({ schoolName: name, schoolCode: '', campus: '', schoolQuery: '', filteredSchools: [], error: '' })
+    const { name = '', code = '', campus = '' } = event.currentTarget.dataset || {}
+    this.setData({
+      schoolName: String(name || ''),
+      schoolCode: String(code || ''),
+      campus: String(campus || ''),
+      schoolQuery: '',
+      filteredSchools: [],
+      error: ''
+    })
   },
   changeSchool() {
     this.setData({ schoolLocked: false, schoolName: '', schoolCode: '', campus: '', error: '' })
     if (!this.data.schoolOptions.length) {
       this.loadSchoolOptions()
+    } else {
+      this.setData({ filteredSchools: filterSchoolOptions(this.data.schoolOptions, '') })
     }
   },
   selectYear(event) {
     const referenceYear = Number(event.currentTarget.dataset.year)
     this.setData({ referenceYear, scaleInfo: scoreScaleForYear(referenceYear), error: '' })
+    if (!this.data.schoolLocked && !this.data.schoolName && !this.data.schoolOptions.length) {
+      this.loadSchoolOptions()
+    }
   },
   selectAdmissionType(event) {
     this.setData({ admissionType: event.currentTarget.dataset.type, error: '' })

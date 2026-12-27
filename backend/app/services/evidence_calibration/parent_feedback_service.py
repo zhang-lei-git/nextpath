@@ -17,17 +17,21 @@ Guarantees:
 
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 import hashlib
 import hmac
 import math
 from pathlib import Path
 import re
-from typing import Any, Literal
+from typing import Any, AsyncIterator, Literal
 from uuid import NAMESPACE_URL, uuid4, uuid5
+import weakref
 
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -93,8 +97,66 @@ _WECHAT_ID_RE = re.compile(
     r"(?:微信号?|微信|vx号?|wx号?|wechat|V信|加我[vV微])\s*[:：是为加]?\s*[A-Za-z0-9_\-]{5,24}",
     re.IGNORECASE,
 )
-_QQ_ID_RE = re.compile(r"(?:QQ号?|扣扣)\s*[:：是为]?\s*\d{5,12}", re.IGNORECASE)
-_LONG_NUMERIC_ID_RE = re.compile(r"(?<!\d)\d{9,16}(?!\d)")
+_QQ_ID_RE = re.compile(r"(?:QQ号?|扣扣)\s*[:：是为]?\s*\d{5,15}", re.IGNORECASE)
+_LONG_NUMERIC_ID_RE = re.compile(r"(?<!\d)\d{9,19}(?!\d)")
+
+_SQLITE_BUSY_TIMEOUT_MS = 10000
+_MAX_LOCK_RETRIES = 6
+_AUTHOR_LOCKS_BY_LOOP: weakref.WeakKeyDictionary[
+    asyncio.AbstractEventLoop, dict[str, asyncio.Lock]
+] = weakref.WeakKeyDictionary()
+
+
+@asynccontextmanager
+async def _author_process_lock(author_hash: str) -> AsyncIterator[None]:
+    """Serialize concurrent requests from the same user within the current event loop."""
+    loop = asyncio.get_running_loop()
+    locks = _AUTHOR_LOCKS_BY_LOOP.get(loop)
+    if locks is None:
+        locks = {}
+        _AUTHOR_LOCKS_BY_LOOP[loop] = locks
+    lock = locks.get(author_hash)
+    if lock is None:
+        lock = asyncio.Lock()
+        locks[author_hash] = lock
+    async with lock:
+        yield
+
+
+def _is_sqlite_busy_error(exc: OperationalError) -> bool:
+    msg = str(exc).lower()
+    return "database is locked" in msg or "database table is locked" in msg or "busy" in msg
+
+
+async def _acquire_db_write_lock(
+    session: AsyncSession,
+    author_hash: str,
+    *,
+    was_in_tx: bool,
+) -> None:
+    """Acquire a DB-level write serialization lock before reading rate-limit state.
+
+    - SQLite: sets `busy_timeout` and starts `BEGIN IMMEDIATE` when not already in a
+      caller-managed transaction so concurrent connections/processes cannot read stale
+      rate-limit counts or race on first-submit primary keys.
+    - PostgreSQL: acquires a transaction-scoped advisory lock keyed by `author_hash`.
+    """
+    conn = await session.connection()
+    dialect = conn.dialect.name
+    if dialect == "sqlite":
+        await conn.exec_driver_sql(f"PRAGMA busy_timeout = {_SQLITE_BUSY_TIMEOUT_MS}")
+        if not was_in_tx:
+            raw = await conn.get_raw_connection()
+            driver_conn = getattr(raw, "driver_connection", None)
+            if not getattr(driver_conn, "in_transaction", False):
+                await conn.exec_driver_sql("BEGIN IMMEDIATE")
+    elif dialect == "postgresql":
+        lock_key = int.from_bytes(
+            hashlib.sha256(f"parent_fb:{author_hash}".encode("utf-8")).digest()[:8],
+            "big",
+            signed=True,
+        )
+        await session.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": lock_key})
 
 
 class ParentFeedbackError(Exception):
@@ -372,14 +434,6 @@ async def submit_parent_feedback(
     spec = school_res.spec
     assert spec is not None
 
-    await _enforce_rate_limits(
-        session,
-        author_hash,
-        current_time,
-        hourly_limit=hourly_limit,
-        daily_limit=daily_limit,
-    )
-
     sanitized_note, redacted_categories = sanitize_parent_note(payload.note)
     admission_enum = AdmissionType(payload.admission_type)
     metric_enum = (
@@ -398,19 +452,8 @@ async def submit_parent_feedback(
         admission_type=admission_enum.value,
     )
 
-    existing = await session.get(RawAdmissionEvidence, evidence_id)
-    if existing is None:
-        existing_stmt = select(RawAdmissionEvidence).where(
-            RawAdmissionEvidence.source_platform == PARENT_FEEDBACK_PLATFORM,
-            RawAdmissionEvidence.source_post_id == source_post_id,
-        )
-        existing = (await session.execute(existing_stmt)).scalars().first()
-
     cutoff_24h = current_time - timedelta(hours=24)
-    prior_timestamps = _extract_recent_timestamps(existing, cutoff_24h) if existing is not None else []
-    updated_timestamps = [
-        ts.isoformat() for ts in [*prior_timestamps, current_time][-20:]
-    ]
+    timestamp_cap = max(20, int(daily_limit) + 5)
 
     validation_flags = ["parent_miniprogram_self_report"]
     if redacted_categories:
@@ -418,18 +461,6 @@ async def submit_parent_feedback(
 
     score_val = round(float(payload.score), 1)
     raw_value = f"{_format_score(score_val)}分（{outcome_label}）"
-    raw_payload: dict[str, Any] = {
-        "channel": PARENT_FEEDBACK_PLATFORM,
-        "outcome": payload.outcome,
-        "score": score_val,
-        "score_full_mark": full_mark,
-        "reported_rank": payload.reported_rank,
-        "sanitized_note": sanitized_note,
-        "note_pii_redacted": bool(redacted_categories),
-        "redacted_categories": redacted_categories,
-        "submission_count": len(updated_timestamps),
-        "submission_timestamps": updated_timestamps,
-    }
     conditions_json: dict[str, Any] = {
         "outcome": payload.outcome,
         "source": "parent_miniprogram_feedback",
@@ -439,47 +470,60 @@ async def submit_parent_feedback(
     batch = spec.batch or "第二批次"
     admission_unit = ADMISSION_UNIT_XIAN_SIX
 
-    row_fields = {
-        "capture_time": current_time,
-        "publish_time": None,
-        "source_platform": PARENT_FEEDBACK_PLATFORM,
-        "source_url": None,
-        "source_post_id": source_post_id,
-        "author_id_hash": author_hash,
-        "author_type": AuthorType.PARENT_STUDENT.value,
-        "source_tier": EvidenceTier.L2.value,
-        "has_primary_artifact": False,
-        "is_ai_summary_without_source": False,
-        "source_id": None,
-        "evidence_id": None,
-        "city": CITY_XIAN,
-        "admission_unit": admission_unit,
-        "district": spec.district,
-        "plan_district": spec.plan_district,
-        "school_id": spec.school_id,
-        "school_name": spec.school_name,
-        "school_code": spec.school_code,
-        "campus": spec.campus,
-        "reference_year": payload.reference_year,
-        "batch": batch,
-        "admission_type": admission_enum.value,
-        "metric_type": metric_enum.value,
-        "raw_value": raw_value,
-        "numeric_min": score_val,
-        "numeric_max": score_val,
-        "score_full_mark": full_mark,
-        "score_basis": ScoreBasis.RAW.value,
-        "reported_rank": payload.reported_rank,
-        "normalized_rank": None,
-        "normalized_percentile": None,
-        "conditions_json": conditions_json,
-        "content_fingerprint": None,
-        "origin_cluster_key": origin_cluster_key,
-        "marketing_risk_score": 0.0,
-        "stale_repost_flag": False,
-        "validation_flags_json": validation_flags,
-        "raw_payload_json": raw_payload,
-    }
+    def _build_row_fields(updated_timestamps: list[str]) -> dict[str, Any]:
+        raw_payload: dict[str, Any] = {
+            "channel": PARENT_FEEDBACK_PLATFORM,
+            "outcome": payload.outcome,
+            "score": score_val,
+            "score_full_mark": full_mark,
+            "reported_rank": payload.reported_rank,
+            "sanitized_note": sanitized_note,
+            "note_pii_redacted": bool(redacted_categories),
+            "redacted_categories": redacted_categories,
+            "submission_count": len(updated_timestamps),
+            "submission_timestamps": updated_timestamps,
+        }
+        return {
+            "capture_time": current_time,
+            "publish_time": None,
+            "source_platform": PARENT_FEEDBACK_PLATFORM,
+            "source_url": None,
+            "source_post_id": source_post_id,
+            "author_id_hash": author_hash,
+            "author_type": AuthorType.PARENT_STUDENT.value,
+            "source_tier": EvidenceTier.L2.value,
+            "has_primary_artifact": False,
+            "is_ai_summary_without_source": False,
+            "source_id": None,
+            "evidence_id": None,
+            "city": CITY_XIAN,
+            "admission_unit": admission_unit,
+            "district": spec.district,
+            "plan_district": spec.plan_district,
+            "school_id": spec.school_id,
+            "school_name": spec.school_name,
+            "school_code": spec.school_code,
+            "campus": spec.campus,
+            "reference_year": payload.reference_year,
+            "batch": batch,
+            "admission_type": admission_enum.value,
+            "metric_type": metric_enum.value,
+            "raw_value": raw_value,
+            "numeric_min": score_val,
+            "numeric_max": score_val,
+            "score_full_mark": full_mark,
+            "score_basis": ScoreBasis.RAW.value,
+            "reported_rank": payload.reported_rank,
+            "normalized_rank": None,
+            "normalized_percentile": None,
+            "conditions_json": dict(conditions_json),
+            "content_fingerprint": None,
+            "origin_cluster_key": origin_cluster_key,
+            "marketing_risk_score": 0.0,
+            "stale_repost_flag": False,
+            "validation_flags_json": list(validation_flags),
+            "raw_payload_json": raw_payload,
+        }
 
     scope = CalibrationScope(
         city=CITY_XIAN,
@@ -500,33 +544,89 @@ async def submit_parent_feedback(
     citywide_contexts = _cached_citywide_contexts(str(root))
     cal_service = EvidenceCalibrationService(session, config=config)
 
-    was_updated = existing is not None
-    try:
-        if existing is not None:
-            for key, val in row_fields.items():
-                setattr(existing, key, val)
-        else:
-            session.add(RawAdmissionEvidence(id=evidence_id, **row_fields))
-        await session.flush()
-
-        ctx = await _build_context_for_scope(session, scope, citywide_contexts)
-        stamp = current_time.strftime("%Y%m%d%H%M%S")
-        fact_version = f"parent_fb_{stamp}_{uuid4().hex[:6]}"
-        await cal_service.calibrate_scope(
-            scope,
-            context=ctx,
-            fact_version=fact_version,
-            supersede_previous=True,
-            include_individual_brackets=True,
-            backfill_raw_flags=True,
-            commit=False,
+    async def _find_existing() -> RawAdmissionEvidence | None:
+        hit = await session.get(RawAdmissionEvidence, evidence_id)
+        if hit is not None:
+            return hit
+        existing_stmt = select(RawAdmissionEvidence).where(
+            RawAdmissionEvidence.source_platform == PARENT_FEEDBACK_PLATFORM,
+            RawAdmissionEvidence.source_post_id == source_post_id,
         )
+        return (await session.execute(existing_stmt)).scalars().first()
 
-        if commit:
-            await session.commit()
-    except Exception:
-        await session.rollback()
-        raise
+    was_updated = False
+    async with _author_process_lock(author_hash):
+        for attempt in range(_MAX_LOCK_RETRIES):
+            was_in_tx = session.in_transaction()
+            try:
+                await _acquire_db_write_lock(session, author_hash, was_in_tx=was_in_tx)
+                await _enforce_rate_limits(
+                    session,
+                    author_hash,
+                    current_time,
+                    hourly_limit=hourly_limit,
+                    daily_limit=daily_limit,
+                )
+
+                existing = await _find_existing()
+                prior_timestamps = (
+                    _extract_recent_timestamps(existing, cutoff_24h) if existing is not None else []
+                )
+                updated_timestamps = [
+                    ts.isoformat() for ts in [*prior_timestamps, current_time][-timestamp_cap:]
+                ]
+                row_fields = _build_row_fields(updated_timestamps)
+
+                if existing is not None:
+                    was_updated = True
+                    for key, val in row_fields.items():
+                        setattr(existing, key, val)
+                    await session.flush()
+                else:
+                    try:
+                        async with session.begin_nested():
+                            session.add(RawAdmissionEvidence(id=evidence_id, **row_fields))
+                            await session.flush()
+                        was_updated = False
+                    except IntegrityError:
+                        # Concurrent first-submit race fallback: re-read and update idempotently.
+                        existing = await _find_existing()
+                        if existing is None:
+                            raise
+                        was_updated = True
+                        prior_timestamps = _extract_recent_timestamps(existing, cutoff_24h)
+                        updated_timestamps = [
+                            ts.isoformat() for ts in [*prior_timestamps, current_time][-timestamp_cap:]
+                        ]
+                        for key, val in _build_row_fields(updated_timestamps).items():
+                            setattr(existing, key, val)
+                        await session.flush()
+
+                ctx = await _build_context_for_scope(session, scope, citywide_contexts)
+                stamp = current_time.strftime("%Y%m%d%H%M%S")
+                fact_version = f"parent_fb_{stamp}_{uuid4().hex[:6]}"
+                await cal_service.calibrate_scope(
+                    scope,
+                    context=ctx,
+                    fact_version=fact_version,
+                    supersede_previous=True,
+                    include_individual_brackets=True,
+                    backfill_raw_flags=True,
+                    commit=False,
+                )
+
+                if commit:
+                    await session.commit()
+                break
+            except OperationalError as exc:
+                await session.rollback()
+                if not was_in_tx and _is_sqlite_busy_error(exc) and attempt < _MAX_LOCK_RETRIES - 1:
+                    await asyncio.sleep(0.02 * (attempt + 1))
+                    continue
+                raise
+            except Exception:
+                await session.rollback()
+                raise
 
     return ParentFeedbackResponse(
         accepted=True,

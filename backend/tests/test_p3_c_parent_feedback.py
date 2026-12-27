@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 from typing import Any
 
 from fastapi.testclient import TestClient
+import httpx
 import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -23,6 +25,7 @@ from app.services.evidence_calibration.guardrails import (
     scan_parent_visible_payload_for_jargon,
     scan_payload_for_prohibited_terms,
 )
+from app.services.evidence_calibration import parent_feedback_service
 from app.services.evidence_calibration.parent_feedback_service import (
     DEFAULT_PRIVACY_NOTICE,
     DEFAULT_SUCCESS_MESSAGE,
@@ -572,3 +575,177 @@ def test_multiple_parents_l2_bracketing_recalibrates_fact_and_touches_no_other_t
                 assert cnt == 0, f"Unexpected writes to business table {table_name}: {cnt}"
 
     asyncio.run(_verify_calibration_and_isolation())
+
+
+def test_concurrent_rate_limit_and_same_key_first_submit_zero_500(
+    isolated_feedback_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify B1: concurrent bursts cannot bypass 5/hour limit and same-key races return zero 500s."""
+    import asyncio
+
+    secret: str = isolated_feedback_env["secret"]
+    session_factory = isolated_feedback_env["session_factory"]
+
+    eight_schools = (
+        "010441",
+        "010444",
+        "010531",
+        "010448",
+        "010440",
+        "010102",
+        "010118",
+        "010103",
+    )
+
+    async def _run_http_concurrency() -> None:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as aclient:
+            # 1) 8 concurrent requests across 8 different schools for the same user -> strictly 5x200 + 3x429
+            burst_owner = "wx:parent-concurrent-burst"
+            burst_headers = _make_family_headers(burst_owner, secret)
+            burst_resps = await asyncio.gather(
+                *[
+                    aclient.post(
+                        "/api/v1/evidence/parent-feedback",
+                        headers=burst_headers,
+                        json={
+                            "school_code": sc,
+                            "reference_year": 2026,
+                            "admission_type": "统招",
+                            "outcome": "admitted",
+                            "score": 595,
+                        },
+                    )
+                    for sc in eight_schools
+                ]
+            )
+            burst_codes = [r.status_code for r in burst_resps]
+            assert burst_codes.count(200) == 5, f"Expected 5x200, got {burst_codes}"
+            assert burst_codes.count(429) == 3, f"Expected 3x429, got {burst_codes}"
+            assert all(code in (200, 429) for code in burst_codes)
+            for r in burst_resps:
+                _assert_zero_engineering_jargon(r.json())
+
+            # 2) 5 concurrent identical first-submits on the SAME (user, school, year, admission_type) -> 5x200, zero 500
+            race_owner = "wx:parent-same-key-race"
+            race_headers = _make_family_headers(race_owner, secret)
+            race_resps = await asyncio.gather(
+                *[
+                    aclient.post(
+                        "/api/v1/evidence/parent-feedback",
+                        headers=race_headers,
+                        json={
+                            "school_code": "010441",
+                            "reference_year": 2026,
+                            "admission_type": "统招",
+                            "outcome": "admitted",
+                            "score": 600,
+                        },
+                    )
+                    for _ in range(5)
+                ]
+            )
+            race_codes = [r.status_code for r in race_resps]
+            assert race_codes == [200, 200, 200, 200, 200], f"Expected all 200s, got {race_codes}"
+            for r in race_resps:
+                _assert_zero_engineering_jargon(r.json())
+
+            # 3) Verify /data/consumer/school-options contract used by manual school picker returns 200 with objects
+            opt_resp = await aclient.get(
+                "/api/v1/data/consumer/school-options",
+                params={"region": "西安", "reference_year": 2026, "band": "all"},
+            )
+            assert opt_resp.status_code == 200
+            opt_body = opt_resp.json()
+            assert isinstance(opt_body.get("schools"), list)
+            if opt_body["schools"]:
+                assert isinstance(opt_body["schools"][0], dict)
+                assert "name" in opt_body["schools"][0]
+
+        # Verify DB counts after HTTP concurrency
+        async with session_factory() as session:
+            burst_hash = hash_parent_owner_id(burst_owner)
+            burst_rows = list(
+                (
+                    await session.execute(
+                        select(RawAdmissionEvidence).where(
+                            RawAdmissionEvidence.author_id_hash == burst_hash
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            assert len(burst_rows) == 5
+
+            race_hash = hash_parent_owner_id(race_owner)
+            race_rows = list(
+                (
+                    await session.execute(
+                        select(RawAdmissionEvidence).where(
+                            RawAdmissionEvidence.author_id_hash == race_hash
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            assert len(race_rows) == 1
+
+    asyncio.run(_run_http_concurrency())
+
+    # 4) Prove SQLite BEGIN IMMEDIATE serializes cross-connection concurrency even with in-process lock bypassed
+    @asynccontextmanager
+    async def _noop_lock(_author_hash: str):
+        yield
+
+    monkeypatch.setattr(parent_feedback_service, "_author_process_lock", _noop_lock)
+
+    async def _run_db_level_concurrency() -> None:
+        db_burst_owner = "wx:parent-sqlite-begin-immediate-burst"
+
+        async def _submit_one(owner: str, school_code: str) -> str:
+            async with session_factory() as s:
+                try:
+                    await submit_parent_feedback(
+                        s,
+                        owner,
+                        ParentFeedbackRequest(
+                            school_code=school_code,
+                            reference_year=2026,
+                            admission_type="统招",
+                            outcome="admitted",
+                            score=595,
+                        ),
+                    )
+                    return "ok"
+                except ParentFeedbackRateLimitError:
+                    return "rate_limited"
+
+        burst_outcomes = await asyncio.gather(
+            *[_submit_one(db_burst_owner, sc) for sc in eight_schools]
+        )
+        assert burst_outcomes.count("ok") == 5, f"Expected 5 ok via BEGIN IMMEDIATE, got {burst_outcomes}"
+        assert burst_outcomes.count("rate_limited") == 3
+
+        db_race_owner = "wx:parent-sqlite-begin-immediate-same-key"
+        race_outcomes = await asyncio.gather(
+            *[_submit_one(db_race_owner, "010441") for _ in range(5)]
+        )
+        assert race_outcomes == ["ok"] * 5, f"Expected 5 ok via BEGIN IMMEDIATE, got {race_outcomes}"
+
+        async with session_factory() as session:
+            race_rows = list(
+                (
+                    await session.execute(
+                        select(RawAdmissionEvidence).where(
+                            RawAdmissionEvidence.author_id_hash == hash_parent_owner_id(db_race_owner)
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            assert len(race_rows) == 1
+
+    asyncio.run(_run_db_level_concurrency())

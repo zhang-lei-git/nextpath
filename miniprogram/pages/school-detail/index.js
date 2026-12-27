@@ -29,8 +29,8 @@ Page(withShare({
         const basicFact = (result.facts || []).find(row => ['学校基本信息', '学校档案'].includes(row.field))?.value || {}
         const legacyRef = result.historical_school_reference || {}
         this.setData({
-          schoolCode: code || basicFact.school_code || legacyRef.code || '',
-          schoolCampus: campus || basicFact.campus || legacyRef.campus || '',
+          schoolCode: code || legacyRef.code || basicFact.school_code || '',
+          schoolCampus: campus || legacyRef.campus || basicFact.campus || '',
           facts: result.facts || [],
           detail: buildSchoolDetail(result, {
             code, campus, position, boundary, savedResult:options.saved_result === '1', historical, scoreRange, year: reference_year, fullMark: Number(options.full_mark),

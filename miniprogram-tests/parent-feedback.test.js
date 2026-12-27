@@ -10,6 +10,7 @@ const {
   ADMISSION_TYPE_OPTIONS,
   OUTCOME_OPTIONS,
   PRIVACY_PROMISE,
+  PRIVACY_LOGIN_NOTE,
   PRIVACY_DETAIL,
   DEFAULT_SUCCESS_MESSAGE,
   ENTRY_CARD_COPY,
@@ -17,6 +18,9 @@ const {
   defaultReferenceYear,
   hasSensitiveContactHint,
   validateParentFeedbackForm,
+  buildSchoolOptionsParams,
+  normalizeSchoolOptions,
+  filterSchoolOptions,
   buildFeedbackPageUrl
 } = require('../miniprogram/utils/parent-feedback')
 
@@ -172,6 +176,8 @@ test('年份分制自动匹配与表单前端校验规则（640/820分制、路�
 
 test('匿名脱敏提示与敏感联系方式即时提醒', () => {
   assert.equal(PRIVACY_PROMISE, '全程匿名脱敏，仅用于统计参考')
+  assert.equal(PRIVACY_LOGIN_NOTE, '登录仅用于防重复提交，不会展示或公开您的个人账号')
+  assert.ok(PRIVACY_DETAIL.includes('登录仅用于防重复提交，不会展示或公开您的个人账号'))
   assert.match(PRIVACY_DETAIL, /手机号|微信号/)
   assert.equal(DEFAULT_SUCCESS_MESSAGE, '感谢匿名分享，已脱敏收录用于帮助更多西安家长参考')
   assert.match(ENTRY_CARD_COPY.title, /匿名分享/)
@@ -186,6 +192,114 @@ test('匿名脱敏提示与敏感联系方式即时提醒', () => {
   assert.ok(url.startsWith('/pages/parent-feedback/index?'))
   assert.ok(url.includes('year=2026'))
   assert.ok(url.includes('code=010441'))
+})
+
+test('无预填学校时的手动选校：补齐 region/reference_year 参数并正确渲染与选中学校对象', async () => {
+  // Pure helper unit assertions
+  assert.deepEqual(buildSchoolOptionsParams(2026), {
+    region: '西安',
+    reference_year: 2026,
+    band: 'all'
+  })
+  assert.deepEqual(buildSchoolOptionsParams(2025, '曲江'), {
+    region: '西安',
+    reference_year: 2025,
+    band: 'all',
+    query: '曲江'
+  })
+
+  const rawBackendSchools = [
+    { name: '西安市曲江第一中学', school_code: '010441', campus: '本部', district: '雁塔区', ownership: '公办' },
+    { name: '铁一中陆港高级中学', school_code: '010617', campus: '陆港', district: '灞桥区', ownership: '公办' },
+    { name: '西咸新区铁一中金湾中学', school_code: '010617', campus: '金湾', district: '西咸新区', ownership: '民办' }
+  ]
+  const normalized = normalizeSchoolOptions(rawBackendSchools)
+  assert.equal(normalized.length, 3)
+  assert.equal(normalized[1].name, '铁一中陆港高级中学')
+  assert.equal(normalized[1].school_code, '010617')
+  assert.equal(normalized[1].campus, '陆港')
+  assert.notEqual(normalized[1].key, normalized[2].key)
+  assert.equal(filterSchoolOptions(normalized, '陆港').length, 1)
+  assert.equal(filterSchoolOptions(normalized, '010617').length, 2)
+
+  // Page-level integration when opened WITHOUT pre-filled school name
+  const root = path.resolve(__dirname, '../miniprogram')
+  let pageDef
+  const requestsSeen = []
+
+  const reqMock = async (opts) => {
+    requestsSeen.push(opts)
+    if (opts.path === '/data/consumer/school-options') {
+      assert.equal(opts.data.region, '西安')
+      assert.equal(opts.data.reference_year, 2026)
+      assert.equal(opts.data.band, 'all')
+      return { schools: rawBackendSchools }
+    }
+    if (opts.path === '/evidence/parent-feedback') {
+      return { accepted: true, message: DEFAULT_SUCCESS_MESSAGE }
+    }
+    throw new Error(`Unexpected path: ${opts.path}`)
+  }
+
+  vm.runInNewContext(
+    fs.readFileSync(path.join(root, 'pages/parent-feedback/index.js'), 'utf8'),
+    {
+      Page: def => { pageDef = def },
+      getApp: () => ({ isSignedIn: () => true, openLogin: () => {} }),
+      getCurrentPages: () => [{}],
+      require: (id) => {
+        if (id.endsWith('/share')) return require(path.join(root, 'utils/share.js'))
+        if (id.endsWith('/navigation')) return require(path.join(root, 'utils/navigation.js'))
+        if (id.endsWith('/parent-feedback')) return require(path.join(root, 'utils/parent-feedback.js'))
+        if (id.endsWith('/request')) return { request: reqMock }
+        throw new Error(`Unexpected require: ${id}`)
+      },
+      wx: { showToast() {}, showShareMenu() {}, hideShareMenu() {}, navigateBack() {}, reLaunch() {} },
+      console
+    }
+  )
+
+  pageDef.data = JSON.parse(JSON.stringify(pageDef.data))
+  pageDef.setData = function (patch) { Object.assign(this.data, patch) }
+
+  pageDef.onLoad({})
+  await new Promise(resolve => setTimeout(resolve, 10))
+
+  assert.equal(requestsSeen.length, 1)
+  assert.equal(requestsSeen[0].path, '/data/consumer/school-options')
+  assert.equal(pageDef.data.schoolLocked, false)
+  assert.equal(pageDef.data.schoolOptions.length, 3)
+  assert.equal(pageDef.data.filteredSchools[0].name, '西安市曲江第一中学')
+
+  // Search by keyword on object array (must NOT stringify to [object Object])
+  pageDef.inputSchoolQuery({ detail: { value: '铁一' } })
+  assert.equal(pageDef.data.filteredSchools.length, 2)
+  assert.equal(pageDef.data.filteredSchools[0].name, '铁一中陆港高级中学')
+
+  // Choose shared-code school carrying name + code + campus
+  const picked = pageDef.data.filteredSchools[0]
+  pageDef.chooseSchool({
+    currentTarget: {
+      dataset: {
+        name: picked.name,
+        code: picked.school_code,
+        campus: picked.campus
+      }
+    }
+  })
+  assert.equal(pageDef.data.schoolName, '铁一中陆港高级中学')
+  assert.equal(pageDef.data.schoolCode, '010617')
+  assert.equal(pageDef.data.campus, '陆港')
+
+  // Submit selected school cleanly
+  pageDef.inputField({ currentTarget: { dataset: { key: 'score' } }, detail: { value: '588' } })
+  await pageDef.submit()
+  const postReq = requestsSeen.find(r => r.path === '/evidence/parent-feedback')
+  assert.ok(postReq)
+  assert.equal(postReq.data.school_name, '铁一中陆港高级中学')
+  assert.equal(postReq.data.school_code, '010617')
+  assert.equal(postReq.data.campus, '陆港')
+  assert.equal(pageDef.data.submitted, true)
 })
 
 test('匿名分享页面逻辑：自动带入学校、登录拦截、提交流程与零工程术语', async () => {
@@ -318,8 +432,10 @@ test('文案红线审计：学校详情入口与匿名分享页零内部工程�
   assert.ok(feedbackWxml.includes('自动脱敏'))
 
   // Double-check shared constants contain zero jargon
-  for (const text of [PRIVACY_PROMISE, PRIVACY_DETAIL, DEFAULT_SUCCESS_MESSAGE, ENTRY_CARD_COPY.title, ENTRY_CARD_COPY.subtitle]) {
+  for (const text of [PRIVACY_PROMISE, PRIVACY_LOGIN_NOTE, PRIVACY_DETAIL, DEFAULT_SUCCESS_MESSAGE, ENTRY_CARD_COPY.title, ENTRY_CARD_COPY.subtitle]) {
     assert.deepEqual(findAnyForbiddenTerm(text), [])
   }
   assert.ok(PARENT_PROHIBITED_JARGON_TERMS.length > 0)
+  assert.ok(feedbackWxml.includes('data-code="{{item.school_code}}"'))
+  assert.ok(feedbackWxml.includes('data-campus="{{item.campus}}"'))
 })

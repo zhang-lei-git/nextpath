@@ -12,7 +12,8 @@ const OUTCOME_OPTIONS = [
 ]
 
 const PRIVACY_PROMISE = '全程匿名脱敏，仅用于统计参考'
-const PRIVACY_DETAIL = '不公开展示您的微信昵称与个人身份；若补充说明中误填手机号、微信号、证件号或考号，系统也会自动隐藏处理。'
+const PRIVACY_LOGIN_NOTE = '登录仅用于防重复提交，不会展示或公开您的个人账号'
+const PRIVACY_DETAIL = '登录仅用于防重复提交，不会展示或公开您的个人账号；若补充说明中误填手机号、微信号、证件号或考号，系统也会自动隐藏处理。'
 const DEFAULT_SUCCESS_MESSAGE = '感谢匿名分享，已脱敏收录用于帮助更多西安家长参考'
 
 const ENTRY_CARD_COPY = {
@@ -115,6 +116,67 @@ function validateParentFeedbackForm(form = {}) {
   return { valid: true, error: '', payload }
 }
 
+function buildSchoolOptionsParams(referenceYear, query = '') {
+  const year = defaultReferenceYear(referenceYear)
+  const params = {
+    region: '西安',
+    reference_year: year,
+    band: 'all'
+  }
+  const trimmed = String(query || '').trim()
+  if (trimmed) params.query = trimmed
+  return params
+}
+
+function normalizeSchoolOptions(rawSchools) {
+  if (!Array.isArray(rawSchools)) return []
+  const seen = new Set()
+  const result = []
+  for (const raw of rawSchools) {
+    let name = ''
+    let schoolCode = ''
+    let campus = ''
+    let district = ''
+    let ownership = ''
+    if (typeof raw === 'string') {
+      name = raw.trim()
+    } else if (raw && typeof raw === 'object') {
+      name = String(raw.name || raw.school_name || '').trim()
+      schoolCode = String(raw.school_code || raw.code || '').trim()
+      campus = String(raw.campus || '').trim()
+      district = String(raw.district || '').trim()
+      ownership = String(raw.ownership || '').trim()
+    }
+    if (!name) continue
+    const key = `${schoolCode}:${campus}:${name}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const meta = [district, campus, ownership, schoolCode].filter(Boolean).join(' · ')
+    result.push({
+      key,
+      name,
+      school_code: schoolCode,
+      campus,
+      district,
+      ownership,
+      meta
+    })
+  }
+  return result
+}
+
+function filterSchoolOptions(options, query = '', limit = 12) {
+  if (!Array.isArray(options)) return []
+  const q = String(query || '').trim().toLowerCase()
+  if (!q) return options.slice(0, limit)
+  return options
+    .filter(item => {
+      const hay = [item.name, item.district, item.campus, item.school_code].filter(Boolean).join(' ').toLowerCase()
+      return hay.includes(q)
+    })
+    .slice(0, limit)
+}
+
 function buildFeedbackPageUrl({ name = '', code = '', campus = '', year = 2026 } = {}) {
   const params = []
   if (name) params.push(`name=${encodeURIComponent(String(name))}`)
@@ -129,6 +191,7 @@ module.exports = {
   ADMISSION_TYPE_OPTIONS,
   OUTCOME_OPTIONS,
   PRIVACY_PROMISE,
+  PRIVACY_LOGIN_NOTE,
   PRIVACY_DETAIL,
   DEFAULT_SUCCESS_MESSAGE,
   ENTRY_CARD_COPY,
@@ -136,5 +199,8 @@ module.exports = {
   defaultReferenceYear,
   hasSensitiveContactHint,
   validateParentFeedbackForm,
+  buildSchoolOptionsParams,
+  normalizeSchoolOptions,
+  filterSchoolOptions,
   buildFeedbackPageUrl
 }

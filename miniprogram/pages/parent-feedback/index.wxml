@@ -27,7 +27,10 @@
         <block wx:else>
           <input class="field-input" value="{{schoolQuery}}" placeholder="输入西安高中简称搜索" bindinput="inputSchoolQuery" />
           <view class="school-suggestions" wx:if="{{filteredSchools.length}}">
-            <view class="school-option" wx:for="{{filteredSchools}}" wx:key="*this" data-name="{{item}}" bindtap="chooseSchool">{{item}}</view>
+            <view class="school-option" wx:for="{{filteredSchools}}" wx:key="key" data-name="{{item.name}}" data-code="{{item.school_code}}" data-campus="{{item.campus}}" bindtap="chooseSchool">
+              <view class="school-option-name">{{item.name}}</view>
+              <view class="school-option-meta" wx:if="{{item.meta}}">{{item.meta}}</view>
+            </view>
           </view>
         </block>
       </view>
