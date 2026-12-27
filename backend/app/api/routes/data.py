@@ -162,6 +162,30 @@ async def ops_evidence_calibration_fact_detail(
         raise HTTPException(status_code=404, detail="未找到该校准事实记录")
     return JSONResponse(content=detail, headers={"Cache-Control": "private, no-store"})
 
+
+@router.get('/ops/evidence-calibration/gap-radar')
+async def ops_evidence_calibration_gap_radar(
+    district: str | None = Query(default=None, max_length=64),
+    gap_type: str | None = Query(default=None, max_length=32),
+    priority: str | None = Query(default=None, max_length=16),
+    admission_type: str = Query(default="统招", max_length=32),
+    reference_year: int = Query(default=2026, ge=2000, le=2100),
+    q: str | None = Query(default=None, max_length=100),
+    _: str = Depends(current_data_admin),
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
+    from app.services.evidence_calibration.ops_dashboard import EvidenceCalibrationOpsService
+
+    payload = await EvidenceCalibrationOpsService(session).gap_radar(
+        district=district,
+        gap_type=gap_type,
+        priority=priority,
+        admission_type=admission_type,
+        reference_year=reference_year,
+        q=q,
+    )
+    return JSONResponse(content=payload, headers={"Cache-Control": "private, no-store"})
+
 @router.get('/ops/material/{evidence_id}')
 async def ops_material(evidence_id:str,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
     from app.domain.models import DataIngestion,DataFact,DataSource
