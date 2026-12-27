@@ -418,6 +418,1105 @@
     notice(`已导出 ${items.length} 所学校的 JSON 缺口清单`);
   }
 
+  const socialImportState = {
+    platform: "xiaohongshu",
+    authorType: "parent_student",
+    hasPrimaryArtifact: true,
+    mode: "rule",
+    splitMode: "line",
+    sourceUrl: "",
+    rawText: "",
+    uploadedItems: [],
+    uploadedFileName: "",
+    lastPayload: null,
+    lastPreview: null,
+    lastCommit: null,
+    busy: false,
+  };
+
+  const SOCIAL_PLATFORM_OPTIONS = [
+    { value: "xiaohongshu", label: "小红书" },
+    { value: "wechat_mp", label: "微信公众号" },
+    { value: "douyin", label: "抖音评论区" },
+    { value: "weibo", label: "微博" },
+    { value: "zhihu", label: "知乎" },
+    { value: "baijiahao", label: "百家号" },
+    { value: "platform_ai_assistant", label: "平台 AI 检索（需附原帖 URL）" },
+  ];
+
+  const SOCIAL_AUTHOR_OPTIONS = [
+    { value: "parent_student", label: "家长 / 考生（一手）" },
+    { value: "media_vertical", label: "升学垂直媒体 / 博主" },
+    { value: "unknown", label: "未知来源" },
+    { value: "official", label: "官方发布" },
+    { value: "agency_suspected", label: "疑似机构 / 营销号" },
+  ];
+
+  const SOCIAL_MODE_OPTIONS = [
+    { value: "rule", label: "规则确定性抽提（离线快速）" },
+    { value: "llm", label: "大模型结构化抽提（未配 Key 自动回退规则）" },
+  ];
+
+  const SOCIAL_SPLIT_OPTIONS = [
+    { value: "line", label: "按换行拆分（每行 1 条帖文/评论）" },
+    { value: "separator", label: "按 --- 或空行拆分（适合长帖文）" },
+    { value: "single", label: "整段作为单条帖文（支持一帖多拆）" },
+  ];
+
+  const CANDIDATE_STATUS_LABELS = {
+    valid: "有效证据",
+    downgraded_l4: "AI无原帖→L4隔离",
+    downgraded_marketing: "营销引流→压权",
+  };
+
+  const CANDIDATE_STATUS_CLASS = {
+    valid: "ec-conflict-ok",
+    downgraded_l4: "ec-grade-d",
+    downgraded_marketing: "ec-conflict-warn",
+  };
+
+  const REJECT_REASON_LABELS = {
+    rejected_incomplete: "口径残缺拒收",
+    cross_region_school_rejected: "跨省/非西安拦截",
+    ambiguous_school_rejected: "歧义校名拦截",
+    unresolved_school: "未匹配116校",
+    rejected_hallucinated_school: "学校幻觉拦截",
+    hallucination_ungrounded: "防幻觉校验拦截",
+    invalid_llm_output: "LLM输出异常",
+  };
+
+  const STANDARD_CSV_HEADER_HINT = "platform,source_url,author_name,publish_time,has_primary_artifact,raw_text";
+  const RECOGNIZED_CSV_TEXT_KEYS = ["raw_text", "content_text", "text", "content", "body", "post_text"];
+
+  // RFC-4180 state-machine CSV parser supporting multiline quoted fields.
+  function parseCsvRecords(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text[i];
+      if (inQuotes) {
+        if (ch === '"' && text[i + 1] === '"') {
+          field += '"';
+          i += 1;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ",") {
+        row.push(field.trim());
+        field = "";
+      } else if (ch === "\r" || ch === "\n") {
+        if (ch === "\r" && text[i + 1] === "\n") i += 1;
+        row.push(field.trim());
+        if (row.some((cell) => cell.length > 0)) {
+          rows.push(row);
+        }
+        row = [];
+        field = "";
+      } else {
+        field += ch;
+      }
+    }
+    row.push(field.trim());
+    if (row.some((cell) => cell.length > 0)) {
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function coerceBoolFlag(raw, fallback) {
+    if (raw === undefined || raw === null || raw === "") return fallback;
+    if (typeof raw === "boolean") return raw;
+    const lowered = String(raw).trim().toLowerCase();
+    if (["1", "true", "yes", "y", "是", "有"].includes(lowered)) return true;
+    if (["0", "false", "no", "n", "否", "无"].includes(lowered)) return false;
+    return fallback;
+  }
+
+  function firstNonEmptyCell(row, keys) {
+    for (const key of keys) {
+      const val = row[key];
+      if (val !== undefined && val !== null && String(val).trim().length > 0) {
+        return String(val).trim();
+      }
+    }
+    return "";
+  }
+
+  function normalizeUploadedRow(row, defaults) {
+    const content = firstNonEmptyCell(row, RECOGNIZED_CSV_TEXT_KEYS);
+    if (!content) return null;
+    const platform =
+      firstNonEmptyCell(row, ["platform", "source_platform"]) || defaults.platform || "xiaohongshu";
+    let retrieval = String(row.retrieval_channel || "").trim();
+    if (!retrieval) {
+      retrieval = platform === "platform_ai_assistant" ? "platform_ai_search" : "direct_post";
+    }
+    const sourceUrl = firstNonEmptyCell(row, ["source_url", "url", "original_post_url"]) || null;
+    const authorHandle = firstNonEmptyCell(row, ["author_name", "author_handle"]);
+    const item = {
+      source_platform: platform,
+      source_url: sourceUrl,
+      author_type: String(row.author_type || defaults.authorType || "unknown").trim(),
+      has_primary_artifact: coerceBoolFlag(row.has_primary_artifact, Boolean(defaults.hasPrimaryArtifact)),
+      retrieval_channel: retrieval,
+      content_text: content,
+    };
+    if (row.post_id && String(row.post_id).trim()) item.post_id = String(row.post_id).trim();
+    if (authorHandle) item.author_handle = authorHandle;
+    if (row.ai_assistant_name && String(row.ai_assistant_name).trim()) {
+      item.ai_assistant_name = String(row.ai_assistant_name).trim();
+    }
+    if (row.publish_time && String(row.publish_time).trim()) {
+      item.publish_time = String(row.publish_time).trim();
+    }
+    if (row.origin_cluster_key && String(row.origin_cluster_key).trim()) {
+      item.origin_cluster_key = String(row.origin_cluster_key).trim();
+    }
+    if (row.is_ai_summary_without_source !== undefined) {
+      item.is_ai_summary_without_source = coerceBoolFlag(row.is_ai_summary_without_source, false);
+    }
+    return item;
+  }
+
+  function parseSocialUploadText(fileName, fileText, defaults) {
+    const lower = (fileName || "").toLowerCase();
+    const cleaned = String(fileText || "").replace(/^\uFEFF/, "").trim();
+    if (!cleaned) {
+      throw new Error("上传的文件为空，请检查文件内容后重试");
+    }
+    const rawRows = [];
+
+    if (lower.endsWith(".jsonl") || lower.endsWith(".ndjson")) {
+      const lines = cleaned.split(/\r?\n/);
+      for (let idx = 0; idx < lines.length; idx += 1) {
+        const line = lines[idx].trim();
+        if (!line) continue;
+        const parsed = JSON.parse(line);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error(`JSONL 第 ${idx + 1} 行必须是 JSON 对象`);
+        }
+        rawRows.push(parsed);
+      }
+    } else if (lower.endsWith(".json")) {
+      const parsed = JSON.parse(cleaned);
+      if (Array.isArray(parsed)) {
+        rawRows.push(...parsed);
+      } else if (parsed && Array.isArray(parsed.items)) {
+        rawRows.push(...parsed.items);
+      } else {
+        throw new Error("JSON 文件需为对象数组或包含 items 数组的对象");
+      }
+    } else if (lower.endsWith(".csv")) {
+      const records = parseCsvRecords(cleaned);
+      if (records.length < 2) {
+        throw new Error(`CSV 文件至少需要表头行和 1 条数据行（标准表头：${STANDARD_CSV_HEADER_HINT}）`);
+      }
+      const headers = records[0].map((h) => h.trim());
+      if (!headers.some((h) => RECOGNIZED_CSV_TEXT_KEYS.includes(h))) {
+        throw new Error(
+          `CSV 表头缺少正文必填列（检测到：${headers.join(", ") || "空"}）。` +
+            `请包含 raw_text（或 content_text），运营采编标准表头：${STANDARD_CSV_HEADER_HINT}`
+        );
+      }
+      for (let i = 1; i < records.length; i += 1) {
+        const vals = records[i];
+        const obj = {};
+        for (let c = 0; c < headers.length; c += 1) {
+          if (headers[c]) obj[headers[c]] = vals[c] ?? "";
+        }
+        rawRows.push(obj);
+      }
+    } else {
+      throw new Error("仅支持上传 .csv、.jsonl 或 .json 文件");
+    }
+
+    const items = [];
+    for (const row of rawRows) {
+      const normalized = normalizeUploadedRow(row, defaults);
+      if (normalized) items.push(normalized);
+    }
+    if (!items.length) {
+      throw new Error(
+        `文件已读取但有效记录为 0 条，请确认正文列 raw_text（或 content_text）非空（标准 CSV 表头：${STANDARD_CSV_HEADER_HINT}）`
+      );
+    }
+    if (items.length > 500) {
+      throw new Error(`单次导入最多支持 500 条记录（当前文件包含 ${items.length} 条），请分批导入`);
+    }
+    return items;
+  }
+
+  function buildSocialItemsFromForm() {
+    const items = [];
+    const platform = socialImportState.platform || "xiaohongshu";
+    const retrievalChannel = platform === "platform_ai_assistant" ? "platform_ai_search" : "direct_post";
+    const sourceUrl = (socialImportState.sourceUrl || "").trim() || null;
+
+    if (socialImportState.uploadedItems.length) {
+      for (const row of socialImportState.uploadedItems) {
+        items.push(row);
+      }
+    }
+
+    const rawText = (socialImportState.rawText || "").trim();
+    if (rawText) {
+      let chunks = [];
+      if (socialImportState.splitMode === "single") {
+        chunks = [rawText];
+      } else if (socialImportState.splitMode === "separator") {
+        chunks = rawText
+          .split(/\r?\n\s*---+\s*\r?\n|\r?\n\s*\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+      } else {
+        chunks = rawText
+          .split(/\r?\n/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+      for (const chunk of chunks) {
+        items.push({
+          source_platform: platform,
+          source_url: sourceUrl,
+          author_type: socialImportState.authorType || "unknown",
+          has_primary_artifact: Boolean(socialImportState.hasPrimaryArtifact),
+          retrieval_channel: retrievalChannel,
+          content_text: chunk,
+        });
+      }
+    }
+    return items;
+  }
+
+  async function ensureCsrfToken() {
+    if (typeof state !== "undefined" && state.csrfToken) return state.csrfToken;
+    const me = await api("auth/me", { cache: "no-store" });
+    if (typeof state !== "undefined") state.csrfToken = me.csrf_token || "";
+    return me.csrf_token || "";
+  }
+
+  function renderSocialPreviewResult(host, report) {
+    const st = report.stats || {};
+    const candidates = report.candidates || [];
+    const rejected = report.rejected_items || [];
+    const affected = report.affected_schools || [];
+
+    const container = el("div", { className: "ec-import-section" });
+
+    // Summary metrics
+    const metrics = el(
+      "div",
+      { className: "metrics ec-metrics" },
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "试跑输入 / 抽提候选"),
+        el("strong", null, `${st.input_post_count ?? 0} → ${st.extracted_candidate_count ?? 0}`),
+        el(
+          "small",
+          null,
+          `模式：${report.mode_used === "llm" ? "大模型" : "规则"}` +
+            (report.fallback_reason ? "（未配 Key 已自动回退规则）" : "")
+        )
+      ),
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "预计新增入库"),
+        el("strong", null, String(st.new_candidate_count ?? 0)),
+        el("small", null, `有效 ${st.valid_candidate_count ?? 0} · 重复将跳过 ${st.duplicate_candidate_count ?? 0}`)
+      ),
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "降级隔离统计"),
+        el("strong", null, String((st.ai_summary_without_source_l4_count || 0) + (st.marketing_downweighted_count || 0))),
+        el(
+          "small",
+          null,
+          `无原帖AI→L4：${st.ai_summary_without_source_l4_count ?? 0} · 营销压权：${st.marketing_downweighted_count ?? 0}`
+        )
+      ),
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "拦截拒收统计"),
+        el("strong", null, String(rejected.length)),
+        el(
+          "small",
+          null,
+          `残缺 ${st.rejected_incomplete_count ?? 0} · 跨省 ${st.rejected_cross_region_count ?? 0} · 歧义/幻觉 ${(st.rejected_ambiguous_count || 0) + (st.rejected_hallucination_count || 0)}`
+        )
+      )
+    );
+    container.appendChild(metrics);
+
+    // Affected schools preview
+    if (affected.length) {
+      const affSection = el("section", { className: "panel ec-import-section" });
+      affSection.appendChild(
+        el(
+          "div",
+          { className: "panel-head" },
+          el("h3", null, `预计受影响学校（${affected.length} 个口径）`),
+          el("span", { className: "muted" }, "确认入库后将自动对以下学校重跑 5 步交叉验证")
+        )
+      );
+      const thead = el(
+        "tr",
+        null,
+        ["学校 / 行政区", "年度与口径", "当前置信度", "本次新增 / 重复", "当前保底状态"].map((h) =>
+          el("th", { scope: "col" }, h)
+        )
+      );
+      const tbody = el("tbody");
+      for (const sc of affected) {
+        const curGrade = sc.current_confidence_grade;
+        tbody.appendChild(
+          el(
+            "tr",
+            null,
+            el(
+              "td",
+              null,
+              el("strong", null, sc.school_name),
+              el("div", { className: "muted" }, [sc.school_code, sc.campus, sc.district].filter(Boolean).join(" · "))
+            ),
+            el("td", null, `${sc.reference_year}年 · ${sc.admission_type} · ${sc.metric_type}`),
+            el(
+              "td",
+              null,
+              curGrade
+                ? makeBadge(sc.current_confidence_label || GRADE_LABELS[curGrade] || curGrade, GRADE_CLASS[curGrade])
+                : makeBadge("尚无校准记录", "ec-grade-d")
+            ),
+            el(
+              "td",
+              null,
+              el("strong", null, `新增 ${sc.new_candidate_count} 条`),
+              el("div", { className: "muted" }, `有效 ${sc.effective_new_candidate_count} · 重复 ${sc.duplicate_candidate_count}`)
+            ),
+            el(
+              "td",
+              null,
+              el(
+                "span",
+                { className: sc.current_safety_anchor_eligible ? "ec-anchor-ok" : "ec-anchor-blocked" },
+                sc.current_safety_anchor_eligible ? "已可作保底锚点" : "暂不可作保底锚点"
+              )
+            )
+          )
+        );
+      }
+      affSection.appendChild(
+        el(
+          "div",
+          { className: "school-table-scroll ec-table-top" },
+          el("table", { className: "school-table workspace-table ec-table" }, el("thead", null, thead), tbody)
+        )
+      );
+      container.appendChild(affSection);
+    }
+
+    // Extracted candidates table
+    const candSection = el("section", { className: "panel ec-import-section" });
+    candSection.appendChild(
+      el(
+        "div",
+        { className: "panel-head" },
+        el("h3", null, `结构化抽提候选明细（${candidates.length} 条）`),
+        el("span", { className: "muted" }, "严格只读试跑，尚未写入数据库")
+      )
+    );
+    if (!candidates.length) {
+      candSection.appendChild(el("p", { className: "muted" }, "本次试跑未抽提到可入库候选记录，请检查下方拦截拒收详情。"));
+    } else {
+      const cHead = el(
+        "tr",
+        null,
+        ["状态", "标准学校（原文）", "年度 / 路径 / 指标", "抽取数值", "平台 / 层级 / 风险", "同源聚类键 / 引文"].map((h) =>
+          el("th", { scope: "col" }, h)
+        )
+      );
+      const cBody = el("tbody");
+      for (const c of candidates) {
+        const valText =
+          c.numeric_min !== null && c.numeric_min !== undefined
+            ? c.numeric_max !== null && c.numeric_max !== undefined && c.numeric_max !== c.numeric_min
+              ? `${c.numeric_min}–${c.numeric_max}`
+              : String(c.numeric_min)
+            : c.reported_rank
+              ? `第 ${c.reported_rank} 名`
+              : "—";
+        const rowClass =
+          c.status === "downgraded_l4"
+            ? "ec-row-l4"
+            : c.status === "downgraded_marketing"
+              ? "ec-row-downgraded"
+              : "";
+        cBody.appendChild(
+          el(
+            "tr",
+            { className: rowClass },
+            el(
+              "td",
+              null,
+              makeBadge(CANDIDATE_STATUS_LABELS[c.status] || c.status, CANDIDATE_STATUS_CLASS[c.status] || ""),
+              c.already_exists ? el("div", { className: "ec-subnote" }, "库内已存在（将幂等跳过）") : null,
+              c.status_reason ? el("div", { className: "ec-subnote" }, c.status_reason) : null
+            ),
+            el(
+              "td",
+              null,
+              el("strong", null, c.school_name),
+              el("div", { className: "muted" }, `${c.school_code || ""} · 原文「${c.school_name_raw}」`)
+            ),
+            el("td", null, `${c.reference_year}年 · ${c.admission_type} · ${c.metric_type}`),
+            el(
+              "td",
+              null,
+              el("strong", null, valText),
+              c.reported_rank && c.metric_type !== "cutoff_rank"
+                ? el("div", { className: "muted" }, `位次 ${c.reported_rank}`)
+                : null
+            ),
+            el(
+              "td",
+              null,
+              el("div", null, `${c.source_platform_label || c.source_platform} · ${c.source_tier}`),
+              el(
+                "div",
+                { className: c.marketing_risk_score >= 0.8 ? "ec-subnote ec-danger-text" : "ec-subnote" },
+                `营销风险 ${formatNumber(c.marketing_risk_score, 2)}` +
+                  (c.has_primary_artifact ? " · 含原图" : "")
+              )
+            ),
+            el(
+              "td",
+              null,
+              el("div", { className: "mono" }, c.origin_cluster_key || "—"),
+              c.quote ? el("div", { className: "ec-subnote" }, c.quote) : null
+            )
+          )
+        );
+      }
+      candSection.appendChild(
+        el(
+          "div",
+          { className: "school-table-scroll ec-table-top" },
+          el("table", { className: "school-table workspace-table ec-table" }, el("thead", null, cHead), cBody)
+        )
+      );
+    }
+    container.appendChild(candSection);
+
+    // Rejected items table
+    if (rejected.length) {
+      const rejSection = el("section", { className: "panel ec-import-section" });
+      rejSection.appendChild(
+        el(
+          "div",
+          { className: "panel-head" },
+          el("h3", null, `自动拦截 / 拒收明细（${rejected.length} 条）`),
+          makeBadge("不会入库", "ec-outlier-badge")
+        )
+      );
+      const rHead = el(
+        "tr",
+        null,
+        ["拦截原因", "原文校名", "详细说明", "原文摘录"].map((h) => el("th", { scope: "col" }, h))
+      );
+      const rBody = el("tbody");
+      for (const r of rejected) {
+        rBody.appendChild(
+          el(
+            "tr",
+            { className: "ec-row-outlier" },
+            el("td", null, makeBadge(REJECT_REASON_LABELS[r.reason_code] || r.reason_code, "ec-outlier-badge")),
+            el("td", null, r.school_name_raw || "—"),
+            el("td", null, r.reason_detail || "—"),
+            el("td", null, el("span", { className: "muted" }, r.excerpt || "—"))
+          )
+        );
+      }
+      rejSection.appendChild(
+        el(
+          "div",
+          { className: "school-table-scroll ec-table-top" },
+          el("table", { className: "school-table workspace-table ec-table" }, el("thead", null, rHead), rBody)
+        )
+      );
+      container.appendChild(rejSection);
+    }
+
+    host.replaceChildren(container);
+  }
+
+  function renderSocialCommitResult(host, report) {
+    const interception = report.interception_stats || {};
+    const diffs = report.school_comparisons || [];
+    const promoted = report.promoted_to_b_high_schools || [];
+    const redAlerts = report.red_alert_schools || [];
+
+    const container = el("div", { className: "ec-import-section" });
+
+    // Highlight Banner 1: Promoted to B_high schools!
+    if (promoted.length) {
+      const promoBanner = el(
+        "div",
+        { className: "ec-promo-banner", role: "status" },
+        el("strong", null, `晋升喜报：${promoted.length} 所学校成功晋升至 B 级高置信（多源交叉验证）`),
+        el(
+          "div",
+          { className: "ec-pill-row" },
+          promoted.map((p) =>
+            el(
+              "span",
+              { className: "ec-pill ec-grade-b" },
+              `${p.school_name}（${p.admission_type}）：${p.before_confidence_grade || "无"} → B_high` +
+                (p.after_safety_anchor_eligible ? " · 已解锁保底锚点" : "")
+            )
+          )
+        )
+      );
+      container.appendChild(promoBanner);
+    }
+
+    // Highlight Banner 2: Red-alert schools (frozen_anomaly / major_conflict)
+    if (redAlerts.length) {
+      const alertBanner = el(
+        "div",
+        { className: "ec-red-alert-banner", role: "alert" },
+        el("strong", null, `红灯熔断预警：${redAlerts.length} 所学校触发严重冲突或异常冻结`),
+        el(
+          "div",
+          { className: "ec-pill-row" },
+          redAlerts.map((a) =>
+            el(
+              "span",
+              { className: "ec-pill ec-conflict-danger" },
+              `${a.school_name}（${a.admission_type}）：${a.after_conflict_status_label || a.after_conflict_status}`
+            )
+          )
+        )
+      );
+      container.appendChild(alertBanner);
+    }
+
+    // Summary KPIs
+    const metrics = el(
+      "div",
+      { className: "metrics ec-metrics" },
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "原始输入 / 成功入库有效证据"),
+        el("strong", null, `${report.input_post_count ?? 0} → ${report.inserted_valid_count ?? 0}`),
+        el("small", null, `总落库 ${report.inserted_total_count ?? 0} 条 · 重复幂等跳过 ${report.duplicate_skipped_count ?? 0} 条`)
+      ),
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "晋升至 B 级高置信"),
+        el("strong", null, String(promoted.length)),
+        el(
+          "small",
+          null,
+          `解锁保底锚点 ${promoted.filter((p) => p.after_safety_anchor_eligible).length} 校`
+        )
+      ),
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "冲突 / 熔断红灯校"),
+        el("strong", null, String(redAlerts.length)),
+        el("small", null, `重算后自动剔除离群 ${interception.outlier_excluded_after_recalc ?? 0} 条`)
+      ),
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "拦截与降级统计"),
+        el(
+          "strong",
+          null,
+          String(
+            (interception.ai_summary_without_source_l4 || 0) +
+              (interception.marketing_downweighted || 0) +
+              (interception.rejected_incomplete || 0) +
+              (interception.rejected_cross_region || 0)
+          )
+        ),
+        el(
+          "small",
+          null,
+          `AI→L4 ${interception.ai_summary_without_source_l4 ?? 0} · 营销 ${interception.marketing_downweighted ?? 0} · 残缺 ${interception.rejected_incomplete ?? 0} · 跨省 ${interception.rejected_cross_region ?? 0}`
+        )
+      )
+    );
+    container.appendChild(metrics);
+
+    // Before/After comparison table
+    const diffSection = el("section", { className: "panel ec-import-section" });
+    diffSection.appendChild(
+      el(
+        "div",
+        { className: "panel-head" },
+        el("h3", null, `导入重算前后对比（受影响 ${diffs.length} 个学校口径）`),
+        el("span", { className: "muted" }, "点击任意行可下钻查看 5 步自动交叉验证审计与原始证据")
+      )
+    );
+    if (!diffs.length) {
+      diffSection.appendChild(el("p", { className: "muted" }, "本次导入无需要重算的学校口径。"));
+    } else {
+      const thead = el(
+        "tr",
+        null,
+        ["学校 / 口径", "置信度变化（前 → 后）", "保底锚点变化", "N_eff / 独立平台变化", "校准区间 / 点估计", "冲突状态与下钻"].map((h) =>
+          el("th", { scope: "col" }, h)
+        )
+      );
+      const tbody = el("tbody");
+      for (const d of diffs) {
+        const rowClass = d.promoted_to_b_high
+          ? "ec-clickable-row ec-row-promoted"
+          : d.is_red_alert
+            ? "ec-clickable-row ec-row-outlier"
+            : "ec-clickable-row";
+
+        const beforeGradeBadge = d.before_confidence_grade
+          ? makeBadge(GRADE_SHORT_LABELS[d.before_confidence_grade] || d.before_confidence_grade, GRADE_CLASS[d.before_confidence_grade])
+          : makeBadge("无", "ec-grade-d");
+        const afterGradeBadge = makeBadge(
+          GRADE_SHORT_LABELS[d.after_confidence_grade] || d.after_confidence_grade,
+          GRADE_CLASS[d.after_confidence_grade]
+        );
+
+        const intervalStr =
+          d.after_interval && d.after_interval.length === 2
+            ? `${d.after_interval[0]}–${d.after_interval[1]} 分`
+            : "—";
+
+        const detailBtn = el(
+          "button",
+          {
+            type: "button",
+            className: "button text-action",
+            onClick: (event) => {
+              event.stopPropagation();
+              openEvidenceFactDrawer(d.fact_id, event.currentTarget);
+            },
+          },
+          "下钻审计 ›"
+        );
+
+        tbody.appendChild(
+          el(
+            "tr",
+            {
+              className: rowClass,
+              onClick: (event) => {
+                if (event.target.closest("button, a")) return;
+                openEvidenceFactDrawer(d.fact_id, detailBtn);
+              },
+            },
+            el(
+              "td",
+              null,
+              el("strong", null, d.school_name),
+              el("div", { className: "muted" }, `${d.reference_year}年 · ${d.admission_type} · 新增 ${d.new_evidence_inserted} 条`)
+            ),
+            el(
+              "td",
+              null,
+              beforeGradeBadge,
+              el("span", { className: "muted" }, " → "),
+              afterGradeBadge,
+              d.promoted_to_b_high ? el("div", { className: "ec-anchor-ok" }, "已晋升 B 级高置信") : null
+            ),
+            el(
+              "td",
+              null,
+              el(
+                "div",
+                { className: d.after_safety_anchor_eligible ? "ec-anchor-ok" : "ec-anchor-blocked" },
+                `${d.before_safety_anchor_eligible ? "可用" : "拦截"} → ${d.after_safety_anchor_eligible ? "可用" : "拦截"}`
+              ),
+              d.safety_anchor_unlocked ? makeBadge("解锁保底锚点", "ec-grade-a") : null
+            ),
+            el(
+              "td",
+              null,
+              el(
+                "div",
+                null,
+                `N_eff: ${d.before_n_eff !== null && d.before_n_eff !== undefined ? formatNumber(d.before_n_eff, 2) : "—"} → ${formatNumber(d.after_n_eff, 2)}`
+              ),
+              el(
+                "div",
+                { className: "muted" },
+                `平台: ${d.before_platform_count ?? 0} → ${d.after_platform_count ?? 0}`
+              )
+            ),
+            el(
+              "td",
+              null,
+              el("strong", null, intervalStr),
+              d.after_point_estimate !== null && d.after_point_estimate !== undefined
+                ? el("div", { className: "muted" }, `点估 ${d.after_point_estimate} 分`)
+                : null
+            ),
+            el(
+              "td",
+              null,
+              makeBadge(d.after_conflict_status_label || d.after_conflict_status, CONFLICT_CLASS[d.after_conflict_status]),
+              el("div", null, detailBtn)
+            )
+          )
+        );
+      }
+      diffSection.appendChild(
+        el(
+          "div",
+          { className: "school-table-scroll ec-table-top" },
+          el("table", { className: "school-table workspace-table ec-table" }, el("thead", null, thead), tbody)
+        )
+      );
+    }
+    container.appendChild(diffSection);
+
+    host.replaceChildren(container);
+  }
+
+  function buildSocialImportPane(root) {
+    const platformSelect = el(
+      "select",
+      { id: "ecSocialPlatform", "aria-label": "社媒平台" },
+      SOCIAL_PLATFORM_OPTIONS.map((o) => el("option", { value: o.value }, o.label))
+    );
+    platformSelect.value = socialImportState.platform;
+    platformSelect.addEventListener("change", () => {
+      socialImportState.platform = platformSelect.value;
+      invalidateSocialPreview(root);
+    });
+
+    const authorSelect = el(
+      "select",
+      { id: "ecSocialAuthorType", "aria-label": "作者类型" },
+      SOCIAL_AUTHOR_OPTIONS.map((o) => el("option", { value: o.value }, o.label))
+    );
+    authorSelect.value = socialImportState.authorType;
+    authorSelect.addEventListener("change", () => {
+      socialImportState.authorType = authorSelect.value;
+      invalidateSocialPreview(root);
+    });
+
+    const modeSelect = el(
+      "select",
+      { id: "ecSocialMode", "aria-label": "抽提模式" },
+      SOCIAL_MODE_OPTIONS.map((o) => el("option", { value: o.value }, o.label))
+    );
+    modeSelect.value = socialImportState.mode;
+    modeSelect.addEventListener("change", () => {
+      socialImportState.mode = modeSelect.value;
+      invalidateSocialPreview(root);
+    });
+
+    const splitSelect = el(
+      "select",
+      { id: "ecSocialSplitMode", "aria-label": "文本拆分方式" },
+      SOCIAL_SPLIT_OPTIONS.map((o) => el("option", { value: o.value }, o.label))
+    );
+    splitSelect.value = socialImportState.splitMode;
+    splitSelect.addEventListener("change", () => {
+      socialImportState.splitMode = splitSelect.value;
+      invalidateSocialPreview(root);
+    });
+
+    const urlInput = el("input", {
+      id: "ecSocialSourceUrl",
+      type: "url",
+      placeholder: "可选：原帖 URL（平台 AI 检索缺失原帖 URL 将自动强制标为 L4）",
+      "aria-label": "原帖链接",
+    });
+    urlInput.addEventListener("input", () => {
+      socialImportState.sourceUrl = urlInput.value;
+      invalidateSocialPreview(root);
+    });
+
+    const artifactCheck = el("input", {
+      id: "ecSocialHasArtifact",
+      type: "checkbox",
+    });
+    artifactCheck.checked = socialImportState.hasPrimaryArtifact;
+    artifactCheck.addEventListener("change", () => {
+      socialImportState.hasPrimaryArtifact = artifactCheck.checked;
+      invalidateSocialPreview(root);
+    });
+
+    const fileInput = el("input", {
+      id: "ecSocialFileInput",
+      type: "file",
+      accept: ".csv,.jsonl,.ndjson,.json",
+      "aria-label": "上传 CSV 或 JSONL 文件",
+    });
+    const fileSummary = el("div", { id: "ecSocialFileSummary", className: "ec-file-summary" });
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        socialImportState.uploadedItems = [];
+        socialImportState.uploadedFileName = "";
+        fileSummary.textContent = "";
+        invalidateSocialPreview(root);
+        return;
+      }
+      if (typeof FileReader === "undefined") {
+        notice("当前环境不支持读取本地文件", true);
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = parseSocialUploadText(file.name, String(reader.result || ""), {
+            platform: socialImportState.platform,
+            authorType: socialImportState.authorType,
+            hasPrimaryArtifact: socialImportState.hasPrimaryArtifact,
+          });
+          socialImportState.uploadedItems = parsed;
+          socialImportState.uploadedFileName = file.name;
+          fileSummary.className = "ec-file-summary";
+          fileSummary.textContent = `已解析文件「${file.name}」：共 ${parsed.length} 条社媒原始记录`;
+          invalidateSocialPreview(root);
+        } catch (err) {
+          socialImportState.uploadedItems = [];
+          socialImportState.uploadedFileName = "";
+          fileSummary.className = "ec-file-summary ec-danger-text";
+          fileSummary.textContent = `文件解析失败：${err.message || "无法识别的 CSV/JSONL 格式"}`;
+          invalidateSocialPreview(root);
+          notice(err.message || "文件解析失败", true);
+        }
+      };
+      reader.onerror = () => notice("读取文件失败", true);
+      reader.readAsText(file, "utf-8");
+    });
+
+    const textArea = el("textarea", {
+      id: "ecSocialRawText",
+      className: "ec-import-textarea",
+      rows: "7",
+      placeholder:
+        "粘贴小红书、微信公众号、抖音评论区或平台 AI 召回原帖文本（支持一帖多拆）：\n" +
+        "示例：2026年西安三中统招线595，签约线588，我家596已录，隔壁593滑档\n" +
+        "示例：2026西工大附中统招612，铁一中607，交大附中606",
+      "aria-label": "社媒原始文本输入",
+    });
+    textArea.addEventListener("input", () => {
+      socialImportState.rawText = textArea.value;
+      invalidateSocialPreview(root);
+    });
+
+    const previewBtn = el(
+      "button",
+      {
+        type: "button",
+        id: "ecSocialPreviewBtn",
+        className: "button secondary",
+        onClick: () => runSocialPreview(root),
+      },
+      "试跑抽提预览"
+    );
+    const commitBtn = el(
+      "button",
+      {
+        type: "button",
+        id: "ecSocialCommitBtn",
+        className: "button",
+        disabled: true,
+        onClick: () => runSocialCommit(root),
+      },
+      "确认入库并自动重算"
+    );
+    const clearBtn = el(
+      "button",
+      {
+        type: "button",
+        id: "ecSocialClearBtn",
+        className: "button text-action",
+        onClick: () => {
+          socialImportState.rawText = "";
+          socialImportState.sourceUrl = "";
+          socialImportState.uploadedItems = [];
+          socialImportState.uploadedFileName = "";
+          socialImportState.lastPayload = null;
+          socialImportState.lastPreview = null;
+          socialImportState.lastCommit = null;
+          textArea.value = "";
+          urlInput.value = "";
+          fileInput.value = "";
+          fileSummary.textContent = "";
+          commitBtn.disabled = true;
+          const resHost = root.querySelector("#ecSocialResultHost");
+          if (resHost) resHost.replaceChildren();
+        },
+      },
+      "清空"
+    );
+
+    const statusLine = el("p", { id: "ecSocialStatus", className: "muted", role: "status" });
+
+    const formPanel = el(
+      "section",
+      { className: "panel form-panel" },
+      el("h3", null, "批量社媒线索结构化抽提与自动重算"),
+      el(
+        "p",
+        { className: "muted" },
+        "仅读写 raw_admission_evidence 与 calibrated_admission_fact 两张表，不触碰预测核心与其他业务表。先试跑预览确认抽提与拦截结果，再原子落库并自动重跑 5 步交叉验证。"
+      ),
+      el(
+        "div",
+        { className: "form-stack" },
+        el(
+          "div",
+          { className: "ec-import-grid" },
+          el("label", null, "来源平台", platformSelect),
+          el("label", null, "作者类型", authorSelect),
+          el("label", null, "抽提模式", modeSelect)
+        ),
+        el(
+          "div",
+          { className: "ec-import-grid" },
+          el("label", null, "批量粘贴拆分方式", splitSelect),
+          el("label", null, "原帖链接（可选）", urlInput),
+          el("label", { className: "ec-import-checkbox" }, artifactCheck, "含录取截图 / 成绩单原图凭证（L2 门槛）")
+        ),
+        el(
+          "label",
+          null,
+          "上传 CSV / JSONL / JSON 文件（可选，与下方粘贴文本可叠加）",
+          fileInput,
+          fileSummary
+        ),
+        el("label", null, "批量粘贴原始帖文 / 评论区文本", textArea),
+        el("div", { className: "actions" }, previewBtn, commitBtn, clearBtn),
+        statusLine
+      )
+    );
+
+    const resultHost = el("div", { id: "ecSocialResultHost", "aria-live": "polite" });
+    return el("div", { id: "ecSocialImportPane", hidden: true }, formPanel, resultHost);
+  }
+
+  function invalidateSocialPreview(root) {
+    socialImportState.lastPayload = null;
+    socialImportState.lastPreview = null;
+    const commitBtn = root.querySelector("#ecSocialCommitBtn");
+    if (commitBtn) commitBtn.disabled = true;
+  }
+
+  async function runSocialPreview(root) {
+    if (socialImportState.busy) return;
+    const items = buildSocialItemsFromForm();
+    if (!items.length) {
+      notice("请粘贴原始社媒文本或上传 CSV/JSONL 文件", true);
+      return;
+    }
+    if (items.length > 500) {
+      notice(`单次最多支持 500 条记录（当前 ${items.length} 条），请分批导入`, true);
+      return;
+    }
+
+    const previewBtn = root.querySelector("#ecSocialPreviewBtn");
+    const commitBtn = root.querySelector("#ecSocialCommitBtn");
+    const statusLine = root.querySelector("#ecSocialStatus");
+    const resultHost = root.querySelector("#ecSocialResultHost");
+
+    socialImportState.busy = true;
+    if (previewBtn) previewBtn.disabled = true;
+    if (commitBtn) commitBtn.disabled = true;
+    if (statusLine) statusLine.textContent = `正在试跑抽提预览（共 ${items.length} 条原始输入）…`;
+
+    try {
+      const csrfToken = await ensureCsrfToken();
+      const payload = { items, mode: socialImportState.mode || "rule" };
+      const report = await api("evidence-calibration/social-import/preview", {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: JSON.stringify(payload),
+      });
+      socialImportState.lastPayload = payload;
+      socialImportState.lastPreview = report;
+      renderSocialPreviewResult(resultHost, report);
+      const extractedCount = (report.stats && report.stats.extracted_candidate_count) || 0;
+      if (commitBtn) commitBtn.disabled = extractedCount === 0;
+      if (statusLine) {
+        statusLine.textContent =
+          `试跑预览完成：抽提 ${extractedCount} 条候选（新增 ${(report.stats && report.stats.new_candidate_count) || 0} 条，拦截 ${(report.rejected_items || []).length} 条）。` +
+          (extractedCount > 0 ? "可点击「确认入库并自动重算」提交。" : "无有效可入库候选。");
+      }
+      notice("试跑抽提预览完成（未写库）");
+    } catch (error) {
+      if (statusLine) statusLine.textContent = `试跑失败：${error.message || "请求异常"}`;
+      notice(error.message || "试跑抽提预览失败", true);
+    } finally {
+      socialImportState.busy = false;
+      if (previewBtn) previewBtn.disabled = false;
+    }
+  }
+
+  async function runSocialCommit(root) {
+    if (socialImportState.busy) return;
+    const payload = socialImportState.lastPayload;
+    if (!payload || !payload.items || !payload.items.length) {
+      notice("请先点击「试跑抽提预览」核对抽提结果", true);
+      return;
+    }
+
+    const previewBtn = root.querySelector("#ecSocialPreviewBtn");
+    const commitBtn = root.querySelector("#ecSocialCommitBtn");
+    const statusLine = root.querySelector("#ecSocialStatus");
+    const resultHost = root.querySelector("#ecSocialResultHost");
+
+    socialImportState.busy = true;
+    if (previewBtn) previewBtn.disabled = true;
+    if (commitBtn) commitBtn.disabled = true;
+    if (statusLine) statusLine.textContent = "正在原子入库并重跑 5 步交叉验证引擎…";
+
+    try {
+      const csrfToken = await ensureCsrfToken();
+      const report = await api("evidence-calibration/social-import/commit", {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: JSON.stringify(payload),
+      });
+      socialImportState.lastCommit = report;
+      radarState.loaded = false;
+      renderSocialCommitResult(resultHost, report);
+      const promoCount = (report.promoted_to_b_high_schools || []).length;
+      if (statusLine) {
+        statusLine.textContent =
+          `入库重算完成：有效入库 ${report.inserted_valid_count ?? 0} 条（总落库 ${report.inserted_total_count ?? 0}，重复跳过 ${report.duplicate_skipped_count ?? 0}），晋升 B 级高置信 ${promoCount} 校。`;
+      }
+      notice(
+        promoCount > 0
+          ? `入库重算成功！${promoCount} 所学校成功晋升至 B 级高置信`
+          : `入库重算成功（新增 ${report.inserted_total_count ?? 0} 条，重复跳过 ${report.duplicate_skipped_count ?? 0} 条）`
+      );
+    } catch (error) {
+      if (statusLine) statusLine.textContent = `入库失败（已完整回滚）：${error.message || "请求异常"}`;
+      if (commitBtn) commitBtn.disabled = false;
+      notice(error.message || "入库重算失败", true);
+    } finally {
+      socialImportState.busy = false;
+      if (previewBtn) previewBtn.disabled = false;
+    }
+  }
+
   function switchEcSubTab(root, tabName) {
     ecState.activeTab = tabName;
     const tabs = root.querySelectorAll("[data-ec-tab]");
@@ -427,9 +1526,13 @@
     }
     const factsPane = root.querySelector("#ecFactsPane");
     const radarPane = root.querySelector("#ecGapRadarPane");
+    const socialPane = root.querySelector("#ecSocialImportPane");
     if (factsPane) factsPane.hidden = tabName !== "facts";
     if (radarPane) radarPane.hidden = tabName !== "gap-radar";
-    if (tabName === "gap-radar") {
+    if (socialPane) socialPane.hidden = tabName !== "social-import";
+    if (tabName === "facts") {
+      loadEvidenceCalibration(ecState.page).catch((err) => notice(err.message, true));
+    } else if (tabName === "gap-radar") {
       loadGapRadar().catch((err) => notice(err.message, true));
     }
   }
@@ -444,11 +1547,11 @@
       el(
         "div",
         null,
-        el("h2", null, "证据与校准只读看板"),
+        el("h2", null, "证据与校准工作台"),
         el(
           "p",
           { className: "muted" },
-          "汇总西安城六区多源原始证据、5 步自动交叉验证结果、置信度分级与「数据缺口雷达」补采靶点。只读展示，不影响线上预测与发布数据。"
+          "汇总西安城六区多源原始证据、5 步自动交叉验证结果、「数据缺口雷达」补采靶点，以及「社媒线索导入」结构化抽提与自动重算闭环。"
         )
       )
     );
@@ -477,6 +1580,17 @@
           onClick: () => switchEcSubTab(root, "gap-radar"),
         },
         "数据缺口雷达"
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          className: "workspace-tab",
+          dataset: { ecTab: "social-import" },
+          "aria-pressed": "false",
+          onClick: () => switchEcSubTab(root, "social-import"),
+        },
+        "社媒线索导入"
       )
     );
 
@@ -658,7 +1772,9 @@
       radarQueuePanel
     );
 
-    root.replaceChildren(intro, subTabs, factsPane, radarPane);
+    const socialImportPane = buildSocialImportPane(root);
+
+    root.replaceChildren(intro, subTabs, factsPane, radarPane, socialImportPane);
   }
 
   function renderFactsTable(host, data) {
@@ -1703,6 +2819,9 @@
       await loadGapRadar();
       return;
     }
+    if (ecState.activeTab === "social-import") {
+      return;
+    }
 
     if (ecState.controller) ecState.controller.abort();
     const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -1764,4 +2883,5 @@
 
   window.loadEvidenceCalibration = loadEvidenceCalibration;
   window.loadGapRadar = loadGapRadar;
+  window.__ecParseSocialUploadText = parseSocialUploadText;
 })();

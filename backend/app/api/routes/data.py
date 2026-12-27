@@ -186,6 +186,66 @@ async def ops_evidence_calibration_gap_radar(
     )
     return JSONResponse(content=payload, headers={"Cache-Control": "private, no-store"})
 
+
+class SocialImportRequest(BaseModel):
+    items: list[dict] = Field(min_length=1, max_length=500)
+    mode: Literal["llm", "rule"] = "rule"
+    fact_version: str | None = Field(default=None, max_length=48)
+
+
+@router.post('/ops/evidence-calibration/social-import/preview')
+async def ops_evidence_calibration_social_import_preview(
+    payload: SocialImportRequest,
+    _: str = Depends(current_data_admin),
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
+    from pydantic import ValidationError
+    from app.services.evidence_calibration.ingestion_pipeline import preview_social_import
+    from app.services.evidence_calibration.llm_extractor import SocialPostInput
+
+    try:
+        parsed_items = [SocialPostInput.model_validate(item) for item in payload.items]
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"导入条目格式有误：{exc.errors()[0].get('msg', '字段校验失败')}") from None
+
+    report = await preview_social_import(
+        session,
+        parsed_items,
+        mode=payload.mode,
+    )
+    return JSONResponse(
+        content=report.model_dump(mode="json"),
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@router.post('/ops/evidence-calibration/social-import/commit')
+async def ops_evidence_calibration_social_import_commit(
+    payload: SocialImportRequest,
+    _: str = Depends(current_data_admin),
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
+    from pydantic import ValidationError
+    from app.services.evidence_calibration.ingestion_pipeline import commit_social_import
+    from app.services.evidence_calibration.llm_extractor import SocialPostInput
+
+    try:
+        parsed_items = [SocialPostInput.model_validate(item) for item in payload.items]
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"导入条目格式有误：{exc.errors()[0].get('msg', '字段校验失败')}") from None
+
+    report = await commit_social_import(
+        session,
+        parsed_items,
+        mode=payload.mode,
+        fact_version=payload.fact_version,
+        commit=True,
+    )
+    return JSONResponse(
+        content=report.model_dump(mode="json"),
+        headers={"Cache-Control": "private, no-store"},
+    )
+
 @router.get('/ops/material/{evidence_id}')
 async def ops_material(evidence_id:str,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
     from app.domain.models import DataIngestion,DataFact,DataSource

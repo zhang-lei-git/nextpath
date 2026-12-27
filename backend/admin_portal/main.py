@@ -11,7 +11,7 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 import posixpath
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlsplit
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -106,6 +106,48 @@ def issue_session(username: str) -> str:
     payload = f"{username}.{expires_at}"
     signature = hmac.new(session_secret(), payload.encode(), hashlib.sha256).hexdigest()
     return f"{payload}.{signature}"
+
+
+def csrf_token_for_session(session_token: str | None) -> str:
+    """Derive a per-session CSRF token bound to the authenticated session cookie via HMAC."""
+    if not session_token:
+        return ""
+    return hmac.new(
+        session_secret(),
+        f"csrf:{session_token}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def verify_ops_csrf(request: Request) -> None:
+    """Enforce CSRF protection (Sec-Fetch-Site, Origin/Referer host match, and X-CSRF-Token)."""
+    sec_fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
+    if sec_fetch_site == "cross-site":
+        raise HTTPException(status_code=403, detail="跨站请求被拒绝（CSRF 校验失败）")
+
+    expected_host = (
+        request.headers.get("x-forwarded-host")
+        or request.headers.get("host")
+        or ""
+    ).split(",")[0].strip().lower()
+
+    origin = (request.headers.get("origin") or "").strip()
+    if origin:
+        origin_host = urlsplit(origin).netloc.lower()
+        if not origin_host or (expected_host and origin_host != expected_host):
+            raise HTTPException(status_code=403, detail="请求来源不匹配（CSRF Origin 校验失败）")
+
+    referer = (request.headers.get("referer") or "").strip()
+    if referer:
+        referer_host = urlsplit(referer).netloc.lower()
+        if not referer_host or (expected_host and referer_host != expected_host):
+            raise HTTPException(status_code=403, detail="请求引用页不匹配（CSRF Referer 校验失败）")
+
+    session_cookie = request.cookies.get(SESSION_COOKIE)
+    expected_token = csrf_token_for_session(session_cookie)
+    provided_token = (request.headers.get("x-csrf-token") or "").strip()
+    if not expected_token or not provided_token or not hmac.compare_digest(provided_token, expected_token):
+        raise HTTPException(status_code=403, detail="缺少或无效的 CSRF 令牌，请刷新页面后重试")
 
 
 def session_user(token: str | None) -> str | None:
@@ -210,8 +252,11 @@ async def login(payload: LoginPayload, request: Request) -> JSONResponse:
         LOGIN_FAILURES[key]=[*failures,now]
         raise HTTPException(status_code=401, detail="账号或密码不正确")
     LOGIN_FAILURES.pop(key,None)
-    response = JSONResponse({"username": payload.username})
-    response.set_cookie(SESSION_COOKIE, issue_session(payload.username), max_age=12 * 60 * 60, httponly=True, samesite="lax",
+    session_tok = issue_session(payload.username)
+    csrf_tok = csrf_token_for_session(session_tok)
+    response = JSONResponse({"username": payload.username, "csrf_token": csrf_tok})
+    response.headers["X-CSRF-Token"] = csrf_tok
+    response.set_cookie(SESSION_COOKIE, session_tok, max_age=12 * 60 * 60, httponly=True, samesite="lax",
         secure=request.headers.get('x-forwarded-proto') == 'https' or request.url.scheme == 'https')
     return response
 
@@ -224,8 +269,12 @@ async def logout() -> JSONResponse:
 
 
 @app.get("/api/auth/me")
-async def me(username: str = Depends(current_user)) -> dict[str, str]:
-    return {"username": username, "role":operator_role(username)}
+async def me(request: Request, username: str = Depends(current_user)) -> JSONResponse:
+    csrf_tok = csrf_token_for_session(request.cookies.get(SESSION_COOKIE))
+    return JSONResponse(
+        content={"username": username, "role": operator_role(username), "csrf_token": csrf_tok},
+        headers={"Cache-Control": "private, no-store", "X-CSRF-Token": csrf_tok},
+    )
 
 
 @app.get('/api/forecast-scenarios')
@@ -421,13 +470,47 @@ async def evidence_calibration_gap_radar(request: Request, username: str = Depen
     )
 
 
+@app.post("/api/evidence-calibration/social-import/preview")
+async def evidence_calibration_social_import_preview(
+    request: Request,
+    username: str = Depends(current_user),
+) -> JSONResponse:
+    _, forward_path = sanitize_proxy_path("ops/evidence-calibration/social-import/preview", request)
+    require_role(username, set())
+    verify_ops_csrf(request)
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        forward_path,
+        request,
+    )
+
+
+@app.post("/api/evidence-calibration/social-import/commit")
+async def evidence_calibration_social_import_commit(
+    request: Request,
+    username: str = Depends(current_user),
+) -> JSONResponse:
+    _, forward_path = sanitize_proxy_path("ops/evidence-calibration/social-import/commit", request)
+    require_role(username, set())
+    verify_ops_csrf(request)
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        forward_path,
+        request,
+    )
+
+
 @app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])
 async def proxy_data(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
     canonical_path, forward_path = sanitize_proxy_path(path, request)
     if canonical_path == "ops/evidence-calibration" or canonical_path.startswith("ops/evidence-calibration/"):
         require_role(_, set())
+        if request.method != "GET":
+            verify_ops_csrf(request)
     if request.method != 'GET':
         if canonical_path == 'ops/model-service' or canonical_path.startswith('ops/model-service/'):
+            require_role(_, set())
+        elif canonical_path == "ops/evidence-calibration" or canonical_path.startswith("ops/evidence-calibration/"):
             require_role(_, set())
         else:
             role='publisher' if canonical_path.startswith('releases') or canonical_path.endswith('/publish') or canonical_path in {'ops/release-apply','ops/release-preview'} else 'reviewer' if canonical_path.endswith('/review') or canonical_path=='ops/batch-review' else 'admin' if canonical_path=='service-pricing' else 'collector'

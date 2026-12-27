@@ -19,7 +19,12 @@ $('#validationForm').prepend(validationFields);
 $('#pricingForm').addEventListener('submit',async event=>{event.preventDefault(); const values=formData(event.currentTarget); values.ocr_price_per_image=Number(values.ocr_price_per_image);try{await dataApi('service-pricing',{method:'POST',body:JSON.stringify(values)});notice('新计价版本已保存，后续调用按新价估算');await load()}catch(error){notice(error.message,true)}});
 
 async function api(path, options = {}) {
-  const response = await fetch(`${opsBase}/api/${path}`, { headers: { "Content-Type": "application/json", ...(options.headers || {}) }, ...options });
+  const method = (options.method || "GET").toUpperCase();
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (method !== "GET" && state.csrfToken && !headers["X-CSRF-Token"]) {
+    headers["X-CSRF-Token"] = state.csrfToken;
+  }
+  const response = await fetch(`${opsBase}/api/${path}`, { ...options, headers });
   if (response.status === 401) { window.location.assign(opsBase+'/login'); throw new Error("登录已失效"); }
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.detail || "请求失败");
@@ -82,6 +87,7 @@ async function load() {
   const active=document.querySelector('.nav-item.active')?.dataset.view || 'overview';
   const [me]=await Promise.all([api('auth/me')]);
   state.operatorRole = me.role;
+  state.csrfToken = me.csrf_token || "";
   $('#currentUser').textContent=me.username;
   const ecNav = document.querySelector('.nav-item[data-view="evidenceCalibration"]');
   if (ecNav) ecNav.hidden = me.role !== 'admin';
