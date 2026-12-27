@@ -32,6 +32,9 @@ DisplayValueMode = Literal[
     "uncalibrated",
 ]
 
+GuardrailAudience = Literal["ops", "parent"]
+
+# Ops / governance portal (/ops/) retains full engineering & calibration terminology.
 CONFIDENCE_GRADE_LABELS: dict[str, str] = {
     ConfidenceGrade.A_OFFICIAL.value: "官方发布",
     ConfidenceGrade.B_HIGH.value: "多源交叉验证",
@@ -41,6 +44,16 @@ CONFIDENCE_GRADE_LABELS: dict[str, str] = {
 
 UNCALIBRATED_CONFIDENCE_LABEL = "暂无已校准事实"
 
+# Parent-facing mini-program & report copy: plain, calm Chinese with zero internal jargon.
+PARENT_CONFIDENCE_GRADE_LABELS: dict[str, str] = {
+    ConfidenceGrade.A_OFFICIAL.value: "官方公布",
+    ConfidenceGrade.B_HIGH.value: "多方核对",
+    ConfidenceGrade.C_MEDIUM.value: "区间参考",
+    ConfidenceGrade.D_LOW_LEAD.value: "暂缺公开参考",
+}
+
+PARENT_UNCALIBRATED_LABEL = "历史资料参考"
+
 DISPLAY_VALUE_MODES: dict[str, DisplayValueMode] = {
     ConfidenceGrade.A_OFFICIAL.value: "exact",
     ConfidenceGrade.B_HIGH.value: "narrow_interval",
@@ -49,6 +62,7 @@ DISPLAY_VALUE_MODES: dict[str, DisplayValueMode] = {
 }
 
 D_GRADE_EXCLUSION_NOTICE = "有效独立样本不足，暂未纳入录取匹配计算，请勿据此安排保底志愿"
+PARENT_D_GRADE_NOTICE = "暂缺近年公开分数参考"
 
 PROHIBITED_PROMISE_TERMS: tuple[str, ...] = (
     "稳录",
@@ -62,6 +76,35 @@ PROHIBITED_PROMISE_TERMS: tuple[str, ...] = (
     "必上",
     "一定录取",
     "铁定录取",
+)
+
+PARENT_PROHIBITED_JARGON_TERMS: tuple[str, ...] = (
+    "A_official",
+    "B_high",
+    "C_medium",
+    "D_low_lead",
+    "A ·",
+    "B ·",
+    "C ·",
+    "D ·",
+    "校准区间",
+    "真实校准区间",
+    "已校准事实",
+    "校准参考位次",
+    "防呆",
+    "保底护栏",
+    "护栏提醒",
+    "保底锚点",
+    "多源交叉验证",
+    "多源收敛区间",
+    "N_eff",
+    "有效独立样本",
+    "独立平台",
+    "线索待验证",
+    "待验证线索",
+    "高确定性保底门槛",
+    "严防滑档",
+    "已拦截",
 )
 
 _STATUS_PRIORITY = {
@@ -154,16 +197,24 @@ def _format_number(value: float | int) -> str:
     return f"{rounded:g}"
 
 
-def _format_full_mark_label(full_mark: float | None) -> str:
+def _format_full_mark_label(
+    full_mark: float | None,
+    *,
+    audience: GuardrailAudience = "ops",
+) -> str:
     if full_mark is None or full_mark <= 0:
-        return "满分制待核实"
+        return "满分待确认" if audience == "parent" else "满分制待核实"
     return f"{_format_number(full_mark)}分制"
 
 
-def _format_admission_type(admission_type: str | None) -> str:
+def _format_admission_type(
+    admission_type: str | None,
+    *,
+    audience: GuardrailAudience = "ops",
+) -> str:
     cleaned = (admission_type or "").strip()
     if not cleaned or cleaned in ("未知", "历史参考", "历史录取参考"):
-        return "路径待核实"
+        return "录取参考" if audience == "parent" else "路径待核实"
     if cleaned == "统招参考":
         return "统招"
     return cleaned
@@ -205,10 +256,11 @@ def _build_caliber_tags(
     score_full_mark: float | None,
     confidence_grade: str | None,
     confidence_label: str,
+    audience: GuardrailAudience = "ops",
 ) -> CaliberTags:
-    year_label = f"{reference_year}年" if reference_year else "年份待核实"
-    path_label = _format_admission_type(admission_type)
-    full_mark_label = _format_full_mark_label(score_full_mark)
+    year_label = f"{reference_year}年" if reference_year else ("近年" if audience == "parent" else "年份待核实")
+    path_label = _format_admission_type(admission_type, audience=audience)
+    full_mark_label = _format_full_mark_label(score_full_mark, audience=audience)
     return CaliberTags(
         reference_year=reference_year,
         year_label=year_label,
@@ -227,10 +279,20 @@ def build_safety_warning(
     confidence_grade: str | None,
     safety_anchor_eligible: bool,
     context: Literal["safe_tier", "target", "school_detail"] = "school_detail",
+    audience: GuardrailAudience = "ops",
 ) -> str | None:
-    """Return a mandatory parent safety guardrail warning whenever a school cannot anchor safe tier."""
+    """Return a safety notice whenever a school cannot serve as a high-certainty safe anchor."""
     if safety_anchor_eligible:
         return None
+    if audience == "parent":
+        if confidence_grade == ConfidenceGrade.D_LOW_LEAD.value:
+            return f"{school_name}近年公开分数参考较少，正式填报建议再多备一所历史位次更稳的学校。"
+        if confidence_grade == ConfidenceGrade.C_MEDIUM.value:
+            return f"{school_name}近年分数参考存在一定波动，正式填报建议再多备一所历史位次更稳的学校。"
+        if confidence_grade in (ConfidenceGrade.A_OFFICIAL.value, ConfidenceGrade.B_HIGH.value):
+            return f"{school_name}近年录取信息有待进一步确认，正式填报建议再多备一所历史位次更稳的学校。"
+        return f"{school_name}近年公开分数参考较少，正式填报建议再多备一所历史位次更稳的学校。"
+
     if confidence_grade == ConfidenceGrade.D_LOW_LEAD.value:
         return (
             f"{school_name}当前为「线索待验证」，{D_GRADE_EXCLUSION_NOTICE}；"
@@ -273,8 +335,13 @@ def build_school_guardrail(
     fallback_admission_type: str | None = None,
     fallback_full_mark: float | None = None,
     context: Literal["safe_tier", "target", "school_detail"] = "school_detail",
+    audience: GuardrailAudience = "ops",
 ) -> SchoolGuardrailView:
-    """Convert an optional `CalibratedAdmissionFact` into a parent-facing guardrail view."""
+    """Convert an optional `CalibratedAdmissionFact` into an ops or parent-facing guardrail view."""
+    is_parent = audience == "parent"
+    labels_map = PARENT_CONFIDENCE_GRADE_LABELS if is_parent else CONFIDENCE_GRADE_LABELS
+    uncalibrated_label = PARENT_UNCALIBRATED_LABEL if is_parent else UNCALIBRATED_CONFIDENCE_LABEL
+
     if fact is None:
         resolved_full_mark = resolve_full_mark_for_year(
             fallback_year,
@@ -286,21 +353,29 @@ def build_school_guardrail(
             admission_type=fallback_admission_type,
             score_full_mark=resolved_full_mark,
             confidence_grade=None,
-            confidence_label=UNCALIBRATED_CONFIDENCE_LABEL,
+            confidence_label=uncalibrated_label,
+            audience=audience,
         )
         warning = build_safety_warning(
             school_name=school_name,
             confidence_grade=None,
             safety_anchor_eligible=False,
             context=context,
+            audience=audience,
+        )
+        uncal_summary = (
+            f"{caliber.year_label}{caliber.admission_type} · {caliber.full_mark_label} · "
+            "依据往年公开资料整理，正式填报建议以学校招办当年公布为准。"
+            if is_parent
+            else "暂无已校准事实记录，当前仅基于历史公开资料参考，请以学校招办当年公告为准。"
         )
         disclosure = EvidenceDisclosure(
             grade=None,
-            label=UNCALIBRATED_CONFIDENCE_LABEL,
+            label=uncalibrated_label,
             reference_year=fallback_year,
             admission_type=caliber.admission_type,
             score_full_mark=resolved_full_mark,
-            summary="暂无已校准事实记录，当前仅基于历史公开资料参考，请以学校招办当年公告为准。",
+            summary=uncal_summary,
         )
         return SchoolGuardrailView(
             school_name=school_name,
@@ -311,7 +386,7 @@ def build_school_guardrail(
             admission_type=caliber.admission_type,
             score_full_mark=resolved_full_mark,
             confidence_grade=None,
-            confidence_label=UNCALIBRATED_CONFIDENCE_LABEL,
+            confidence_label=uncalibrated_label,
             display_value_mode="uncalibrated",
             caliber_tags=caliber,
             can_enter_prediction_model=True,
@@ -330,7 +405,7 @@ def build_school_guardrail(
     if non_live_status:
         grade = ConfidenceGrade.D_LOW_LEAD.value
 
-    label = CONFIDENCE_GRADE_LABELS.get(grade, CONFIDENCE_GRADE_LABELS[ConfidenceGrade.D_LOW_LEAD.value])
+    label = labels_map.get(grade, labels_map[ConfidenceGrade.D_LOW_LEAD.value])
     mode: DisplayValueMode = DISPLAY_VALUE_MODES.get(grade, "hidden_unverified")
 
     can_enter = bool(
@@ -347,11 +422,12 @@ def build_school_guardrail(
     )
 
     conditions = dict(fact.applicability_conditions_json or {})
+    default_publisher = "教育考试院或学校官方" if is_parent else "教育考试院/学校官方发布"
     publisher = (
         conditions.get("publisher")
         or conditions.get("official_publisher")
         or conditions.get("source_org")
-        or ("教育考试院/学校官方发布" if grade == ConfidenceGrade.A_OFFICIAL.value else None)
+        or (default_publisher if grade == ConfidenceGrade.A_OFFICIAL.value else None)
     )
     admission_type_str = fact.admission_type or fallback_admission_type or AdmissionType.GENERAL.value
     score_full_mark = (
@@ -369,6 +445,7 @@ def build_school_guardrail(
         score_full_mark=score_full_mark,
         confidence_grade=grade,
         confidence_label=label,
+        audience=audience,
     )
 
     display_point: float | None = None
@@ -412,27 +489,43 @@ def build_school_guardrail(
             display_score_text = f"{_format_number(lo)} 分" if lo == hi else f"{_format_number(lo)}–{_format_number(hi)} 分"
         display_rank_range = rank_pair
         display_rank_text = _format_rank_range_text(rank_pair[0], rank_pair[1]) if rank_pair else None
-        disclosure_summary = (
-            f"官方发布（{publisher} · {caliber.year_label} · {caliber.admission_type} · {caliber.full_mark_label}），"
-            "可展示精确分数与官方位次参考。"
-        )
+        if is_parent:
+            disclosure_summary = (
+                f"{caliber.year_label}{caliber.admission_type} · {caliber.full_mark_label} · "
+                f"数据来自{publisher}公布，仅供志愿参考，以当年招生政策为准。"
+            )
+        else:
+            disclosure_summary = (
+                f"官方发布（{publisher} · {caliber.year_label} · {caliber.admission_type} · {caliber.full_mark_label}），"
+                "可展示精确分数与官方位次参考。"
+            )
     elif grade == ConfidenceGrade.B_HIGH.value:
         display_point = None
         display_interval = interval_pair
         if display_interval is not None:
             lo, hi = display_interval
             if lo == hi:
-                display_score_text = f"{_format_number(lo)}–{_format_number(hi)} 分（多源收敛区间）"
+                display_score_text = (
+                    f"{_format_number(lo)}–{_format_number(hi)} 分"
+                    if is_parent
+                    else f"{_format_number(lo)}–{_format_number(hi)} 分（多源收敛区间）"
+                )
             else:
                 display_score_text = f"{_format_number(lo)}–{_format_number(hi)} 分"
         display_rank_range = rank_pair
         display_rank_text = _format_rank_range_text(rank_pair[0], rank_pair[1]) if rank_pair else None
-        neff = round(float(fact.effective_independent_samples or 0.0), 1)
-        platforms = int(fact.independent_platform_count or 0)
-        disclosure_summary = (
-            f"多源交叉验证（{platforms} 个独立平台，有效独立样本量 N_eff={_format_number(neff)}），"
-            f"收敛窄区间基于 {caliber.year_label} {caliber.admission_type}（{caliber.full_mark_label}）统计。"
-        )
+        if is_parent:
+            disclosure_summary = (
+                f"{caliber.year_label}{caliber.admission_type} · {caliber.full_mark_label} · "
+                "数据来自多方公开信息整理，可供参考，建议以学校招办公布为准。"
+            )
+        else:
+            neff = round(float(fact.effective_independent_samples or 0.0), 1)
+            platforms = int(fact.independent_platform_count or 0)
+            disclosure_summary = (
+                f"多源交叉验证（{platforms} 个独立平台，有效独立样本量 N_eff={_format_number(neff)}），"
+                f"收敛窄区间基于 {caliber.year_label} {caliber.admission_type}（{caliber.full_mark_label}）统计。"
+            )
     elif grade == ConfidenceGrade.C_MEDIUM.value:
         # Strict C-grade rule: interval ONLY, never expose single-point exact line.
         display_point = None
@@ -443,9 +536,17 @@ def build_school_guardrail(
                 # Avoid presenting a single-point cutoff line for C_medium.
                 lo_adj, hi_adj = round(max(0.0, lo - 1.0), 1), round(hi + 1.0, 1)
                 display_interval = (lo_adj, hi_adj)
-                display_score_text = f"{_format_number(lo_adj)}–{_format_number(hi_adj)} 分（区间参考）"
+                display_score_text = (
+                    f"{_format_number(lo_adj)}–{_format_number(hi_adj)} 分"
+                    if is_parent
+                    else f"{_format_number(lo_adj)}–{_format_number(hi_adj)} 分（区间参考）"
+                )
             else:
-                display_score_text = f"{_format_number(lo)}–{_format_number(hi)} 分（区间参考）"
+                display_score_text = (
+                    f"{_format_number(lo)}–{_format_number(hi)} 分"
+                    if is_parent
+                    else f"{_format_number(lo)}–{_format_number(hi)} 分（区间参考）"
+                )
         # Strict C-grade rule: interval ONLY for both score and rank (never expose single-point exact rank).
         if rank_pair is not None and rank_pair[0] < rank_pair[1]:
             display_rank_range = rank_pair
@@ -453,12 +554,18 @@ def build_school_guardrail(
         else:
             display_rank_range = None
             display_rank_text = None
-        neff = round(float(fact.effective_independent_samples or 0.0), 1)
-        platforms = int(fact.independent_platform_count or 0)
-        disclosure_summary = (
-            f"参考区间（存在波动）（{platforms} 个独立平台，有效独立样本量 N_eff={_format_number(neff)}）："
-            "仅展示参考区间、不提供单点精确线，存在波动风险，请以学校招办核实为准。"
-        )
+        if is_parent:
+            disclosure_summary = (
+                f"{caliber.year_label}{caliber.admission_type} · {caliber.full_mark_label} · "
+                "数据来自多方整理，存在一定波动，建议以学校招办公布为准。"
+            )
+        else:
+            neff = round(float(fact.effective_independent_samples or 0.0), 1)
+            platforms = int(fact.independent_platform_count or 0)
+            disclosure_summary = (
+                f"参考区间（存在波动）（{platforms} 个独立平台，有效独立样本量 N_eff={_format_number(neff)}）："
+                "仅展示参考区间、不提供单点精确线，存在波动风险，请以学校招办核实为准。"
+            )
     else:
         # Strict D-grade rule: hide definite line, forbid entering recommendation ranking.
         display_point = None
@@ -466,13 +573,18 @@ def build_school_guardrail(
         display_score_text = None
         display_rank_range = None
         display_rank_text = None
-        disclosure_summary = f"{D_GRADE_EXCLUSION_NOTICE}。"
+        disclosure_summary = (
+            f"{PARENT_D_GRADE_NOTICE}，建议以学校招办当年公布为准。"
+            if is_parent
+            else f"{D_GRADE_EXCLUSION_NOTICE}。"
+        )
 
     warning = build_safety_warning(
         school_name=school_name,
         confidence_grade=grade,
         safety_anchor_eligible=safety_eligible,
         context=context,
+        audience=audience,
     )
     disclosure = EvidenceDisclosure(
         grade=grade,
@@ -685,6 +797,7 @@ def _apply_scenario_guardrails(
             fallback_admission_type=AdmissionType.GENERAL.value,
             fallback_full_mark=fallback_full_mark,
             context=context,
+            audience="parent",
         )
 
     for bucket in ("reach", "match", "safe"):
@@ -706,7 +819,7 @@ def _apply_scenario_guardrails(
                         "safety_anchor_eligible": False,
                         "safety_guardrail_warning": view.safety_guardrail_warning,
                         "evidence_disclosure": dumped["evidence_disclosure"],
-                        "reason": D_GRADE_EXCLUSION_NOTICE,
+                        "reason": PARENT_D_GRADE_NOTICE,
                     }
                 )
                 if name in scenario.school_fit:
@@ -734,7 +847,7 @@ def _apply_scenario_guardrails(
                 if name in scenario.school_fit:
                     scenario.school_fit[name] = {
                         **fit_entry,
-                        "label": "备选待核实（不作保底锚点）",
+                        "label": "备选参考（建议多备保底校）",
                         "confidence_grade": view.confidence_grade,
                         "confidence_label": view.confidence_label,
                         "display_value_mode": view.display_value_mode,
@@ -783,7 +896,7 @@ def _apply_scenario_guardrails(
                     "safety_anchor_eligible": False,
                     "safety_guardrail_warning": view.safety_guardrail_warning,
                     "evidence_disclosure": dumped["evidence_disclosure"],
-                    "reason": D_GRADE_EXCLUSION_NOTICE,
+                    "reason": PARENT_D_GRADE_NOTICE,
                 }
             )
             continue
@@ -815,18 +928,17 @@ def _apply_scenario_guardrails(
         )
         if safe_anchor_count == 0:
             scenario_warning = (
-                f"保底护栏提醒：{intercepted_names} 未达到高确定性保底门槛（需官方发布或稳定多源交叉验证），"
-                "已拦截不作为保底锚点；当前暂无高确定性保底校，建议追加至少 1 所历史位次稳定的高确定性保底校，严防滑档。"
+                f"{intercepted_names}近年公开分数参考偏少或波动较大，暂未列入保底位；"
+                "正式填报建议再多备一所历史位次更稳的学校。"
             )
         else:
             scenario_warning = (
-                f"保底护栏提醒：{intercepted_names} 未达到高确定性保底门槛，已从保底锚点拦截；"
-                "保底志愿请优先参考已标示「官方发布」或「多源交叉验证」的学校，严防滑档。"
+                f"{intercepted_names}近年公开分数参考偏少或波动较大，暂未列入保底位，"
+                "保底志愿建议优先关注历史位次更稳的学校。"
             )
     elif scenario.position_available and safe_anchor_count == 0 and any(new_candidates.values()):
         scenario_warning = (
-            "保底护栏提醒：当前条件下暂无满足高确定性门槛的保底校，"
-            "建议扩大备选范围并追加至少 1 所历史位次稳定的高确定性保底校，严防滑档。"
+            "当前条件下保底选择偏少，正式填报建议扩大了解范围，再多备一所历史位次更稳的学校。"
         )
 
     scenario.safety_anchor_eligible = safe_anchor_count > 0
@@ -919,6 +1031,7 @@ def apply_forecast_guardrails(
             fallback_admission_type=AdmissionType.GENERAL.value,
             fallback_full_mark=full_mark,
             context="target",
+            audience="parent",
         )
         dumped_target = target_view.model_dump(mode="json")
         target.confidence_grade = target_view.confidence_grade
@@ -935,8 +1048,8 @@ def apply_forecast_guardrails(
             target.current_gap_rank_range = None
             target.projected_gap_rank_range = None
             target.risk = "数据不足"
-            target.current_relation = f"{D_GRADE_EXCLUSION_NOTICE}。"
-            target.projected_relation = f"{D_GRADE_EXCLUSION_NOTICE}。"
+            target.current_relation = f"{PARENT_D_GRADE_NOTICE}，暂无法直接对比差距。"
+            target.projected_relation = f"{PARENT_D_GRADE_NOTICE}，建议以学校招办公布为准。"
         elif not target_view.safety_anchor_eligible and target.risk == "稳妥":
             # Never package C_medium or uncalibrated school as "稳妥" safe anchor.
             target.risk = "匹配"
@@ -973,6 +1086,44 @@ def find_prohibited_promise_terms(text: str) -> list[str]:
     if not text:
         return []
     return [term for term in PROHIBITED_PROMISE_TERMS if term in text]
+
+
+def find_parent_jargon_terms(text: str) -> list[str]:
+    """Return any internal engineering/governance jargon terms found in parent-visible text."""
+    if not text:
+        return []
+    return [term for term in PARENT_PROHIBITED_JARGON_TERMS if term in text]
+
+
+_INTERNAL_ENUM_KEYS = frozenset({
+    "confidence_grade",
+    "grade",
+    "grade_counts",
+    "display_value_mode",
+    "effective_status",
+    "conflict_status",
+})
+
+
+def scan_parent_visible_payload_for_jargon(payload: Any, *, path: str = "$") -> list[dict[str, str]]:
+    """Recursively scan parent-visible string fields of a payload for internal jargon.
+
+    Skips machine-readable enum fields (`confidence_grade`, `grade`, `grade_counts`, etc.)
+    which remain backward-compatible API contract keys and are not rendered to parents.
+    """
+    findings: list[dict[str, str]] = []
+    if isinstance(payload, str):
+        for term in find_parent_jargon_terms(payload):
+            findings.append({"path": path, "term": term, "excerpt": payload[:120]})
+    elif isinstance(payload, Mapping):
+        for key, value in payload.items():
+            if key in _INTERNAL_ENUM_KEYS:
+                continue
+            findings.extend(scan_parent_visible_payload_for_jargon(value, path=f"{path}.{key}"))
+    elif isinstance(payload, (list, tuple)):
+        for idx, item in enumerate(payload):
+            findings.extend(scan_parent_visible_payload_for_jargon(item, path=f"{path}[{idx}]"))
+    return findings
 
 
 def scan_payload_for_prohibited_terms(payload: Any, *, path: str = "$") -> list[dict[str, str]]:

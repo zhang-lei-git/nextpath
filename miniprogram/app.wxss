@@ -116,64 +116,34 @@ button.action-link {
   text-align: center;
 }
 
-/* ── Confidence Grade & Safety Guardrails (P1-3) ── */
-.confidence-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8rpx 12rpx;
-  margin-top: 10rpx;
-}
-.confidence-badge {
-  display: inline-block;
-  padding: 4rpx 14rpx;
-  border-radius: 999rpx;
+/* ── Lightweight Parent Reference & Data Notes (P2-1) ── */
+.school-ref-line {
+  margin-top: 4rpx;
+  color: var(--text-secondary);
   font-size: max(12px, 24rpx);
-  font-weight: 600;
-  line-height: 1.4;
-}
-.confidence-badge.official { color: #146C43; background: #EAF5EF; border: 1rpx solid #146C43; }
-.confidence-badge.high { color: #2C6194; background: #EDF4FA; border: 1rpx solid #2C6194; }
-.confidence-badge.medium { color: #9A6614; background: #FFF6E8; border: 1rpx solid #9A6614; }
-.confidence-badge.low { color: #B42318; background: #FEF0EE; border: 1rpx solid #B42318; }
-.confidence-badge.uncalibrated { color: #566766; background: #F5F7F5; border: 1rpx solid #D8E1DE; }
-
-.caliber-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8rpx;
-  margin-top: 10rpx;
-}
-.caliber-tag {
-  padding: 2rpx 12rpx;
-  border-radius: 8rpx;
-  background: #F5F7F5;
-  border: 1rpx solid #D8E1DE;
-  color: #566766;
-  font-size: max(11px, 22rpx);
   line-height: 1.45;
 }
-.guardrail-banner {
-  margin: 14rpx 0;
-  padding: 18rpx 22rpx;
-  border-radius: 14rpx;
-  border: 1rpx solid #9A6614;
-  background: #FFF6E8;
-  color: #9A6614;
-  font-size: max(13px, 25rpx);
+.soft-tip {
+  margin-top: 12rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background: #F6F8F7;
+  color: var(--text-secondary);
+  font-size: max(12px, 24rpx);
   line-height: 1.55;
 }
-.guardrail-banner-title {
-  font-weight: 700;
-  margin-bottom: 4rpx;
+.data-note-box {
+  margin-top: 14rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background: #F5F7F5;
+  color: var(--text-secondary);
+  font-size: max(12px, 24rpx);
+  line-height: 1.55;
 }
-.guardrail-unverified {
-  margin: 12rpx 0;
-  padding: 18rpx 22rpx;
-  border-radius: 14rpx;
-  border: 1rpx solid #B42318;
-  background: #FEF0EE;
-  color: #B42318;
-  font-size: max(13px, 25rpx);
+.data-note-body {
+  margin-top: 8rpx;
+  color: var(--text-secondary);
+  font-size: max(12px, 24rpx);
   line-height: 1.55;
 }

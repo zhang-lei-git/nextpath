@@ -1,4 +1,5 @@
 const { admissionRegion } = require('./navigation')
+const { formatCompactReference, sanitizeSafetyTip } = require('./confidence-guardrails')
 
 const TIERS = [['reach', '冲'], ['match', '稳'], ['safe', '保']]
 const pendingLists = new Map()
@@ -27,7 +28,11 @@ function recommendationGroups(scenario, preview = false) {
       const item = scenario?.school_guardrails?.[name] || scenario?.school_fit?.[name]
       return item ? [name, item] : null
     }).filter(Boolean))
-    return { key, label, count: schools.length, schools, fit, guardrails }
+    const schoolRefs = Object.fromEntries(schools.map(name => {
+      const text = formatCompactReference(guardrails[name])
+      return text ? [name, text] : null
+    }).filter(Boolean))
+    return { key, label, count: schools.length, schools, fit, guardrails, schoolRefs }
   })
   if (!preview) return groups
   return groups.map(group => ({
@@ -50,7 +55,7 @@ function openRecommendations(scenario, context) {
     label,
     score,
     example,
-    safetyGuardrailWarning: scenario?.safety_guardrail_warning || '',
+    safetyGuardrailWarning: sanitizeSafetyTip(scenario?.safety_guardrail_warning || '', { grade: null, safetyAnchorEligible: false }),
     safetyInterceptedSchools: scenario?.safety_intercepted_schools || [],
     excludedUnverifiedSchools: scenario?.excluded_unverified_schools || []
   }

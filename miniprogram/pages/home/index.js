@@ -4,6 +4,7 @@ const { request, track } = require('../../utils/request')
 const { admissionRegion } = require('../../utils/navigation')
 const { buildHomeSample, formatRange, estimateRank, examLabel } = require('../../utils/home-sample')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
+const { buildConfidenceView, sanitizeSafetyTip } = require('../../utils/confidence-guardrails')
 
 function targetReadout(gap, relation) {
   if (gap?.[0] > 0) return `至少还差 ${gap[0].toLocaleString()} 名`
@@ -81,8 +82,11 @@ Page(withShare({
         return { ...card, groups, fullList: Boolean(card.scenario?.school_candidates),
           count: groups.reduce((total, item) => total + item.count, 0),
           rank: estimateRank(card.scenario),
-          safetyGuardrailWarning: card.scenario?.safety_guardrail_warning || '' }
+          softSafetyTip: sanitizeSafetyTip(card.scenario?.safety_guardrail_warning || '', { grade: null, safetyAnchorEligible: false }) }
       })
+    const targetView = activeTarget
+      ? buildConfidenceView(activeTarget, { reference_year: forecast?.reference_year || null, admission_type: '统招' })
+      : null
     return {
       cards, current, projection,
       projectionRank: estimateRank(projection) ? `预估全区排名：约第 ${estimateRank(projection)} 名` : '暂无估算排名',
@@ -95,9 +99,8 @@ Page(withShare({
       targetCurrent: targetReadout(activeTarget?.current_gap_rank_range, activeTarget?.current_relation),
       targetRelation: targetReadout(activeTarget?.projected_gap_rank_range, activeTarget?.projected_relation),
       targetRank: activeTarget?.confidence_grade === 'D_low_lead' ? '' : formatRange(activeTarget?.school_rank_range),
-      targetCaliberTags: activeTarget?.caliber_tags?.tags || [],
-      targetSafetyWarning: activeTarget?.safety_guardrail_warning || '',
-      safetyGuardrailWarning: forecast?.safety_guardrail_warning || ''
+      targetRefText: targetView?.compactReferenceText || '',
+      targetSafetyTip: targetView?.softSafetyHint || ''
     }
   },
 

@@ -120,6 +120,63 @@ function renderPositionPanel(position) {
   return `<h3>${escapeHtml(position.title || '目标位置')}</h3><div class="verdict" style="font-size:15px;padding:16px 18px;margin-top:12px">${rich(position.estimateHtml || '')}</div>`;
 }
 
+const JARGON_PATTERNS = [
+  'A_official', 'B_high', 'C_medium', 'D_low_lead',
+  '校准区间', '已校准事实', '防呆', '保底护栏', '护栏提醒', '保底锚点',
+  '多源交叉验证', '多源收敛区间', 'N_eff', '有效独立样本', '独立平台',
+  '线索待验证', '待验证线索', '高确定性保底门槛', '严防滑档', '已拦截',
+];
+
+function hasInternalJargon(text) {
+  return typeof text === 'string' && JARGON_PATTERNS.some(term => text.includes(term));
+}
+
+function cleanParentNote(guardrail, fallbackSchool) {
+  if (!guardrail) return '';
+  const summary = guardrail.evidence_disclosure?.summary || '';
+  if (summary && !hasInternalJargon(summary)) return summary;
+  const caliber = guardrail.caliber_tags || {};
+  const year = caliber.reference_year ? `${caliber.reference_year}年` : '近年';
+  const type = (!caliber.admission_type || caliber.admission_type === '路径待核实') ? '录取参考' : caliber.admission_type;
+  const fullMark = caliber.full_mark_label && !caliber.full_mark_label.includes('待核实') ? ` · ${caliber.full_mark_label}` : '';
+  const grade = guardrail.confidence_grade;
+  if (grade === 'D_low_lead' || guardrail.display_value_mode === 'hidden_unverified') {
+    return '暂缺近年公开分数参考，建议以学校招办当年公布为准。';
+  }
+  if (grade === 'A_official') {
+    return `${year}${type}${fullMark} · 数据来自官方公布，仅供志愿参考，以当年招生政策为准。`;
+  }
+  if (grade === 'B_high') {
+    return `${year}${type}${fullMark} · 数据来自多方公开信息整理，可供参考，建议以学校招办公布为准。`;
+  }
+  if (grade === 'C_medium') {
+    return `${year}${type}${fullMark} · 数据来自多方整理，存在一定波动，建议以学校招办公布为准。`;
+  }
+  return `${year}${type}${fullMark} · 依据往年公开资料整理，正式填报建议以${fallbackSchool || '学校'}招办当年公布为准。`;
+}
+
+function cleanParentTip(text) {
+  if (!text) return '';
+  if (!hasInternalJargon(text)) return text;
+  return '部分备选学校近年公开分数参考较少或有一定波动，正式填报建议再多备一所历史位次更稳的学校。';
+}
+
+function formatSchoolBrief(school, guardrails) {
+  const g = guardrails?.[school];
+  if (!g || g.confidence_grade === 'D_low_lead' || g.display_value_mode === 'hidden_unverified') {
+    return escapeHtml(school);
+  }
+  const rawScore = typeof g.display_score_text === 'string'
+    ? g.display_score_text.replace(/（[^）]*）/g, '').trim()
+    : '';
+  if (!rawScore || hasInternalJargon(rawScore)) return escapeHtml(school);
+  const year = g.caliber_tags?.reference_year ?? g.reference_year;
+  const type = g.caliber_tags?.admission_type ?? g.admission_type;
+  const cleanType = (type && !['路径待核实', '未知', '录取参考'].includes(type)) ? type : '';
+  const prefix = year ? `${year}${cleanType || '年'}` : '近年';
+  return `${escapeHtml(school)}（${escapeHtml(prefix)} 参考 ${escapeHtml(rawScore)}）`;
+}
+
 function renderSchool(report) {
   const entrance=report.school.entrance;
   const evidence=report.school.evidence.map(renderEvidence).join('');
@@ -128,16 +185,14 @@ function renderSchool(report) {
   const scaleNote=entrance.note ? `<p class="small muted" style="margin:12px 4px 0">${escapeHtml(entrance.note)}</p>` : '';
   const positionPanel=report.school.position ? renderPositionPanel(report.school.position) : `<h3>${escapeHtml(report.school.entranceTitle || `${report.meta.year} 入口位置`)}</h3><div class="entrance-scale" aria-label="招生政策与当前位置参照"><div class="entrance-line"></div>${marker('city', entrance.cityLine, entrance.cityLabel)}${marker('school', entrance.schoolLine, entrance.schoolLabel, '约')}${marker('student', entrance.studentScore, entrance.studentLabel || '学生')}</div>${gapNotes}${scaleNote}`;
   const targetGuardrail = report.confidence_guardrails?.target_guardrail;
-  const targetTags = targetGuardrail?.caliber_tags?.tags;
-  const targetCaliberHtml = targetGuardrail && Array.isArray(targetTags) && targetTags.length
-    ? `<div class="panel" style="margin-top:16px"><h3>目标校口径与置信度</h3><p style="margin:6px 0"><strong>${escapeHtml(targetGuardrail.school || report.meta.targetLabel)}</strong>（${targetTags.map(escapeHtml).join(' · ')}）</p>${targetGuardrail.evidence_disclosure?.summary ? `<p class="small muted" style="margin:6px 0 0">${escapeHtml(targetGuardrail.evidence_disclosure.summary)}</p>` : ''}</div>`
-    : '';
-  const targetWarningHtml = targetGuardrail?.safety_guardrail_warning
-    ? `<div class="panel amber" style="margin-top:14px"><strong>目标校保底护栏提醒</strong><p style="margin:6px 0 0">${escapeHtml(targetGuardrail.safety_guardrail_warning)}</p></div>`
+  const targetNoteText = targetGuardrail ? cleanParentNote(targetGuardrail, targetGuardrail.school || report.meta.targetLabel) : '';
+  const targetTipText = targetGuardrail?.safety_guardrail_warning ? cleanParentTip(targetGuardrail.safety_guardrail_warning) : '';
+  const targetNoteHtml = targetGuardrail && (targetNoteText || targetTipText)
+    ? `<div class="panel" style="margin-top:16px"><h3>数据说明</h3>${targetNoteText ? `<p class="small muted" style="margin:6px 0 0">${escapeHtml(targetGuardrail.school || report.meta.targetLabel)}：${escapeHtml(targetNoteText)}</p>` : ''}${targetTipText ? `<p class="small muted" style="margin:8px 0 0">填报提示：${escapeHtml(targetTipText)}</p>` : ''}</div>`
     : '';
   return `<section id="school">${sectionHead('04','学校',report.school.title,report.school.lead)}<div class="two-col"><div class="panel">${positionPanel}</div>
     <div class="panel blue"><h3>${escapeHtml(report.school.environmentTitle || '学校培养环境')}</h3>${rich(report.school.environmentHtml)}</div></div>
-    ${targetCaliberHtml}${targetWarningHtml}
+    ${targetNoteHtml}
     ${evidence ? `<div class="evidence-list" style="margin-top:22px">${evidence}</div>` : ''}<div class="panel amber" style="margin-top:18px"><h3>${escapeHtml(report.school.interpretationTitle || '当前关注')}</h3><p style="margin-bottom:0">${rich(report.school.interpretationHtml)}</p></div><div class="takeaway"><span>${rich(report.school.takeawayHtml)}</span></div></section>`;
 }
 
@@ -166,26 +221,24 @@ function renderSources(report) {
 }
 
 function renderBody(report) {
-  const formatSchoolWithTags = (school, guardrails) => {
-    const tags = guardrails?.[school]?.caliber_tags?.tags;
-    return Array.isArray(tags) && tags.length
-      ? `${escapeHtml(school)}（${tags.map(escapeHtml).join(' · ')}）`
-      : escapeHtml(school);
-  };
-  const uniqueWarnings = [];
-  for (const w of [
+  const uniqueTips = [];
+  for (const raw of [
     ...(report.confidence_guardrails?.warnings || []),
     ...(report.confidence_guardrails?.summary?.warnings || []),
     report.confidence_guardrails?.safety_guardrail_warning,
     report.confidence_guardrails?.target_guardrail?.safety_guardrail_warning,
   ]) {
-    if (w && !uniqueWarnings.includes(w)) uniqueWarnings.push(w);
+    const cleaned = cleanParentTip(raw);
+    if (cleaned && !uniqueTips.includes(cleaned)) uniqueTips.push(cleaned);
   }
-  const guardrailBanner = uniqueWarnings.length
-    ? `<div class="panel amber" style="margin-bottom:16px"><strong>保底护栏提醒</strong>${uniqueWarnings.map(w => `<p style="margin:6px 0 0">${escapeHtml(w)}</p>`).join('')}</div>`
+  const gentleTipNote = uniqueTips.length
+    ? `<p class="small muted" style="margin:12px 2px 0">填报提示：${escapeHtml(uniqueTips[0])}</p>`
     : '';
-  const groups=(report.outcomes || []).map(item=>`<div class="panel"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.score)} · ${escapeHtml(item.rank)}</p>${(item.groups || []).map(group=>`<p><strong>${escapeHtml(group.label)}</strong> ${(group.schools || []).map(school => formatSchoolWithTags(school, item.school_guardrails)).join('、') || (group.key === 'safe' ? '现有资料下，暂无满足高确定性门槛的保底锚点' : '暂无符合条件的学校')}</p>`).join('')}${item.safety_guardrail_warning ? `<p class="small muted" style="margin-top:8px">${escapeHtml(item.safety_guardrail_warning)}</p>` : ''}</div>`).join('');
-  return `<div class="report">${renderHero(report)}${renderGlance(report)}${renderNav(report)}<main>${groups?`<section><h2>本次学校建议</h2>${guardrailBanner}<div class="two-col">${groups}</div></section>`:''}${renderConclusion(report)}${renderData(report)}${renderSubjects(report)}${renderSchool(report)}${renderPath(report)}${renderAction(report)}${renderDecisions(report)}</main><footer class="footer">${escapeHtml(report.footer)}</footer></div>`;
+  const groups=(report.outcomes || []).map(item=>{
+    const itemTip = cleanParentTip(item.safety_guardrail_warning);
+    return `<div class="panel"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.score)} · ${escapeHtml(item.rank)}</p>${(item.groups || []).map(group=>`<p><strong>${escapeHtml(group.label)}</strong> ${(group.schools || []).map(school => formatSchoolBrief(school, item.school_guardrails)).join('、') || (group.key === 'safe' ? '暂缺合适参考，建议多了解几所保底校' : '暂无符合条件的学校')}</p>`).join('')}${itemTip ? `<p class="small muted" style="margin-top:8px">${escapeHtml(itemTip)}</p>` : ''}</div>`;
+  }).join('');
+  return `<div class="report">${renderHero(report)}${renderGlance(report)}${renderNav(report)}<main>${groups?`<section><h2>本次学校建议</h2><div class="two-col">${groups}</div>${gentleTipNote}</section>`:''}${renderConclusion(report)}${renderData(report)}${renderSubjects(report)}${renderSchool(report)}${renderPath(report)}${renderAction(report)}${renderDecisions(report)}</main><footer class="footer">${escapeHtml(report.footer)}</footer></div>`;
 }
 
 function buildReport(report) {

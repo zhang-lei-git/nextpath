@@ -79,6 +79,11 @@ function buildReportView(result) {
   const targetGuardrail = target && (target.confidence_grade || target.caliber_tags || target.safety_guardrail_warning)
     ? buildConfidenceView(target, { reference_year: result.forecast?.reference_year || null, admission_type: '统招' })
     : null
+  const scenarioWarnings = [
+    result.forecast?.reasonable_projection?.safety_guardrail_warning,
+    result.forecast?.current_snapshot?.safety_guardrail_warning
+  ].filter(Boolean)
+  const softSafetyTip = scenarioWarnings.length ? safetyGuardrailWarnings[0] || '' : ''
   const actions = []
   if (!result.latest_exam?.grade_rank || !result.latest_exam?.grade_size) actions.push({
     title:'跟老师确认孩子的年级排名',
@@ -99,7 +104,7 @@ function buildReportView(result) {
     currentRange:formatRange(result.forecast?.current_snapshot?.estimated_rank_range),
     currentGap:target?.current_gap_rank_range?.[0] > 0 ? '离目标至少还差 ' + formatRange([target.current_gap_rank_range[0]]) + ' 名。' : target?.current_relation || '',
     targetRelation:target?.projected_relation || '',
-    safetyGuardrailWarning, safetyGuardrailWarnings, targetGuardrail, actions
+    safetyGuardrailWarning, safetyGuardrailWarnings, softSafetyTip, targetGuardrail, actions
   }
 }
 

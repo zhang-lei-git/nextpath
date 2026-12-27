@@ -398,6 +398,7 @@ class StudentService:
                         scenario.target_rank_gap=None;scenario.target_percentile_gap=None
             else:
                 from app.services.evidence_calibration.guardrails import (
+                    PARENT_D_GRADE_NOTICE,
                     CalibratedFactGuardrailResolver,
                     apply_forecast_guardrails,
                     resolve_full_mark_for_year,
@@ -441,7 +442,7 @@ class StudentService:
                             update={
                                 'target_summary': (
                                     f"已记录目标 {target_comp.school}。"
-                                    "该校有效独立样本不足，暂未纳入录取匹配计算，请勿据此安排保底志愿。"
+                                    f"{PARENT_D_GRADE_NOTICE}，正式填报建议再多备一所历史位次更稳的学校。"
                                 )
                             }
                         )
@@ -450,10 +451,10 @@ class StudentService:
                             '目标关系为“稳妥”',
                             f'目标关系为“{target_comp.risk}”',
                         ).replace('稳妥', target_comp.risk)
-                        if target_comp.safety_guardrail_warning and '严防滑档' not in updated_summary:
+                        if target_comp.safety_guardrail_warning and '多备一所' not in updated_summary:
                             updated_summary = (
-                                f"{updated_summary}（{target_comp.confidence_label}，"
-                                "未达到高确定性保底门槛，建议追加至少 1 所历史位次稳定的高确定性保底校，严防滑档。）"
+                                f"{updated_summary}（该校近年公开分数参考偏少或有一定波动，"
+                                "正式填报建议再多备一所历史位次更稳的学校。）"
                             )
                         report = report.model_copy(update={'target_summary': updated_summary})
             if not record_result:

@@ -3,7 +3,7 @@ const { request } = require('../../utils/request')
 const { decodeOption, admissionRegion } = require('../../utils/navigation')
 const {buildSchoolDetail} = require('../../utils/school-detail-view')
 Page(withShare({
-  data: { name: '', facts: [], schools: [], tier: '', scope: '', region:'西安', year:2027, loading: true, failed:false },
+  data: { name: '', facts: [], schools: [], tier: '', scope: '', region:'西安', year:2027, loading: true, failed:false, showDataNote:false },
   async onLoad(options = {}) {
     this.options=options
     const name = decodeOption(options.name)
@@ -28,7 +28,7 @@ Page(withShare({
         const result = await request({path:`/data/consumer/schools/${encodeURIComponent(name)}`,data,retryRead:true})
         this.setData({ facts: result.facts || [], detail:buildSchoolDetail(result,{
           code, campus, position, boundary, savedResult:options.saved_result === '1', historical, scoreRange, year: reference_year, fullMark: Number(options.full_mark),
-        }), showQuotas:false })
+        }), showQuotas:false, showDataNote:false })
 
       }
     } catch (_) { this.setData({failed:true}); wx.showToast({ title: '暂时无法读取学校信息', icon: 'none' }) }
@@ -37,6 +37,9 @@ Page(withShare({
   retry() { return this.onLoad(this.options || {}) },
   toggleQuotas() {
     this.setData({ showQuotas:!this.data.showQuotas })
+  },
+  toggleDataNote() {
+    this.setData({ showDataNote:!this.data.showDataNote })
   },
   formatSchoolFact(fact) {
     const labels={summary:'介绍',level:'类型',district:'所在区',address:'地址',management:'管理',boarding:'住宿',principal:'校长',short_name:'简称',ownership:'办学性质',batch:'招生批次',campus:'校区',school_code:'学校代码',tags:'特点',tuition:'学费',phone:'联系电话',website:'学校官网',aliases:'别名',classes:'班型',note:'适用说明',cohort_year:'毕业届别',sample_size:'统计人数',statistical_scope:'统计对象',first_tier_rate:'一本比例',six_hundred_rate:'600分比例',high_score_count:'高分人数',double_first_class_rate:'双一流比例',undergraduate_rate:'本科比例',transport:'交通'}
