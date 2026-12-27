@@ -39,7 +39,7 @@ from app.domain.schemas import (
 )
 from app.services.data_service import DataService
 from app.services import model_assisted_collection as model_collection
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from app.domain.models import DataEvidence
 from app.core.config import settings
 
@@ -119,6 +119,48 @@ class PlannedRelease(BaseModel):
 async def ops_summary(_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
     from app.services.operations_service import OperationsService
     return await OperationsService(session).summary()
+
+
+@router.get('/ops/evidence-calibration/overview')
+async def ops_evidence_calibration_overview(
+    district: str | None = Query(default=None, max_length=64),
+    confidence_grade: str | None = Query(default=None, max_length=32),
+    conflict_status: str | None = Query(default=None, max_length=32),
+    admission_type: str | None = Query(default=None, max_length=32),
+    reference_year: int | None = Query(default=None, ge=2000, le=2100),
+    q: str | None = Query(default=None, max_length=100),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+    _: str = Depends(current_data_admin),
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
+    from app.services.evidence_calibration.ops_dashboard import EvidenceCalibrationOpsService
+
+    payload = await EvidenceCalibrationOpsService(session).overview(
+        district=district,
+        confidence_grade=confidence_grade,
+        conflict_status=conflict_status,
+        admission_type=admission_type,
+        reference_year=reference_year,
+        q=q,
+        page=page,
+        page_size=page_size,
+    )
+    return JSONResponse(content=payload, headers={"Cache-Control": "private, no-store"})
+
+
+@router.get('/ops/evidence-calibration/facts/{fact_id}')
+async def ops_evidence_calibration_fact_detail(
+    fact_id: str,
+    _: str = Depends(current_data_admin),
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
+    from app.services.evidence_calibration.ops_dashboard import EvidenceCalibrationOpsService
+
+    detail = await EvidenceCalibrationOpsService(session).fact_detail(fact_id)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="未找到该校准事实记录")
+    return JSONResponse(content=detail, headers={"Cache-Control": "private, no-store"})
 
 @router.get('/ops/material/{evidence_id}')
 async def ops_material(evidence_id:str,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):

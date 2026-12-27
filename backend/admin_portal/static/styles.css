@@ -242,3 +242,58 @@ main select:focus, dialog select:focus { border-color:var(--control-hover); }
 .evidence-picker-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 .evidence-picker-actions input { flex:1 1 150px; width:auto!important; min-width:0; }
 .evidence-picker-actions .button { min-height:36px; font-size:12px; }
+
+/* P1-4 Evidence & Calibration Read-Only Dashboard */
+.ec-dist-strip { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:18px; }
+.ec-dist-group { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:14px 16px; display:grid; gap:10px; }
+.ec-dist-title { font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.3px; }
+.ec-pill-row { display:flex; flex-wrap:wrap; gap:8px; }
+.ec-pill { display:inline-flex; align-items:center; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:#edf3f1; color:var(--ink); }
+.ec-grade-a { background:#daf3e6; color:#0f6239; }
+.ec-grade-b { background:#e0effa; color:#18527a; }
+.ec-grade-c { background:#fef0d7; color:#8f580d; }
+.ec-grade-d { background:#f0f2f2; color:#576669; }
+.ec-conflict-ok { background:#e0f2e9; color:#147045; }
+.ec-conflict-minor { background:#e7f0f8; color:#275f86; }
+.ec-conflict-warn { background:#fff2dd; color:#9a6114; }
+.ec-conflict-danger { background:#fde7e4; color:#a13d31; }
+.ec-conflict-muted { background:#eef1f1; color:#66777b; }
+.ec-outlier-badge { background:#fde7e4; color:#b42318; font-weight:700; }
+.ec-filters { padding:16px; }
+.ec-summary { margin:0; padding:0 16px 12px; }
+.ec-tag-list { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:4px; }
+.ec-tag { display:inline-block; padding:2px 6px; border-radius:4px; background:#eff5f3; color:var(--teal-dark); font-size:12px; }
+.ec-subnote { margin-top:3px; font-size:12px; color:var(--muted); }
+.ec-danger-text { color:var(--red); font-weight:600; }
+.ec-anchor-ok { margin-top:4px; font-size:12px; color:#147045; font-weight:600; }
+.ec-anchor-blocked { margin-top:4px; font-size:12px; color:#9a6114; font-weight:600; }
+.ec-clickable-row { cursor:pointer; }
+.ec-empty-state { padding:40px 24px; text-align:center; }
+.ec-empty-state strong { display:block; font-size:16px; color:var(--teal-dark); margin-bottom:8px; }
+.ec-empty-state p { max-width:620px; margin:0 auto; }
+.ec-drawer { width:min(920px,100%); }
+.ec-detail-dl div { padding:8px 0; }
+.ec-note-gap { margin-top:10px; }
+.ec-related-wrap { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+.ec-table-top { margin-top:12px; }
+.ec-raw-table { min-width:740px; }
+.ec-row-outlier { background:#fff5f4; }
+.ec-row-outlier td:first-child { box-shadow:inset 4px 0 var(--red); }
+.ec-row-outlier:hover { background:#ffecea !important; }
+.ec-row-l4 { opacity:.76; background:#f8fafa; }
+.ec-link { display:inline-block; margin-top:4px; font-size:12px; color:var(--teal); text-decoration:underline; }
+.ec-flag-list { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.ec-flag-chip { display:inline-block; padding:2px 6px; border-radius:4px; background:#fff2dd; color:#8f580d; font-size:11px; }
+.ec-cluster-list { display:grid; gap:8px; margin-top:12px; }
+.ec-cluster-item { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:#fbfcfc; }
+.ec-checks-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+.ec-check-card { padding:10px 12px; border:1px solid var(--line); border-radius:6px; background:#fbfcfc; }
+.ec-check-card p { margin:6px 0 0; }
+.ec-audit-steps { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:10px; }
+.ec-audit-step { padding:12px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+.ec-audit-step p { margin:6px 0 0; color:var(--ink); }
+.ec-step-head { display:flex; align-items:center; gap:8px; }
+.ec-step-num { display:inline-block; padding:2px 8px; border-radius:999px; background:var(--control-tint); color:var(--teal-dark); font-size:12px; font-weight:700; }
+.ec-step-details { margin-top:8px; }
+.ec-step-details summary { cursor:pointer; font-size:12px; color:var(--teal); }
+@media (max-width: 900px) { .ec-dist-strip, .ec-checks-grid { grid-template-columns:1fr; } }

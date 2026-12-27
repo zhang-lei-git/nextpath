@@ -10,6 +10,7 @@ import sqlite3
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -330,6 +331,25 @@ async def reset_password(user_id: int, payload: PasswordReset, _: str = Depends(
     return {"ok": True}
 
 
+@app.get("/api/evidence-calibration/overview")
+async def evidence_calibration_overview(request: Request, _: str = Depends(current_user)) -> JSONResponse:
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        "ops/evidence-calibration/overview",
+        request,
+    )
+
+
+@app.get("/api/evidence-calibration/facts/{fact_id}")
+async def evidence_calibration_fact_detail(fact_id: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
+    safe_id = quote(fact_id, safe="")
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        f"ops/evidence-calibration/facts/{safe_id}",
+        request,
+    )
+
+
 @app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])
 async def proxy_data(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
     if request.method != 'GET':
@@ -381,7 +401,7 @@ async def proxy_to_nextpath(api_base: str, path: str, request: Request) -> JSONR
     except ValueError:
         payload = {"detail": "数据服务返回了无法识别的内容"}
     cache_control = response.headers.get('cache-control')
-    if path.startswith('ops/model-service'):
+    if path.startswith('ops/model-service') or path.startswith('ops/evidence-calibration'):
         cache_control = 'private, no-store'
     return JSONResponse(status_code=response.status_code, content=payload,
                         headers={'Cache-Control': cache_control} if cache_control else None)

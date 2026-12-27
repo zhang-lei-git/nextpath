@@ -279,6 +279,7 @@ async function loadWorkspace(view){
   if(view==='capture'){await loadCapture();return;}
   if(view==='review'){await loadReview();return;}
   if(view==='quality'){await loadQuality();return;}
+  if(view==='evidenceCalibration'){if(typeof loadEvidenceCalibration==='function')await loadEvidenceCalibration();return;}
   if(view==='gaps'){await loadGapsWorkspace();return;}
   if(view==='businessDocs'){await loadBusinessDocuments();return;}
   if(view==='samples'){await loadSampleWorkspace();return;}
