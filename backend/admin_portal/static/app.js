@@ -25,7 +25,12 @@ async function api(path, options = {}) {
     headers["X-CSRF-Token"] = state.csrfToken;
   }
   const response = await fetch(`${opsBase}/api/${path}`, { ...options, headers });
-  if (response.status === 401) { window.location.assign(opsBase+'/login'); throw new Error("登录已失效"); }
+  if (response.status === 401) {
+    const hash = typeof window !== "undefined" && window.location && typeof window.location.hash === "string" ? window.location.hash : "";
+    const safeHash = /^#evidence-calibration(?:\?.*)?$/.test(hash) ? hash : "";
+    window.location.assign(opsBase + '/login' + safeHash);
+    throw new Error("登录已失效");
+  }
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.detail || "请求失败");
   return payload;
@@ -84,13 +89,17 @@ function gapType(value) { return ({annual_distribution:"年度分数位次曲线
 function modelType(value) { return ({position:"学生位置",annual_distribution:"年度分布",school_boundary:"学校边界",current_level:'当前水平',school_mapping:'校内映射',exam_scenarios:'中考发展预估',score_forecast:'中考分数校准'})[value] || value; }
 
 async function load() {
-  const active=document.querySelector('.nav-item.active')?.dataset.view || 'overview';
   const [me]=await Promise.all([api('auth/me')]);
   state.operatorRole = me.role;
   state.csrfToken = me.csrf_token || "";
   $('#currentUser').textContent=me.username;
   const ecNav = document.querySelector('.nav-item[data-view="evidenceCalibration"]');
   if (ecNav) ecNav.hidden = me.role !== 'admin';
+  if (typeof window.hasPendingEvidenceBookmarkletImport === 'function' && window.hasPendingEvidenceBookmarkletImport()) {
+    const consumed = window.consumeEvidenceBookmarkletImport({ role: me.role });
+    if (consumed && consumed.applied) { return; }
+  }
+  const active=document.querySelector('.nav-item.active')?.dataset.view || 'overview';
   if(typeof loadWorkspace==='function') { await loadWorkspace(active); return; }
 }
 async function loadPublishedFacts() { state.publishedFacts = state.selectedReleaseId ? await dataApi(`releases/${state.selectedReleaseId}/facts`) : []; }
