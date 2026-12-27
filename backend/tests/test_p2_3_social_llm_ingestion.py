@@ -1116,3 +1116,362 @@ def test_async_llm_mock_invalid_json_and_red_alert_conflict_detection(tmp_path: 
     finally:
         asyncio.run(engine.dispose())
 
+
+# ---------------------------------------------------------------------------
+# 6. DeepSeek Review Regression Tests: B1 (Standard CSV), B2 (LLM Grounding), N1-N3
+# ---------------------------------------------------------------------------
+
+
+def test_b1_standard_csv_columns_and_zero_row_error_for_cli_and_frontend(tmp_path: Path):
+    """B1: Verify standard operational CSV columns (platform,source_url,author_name,publish_time,has_primary_artifact,raw_text)
+    work in both CLI and frontend JS parser, while unrecognized headers fail loudly (non-zero CLI exit / JS error)."""
+    # 1. Standard guide CSV with multiline quoted raw_text
+    std_csv = tmp_path / "ops_standard_guide.csv"
+    std_csv.write_text(
+        "platform,source_url,author_name,publish_time,has_primary_artifact,raw_text\n"
+        'xiaohongshu,https://www.xiaohongshu.com/explore/std_01,beilin_mom_std,2026-07-28T10:00:00Z,true,"2026西安三中统招线595分\n附录取通知书原图"\n'
+        "douyin,https://www.douyin.com/video/std_02,lianhu_dad_std,2026-07-29T12:30:00Z,true,2026年远东一中统招线579分实录\n",
+        encoding="utf-8-sig",
+    )
+
+    # Bad header CSV (missing raw_text / content_text)
+    bad_header_csv = tmp_path / "bad_headers.csv"
+    bad_header_csv.write_text(
+        "col_a,col_b\nfoo,2026西安三中统招595分\n",
+        encoding="utf-8",
+    )
+
+    # Valid header CSV with 0 non-empty raw_text rows
+    empty_rows_csv = tmp_path / "empty_rows.csv"
+    empty_rows_csv.write_text(
+        "platform,source_url,author_name,publish_time,has_primary_artifact,raw_text\n"
+        "xiaohongshu,https://xhs.example/e1,user1,2026-07-28,true,\n",
+        encoding="utf-8",
+    )
+
+    db_url = f"sqlite+aiosqlite:///{tmp_path / 'b1_cli.db'}"
+
+    # CLI dry-run on standard template CSV succeeds with 2 posts & preserves author_name hash!
+    ok_proc = subprocess.run(
+        [
+            sys.executable,
+            str(CLI_SCRIPT),
+            "--input-file",
+            str(std_csv),
+            "--dry-run",
+            "--mode",
+            "rule",
+            "--database-url",
+            db_url,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    ok_out = json.loads(ok_proc.stdout)
+    assert ok_out["stats"]["input_post_count"] == 2
+    assert ok_out["stats"]["valid_candidate_count"] == 2
+    codes = {c["school_code"] for c in ok_out["candidates"]}
+    assert codes == {"010104", "010312"}
+    assert all(c["has_primary_artifact"] is True for c in ok_out["candidates"])
+
+    # CLI on bad header CSV MUST exit non-zero (2) with clear Chinese hint (never silent 0!).
+    bad_proc = subprocess.run(
+        [
+            sys.executable,
+            str(CLI_SCRIPT),
+            "--input-file",
+            str(bad_header_csv),
+            "--dry-run",
+            "--database-url",
+            db_url,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert bad_proc.returncode == 2
+    assert "raw_text" in bad_proc.stderr
+
+    # CLI on all-empty raw_text CSV MUST also exit non-zero (2).
+    empty_proc = subprocess.run(
+        [
+            sys.executable,
+            str(CLI_SCRIPT),
+            "--input-file",
+            str(empty_rows_csv),
+            "--dry-run",
+            "--database-url",
+            db_url,
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert empty_proc.returncode == 2
+    assert "0 条" in empty_proc.stderr
+
+    # Frontend JS parser test in Node VM: parses standard CSV (with multiline quoted text) & rejects bad headers.
+    node_script = r"""
+const fs = require('fs');
+const vm = require('vm');
+const jsPath = process.argv[1];
+const stdCsv = fs.readFileSync(process.argv[2], 'utf8');
+const badCsv = fs.readFileSync(process.argv[3], 'utf8');
+const emptyCsv = fs.readFileSync(process.argv[4], 'utf8');
+const sandbox = {
+  window: {},
+  document: { querySelector: () => null, createElement: () => ({}) },
+  URLSearchParams,
+  console,
+};
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(jsPath, 'utf8'), sandbox);
+const parse = sandbox.window.__ecParseSocialUploadText;
+const defaults = { platform: 'xiaohongshu', authorType: 'parent_student', hasPrimaryArtifact: false };
+const parsed = parse('ops_standard_guide.csv', stdCsv, defaults);
+let badErr = null;
+try { parse('bad_headers.csv', badCsv, defaults); } catch (e) { badErr = e.message; }
+let emptyErr = null;
+try { parse('empty_rows.csv', emptyCsv, defaults); } catch (e) { emptyErr = e.message; }
+console.log(JSON.stringify({ parsed, badErr, emptyErr }));
+"""
+    node_proc = subprocess.run(
+        ["node", "-e", node_script, str(EVIDENCE_CALIBRATION_JS), str(std_csv), str(bad_header_csv), str(empty_rows_csv)],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    node_res = json.loads(node_proc.stdout)
+    assert len(node_res["parsed"]) == 2
+    assert node_res["parsed"][0]["source_platform"] == "xiaohongshu"
+    assert node_res["parsed"][0]["author_handle"] == "beilin_mom_std"
+    assert node_res["parsed"][0]["has_primary_artifact"] is True
+    assert "2026西安三中统招线595分" in node_res["parsed"][0]["content_text"]
+    assert "附录取通知书原图" in node_res["parsed"][0]["content_text"]
+    assert node_res["parsed"][1]["source_platform"] == "douyin"
+    assert node_res["parsed"][1]["author_handle"] == "lianhu_dad_std"
+    assert node_res["badErr"] and "raw_text" in node_res["badErr"]
+    assert node_res["emptyErr"] and "0 条" in node_res["emptyErr"]
+
+
+def test_b2_llm_grounding_rejects_hallucinated_school_score_max_rank_and_quote():
+    """B2: LLM must NEVER hallucinate a Xi'an school, score_max, reported_rank, or ungrounded quote."""
+    def _hallucinating_llm(system_prompt: str, user_prompt: str) -> str:
+        payload = json.loads(user_prompt)
+        pid = payload["post_id"]
+        if pid == "hallucinate-school-absent":
+            return json.dumps({
+                "items": [{
+                    "school_name_raw": "西安市第三中学",
+                    "reference_year": 2026,
+                    "admission_type": "统招",
+                    "metric_type": "cutoff_score",
+                    "score_min": 595,
+                    "score_max": 595,
+                    "quote": "2026年中考统招线595分",
+                }]
+            }, ensure_ascii=False)
+        if pid == "hallucinate-school-substring-trap":
+            # Text mentions 高新一中 (010430), NOT 西安市第一中学 (010301)!
+            return json.dumps({
+                "items": [{
+                    "school_name_raw": "西安市第一中学",
+                    "reference_year": 2026,
+                    "admission_type": "统招",
+                    "metric_type": "cutoff_score",
+                    "score_min": 605,
+                    "score_max": 605,
+                    "quote": "2026高新一中统招605分",
+                }]
+            }, ensure_ascii=False)
+        if pid == "hallucinate-score-max":
+            return json.dumps({
+                "items": [{
+                    "school_name_raw": "西电中学",
+                    "reference_year": 2026,
+                    "admission_type": "统招",
+                    "metric_type": "cutoff_score",
+                    "score_min": 560,
+                    "score_max": 599,
+                    "quote": "2026西电中学统招560分",
+                }]
+            }, ensure_ascii=False)
+        if pid == "hallucinate-rank":
+            return json.dumps({
+                "items": [{
+                    "school_name_raw": "西电中学",
+                    "reference_year": 2026,
+                    "admission_type": "统招",
+                    "metric_type": "cutoff_score",
+                    "score_min": 560,
+                    "score_max": 560,
+                    "reported_rank": 12345,
+                    "quote": "2026西电中学统招560分",
+                }]
+            }, ensure_ascii=False)
+        if pid == "hallucinate-quote":
+            return json.dumps({
+                "items": [{
+                    "school_name_raw": "西电中学",
+                    "reference_year": 2026,
+                    "admission_type": "统招",
+                    "metric_type": "cutoff_score",
+                    "score_min": 560,
+                    "score_max": 560,
+                    "quote": "2026西电中学保录线560",
+                }]
+            }, ensure_ascii=False)
+        return json.dumps({"items": []})
+
+    posts = [
+        SocialPostInput(
+            post_id="hallucinate-school-absent",
+            source_platform="xiaohongshu",
+            author_type=AuthorType.PARENT_STUDENT,
+            has_primary_artifact=True,
+            content_text="2026年中考统招线595分，家长群都在讨论，没提具体学校。",
+        ),
+        SocialPostInput(
+            post_id="hallucinate-school-substring-trap",
+            source_platform="xiaohongshu",
+            author_type=AuthorType.PARENT_STUDENT,
+            has_primary_artifact=True,
+            content_text="2026高新一中统招605分实录确认",
+        ),
+        SocialPostInput(
+            post_id="hallucinate-score-max",
+            source_platform="douyin",
+            author_type=AuthorType.PARENT_STUDENT,
+            has_primary_artifact=True,
+            content_text="2026西电中学统招560分",
+        ),
+        SocialPostInput(
+            post_id="hallucinate-rank",
+            source_platform="douyin",
+            author_type=AuthorType.PARENT_STUDENT,
+            has_primary_artifact=True,
+            content_text="2026西电中学统招560分",
+        ),
+        SocialPostInput(
+            post_id="hallucinate-quote",
+            source_platform="douyin",
+            author_type=AuthorType.PARENT_STUDENT,
+            has_primary_artifact=True,
+            content_text="2026西电中学统招560分",
+        ),
+    ]
+
+    res = asyncio.run(
+        extract_social_posts(posts, mode="llm", llm_client=_hallucinating_llm, repo_root=REPO_ROOT)
+    )
+    assert res.candidates == [], f"Expected 0 hallucinated candidates, got {res.candidates}"
+    by_post = {r.post_id: r.reason_code for r in res.rejected}
+    assert by_post["hallucinate-school-absent"] == "rejected_hallucinated_school"
+    assert by_post["hallucinate-school-substring-trap"] == "rejected_hallucinated_school"
+    assert by_post["hallucinate-score-max"] == "hallucination_ungrounded"
+    assert by_post["hallucinate-rank"] == "hallucination_ungrounded"
+    assert by_post["hallucinate-quote"] == "hallucination_ungrounded"
+
+
+def test_n1_n2_n3_marketing_lingbiao_empty_choices_and_commit_false_rollback(monkeypatch, tmp_path: Path):
+    """N1: '领表'/'领取表格' marketing detection; N2: empty choices no IndexError; N3: commit=False rollback."""
+    # N1: Standalone "领表" and "领取表格" trigger marketing_risk_score >= 0.80.
+    mkt_posts = [
+        SocialPostInput(
+            post_id="mkt-lingbiao-1",
+            source_platform="xiaohongshu",
+            content_text="2026西高统招587分，领表",
+        ),
+        SocialPostInput(
+            post_id="mkt-lingbiao-2",
+            source_platform="wechat_mp",
+            content_text="2026年远东一中统招579分，点这里领取表格",
+        ),
+    ]
+    mkt_res = asyncio.run(extract_social_posts(mkt_posts, mode="rule", repo_root=REPO_ROOT))
+    assert len(mkt_res.candidates) == 2
+    for cand in mkt_res.candidates:
+        assert cand.status == "downgraded_marketing"
+        assert cand.evidence.marketing_risk_score >= 0.80
+        assert cand.evidence.source_tier == EvidenceTier.L3
+
+    # N2: Bailian provider returning {"choices": []} MUST NOT raise unhandled IndexError!
+    from app.services import model_assisted_collection as model_collection
+    from app.services.evidence_calibration.llm_extractor import make_bailian_llm_client
+
+    class _FakeResp:
+        def json(self):
+            return {"choices": []}
+
+    async def _fake_request_model(payload, key, timeout):
+        return _FakeResp()
+
+    monkeypatch.setattr(model_collection, "credential", lambda: ("sk-fake-test-key", "managed"))
+    monkeypatch.setattr(model_collection, "request_model", _fake_request_model)
+    bailian_client = make_bailian_llm_client()
+    assert bailian_client is not None
+
+    empty_choices_res = asyncio.run(
+        extract_social_posts(
+            [
+                SocialPostInput(
+                    post_id="empty-choices-post",
+                    source_platform="xiaohongshu",
+                    content_text="2026西工大附中统招612分",
+                )
+            ],
+            mode="llm",
+            llm_client=bailian_client,
+            repo_root=REPO_ROOT,
+        )
+    )
+    assert empty_choices_res.candidates == []
+    assert len(empty_choices_res.rejected) == 1
+    assert empty_choices_res.rejected[0].reason_code == "invalid_llm_output"
+    assert "choices" in empty_choices_res.rejected[0].reason_detail
+
+    # N3: commit=False rolls back cleanly on mid-recalibration exception (zero dirty rows left in session!).
+    db_file = tmp_path / "n3_commit_false_rollback.db"
+    db_url = f"sqlite+aiosqlite:///{db_file}"
+    asyncio.run(_create_all_tables(db_url))
+    engine, factory, _ = _make_session_override(db_url)
+
+    from app.services.evidence_calibration.service import EvidenceCalibrationService
+
+    orig_cal = EvidenceCalibrationService.calibrate_scope
+
+    async def _boom(self, *args, **kwargs):
+        raise RuntimeError("injected commit=False error")
+
+    monkeypatch.setattr(EvidenceCalibrationService, "calibrate_scope", _boom)
+
+    async def _check_rollback():
+        async with factory() as session:
+            with pytest.raises(RuntimeError, match="injected commit=False error"):
+                await commit_social_import(
+                    session,
+                    [
+                        SocialPostInput(
+                            post_id="n3-rb-1",
+                            source_platform="xiaohongshu",
+                            author_type=AuthorType.PARENT_STUDENT,
+                            has_primary_artifact=True,
+                            content_text="2026西安三中统招595分",
+                        )
+                    ],
+                    mode="rule",
+                    repo_root=REPO_ROOT,
+                    commit=False,
+                )
+            # Inside the SAME session after caught exception, zero uncommitted raw/fact rows remain!
+            raw_in_sess = await session.scalar(select(func.count()).select_from(RawAdmissionEvidence))
+            fact_in_sess = await session.scalar(select(func.count()).select_from(CalibratedAdmissionFact))
+            assert raw_in_sess == 0, f"Expected 0 raw rows after commit=False rollback, got {raw_in_sess}"
+            assert fact_in_sess == 0, f"Expected 0 fact rows after commit=False rollback, got {fact_in_sess}"
+
+    try:
+        asyncio.run(_check_rollback())
+    finally:
+        monkeypatch.setattr(EvidenceCalibrationService, "calibrate_scope", orig_cal)
+        asyncio.run(engine.dispose())
+
+

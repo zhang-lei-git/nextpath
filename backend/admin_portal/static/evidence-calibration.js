@@ -480,36 +480,53 @@
     cross_region_school_rejected: "跨省/非西安拦截",
     ambiguous_school_rejected: "歧义校名拦截",
     unresolved_school: "未匹配116校",
+    rejected_hallucinated_school: "学校幻觉拦截",
     hallucination_ungrounded: "防幻觉校验拦截",
     invalid_llm_output: "LLM输出异常",
   };
 
-  function parseCsvLine(line) {
-    const cells = [];
-    let current = "";
+  const STANDARD_CSV_HEADER_HINT = "platform,source_url,author_name,publish_time,has_primary_artifact,raw_text";
+  const RECOGNIZED_CSV_TEXT_KEYS = ["raw_text", "content_text", "text", "content", "body", "post_text"];
+
+  // RFC-4180 state-machine CSV parser supporting multiline quoted fields.
+  function parseCsvRecords(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
     let inQuotes = false;
-    for (let i = 0; i < line.length; i += 1) {
-      const ch = line[i];
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text[i];
       if (inQuotes) {
-        if (ch === '"' && line[i + 1] === '"') {
-          current += '"';
+        if (ch === '"' && text[i + 1] === '"') {
+          field += '"';
           i += 1;
         } else if (ch === '"') {
           inQuotes = false;
         } else {
-          current += ch;
+          field += ch;
         }
       } else if (ch === '"') {
         inQuotes = true;
       } else if (ch === ",") {
-        cells.push(current.trim());
-        current = "";
+        row.push(field.trim());
+        field = "";
+      } else if (ch === "\r" || ch === "\n") {
+        if (ch === "\r" && text[i + 1] === "\n") i += 1;
+        row.push(field.trim());
+        if (row.some((cell) => cell.length > 0)) {
+          rows.push(row);
+        }
+        row = [];
+        field = "";
       } else {
-        current += ch;
+        field += ch;
       }
     }
-    cells.push(current.trim());
-    return cells;
+    row.push(field.trim());
+    if (row.some((cell) => cell.length > 0)) {
+      rows.push(row);
+    }
+    return rows;
   }
 
   function coerceBoolFlag(raw, fallback) {
@@ -521,17 +538,27 @@
     return fallback;
   }
 
+  function firstNonEmptyCell(row, keys) {
+    for (const key of keys) {
+      const val = row[key];
+      if (val !== undefined && val !== null && String(val).trim().length > 0) {
+        return String(val).trim();
+      }
+    }
+    return "";
+  }
+
   function normalizeUploadedRow(row, defaults) {
-    const content = String(
-      row.content_text ?? row.text ?? row.content ?? row.body ?? row.post_text ?? ""
-    ).trim();
+    const content = firstNonEmptyCell(row, RECOGNIZED_CSV_TEXT_KEYS);
     if (!content) return null;
-    const platform = String(row.source_platform || row.platform || defaults.platform || "xiaohongshu").trim();
+    const platform =
+      firstNonEmptyCell(row, ["platform", "source_platform"]) || defaults.platform || "xiaohongshu";
     let retrieval = String(row.retrieval_channel || "").trim();
     if (!retrieval) {
       retrieval = platform === "platform_ai_assistant" ? "platform_ai_search" : "direct_post";
     }
-    const sourceUrl = String(row.source_url || row.url || row.original_post_url || "").trim() || null;
+    const sourceUrl = firstNonEmptyCell(row, ["source_url", "url", "original_post_url"]) || null;
+    const authorHandle = firstNonEmptyCell(row, ["author_name", "author_handle"]);
     const item = {
       source_platform: platform,
       source_url: sourceUrl,
@@ -540,11 +567,17 @@
       retrieval_channel: retrieval,
       content_text: content,
     };
-    if (row.post_id) item.post_id = String(row.post_id).trim();
-    if (row.author_handle) item.author_handle = String(row.author_handle).trim();
-    if (row.ai_assistant_name) item.ai_assistant_name = String(row.ai_assistant_name).trim();
-    if (row.publish_time) item.publish_time = String(row.publish_time).trim();
-    if (row.origin_cluster_key) item.origin_cluster_key = String(row.origin_cluster_key).trim();
+    if (row.post_id && String(row.post_id).trim()) item.post_id = String(row.post_id).trim();
+    if (authorHandle) item.author_handle = authorHandle;
+    if (row.ai_assistant_name && String(row.ai_assistant_name).trim()) {
+      item.ai_assistant_name = String(row.ai_assistant_name).trim();
+    }
+    if (row.publish_time && String(row.publish_time).trim()) {
+      item.publish_time = String(row.publish_time).trim();
+    }
+    if (row.origin_cluster_key && String(row.origin_cluster_key).trim()) {
+      item.origin_cluster_key = String(row.origin_cluster_key).trim();
+    }
     if (row.is_ai_summary_without_source !== undefined) {
       item.is_ai_summary_without_source = coerceBoolFlag(row.is_ai_summary_without_source, false);
     }
@@ -554,7 +587,9 @@
   function parseSocialUploadText(fileName, fileText, defaults) {
     const lower = (fileName || "").toLowerCase();
     const cleaned = String(fileText || "").replace(/^\uFEFF/, "").trim();
-    if (!cleaned) return [];
+    if (!cleaned) {
+      throw new Error("上传的文件为空，请检查文件内容后重试");
+    }
     const rawRows = [];
 
     if (lower.endsWith(".jsonl") || lower.endsWith(".ndjson")) {
@@ -578,13 +613,19 @@
         throw new Error("JSON 文件需为对象数组或包含 items 数组的对象");
       }
     } else if (lower.endsWith(".csv")) {
-      const lines = cleaned.split(/\r?\n/).filter((l) => l.trim().length > 0);
-      if (lines.length < 2) {
-        throw new Error("CSV 文件至少需要表头行和 1 条数据行");
+      const records = parseCsvRecords(cleaned);
+      if (records.length < 2) {
+        throw new Error(`CSV 文件至少需要表头行和 1 条数据行（标准表头：${STANDARD_CSV_HEADER_HINT}）`);
       }
-      const headers = parseCsvLine(lines[0]);
-      for (let i = 1; i < lines.length; i += 1) {
-        const vals = parseCsvLine(lines[i]);
+      const headers = records[0].map((h) => h.trim());
+      if (!headers.some((h) => RECOGNIZED_CSV_TEXT_KEYS.includes(h))) {
+        throw new Error(
+          `CSV 表头缺少正文必填列（检测到：${headers.join(", ") || "空"}）。` +
+            `请包含 raw_text（或 content_text），运营采编标准表头：${STANDARD_CSV_HEADER_HINT}`
+        );
+      }
+      for (let i = 1; i < records.length; i += 1) {
+        const vals = records[i];
         const obj = {};
         for (let c = 0; c < headers.length; c += 1) {
           if (headers[c]) obj[headers[c]] = vals[c] ?? "";
@@ -599,6 +640,14 @@
     for (const row of rawRows) {
       const normalized = normalizeUploadedRow(row, defaults);
       if (normalized) items.push(normalized);
+    }
+    if (!items.length) {
+      throw new Error(
+        `文件已读取但有效记录为 0 条，请确认正文列 raw_text（或 content_text）非空（标准 CSV 表头：${STANDARD_CSV_HEADER_HINT}）`
+      );
+    }
+    if (items.length > 500) {
+      throw new Error(`单次导入最多支持 500 条记录（当前文件包含 ${items.length} 条），请分批导入`);
     }
     return items;
   }
@@ -1240,12 +1289,15 @@
           });
           socialImportState.uploadedItems = parsed;
           socialImportState.uploadedFileName = file.name;
+          fileSummary.className = "ec-file-summary";
           fileSummary.textContent = `已解析文件「${file.name}」：共 ${parsed.length} 条社媒原始记录`;
           invalidateSocialPreview(root);
         } catch (err) {
           socialImportState.uploadedItems = [];
           socialImportState.uploadedFileName = "";
-          fileSummary.textContent = "";
+          fileSummary.className = "ec-file-summary ec-danger-text";
+          fileSummary.textContent = `文件解析失败：${err.message || "无法识别的 CSV/JSONL 格式"}`;
+          invalidateSocialPreview(root);
           notice(err.message || "文件解析失败", true);
         }
       };
@@ -1372,6 +1424,10 @@
     const items = buildSocialItemsFromForm();
     if (!items.length) {
       notice("请粘贴原始社媒文本或上传 CSV/JSONL 文件", true);
+      return;
+    }
+    if (items.length > 500) {
+      notice(`单次最多支持 500 条记录（当前 ${items.length} 条），请分批导入`, true);
       return;
     }
 
@@ -2827,4 +2883,5 @@
 
   window.loadEvidenceCalibration = loadEvidenceCalibration;
   window.loadGapRadar = loadGapRadar;
+  window.__ecParseSocialUploadText = parseSocialUploadText;
 })();

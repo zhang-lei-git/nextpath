@@ -46,6 +46,7 @@ from app.services.evidence_calibration.schemas import (
     ScoreBasis,
 )
 from app.services.evidence_calibration.school_resolver import (
+    GENERIC_SHORT_ALIASES,
     XianSchoolResolver,
     get_xian_school_resolver,
 )
@@ -70,7 +71,13 @@ MARKETING_SIGNAL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("私信", re.compile(r"私信|私聊|私我|滴滴我|后台私信")),
     ("加V/微信", re.compile(r"加\s*[vV微]|加微信|[vV][xX]\s*[:：]?|微信号|V信|扫码加|加老师")),
     ("内部名额/通道", re.compile(r"内部名额|内部通道|内部渠道|内部指标|点招|名额有限")),
-    ("领汇总表", re.compile(r"领(?:取)?(?:完整|各校)?汇总表|完整版汇总|免费领(?:取)?|扫码领|进群领|后台回复|评论区扣|扣\s*1\s*领")),
+    (
+        "领表/领汇总表",
+        re.compile(
+            r"领(?:取)?(?:完整|各校|汇总|分数|录取|最新)?(?:汇总表|表格|表)"
+            r"|完整版汇总|免费领(?:取)?|扫码领|进群领|评论区领|留言领|后台回复|评论区扣|扣\s*1\s*领"
+        ),
+    ),
     ("保录承诺", re.compile(r"保录|包录|低分高录|稳进名校|百分百录取|签约保过")),
 )
 
@@ -232,6 +239,7 @@ class RejectedCandidateRecord(BaseModel):
         "cross_region_school_rejected",
         "ambiguous_school_rejected",
         "unresolved_school",
+        "rejected_hallucinated_school",
         "hallucination_ungrounded",
         "invalid_llm_output",
     ]
@@ -317,10 +325,72 @@ def _resolve_post_id(post: SocialPostInput, index: int) -> str:
 def _number_appears_in_text(value: float, text: str) -> bool:
     norm = normalize("NFKC", text)
     if abs(value - round(value)) < 1e-6:
-        int_str = str(int(round(value)))
-        return bool(re.search(rf"(?<!\d){re.escape(int_str)}(?:\.0+)?(?!\d)", norm))
+        int_val = int(round(value))
+        int_str = str(int_val)
+        comma_str = f"{int_val:,}"
+        if re.search(rf"(?<!\d){re.escape(int_str)}(?:\.0+)?(?!\d)", norm):
+            return True
+        if comma_str != int_str and re.search(rf"(?<!\d){re.escape(comma_str)}(?!\d)", norm):
+            return True
+        return False
     formatted = f"{value:g}"
     return bool(re.search(rf"(?<!\d){re.escape(formatted)}(?!\d)", norm))
+
+
+def _school_grounded_in_text(
+    spec_school_id: str,
+    spec_school_code: str,
+    spec_school_name: str,
+    spec_aliases: Sequence[str],
+    matched_alias: str | None,
+    raw_school_name: str | None,
+    content_text: str,
+    resolver: XianSchoolResolver,
+) -> bool:
+    """Verify the resolved Xi'an school actually appears in the original post text."""
+    norm_text = normalize("NFKC", content_text or "")
+    if not norm_text:
+        return False
+
+    # 1. Primary check: scan_mentions on original text must match the same canonical school_id.
+    mentions = resolver.scan_mentions(norm_text)
+    if any(
+        m.resolution.matched
+        and m.resolution.spec is not None
+        and m.resolution.spec.school_id == spec_school_id
+        for m in mentions
+    ):
+        return True
+
+    # 2. Allow explicit 6-digit Xi'an school code in text when unambiguous.
+    if spec_school_code and re.search(rf"(?<!\d){re.escape(spec_school_code)}(?!\d)", norm_text):
+        return True
+
+    # 3. Direct substring fallback ONLY for distinctive non-generic school names/aliases
+    #    (never generic short tokens like "一中"/"三中" which could appear inside "高新一中"/"高新三中").
+    compact_text = re.sub(r"\s+", "", norm_text)
+    candidate_tokens = [spec_school_name, *(spec_aliases or ())]
+    if matched_alias:
+        candidate_tokens.append(matched_alias)
+    if raw_school_name:
+        candidate_tokens.append(raw_school_name.strip())
+    for token in candidate_tokens:
+        tok = re.sub(r"\s+", "", normalize("NFKC", token or ""))
+        if len(tok) >= 2 and tok not in GENERIC_SHORT_ALIASES and tok in compact_text:
+            res = resolver.resolve(tok, context_text=norm_text)
+            if res.matched and res.spec is not None and res.spec.school_id == spec_school_id:
+                return True
+    return False
+
+
+def _quote_grounded_in_text(quote: str | None, content_text: str) -> bool:
+    if not quote or not quote.strip():
+        return True
+    compact_quote = re.sub(r"\s+", "", normalize("NFKC", quote))
+    compact_text = re.sub(r"\s+", "", normalize("NFKC", content_text or ""))
+    if not compact_quote:
+        return True
+    return compact_quote in compact_text
 
 
 def _year_appears_in_text(year: int, text: str) -> bool:
@@ -637,7 +707,17 @@ def make_bailian_llm_client(
         }
         response = await model_collection.request_model(payload, api_key, timeout_seconds)
         body = response.json()
-        return str(body["choices"][0]["message"]["content"])
+        if not isinstance(body, dict):
+            raise ValueError("大模型返回体不是有效 JSON 对象")
+        choices = body.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise ValueError("大模型返回空 choices 列表")
+        first_choice = choices[0]
+        message = first_choice.get("message") if isinstance(first_choice, dict) else None
+        content = message.get("content") if isinstance(message, dict) else None
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("大模型返回空 content 内容")
+        return content
 
     return _call_bailian
 
@@ -814,8 +894,29 @@ def _validate_and_convert_item(
             )
         reported_rank = item.reported_rank
 
-    # 4. Anti-hallucination grounding check for LLM outputs.
+    # 4. Anti-hallucination grounding check for LLM outputs (school, year, min/max score, rank, quote).
     if enforce_grounding:
+        if not _school_grounded_in_text(
+            spec_school_id=spec.school_id,
+            spec_school_code=spec.school_code,
+            spec_school_name=spec.school_name,
+            spec_aliases=spec.aliases,
+            matched_alias=resolution.matched_alias,
+            raw_school_name=item.school_name_raw,
+            content_text=post.content_text,
+            resolver=resolver,
+        ):
+            return None, RejectedCandidateRecord(
+                post_id=post_id,
+                school_name_raw=item.school_name_raw,
+                reason_code="rejected_hallucinated_school",
+                reason_detail=(
+                    f"LLM 输出学校「{spec.school_name}」及其合法西安别称均未在原文中出现，"
+                    "疑似凭空脑补/跨校错配，已拦截拒收。"
+                ),
+                excerpt=excerpt,
+                raw_fields=raw_fields,
+            )
         if not _year_appears_in_text(item.reference_year, post.content_text):
             return None, RejectedCandidateRecord(
                 post_id=post_id,
@@ -835,6 +936,39 @@ def _validate_and_convert_item(
                     excerpt=excerpt,
                     raw_fields=raw_fields,
                 )
+        if (
+            metric_type != MetricType.REPUTATION_TAG
+            and num_max is not None
+            and (num_min is None or abs(num_max - num_min) > 1e-6)
+        ):
+            if not _number_appears_in_text(num_max, post.content_text):
+                return None, RejectedCandidateRecord(
+                    post_id=post_id,
+                    school_name_raw=item.school_name_raw,
+                    reason_code="hallucination_ungrounded",
+                    reason_detail=f"LLM 输出区间上限 {num_max} 未在原文中出现，疑似幻觉已拦截。",
+                    excerpt=excerpt,
+                    raw_fields=raw_fields,
+                )
+        if reported_rank is not None:
+            if not _number_appears_in_text(float(reported_rank), post.content_text):
+                return None, RejectedCandidateRecord(
+                    post_id=post_id,
+                    school_name_raw=item.school_name_raw,
+                    reason_code="hallucination_ungrounded",
+                    reason_detail=f"LLM 输出位次 {reported_rank} 未在原文中出现，疑似幻觉已拦截。",
+                    excerpt=excerpt,
+                    raw_fields=raw_fields,
+                )
+        if not _quote_grounded_in_text(item.quote, post.content_text):
+            return None, RejectedCandidateRecord(
+                post_id=post_id,
+                school_name_raw=item.school_name_raw,
+                reason_code="hallucination_ungrounded",
+                reason_detail="LLM 输出引文 quote 未在原文中连续出现，疑似编造引文已拦截。",
+                excerpt=excerpt,
+                raw_fields=raw_fields,
+            )
 
     # 5. Admission type & full mark resolution.
     admission_type = _normalize_admission_type(item.admission_type)
@@ -1079,7 +1213,7 @@ async def extract_social_posts(
                 parsed_reply = _parse_llm_raw_response(raw_reply)
                 raw_items = list(parsed_reply.items)
                 used_llm_for_post = True
-            except (ValidationError, ValueError, KeyError, TypeError, httpx.HTTPError, asyncio.TimeoutError) as exc:
+            except Exception as exc:
                 rejected.append(
                     RejectedCandidateRecord(
                         post_id=post_id,

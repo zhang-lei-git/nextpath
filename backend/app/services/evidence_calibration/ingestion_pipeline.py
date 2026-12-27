@@ -405,7 +405,7 @@ def _count_rejections(rejected: Sequence[RejectedCandidateRecord]) -> dict[str, 
             counts["rejected_cross_region"] += 1
         elif rej.reason_code == "ambiguous_school_rejected":
             counts["rejected_ambiguous"] += 1
-        elif rej.reason_code == "hallucination_ungrounded":
+        elif rej.reason_code in ("hallucination_ungrounded", "rejected_hallucinated_school"):
             counts["rejected_hallucination"] += 1
         else:
             counts["rejected_other"] += 1
@@ -847,8 +847,7 @@ async def commit_social_import(
         if commit:
             await session.commit()
     except Exception:
-        if commit:
-            await session.rollback()
+        await session.rollback()
         raise
 
     school_diffs.sort(

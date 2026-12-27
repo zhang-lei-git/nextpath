@@ -131,6 +131,32 @@ def _coerce_author_type(raw: Any, default: str) -> AuthorType:
     return AuthorType.UNKNOWN
 
 
+STANDARD_CSV_COLUMNS = (
+    "platform",
+    "source_url",
+    "author_name",
+    "publish_time",
+    "has_primary_artifact",
+    "raw_text",
+)
+RECOGNIZED_TEXT_COLUMNS = (
+    "raw_text",
+    "content_text",
+    "text",
+    "content",
+    "body",
+    "post_text",
+)
+
+
+def _first_nonempty(row: dict[str, Any], keys: tuple[str, ...]) -> str:
+    for key in keys:
+        val = row.get(key)
+        if val is not None and str(val).strip():
+            return str(val).strip()
+    return ""
+
+
 def _row_to_social_post(
     row: dict[str, Any],
     *,
@@ -138,33 +164,25 @@ def _row_to_social_post(
     default_author_type: str,
     default_has_primary_artifact: bool,
 ) -> SocialPostInput | None:
-    content = (
-        row.get("content_text")
-        or row.get("text")
-        or row.get("content")
-        or row.get("body")
-        or row.get("post_text")
-        or ""
-    )
-    content = str(content).strip()
+    content = _first_nonempty(row, RECOGNIZED_TEXT_COLUMNS)
     if not content:
         return None
 
-    platform = str(row.get("source_platform") or row.get("platform") or default_platform).strip()
+    platform = _first_nonempty(row, ("platform", "source_platform")) or default_platform
     retrieval = str(row.get("retrieval_channel") or "").strip()
     if not retrieval:
         retrieval = "platform_ai_search" if platform == "platform_ai_assistant" else "direct_post"
     if retrieval not in {"direct_post", "platform_ai_search", "search_engine_snippet", "parent_submission"}:
         retrieval = "direct_post"
 
-    source_url = row.get("source_url") or row.get("url") or row.get("original_post_url")
-    source_url = str(source_url).strip() if source_url else None
+    source_url = _first_nonempty(row, ("source_url", "url", "original_post_url")) or None
+    author_handle = _first_nonempty(row, ("author_name", "author_handle")) or None
 
     return SocialPostInput(
         post_id=str(row["post_id"]).strip() if row.get("post_id") else None,
         source_platform=platform,
         source_url=source_url,
-        author_handle=str(row["author_handle"]).strip() if row.get("author_handle") else None,
+        author_handle=author_handle,
         author_type=_coerce_author_type(row.get("author_type"), default_author_type),
         has_primary_artifact=_parse_bool(row.get("has_primary_artifact"), default_has_primary_artifact),
         publish_time=_parse_datetime(row.get("publish_time")),
@@ -183,32 +201,58 @@ def load_social_posts_from_file(
     default_author_type: str = "unknown",
     default_has_primary_artifact: bool = False,
 ) -> list[SocialPostInput]:
-    """Load social posts from a `.csv`, `.jsonl`, or `.json` file."""
+    """Load social posts from a `.csv`, `.jsonl`, or `.json` file.
+
+    Prioritizes the standard operations guide CSV schema:
+      `platform,source_url,author_name,publish_time,has_primary_artifact,raw_text`
+    while remaining backward-compatible with legacy column aliases (`source_platform`,
+    `author_handle`, `content_text`, etc.). Raises `ValueError` (non-zero CLI exit)
+    whenever a non-empty file has unrecognized headers or yields 0 valid posts.
+    """
     path = Path(input_path).expanduser().resolve()
     if not path.is_file():
         raise FileNotFoundError(f"输入文件不存在：{path}")
 
     suffix = path.suffix.lower()
     raw_rows: list[dict[str, Any]] = []
+    file_text = path.read_text(encoding="utf-8-sig")
+    if not file_text.strip():
+        raise ValueError(f"输入文件为空：{path}")
 
     if suffix == ".csv":
         with path.open("r", encoding="utf-8-sig", newline="") as fh:
             reader = csv.DictReader(fh)
+            fieldnames = [name.strip() for name in (reader.fieldnames or []) if name and name.strip()]
+            if not fieldnames:
+                raise ValueError(
+                    "CSV 缺少有效表头，标准列："
+                    + ",".join(STANDARD_CSV_COLUMNS)
+                )
+            if not any(col in fieldnames for col in RECOGNIZED_TEXT_COLUMNS):
+                raise ValueError(
+                    f"CSV 表头缺少正文必填列（检测到表头：{', '.join(fieldnames)}）。"
+                    f"必须包含 raw_text（或兼容列 content_text / text）；"
+                    f"运营采编标准表头为：{','.join(STANDARD_CSV_COLUMNS)}"
+                )
             for row in reader:
-                if row:
-                    raw_rows.append(dict(row))
+                if row and any(str(v or "").strip() for v in row.values()):
+                    normalized_row = {
+                        (k.strip() if isinstance(k, str) else k): v
+                        for k, v in row.items()
+                        if k is not None
+                    }
+                    raw_rows.append(normalized_row)
     elif suffix in {".jsonl", ".ndjson"}:
-        with path.open("r", encoding="utf-8-sig") as fh:
-            for line_no, line in enumerate(fh, start=1):
-                stripped = line.strip()
-                if not stripped:
-                    continue
-                obj = json.loads(stripped)
-                if not isinstance(obj, dict):
-                    raise ValueError(f"JSONL 第 {line_no} 行必须是 JSON 对象")
-                raw_rows.append(obj)
+        for line_no, line in enumerate(file_text.splitlines(), start=1):
+            stripped = line.strip()
+            if not stripped:
+                continue
+            obj = json.loads(stripped)
+            if not isinstance(obj, dict):
+                raise ValueError(f"JSONL 第 {line_no} 行必须是 JSON 对象")
+            raw_rows.append(obj)
     elif suffix == ".json":
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        data = json.loads(file_text)
         if isinstance(data, list):
             raw_rows = [dict(r) for r in data if isinstance(r, dict)]
         elif isinstance(data, dict) and isinstance(data.get("items"), list):
@@ -228,6 +272,13 @@ def load_social_posts_from_file(
         )
         if item is not None:
             posts.append(item)
+
+    if not posts:
+        raise ValueError(
+            "未能从输入文件解析出任何有效社媒记录（0 条）。"
+            f"请确认每条记录包含非空的 raw_text（或 content_text）字段；"
+            f"标准 CSV 表头为：{','.join(STANDARD_CSV_COLUMNS)}"
+        )
     return posts
 
 
