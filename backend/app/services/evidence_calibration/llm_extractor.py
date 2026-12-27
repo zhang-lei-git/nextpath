@@ -46,7 +46,6 @@ from app.services.evidence_calibration.schemas import (
     ScoreBasis,
 )
 from app.services.evidence_calibration.school_resolver import (
-    GENERIC_SHORT_ALIASES,
     XianSchoolResolver,
     get_xian_school_resolver,
 )
@@ -340,19 +339,25 @@ def _number_appears_in_text(value: float, text: str) -> bool:
 def _school_grounded_in_text(
     spec_school_id: str,
     spec_school_code: str,
-    spec_school_name: str,
-    spec_aliases: Sequence[str],
-    matched_alias: str | None,
-    raw_school_name: str | None,
     content_text: str,
     resolver: XianSchoolResolver,
 ) -> bool:
-    """Verify the resolved Xi'an school actually appears in the original post text."""
+    """Verify the resolved Xi'an school is uniquely grounded in the original post text.
+
+    Only trusts:
+      1. Longest-match non-overlapping mentions from `resolver.scan_mentions(content_text)`
+         that resolve to the exact same `spec_school_id` (prevents branch/campus mentions
+         such as 铁一滨河 / 高新一中沣东 / 陕师大附中长安校区 / 6中分校 / 89中分校 from
+         ever matching the main campus).
+      2. Explicit standalone 6-digit Xi'an school code ONLY when the code belongs to
+         `resolver.unique_by_code` (strictly forbids shared codes like `010617` from
+         grounding either campus without an explicit campus/school name).
+    """
     norm_text = normalize("NFKC", content_text or "")
     if not norm_text:
         return False
 
-    # 1. Primary check: scan_mentions on original text must match the same canonical school_id.
+    # 1. Longest-match non-overlapping school mention scan must resolve to this exact school_id.
     mentions = resolver.scan_mentions(norm_text)
     if any(
         m.resolution.matched
@@ -362,24 +367,16 @@ def _school_grounded_in_text(
     ):
         return True
 
-    # 2. Allow explicit 6-digit Xi'an school code in text when unambiguous.
-    if spec_school_code and re.search(rf"(?<!\d){re.escape(spec_school_code)}(?!\d)", norm_text):
+    # 2. Standalone 6-digit school code fallback ONLY for strictly unambiguous codes.
+    unique_spec = resolver.unique_by_code.get(spec_school_code) if spec_school_code else None
+    if (
+        unique_spec is not None
+        and unique_spec.school_id == spec_school_id
+        and spec_school_code not in resolver.shared_codes
+        and re.search(rf"(?<!\d){re.escape(spec_school_code)}(?!\d)", norm_text)
+    ):
         return True
 
-    # 3. Direct substring fallback ONLY for distinctive non-generic school names/aliases
-    #    (never generic short tokens like "一中"/"三中" which could appear inside "高新一中"/"高新三中").
-    compact_text = re.sub(r"\s+", "", norm_text)
-    candidate_tokens = [spec_school_name, *(spec_aliases or ())]
-    if matched_alias:
-        candidate_tokens.append(matched_alias)
-    if raw_school_name:
-        candidate_tokens.append(raw_school_name.strip())
-    for token in candidate_tokens:
-        tok = re.sub(r"\s+", "", normalize("NFKC", token or ""))
-        if len(tok) >= 2 and tok not in GENERIC_SHORT_ALIASES and tok in compact_text:
-            res = resolver.resolve(tok, context_text=norm_text)
-            if res.matched and res.spec is not None and res.spec.school_id == spec_school_id:
-                return True
     return False
 
 
@@ -899,10 +896,6 @@ def _validate_and_convert_item(
         if not _school_grounded_in_text(
             spec_school_id=spec.school_id,
             spec_school_code=spec.school_code,
-            spec_school_name=spec.school_name,
-            spec_aliases=spec.aliases,
-            matched_alias=resolution.matched_alias,
-            raw_school_name=item.school_name_raw,
             content_text=post.content_text,
             resolver=resolver,
         ):

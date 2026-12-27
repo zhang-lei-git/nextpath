@@ -1475,3 +1475,102 @@ def test_n1_n2_n3_marketing_lingbiao_empty_choices_and_commit_false_rollback(mon
         asyncio.run(engine.dispose())
 
 
+def test_b2_round2_llm_grounding_blocks_branch_campus_to_main_and_shared_code_010617():
+    """B2 Round-2: Strictly block LLM from misattributing branch/campus mentions to the main campus
+    or using shared school code 010617 without an explicit campus/school name, while allowing exact matches."""
+    adversarial_cases = [
+        ("r2-ty-binhe", "2026铁一滨河统招590分实录确认", "铁一", 590),
+        ("r2-ty-lugang", "2026铁一陆港统招580分实录确认", "铁一", 580),
+        ("r2-gx-fengdong", "2026高新一中沣东统招590分实录确认", "高新一中", 590),
+        ("r2-ssdfz-changan", "2026陕师大附中长安校区统招580分实录确认", "陕师大附中", 580),
+        ("r2-89-branch", "2026西安市第八十九中学分校统招570分实录确认", "西安市第八十九中学", 570),
+        ("r2-89-short-branch", "2026年89中分校统招570分实录确认", "89中", 570),
+        ("r2-6-branch", "2026西安市第六中学分校统招560分实录确认", "西安市第六中学", 560),
+        ("r2-6-short-branch", "2026年6中分校统招560分实录确认", "六中", 560),
+        ("r2-shared-code-lugang", "2026年西安中考010617统招590分实录确认", "铁一陆港", 590),
+        ("r2-shared-code-jinwan", "2026年西安中考010617统招590分实录确认", "铁一金湾", 590),
+    ]
+    case_map = {pid: (text, fake_school, score) for pid, text, fake_school, score in adversarial_cases}
+
+    def _adversarial_llm(system_prompt: str, user_prompt: str) -> str:
+        payload = json.loads(user_prompt)
+        pid = payload["post_id"]
+        if pid in case_map:
+            text, fake_school, score = case_map[pid]
+            return json.dumps({
+                "items": [{
+                    "school_name_raw": fake_school,
+                    "reference_year": 2026,
+                    "admission_type": "统招",
+                    "metric_type": "cutoff_score",
+                    "score_min": score,
+                    "score_max": score,
+                    "quote": text,
+                }]
+            }, ensure_ascii=False)
+        if pid == "r2-positive-branch-and-unique-code":
+            return json.dumps({
+                "items": [
+                    {
+                        "school_name_raw": "铁一滨河",
+                        "reference_year": 2026,
+                        "admission_type": "统招",
+                        "metric_type": "cutoff_score",
+                        "score_min": 590,
+                        "score_max": 590,
+                        "quote": "2026铁一滨河统招590分",
+                    },
+                    {
+                        "school_name_raw": "西安市第三中学",
+                        "school_code": "010104",
+                        "reference_year": 2026,
+                        "admission_type": "统招",
+                        "metric_type": "cutoff_score",
+                        "score_min": 595,
+                        "score_max": 595,
+                        "quote": "010104统招595分",
+                    },
+                ]
+            }, ensure_ascii=False)
+        return json.dumps({"items": []})
+
+    posts = [
+        SocialPostInput(
+            post_id=pid,
+            source_platform="xiaohongshu",
+            author_type=AuthorType.PARENT_STUDENT,
+            has_primary_artifact=True,
+            content_text=text,
+        )
+        for pid, text, _, _ in adversarial_cases
+    ]
+    posts.append(
+        SocialPostInput(
+            post_id="r2-positive-branch-and-unique-code",
+            source_platform="xiaohongshu",
+            author_type=AuthorType.PARENT_STUDENT,
+            has_primary_artifact=True,
+            content_text="2026铁一滨河统招590分，另外010104统招595分",
+        )
+    )
+
+    res = asyncio.run(
+        extract_social_posts(posts, mode="llm", llm_client=_adversarial_llm, repo_root=REPO_ROOT)
+    )
+
+    # All 10 adversarial branch/campus/shared-code misattributions MUST be rejected!
+    rejected_by_pid = {r.post_id: r.reason_code for r in res.rejected}
+    for pid, _, _, _ in adversarial_cases:
+        assert rejected_by_pid.get(pid) == "rejected_hallucinated_school", (
+            f"Expected {pid} to be rejected as rejected_hallucinated_school, got {rejected_by_pid.get(pid)}"
+        )
+
+    # Only the 2 genuinely grounded positive observations (010618 铁一滨河 + unique code 010104 三中) pass!
+    assert len(res.candidates) == 2
+    assert {(c.evidence.school_code, c.evidence.campus) for c in res.candidates} == {
+        ("010618", "滨河"),
+        ("010104", "本部"),
+    }
+
+
+
