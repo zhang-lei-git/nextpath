@@ -1,0 +1,73 @@
+.feedback-card { padding: 24rpx 26rpx; }
+.field-block { padding: 18rpx 0; border-bottom: 1rpx solid #E4EEE7; }
+.field-block-last { border-bottom: 0; padding-bottom: 6rpx; }
+.field-label { color: var(--brand-strong); font-size: 28rpx; font-weight: 600; margin-bottom: 14rpx; }
+.field-sub { color: var(--text-secondary); font-size: 24rpx; font-weight: 400; margin-left: 8rpx; }
+.field-input {
+  height: 82rpx;
+  padding: 0 20rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  background: #FAFBF9;
+  color: var(--text-primary);
+  font-size: 29rpx;
+}
+.school-selected {
+  padding: 16rpx 20rpx;
+  border-radius: 12rpx;
+  background: var(--summary-bg);
+}
+.school-selected-name { color: var(--brand-strong); font-size: 30rpx; font-weight: 700; }
+.school-selected-meta { margin-top: 4rpx; color: var(--text-secondary); font-size: 24rpx; }
+.school-suggestions {
+  margin-top: 12rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  background: #FFFFFF;
+  max-height: 360rpx;
+  overflow-y: auto;
+}
+.school-option {
+  padding: 18rpx 20rpx;
+  border-bottom: 1rpx solid #EEF3F0;
+  color: var(--text-primary);
+  font-size: 27rpx;
+}
+.school-option:last-child { border-bottom: 0; }
+.pill-group { display: flex; flex-wrap: wrap; gap: 14rpx; }
+.pill-group-two .pill { flex: 1; text-align: center; }
+.pill {
+  padding: 14rpx 24rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 999rpx;
+  background: #FFFFFF;
+  color: var(--text-secondary);
+  font-size: 26rpx;
+}
+.pill-active {
+  border-color: var(--brand-action);
+  background: var(--summary-bg);
+  color: var(--brand-strong);
+  font-weight: 600;
+}
+.privacy-box {
+  margin-top: 20rpx;
+  padding: 18rpx 22rpx;
+  border-radius: 14rpx;
+  background: #F2F6F4;
+}
+.privacy-title { color: var(--brand-strong); font-size: 26rpx; font-weight: 600; }
+.privacy-desc { margin-top: 6rpx; color: var(--text-secondary); font-size: 24rpx; line-height: 1.55; }
+.feedback-error {
+  margin-top: 18rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 12rpx;
+  background: #FDF2F2;
+  color: #B42318;
+  font-size: 26rpx;
+}
+.feedback-actions { margin-top: 12rpx; }
+.feedback-done { padding: 32rpx 28rpx; }
+.feedback-done-title { color: var(--brand-strong); font-size: 36rpx; font-weight: 700; }
+.feedback-done-body { margin-top: 14rpx; color: var(--text-primary); font-size: 29rpx; line-height: 1.65; }
+.feedback-privacy-note { margin-top: 12rpx; color: var(--text-secondary); font-size: 25rpx; }

@@ -13,3 +13,7 @@
 .detail-note { color:var(--text-secondary); font-size:25rpx; margin-top:11rpx; }
 .rank-figure { color:var(--brand-action); font-size:34rpx; font-weight:700; }
 .rank-figure text { color:var(--text-secondary); font-weight:400; font-size:23rpx; }
+.feedback-entry { margin: 8rpx 0 20rpx; padding: 24rpx 26rpx; background: #FAFBF9; }
+.feedback-entry-title { color: var(--brand-strong); font-size: 28rpx; font-weight: 600; }
+.feedback-entry-desc { margin-top: 8rpx; color: var(--text-secondary); font-size: 24rpx; line-height: 1.55; }
+.feedback-entry-btn { margin-top: 18rpx; background: #FFFFFF; }
