@@ -246,6 +246,114 @@ async def ops_evidence_calibration_social_import_commit(
         headers={"Cache-Control": "private, no-store"},
     )
 
+
+class CalibratedReleasePreviewRequest(BaseModel):
+    region: str = Field(default="西安", min_length=1, max_length=80)
+    reference_year: int = Field(default=2026, ge=2020, le=2100)
+    admission_type: str = Field(default="统招", min_length=1, max_length=32)
+
+
+class CalibratedReleasePublishRequest(CalibratedReleasePreviewRequest):
+    release_name: str | None = Field(default=None, max_length=160)
+    release_note: str = Field(default="", max_length=1500)
+    expected_preview_digest: str | None = Field(default=None, max_length=128)
+
+
+class CalibratedReleaseRollbackRequest(BaseModel):
+    target_release_id: str | None = Field(default=None, max_length=64)
+    region: str = Field(default="西安", min_length=1, max_length=80)
+    reference_year: int = Field(default=2026, ge=2020, le=2100)
+    reason: str = Field(default="", max_length=1500)
+
+
+@router.get('/ops/evidence-calibration/release/status')
+async def ops_evidence_calibration_release_status(
+    region: str = Query(default="西安", min_length=1, max_length=80),
+    reference_year: int = Query(default=2026, ge=2020, le=2100),
+    admission_type: str = Query(default="统招", min_length=1, max_length=32),
+    _: str = Depends(current_data_admin),
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
+    from app.services.evidence_calibration.release_bridge import preview_calibrated_release
+
+    report = await preview_calibrated_release(
+        session,
+        region=region,
+        reference_year=reference_year,
+        admission_type=admission_type,
+    )
+    return JSONResponse(
+        content=report.model_dump(mode="json"),
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@router.post('/ops/evidence-calibration/release/preview')
+async def ops_evidence_calibration_release_preview(
+    payload: CalibratedReleasePreviewRequest,
+    _: str = Depends(current_data_admin),
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
+    from app.services.evidence_calibration.release_bridge import preview_calibrated_release
+
+    report = await preview_calibrated_release(
+        session,
+        region=payload.region,
+        reference_year=payload.reference_year,
+        admission_type=payload.admission_type,
+    )
+    return JSONResponse(
+        content=report.model_dump(mode="json"),
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@router.post('/ops/evidence-calibration/release/publish', status_code=201)
+async def ops_evidence_calibration_release_publish(
+    payload: CalibratedReleasePublishRequest,
+    actor: str = Depends(current_data_admin),
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
+    from app.services.evidence_calibration.release_bridge import publish_calibrated_release
+
+    report = await publish_calibrated_release(
+        session,
+        region=payload.region,
+        reference_year=payload.reference_year,
+        admission_type=payload.admission_type,
+        actor=actor,
+        release_note=payload.release_note,
+        release_name=payload.release_name,
+        expected_preview_digest=payload.expected_preview_digest,
+    )
+    return JSONResponse(
+        status_code=201,
+        content=report.model_dump(mode="json"),
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@router.post('/ops/evidence-calibration/release/rollback')
+async def ops_evidence_calibration_release_rollback(
+    payload: CalibratedReleaseRollbackRequest,
+    actor: str = Depends(current_data_admin),
+    session: AsyncSession = Depends(get_session),
+) -> JSONResponse:
+    from app.services.evidence_calibration.release_bridge import rollback_calibrated_release
+
+    report = await rollback_calibrated_release(
+        session,
+        target_release_id=payload.target_release_id,
+        region=payload.region,
+        reference_year=payload.reference_year,
+        actor=actor,
+        reason=payload.reason,
+    )
+    return JSONResponse(
+        content=report.model_dump(mode="json"),
+        headers={"Cache-Control": "private, no-store"},
+    )
+
 @router.get('/ops/material/{evidence_id}')
 async def ops_material(evidence_id:str,_:str=Depends(current_data_admin),session:AsyncSession=Depends(get_session)):
     from app.domain.models import DataIngestion,DataFact,DataSource

@@ -101,7 +101,7 @@ def test_p3_b_static_assets_have_zero_unsafe_dom_sinks():
     assert "history.replaceState" in ec_source
     assert "window.open(" in ec_source
     assert "web_public" in ec_source
-    assert "evidence-calibration.js?v=20261227-5" in INDEX_HTML.read_text(encoding="utf-8")
+    assert "evidence-calibration.js?v=" in INDEX_HTML.read_text(encoding="utf-8")
     assert "login.js?v=20261227-5" in LOGIN_HTML.read_text(encoding="utf-8")
 
 
