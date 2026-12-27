@@ -32,6 +32,12 @@ class Settings:
     ocr_daily_call_limit = int(os.getenv('OCR_DAILY_CALL_LIMIT', '200'))
     analysis_max_attempts = int(os.getenv("ANALYSIS_MAX_ATTEMPTS", "3"))
     analysis_running_timeout_minutes = int(os.getenv("ANALYSIS_RUNNING_TIMEOUT_MINUTES", "5"))
+    public_search_provider = os.getenv("PUBLIC_SEARCH_PROVIDER", "disabled").strip().lower()
+    public_search_api_key = os.getenv("PUBLIC_SEARCH_API_KEY")
+    public_search_timeout_seconds = int(os.getenv("PUBLIC_SEARCH_TIMEOUT_SECONDS", "20"))
+    public_search_max_schools_per_run = int(os.getenv("PUBLIC_SEARCH_MAX_SCHOOLS_PER_RUN", "10"))
+    public_search_max_results_per_school = int(os.getenv("PUBLIC_SEARCH_MAX_RESULTS_PER_SCHOOL", "5"))
+    public_search_extract_mode = os.getenv("PUBLIC_SEARCH_EXTRACT_MODE", "rule").strip().lower()
 
 
 settings = Settings()
