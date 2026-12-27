@@ -11,6 +11,7 @@
     "pages/schools/index",
     "pages/profile/index",
     "pages/outcome/index",
+    "pages/parent-feedback/index",
     "pages/privacy/index"
   ],
   "window": {

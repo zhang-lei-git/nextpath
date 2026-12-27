@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.api.routes.health import router as health_router
+from app.api.routes.parent_feedback import router as parent_feedback_router
 from app.core.config import settings
 from app.core.database import engine
 from app.core.migrations import upgrade_database
@@ -33,3 +34,4 @@ app.add_middleware(
 )
 app.include_router(health_router, prefix="/api")
 app.include_router(api_router, prefix=settings.api_prefix)
+app.include_router(parent_feedback_router, prefix=settings.api_prefix)

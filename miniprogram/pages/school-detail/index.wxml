@@ -80,5 +80,10 @@
       <view class="detail-note" wx:if="{{detail.conditions.length === 0}}">通勤、住宿和学费可向学校确认。</view>
     </view>
   </block>
+  <view class="feedback-entry card" wx:if="{{!loading && !failed && !schools.length && name}}">
+    <view class="feedback-entry-title">我了解这所学校的实际录取情况 · 匿名分享</view>
+    <view class="feedback-entry-desc">分享录取或模考参考，帮助更多西安家长。全程匿名脱敏，仅用于统计参考。</view>
+    <button class="secondary-button feedback-entry-btn" bindtap="openParentFeedback">匿名分享参考</button>
+  </view>
 </view>
 </block>

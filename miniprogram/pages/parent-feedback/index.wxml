@@ -1,0 +1,90 @@
+<timeline-preview wx:if="{{timelinePreview}}" />
+<block wx:else>
+<view class="page feedback-page">
+  <view class="eyebrow">家长互助</view>
+  <view class="page-title">匿名分享录取参考</view>
+  <view class="intro">分享真实的录取或模考参考，帮助更多西安家长看清各校实际分数区间。{{privacyPromise}}。</view>
+
+  <view wx:if="{{submitted}}" class="card feedback-done">
+    <view class="feedback-done-title">感谢您的分享</view>
+    <view class="feedback-done-body">{{successMessage}}</view>
+    <view class="feedback-privacy-note">{{privacyPromise}}</view>
+    <button class="primary-button" bindtap="goBack">返回学校详情</button>
+    <button class="secondary-button" bindtap="submitAnother">继续补充一条</button>
+  </view>
+
+  <block wx:else>
+    <view class="card feedback-card">
+      <view class="field-block">
+        <view class="field-label">学校</view>
+        <view class="school-selected action-row" wx:if="{{schoolName}}">
+          <view class="action-content">
+            <view class="school-selected-name">{{schoolName}}</view>
+            <view class="school-selected-meta" wx:if="{{campus || schoolCode}}">{{campus}}{{campus && schoolCode ? ' · ' : ''}}{{schoolCode}}</view>
+          </view>
+          <button class="action-link" wx:if="{{!schoolLocked}}" bindtap="changeSchool">重选 ›</button>
+        </view>
+        <block wx:else>
+          <input class="field-input" value="{{schoolQuery}}" placeholder="输入西安高中简称搜索" bindinput="inputSchoolQuery" />
+          <view class="school-suggestions" wx:if="{{filteredSchools.length}}">
+            <view class="school-option" wx:for="{{filteredSchools}}" wx:key="key" data-name="{{item.name}}" data-code="{{item.school_code}}" data-campus="{{item.campus}}" bindtap="chooseSchool">
+              <view class="school-option-name">{{item.name}}</view>
+              <view class="school-option-meta" wx:if="{{item.meta}}">{{item.meta}}</view>
+            </view>
+          </view>
+        </block>
+      </view>
+
+      <view class="field-block">
+        <view class="field-label">参考年份 <text class="field-sub">{{scaleInfo.scaleLabel}}</text></view>
+        <view class="pill-group">
+          <view class="pill {{referenceYear === item.year ? 'pill-active' : ''}}" wx:for="{{yearOptions}}" wx:key="year" data-year="{{item.year}}" bindtap="selectYear">{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="field-block">
+        <view class="field-label">录取路径</view>
+        <view class="pill-group">
+          <view class="pill {{admissionType === item ? 'pill-active' : ''}}" wx:for="{{admissionTypeOptions}}" wx:key="*this" data-type="{{item}}" bindtap="selectAdmissionType">{{item}}</view>
+        </view>
+      </view>
+
+      <view class="field-block">
+        <view class="field-label">录取结果</view>
+        <view class="pill-group pill-group-two">
+          <view class="pill {{outcome === item.value ? 'pill-active' : ''}}" wx:for="{{outcomeOptions}}" wx:key="value" data-value="{{item.value}}" bindtap="selectOutcome">{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="field-block">
+        <view class="field-label">中考或模考总分 <text class="field-sub">满分 {{scaleInfo.fullMark}} 分</text></view>
+        <input class="field-input" type="digit" maxlength="7" disabled="{{busy}}" value="{{score}}" placeholder="请填写 {{scaleInfo.minScore}}–{{scaleInfo.maxScore}} 分" data-key="score" bindinput="inputField" />
+      </view>
+
+      <view class="field-block">
+        <view class="field-label">城六区排名 <text class="field-sub">选填</text></view>
+        <input class="field-input" type="number" maxlength="7" disabled="{{busy}}" value="{{reportedRank}}" placeholder="知道大概位次可填写，不知道留空" data-key="reportedRank" bindinput="inputField" />
+      </view>
+
+      <view class="field-block field-block-last">
+        <view class="field-label">补充说明 <text class="field-sub">选填</text></view>
+        <input class="field-input" maxlength="300" disabled="{{busy}}" value="{{note}}" placeholder="如：差 2 分滑档、二模参考等" data-key="note" bindinput="inputField" />
+        <view class="soft-tip" wx:if="{{noteHasSensitiveHint}}">已开启自动脱敏，提交后会自动隐藏手机号、微信号或证件号等个人隐私。</view>
+      </view>
+    </view>
+
+    <view class="privacy-box">
+      <view class="privacy-title">{{privacyPromise}}</view>
+      <view class="privacy-desc">{{privacyDetail}}</view>
+    </view>
+
+    <view class="feedback-error" wx:if="{{error}}" role="alert">{{error}}</view>
+
+    <view class="feedback-actions">
+      <button wx:if="{{!signedIn}}" class="primary-button" bindtap="openLogin">登录后匿名提交</button>
+      <button wx:else class="primary-button" loading="{{busy}}" disabled="{{busy}}" bindtap="submit">匿名提交参考</button>
+      <button class="secondary-button" disabled="{{busy}}" bindtap="goBack">暂不填写</button>
+    </view>
+  </block>
+</view>
+</block>
