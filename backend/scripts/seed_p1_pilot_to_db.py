@@ -99,7 +99,7 @@ class PilotEvidenceMissingError(FileNotFoundError):
         optional_lines = "\n".join(f"  - {rel}" for rel in OPTIONAL_PILOT_EVIDENCE_FILES)
         message = (
             f"未找到完整的 P1 27 校试点只读证据文件（当前检索目录：{evidence_root}）。\n"
-            f"缺失必需文件（共 {len(self.missing_files)}/{len(REQUIRED_PILOT_EVIDENCE_FILES)} 项）：\n"
+            f"缺失必需文件（共 {len(self.missing_files)} 项）：\n"
             f"{missing_lines}\n"
             f"可选补充文件（存在时自动读取）：\n"
             f"{optional_lines}\n"
@@ -557,6 +557,7 @@ def main(argv: list[str] | None = None) -> int:
             print("Optional pilot evidence files (1):")
             for rel in manifest["optional_files"]:
                 print(f"  - {rel}")
+            print(f"Legacy reference file: {manifest['legacy_reference_file']}")
         else:
             print(json.dumps(manifest, ensure_ascii=False, indent=2))
         return 0

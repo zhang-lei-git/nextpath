@@ -532,7 +532,12 @@ class EvidenceCalibrationOpsService:
         }
 
     async def fact_detail(self, fact_id: str) -> dict[str, Any] | None:
-        fact = await self.session.get(CalibratedAdmissionFact, fact_id)
+        try:
+            fact = await self.session.get(CalibratedAdmissionFact, fact_id)
+        except OperationalError as exc:
+            if "no such table" not in str(exc).lower():
+                raise
+            return None
         if fact is None:
             return None
 

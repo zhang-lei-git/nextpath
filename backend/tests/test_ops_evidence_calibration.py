@@ -546,7 +546,8 @@ def test_ops_evidence_calibration_grades_superseded_and_readonly_method_guards(m
                 == 401
             )
 
-            # B2: Non-admin roles MUST receive 403 on BOTH dedicated routes AND generic /api/data proxy.
+            # B2: Non-admin roles MUST receive 403 on BOTH dedicated routes AND generic /api/data proxy,
+            # and path-normalization / dot-segment / encoded-traversal bypasses MUST be rejected (400/403).
             fact_id_a = seeded_ids["官方校A:active"]
             for uname in ("qa-viewer", "qa-collector", "qa-reviewer"):
                 assert (
@@ -559,7 +560,62 @@ def test_ops_evidence_calibration_grades_superseded_and_readonly_method_guards(m
                 assert client.get(f"/api/evidence-calibration/facts/{fact_id_a}").status_code == 403
                 assert client.get("/api/data/ops/evidence-calibration/overview").status_code == 403
                 assert client.get(f"/api/data/ops/evidence-calibration/facts/{fact_id_a}").status_code == 403
-                assert client.get("/api/data//ops/evidence-calibration/overview").status_code == 403
+
+                for bypass_url in (
+                    "/api/data//ops/evidence-calibration/overview",
+                    "/api/data/ops//evidence-calibration/overview",
+                    "/api/data/ops/%2e%2e/ops/evidence-calibration/overview",
+                    f"/api/data/ops/%2e%2e/ops/evidence-calibration/facts/{fact_id_a}",
+                    "/api/data/ops/%252e%252e/ops/evidence-calibration/overview",
+                    "/api/data/ops/%2e/evidence-calibration/overview",
+                    "/api/data/ops/evidence-calibration%2Foverview",
+                    "/api/data/ops%5cevidence-calibration/overview",
+                    "/api/analysis/foo/%2e%2e/family-outcomes",
+                ):
+                    resp = client.get(bypass_url)
+                    assert resp.status_code in (400, 403), f"{uname} bypass not blocked for {bypass_url}: {resp.status_code}"
+
+            # Also verify raw ASGI literal `.` / `..` / backslash paths (as delivered by uvicorn after decoding)
+            # are strictly rejected with 400/403 even with a valid viewer session cookie.
+            viewer_cookie = f"{admin_module.SESSION_COOKIE}={admin_module.issue_session('qa-viewer')}".encode("ascii")
+
+            async def _raw_asgi_get(scope_path: str, raw_path: bytes | None = None) -> int:
+                status_holder = {"code": 0}
+                scope = {
+                    "type": "http",
+                    "asgi": {"version": "3.0"},
+                    "http_version": "1.1",
+                    "method": "GET",
+                    "scheme": "https",
+                    "path": scope_path,
+                    "raw_path": raw_path if raw_path is not None else scope_path.encode("latin-1"),
+                    "query_string": b"",
+                    "headers": [(b"host", b"testserver"), (b"cookie", viewer_cookie)],
+                    "client": ("127.0.0.1", 12345),
+                    "server": ("testserver", 443),
+                }
+
+                async def _receive():
+                    return {"type": "http.request", "body": b"", "more_body": False}
+
+                async def _send(message):
+                    if message["type"] == "http.response.start":
+                        status_holder["code"] = message["status"]
+
+                await admin_module.app(scope, _receive, _send)
+                return status_holder["code"]
+
+            for literal_path in (
+                "/api/data/ops/../ops/evidence-calibration/overview",
+                "/api/data/ops/foo/../evidence-calibration/overview",
+                "/api/data/ops/./evidence-calibration/overview",
+                "/api/data/ops/model-service/../evidence-calibration/overview",
+                f"/api/data/ops/foo/../evidence-calibration/facts/{fact_id_a}",
+                "/api/data/ops\\evidence-calibration/overview",
+                "/api/analysis/foo/../family-outcomes",
+            ):
+                code = asyncio.run(_raw_asgi_get(literal_path))
+                assert code in (400, 403), f"Raw ASGI literal bypass not blocked for {literal_path}: {code}"
 
             # Login as admin -> 200 on read endpoints, 405 on write methods.
             assert (
