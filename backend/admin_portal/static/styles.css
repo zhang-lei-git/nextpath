@@ -324,4 +324,19 @@ main select:focus, dialog select:focus { border-color:var(--control-hover); }
 .ec-row-promoted:hover { background:#e2f5ea !important; }
 .ec-row-downgraded { background:#fffaf0; }
 .ec-file-summary { font-size:12px; color:var(--teal-dark); margin-top:4px; }
+.ec-bookmarklet-card { margin-bottom:16px; border-color:#b8d7ce; background:linear-gradient(180deg,#f6fbf9 0%,#ffffff 100%); }
+.ec-bookmarklet-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+.ec-bookmarklet-head h3 { margin:0; font-size:17px; color:var(--teal-dark); }
+.ec-bookmarklet-head p { margin:4px 0 0; }
+.ec-bookmarklet-actions { flex-wrap:wrap; align-items:center; }
+.ec-bookmarklet-drag { text-decoration:none; cursor:grab; }
+.ec-bookmarklet-drag:active { cursor:grabbing; }
+.ec-bookmarklet-safety { margin:12px 0 0; border-radius:6px; }
+.ec-bookmarklet-details { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+.ec-bookmarklet-details summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--teal-dark); }
+.ec-bookmarklet-steps { margin:10px 0 12px; padding-left:20px; display:grid; gap:6px; color:var(--ink); font-size:13px; }
+.ec-bookmarklet-code-label { display:grid; gap:6px; font-size:12px; font-weight:600; color:var(--muted); }
+.ec-bookmarklet-code { width:100%; min-height:72px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; line-height:1.45; color:#324a4f; background:#f4f8f7; }
+.ec-bookmarklet-banner { padding:14px 16px; margin-bottom:14px; border:1px solid #96c8bb; border-radius:8px; background:#edf8f5; color:var(--teal-dark); }
+.ec-bookmarklet-banner strong { display:block; font-size:14px; margin-bottom:4px; }
 @media (max-width: 900px) { .ec-dist-strip, .ec-checks-grid, .ec-import-grid { grid-template-columns:1fr; } }

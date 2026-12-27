@@ -439,10 +439,199 @@
     { value: "wechat_mp", label: "微信公众号" },
     { value: "douyin", label: "抖音评论区" },
     { value: "weibo", label: "微博" },
+    { value: "web_public", label: "公开网页" },
     { value: "zhihu", label: "知乎" },
     { value: "baijiahao", label: "百家号" },
     { value: "platform_ai_assistant", label: "平台 AI 检索（需附原帖 URL）" },
   ];
+
+  const SOCIAL_PLATFORM_LABELS = Object.fromEntries(
+    SOCIAL_PLATFORM_OPTIONS.map((opt) => [opt.value, opt.label])
+  );
+
+  const BOOKMARKLET_MAX_TEXT_CHARS = 1500;
+  const BOOKMARKLET_MAX_URL_LENGTH = 14500;
+  const BOOKMARKLET_MAX_TITLE_CHARS = 160;
+  const BOOKMARKLET_MAX_RECEIVER_TEXT_CHARS = 20000;
+  const BOOKMARKLET_MAX_SOURCE_URL_CHARS = 1024;
+  const BOOKMARKLET_ALLOWED_PLATFORMS = new Set(SOCIAL_PLATFORM_OPTIONS.map((opt) => opt.value));
+
+  function resolveBookmarkletOpsBase(originInput) {
+    let raw = originInput;
+    if (!raw && typeof window !== "undefined" && window.location && window.location.origin) {
+      raw = window.location.origin;
+    }
+    const safe = safeHttpUrl(typeof raw === "string" ? raw : "");
+    if (!safe) return null;
+    try {
+      const parsed = new URL(safe);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+      return `${parsed.origin}/ops/`;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function inferPlatformFromHost(hostOrUrl) {
+    let host = "";
+    if (typeof hostOrUrl === "string") {
+      const trimmed = hostOrUrl.trim().toLowerCase();
+      if (/^https?:\/\//.test(trimmed)) {
+        try {
+          host = new URL(trimmed).hostname.toLowerCase();
+        } catch (_) {
+          host = "";
+        }
+      } else {
+        host = trimmed.replace(/:\d+$/, "");
+      }
+    }
+    if (!host) return "web_public";
+    const matchDomain = (domain) => host === domain || host.endsWith(`.${domain}`);
+    if (matchDomain("xiaohongshu.com") || matchDomain("xhslink.com")) return "xiaohongshu";
+    if (matchDomain("weixin.qq.com")) return "wechat_mp";
+    if (matchDomain("douyin.com") || matchDomain("iesdouyin.com")) return "douyin";
+    if (matchDomain("weibo.com") || matchDomain("weibo.cn")) return "weibo";
+    return "web_public";
+  }
+
+  function buildBookmarkletCode(originInput) {
+    const opsBase = resolveBookmarkletOpsBase(originInput);
+    if (!opsBase) return "";
+    const baseLiteral = JSON.stringify(opsBase);
+    const code =
+      "(function(){" +
+      "var base=" + baseLiteral + ";" +
+      "var maxChars=" + BOOKMARKLET_MAX_TEXT_CHARS + ";" +
+      "var maxUrl=" + BOOKMARKLET_MAX_URL_LENGTH + ";" +
+      "var maxTitle=" + BOOKMARKLET_MAX_TITLE_CHARS + ";" +
+      "function sl(s,n){if(n<=0)return '';var r=s.slice(0,n);var c=r.charCodeAt(r.length-1);if(c>=55296&&c<=56319)r=r.slice(0,-1);return r;}" +
+      "var u=sl(String(location.href||'')," + BOOKMARKLET_MAX_SOURCE_URL_CHARS + ");" +
+      "var h=String(location.hostname||'').toLowerCase();" +
+      "function md(d){return h===d||h.slice(-(d.length+1))==='.'+d;}" +
+      "var p=md('xiaohongshu.com')||md('xhslink.com')?'xiaohongshu'" +
+      ":md('weixin.qq.com')?'wechat_mp'" +
+      ":md('douyin.com')||md('iesdouyin.com')?'douyin'" +
+      ":md('weibo.com')||md('weibo.cn')?'weibo':'web_public';" +
+      "var title=sl(String(document.title||'').replace(/\\s+/g,' ').trim(),maxTitle);" +
+      "var sel='';" +
+      "try{sel=window.getSelection?String(window.getSelection()||'').trim():'';}catch(e){}" +
+      "var raw=sel;" +
+      "if(!raw){" +
+      "var root=document.querySelector('#js_content,.note-content,article,main,[role=\"main\"]');" +
+      "raw=root?String(root.innerText||root.textContent||'').trim():'';" +
+      "if(!raw&&document.body)raw=String(document.body.innerText||document.body.textContent||'');" +
+      "}" +
+      "raw=raw.replace(/\\r\\n?/g,'\\n').replace(/[ \\t\\f\\v]+/g,' ').replace(/\\n{3,}/g,'\\n\\n').trim();" +
+      "if(!raw&&title)raw=title;" +
+      "var trunc=false;" +
+      "if(raw.length>maxChars){raw=sl(raw,maxChars);trunc=true;}" +
+      "function mk(txt,tr){" +
+      "var q='import_url='+encodeURIComponent(u)+'&import_platform='+encodeURIComponent(p)+'&import_text='+encodeURIComponent(txt);" +
+      "if(title)q+='&import_title='+encodeURIComponent(title);" +
+      "if(tr)q+='&import_truncated=1';" +
+      "return base+'#evidence-calibration?'+q;" +
+      "}" +
+      "var target=mk(raw,trunc);" +
+      "if(target.length>maxUrl){" +
+      "trunc=true;" +
+      "var lo=0,hi=raw.length;" +
+      "while(lo<hi){var mid=(lo+hi+1)>>1;if(mk(sl(raw,mid),true).length<=maxUrl)lo=mid;else hi=mid-1;}" +
+      "raw=sl(raw,lo);" +
+      "target=mk(raw,true);" +
+      "}" +
+      "var win=window.open(target,'_blank');" +
+      "if(!win&&typeof alert==='function'){alert('浏览器拦截了新窗口，请允许当前站点弹出窗口后重试。');}" +
+      "})();";
+    return "javascript:" + code;
+  }
+
+  function parseBookmarkletImportParams(locInput) {
+    const loc = locInput || (typeof window !== "undefined" ? window.location : null);
+    if (!loc) return null;
+    const hash = typeof loc.hash === "string" ? loc.hash : "";
+    const search = typeof loc.search === "string" ? loc.search : "";
+    let queryString = "";
+    let fromEvidenceHash = false;
+
+    if (hash.startsWith("#evidence-calibration?")) {
+      queryString = hash.slice("#evidence-calibration?".length);
+      fromEvidenceHash = true;
+    } else if (search) {
+      const spCheck = new URLSearchParams(search);
+      if (spCheck.has("import_url") || spCheck.has("import_platform") || spCheck.has("import_text")) {
+        queryString = search.startsWith("?") ? search.slice(1) : search;
+      }
+    }
+
+    if (!queryString) return null;
+    const params = new URLSearchParams(queryString);
+    const hasAnyKey =
+      params.has("import_url") ||
+      params.has("import_platform") ||
+      params.has("import_text") ||
+      params.has("import_title");
+    if (!hasAnyKey) return null;
+
+    const rawUrl = (params.get("import_url") || "").trim();
+    const validatedUrl = safeHttpUrl(rawUrl);
+    const sourceUrl = validatedUrl ? validatedUrl.slice(0, BOOKMARKLET_MAX_SOURCE_URL_CHARS) : "";
+    const rejectedUnsafeUrl = Boolean(rawUrl && !validatedUrl);
+
+    const rawPlatform = (params.get("import_platform") || "").trim();
+    const platform = BOOKMARKLET_ALLOWED_PLATFORMS.has(rawPlatform)
+      ? rawPlatform
+      : sourceUrl
+        ? inferPlatformFromHost(sourceUrl)
+        : "web_public";
+
+    const rawTitle = (params.get("import_title") || "").trim().slice(0, BOOKMARKLET_MAX_TITLE_CHARS);
+    let rawText = String(params.get("import_text") || "");
+    let wasLengthCapped = false;
+    if (rawText.length > BOOKMARKLET_MAX_RECEIVER_TEXT_CHARS) {
+      rawText = rawText.slice(0, BOOKMARKLET_MAX_RECEIVER_TEXT_CHARS);
+      wasLengthCapped = true;
+    }
+    if (!rawText.trim() && rawTitle) {
+      rawText = rawTitle;
+    }
+
+    const truncParam = (params.get("import_truncated") || "").trim().toLowerCase();
+    const truncated = truncParam === "1" || truncParam === "true" || wasLengthCapped;
+
+    return {
+      hasImportParams: true,
+      fromEvidenceHash,
+      sourceUrl,
+      rejectedUnsafeUrl,
+      platform,
+      rawText,
+      title: rawTitle,
+      truncated,
+    };
+  }
+
+  function clearBookmarkletUrlParams(winObj) {
+    const targetWin = winObj || (typeof window !== "undefined" ? window : null);
+    if (!targetWin || !targetWin.history || typeof targetWin.history.replaceState !== "function") return;
+    try {
+      const loc = targetWin.location || {};
+      const pathname = loc.pathname || "/ops/";
+      let nextSearch = "";
+      if (loc.search) {
+        const sp = new URLSearchParams(loc.search);
+        for (const key of ["import_url", "import_platform", "import_text", "import_title", "import_truncated"]) {
+          sp.delete(key);
+        }
+        const qs = sp.toString();
+        nextSearch = qs ? `?${qs}` : "";
+      }
+      const nextHash = loc.hash && !loc.hash.startsWith("#evidence-calibration") ? loc.hash : "";
+      targetWin.history.replaceState(null, "", `${pathname}${nextSearch}${nextHash}`);
+    } catch (_) {
+      // Ignore replaceState failures in restricted environments.
+    }
+  }
 
   const SOCIAL_AUTHOR_OPTIONS = [
     { value: "parent_student", label: "家长 / 考生（一手）" },
@@ -1362,6 +1551,8 @@
           commitBtn.disabled = true;
           const resHost = root.querySelector("#ecSocialResultHost");
           if (resHost) resHost.replaceChildren();
+          const bannerHost = root.querySelector("#ecBookmarkletPrefillBanner");
+          if (bannerHost) bannerHost.replaceChildren();
         },
       },
       "清空"
@@ -1369,9 +1560,12 @@
 
     const statusLine = el("p", { id: "ecSocialStatus", className: "muted", role: "status" });
 
+    const bookmarkletCard = buildBookmarkletInstallCard();
+    const prefillBannerHost = el("div", { id: "ecBookmarkletPrefillBanner", "aria-live": "polite" });
+
     const formPanel = el(
       "section",
-      { className: "panel form-panel" },
+      { id: "ecSocialImportFormPanel", className: "panel form-panel" },
       el("h3", null, "批量社媒线索结构化抽提与自动重算"),
       el(
         "p",
@@ -1409,7 +1603,255 @@
     );
 
     const resultHost = el("div", { id: "ecSocialResultHost", "aria-live": "polite" });
-    return el("div", { id: "ecSocialImportPane", hidden: true }, formPanel, resultHost);
+    return el(
+      "div",
+      { id: "ecSocialImportPane", hidden: true },
+      bookmarkletCard,
+      prefillBannerHost,
+      formPanel,
+      resultHost
+    );
+  }
+
+  function buildBookmarkletInstallCard() {
+    const opsBase = resolveBookmarkletOpsBase() || "/ops/";
+    const bookmarkletHref = buildBookmarkletCode();
+
+    const dragLink = el(
+      "a",
+      {
+        id: "ecBookmarkletLink",
+        className: "button ec-bookmarklet-drag",
+        href: bookmarkletHref || "#evidence-calibration",
+        draggable: "true",
+        title: "将此按钮直接拖到浏览器书签栏",
+        onClick: (event) => {
+          event.preventDefault();
+          notice("请将「推送到 NextPath」按钮直接拖到浏览器书签栏，或点击右侧「复制书签代码」手动新建书签");
+        },
+      },
+      "推送到 NextPath"
+    );
+
+    const codeArea = el("textarea", {
+      id: "ecBookmarkletCodeText",
+      className: "ec-bookmarklet-code",
+      rows: "3",
+      readonly: "readonly",
+      "aria-label": "书签工具代码",
+    });
+    codeArea.value = bookmarkletHref;
+
+    const copyBtn = el(
+      "button",
+      {
+        type: "button",
+        id: "ecBookmarkletCopyBtn",
+        className: "button secondary",
+        onClick: async () => {
+          const code = codeArea.value;
+          if (!code) {
+            notice("当前站点地址无效，无法生成书签代码", true);
+            return;
+          }
+          try {
+            if (typeof navigator !== "undefined" && navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+              await navigator.clipboard.writeText(code);
+              notice("已复制书签代码：请在浏览器新建书签并将代码粘贴到「网址/URL」栏");
+              return;
+            }
+          } catch (_) {
+            // Fall back to textarea selection copy below.
+          }
+          try {
+            codeArea.focus();
+            codeArea.select();
+            const ok = typeof document.execCommand === "function" && document.execCommand("copy");
+            notice(
+              ok
+                ? "已复制书签代码：请在浏览器新建书签并将代码粘贴到「网址/URL」栏"
+                : "请展开下方代码框全选复制，并粘贴到新建书签的「网址/URL」栏"
+            );
+          } catch (_) {
+            notice("请展开下方代码框全选复制，并粘贴到新建书签的「网址/URL」栏");
+          }
+        },
+      },
+      "复制书签代码"
+    );
+
+    const stepsList = el(
+      "ol",
+      { className: "ec-bookmarklet-steps" },
+      el("li", null, "在桌面浏览器显示书签栏（macOS: Cmd+Shift+B / Windows: Ctrl+Shift+B），将上方「推送到 NextPath」按钮拖入书签栏；或点击「复制书签代码」手动新建书签并粘贴为网址。"),
+      el("li", null, "在小红书、微信公众号文章、抖音网页版、微博或任意公开网页看到真实晒单时，可用鼠标选中关键文字（不选则自动截取页面正文前 1500 字），点击书签。"),
+      el("li", null, "浏览器将自动打开当前运营台并预填平台、原帖链接与原始文本；如未登录会先走正常管理员登录流程，登录后继续预填。")
+    );
+
+    const details = el(
+      "details",
+      { className: "ec-bookmarklet-details" },
+      el("summary", null, "查看安装步骤与书签代码（动态指向 ", opsBase, "）"),
+      stepsList,
+      el("label", { className: "ec-bookmarklet-code-label" }, "手动新建书签用代码（只读）", codeArea)
+    );
+
+    return el(
+      "section",
+      { id: "ecBookmarkletCard", className: "panel ec-bookmarklet-card" },
+      el(
+        "div",
+        { className: "ec-bookmarklet-head" },
+        el(
+          "div",
+          null,
+          el("h3", null, "1 秒采集书签（Bookmarklet）"),
+          el(
+            "p",
+            { className: "muted" },
+            "刷小红书、公众号、抖音、微博时点一下书签，1 秒自动抓取原帖 URL、识别平台并带入下方预览表单，无需整理 CSV。"
+          )
+        ),
+        el("div", { className: "actions ec-bookmarklet-actions" }, dragLink, copyBtn)
+      ),
+      el(
+        "p",
+        { className: "selection-note ec-bookmarklet-safety" },
+        "安全阀说明：书签仅在浏览器端预填表单，绝不绕过管理员登录鉴权与 CSRF 防护，也不会自动写库；最终仍需人工点击「试跑抽提预览」与「确认入库并自动重算」。"
+      ),
+      details
+    );
+  }
+
+  function renderBookmarkletPrefillBanner(host, payload) {
+    if (!host) return;
+    const platformLabel = SOCIAL_PLATFORM_LABELS[payload.platform] || payload.platform;
+    const detailParts = [`识别平台：${platformLabel}`];
+    if (payload.title) detailParts.push(`来源标题：${payload.title}`);
+    if (payload.sourceUrl) detailParts.push("已带入原帖链接");
+    detailParts.push(`共 ${payload.rawText.length} 字`);
+
+    const banner = el(
+      "div",
+      { className: "ec-bookmarklet-banner", role: "status" },
+      el("strong", null, "已通过 1 秒采集书签自动预填下方表单（未入库，请先试跑抽提预览）"),
+      el("div", { className: "ec-subnote" }, detailParts.join(" · ")),
+      payload.truncated
+        ? el(
+            "div",
+            { className: "ec-subnote ec-danger-text" },
+            `提示：原文超过 URL 安全长度上限，已自动截断至前 ${payload.rawText.length} 字；如需补充其余内容，请直接在下方文本框编辑。`
+          )
+        : null,
+      payload.rejectedUnsafeUrl
+        ? el(
+            "div",
+            { className: "ec-subnote ec-danger-text" },
+            "提示：已拦截并忽略非 http/https 协议的异常来源链接。"
+          )
+        : null
+    );
+    host.replaceChildren(banner);
+  }
+
+  function activateEvidenceCalibrationView() {
+    const navButtons = document.querySelectorAll(".nav-item");
+    for (const item of navButtons) {
+      const isEc = item.dataset && item.dataset.view === "evidenceCalibration";
+      if (item.classList && typeof item.classList.toggle === "function") {
+        item.classList.toggle("active", isEc);
+      }
+    }
+    const views = document.querySelectorAll(".view");
+    for (const view of views) {
+      const isEc = view.id === "evidenceCalibration";
+      if (view.classList && typeof view.classList.toggle === "function") {
+        view.classList.toggle("active", isEc);
+      }
+    }
+    const pageTitle = document.querySelector("#pageTitle");
+    if (pageTitle) pageTitle.textContent = "证据与校准";
+  }
+
+  function applyBookmarkletImportToPane(root, payload) {
+    ensureShell(root);
+    switchEcSubTab(root, "social-import");
+
+    socialImportState.platform = payload.platform;
+    socialImportState.sourceUrl = payload.sourceUrl;
+    socialImportState.rawText = payload.rawText;
+    socialImportState.splitMode = "single";
+    socialImportState.lastPayload = null;
+    socialImportState.lastPreview = null;
+    socialImportState.lastCommit = null;
+
+    const platformSelect = root.querySelector("#ecSocialPlatform");
+    const splitSelect = root.querySelector("#ecSocialSplitMode");
+    const urlInput = root.querySelector("#ecSocialSourceUrl");
+    const textArea = root.querySelector("#ecSocialRawText");
+    const commitBtn = root.querySelector("#ecSocialCommitBtn");
+    const statusLine = root.querySelector("#ecSocialStatus");
+    const resultHost = root.querySelector("#ecSocialResultHost");
+    const bannerHost = root.querySelector("#ecBookmarkletPrefillBanner");
+    const formPanel = root.querySelector("#ecSocialImportFormPanel");
+
+    if (platformSelect) platformSelect.value = payload.platform;
+    if (splitSelect) splitSelect.value = "single";
+    if (urlInput) urlInput.value = payload.sourceUrl;
+    if (textArea) textArea.value = payload.rawText;
+    if (commitBtn) commitBtn.disabled = true;
+    if (resultHost) resultHost.replaceChildren();
+    renderBookmarkletPrefillBanner(bannerHost, payload);
+
+    const platformLabel = SOCIAL_PLATFORM_LABELS[payload.platform] || payload.platform;
+    if (statusLine) {
+      statusLine.textContent =
+        `已从书签预填「${platformLabel}」线索（${payload.rawText.length} 字，尚未试跑且未入库）。` +
+        (payload.truncated ? "原文超长已安全截断。" : "") +
+        "请核对后点击「试跑抽提预览」。";
+    }
+    if (typeof notice === "function") {
+      notice(
+        payload.truncated
+          ? `已从书签预填「${platformLabel}」线索（原文超长已安全截断，未自动入库）`
+          : `已从书签预填「${platformLabel}」线索（未自动入库，请先点击试跑预览）`
+      );
+    }
+    if (formPanel && typeof formPanel.scrollIntoView === "function") {
+      formPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function hasPendingEvidenceBookmarkletImport(locInput) {
+    return Boolean(parseBookmarkletImportParams(locInput));
+  }
+
+  function consumeEvidenceBookmarkletImport(options) {
+    const opts = options || {};
+    const payload = parseBookmarkletImportParams(opts.location);
+    if (!payload) return null;
+
+    // Immediately strip URL parameters so refresh/back cannot replay or leak text.
+    clearBookmarkletUrlParams(opts.window);
+
+    const role = opts.role !== undefined
+      ? opts.role
+      : typeof state !== "undefined"
+        ? state.operatorRole
+        : "";
+    if (role !== "admin") {
+      if (typeof notice === "function") {
+        notice("当前账号无「证据与校准」管理权限，无法导入书签线索", true);
+      }
+      return { applied: false, reason: "forbidden", payload };
+    }
+
+    const root = opts.root || document.querySelector("#evidenceCalibrationWorkspace");
+    if (!root) return { applied: false, reason: "missing_workspace", payload };
+
+    activateEvidenceCalibrationView();
+    applyBookmarkletImportToPane(root, payload);
+    return { applied: true, payload };
   }
 
   function invalidateSocialPreview(root) {
@@ -2881,7 +3323,28 @@
     }
   }
 
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+    window.addEventListener("hashchange", () => {
+      if (hasPendingEvidenceBookmarkletImport() && typeof state !== "undefined" && state.operatorRole) {
+        consumeEvidenceBookmarkletImport({ role: state.operatorRole });
+      }
+    });
+  }
+
   window.loadEvidenceCalibration = loadEvidenceCalibration;
   window.loadGapRadar = loadGapRadar;
+  window.hasPendingEvidenceBookmarkletImport = hasPendingEvidenceBookmarkletImport;
+  window.consumeEvidenceBookmarkletImport = consumeEvidenceBookmarkletImport;
   window.__ecParseSocialUploadText = parseSocialUploadText;
+  window.__ecBookmarklet = {
+    MAX_TEXT_CHARS: BOOKMARKLET_MAX_TEXT_CHARS,
+    MAX_URL_LENGTH: BOOKMARKLET_MAX_URL_LENGTH,
+    MAX_TITLE_CHARS: BOOKMARKLET_MAX_TITLE_CHARS,
+    resolveOpsBase: resolveBookmarkletOpsBase,
+    inferPlatformFromHost,
+    buildBookmarkletCode,
+    parseImportParams: parseBookmarkletImportParams,
+    clearUrlParams: clearBookmarkletUrlParams,
+    consumeImport: consumeEvidenceBookmarkletImport,
+  };
 })();
