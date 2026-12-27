@@ -1,29 +1,29 @@
 const GRADE_META = {
   A_official: {
     grade: 'A_official',
-    label: '官方发布',
-    shortLabel: 'A · 官方发布',
+    label: '官方公布',
+    scoreTag: '官方公布',
     tone: 'official',
     mode: 'exact'
   },
   B_high: {
     grade: 'B_high',
-    label: '多源交叉验证',
-    shortLabel: 'B · 多源交叉验证',
+    label: '多方核对',
+    scoreTag: '近年参考',
     tone: 'high',
     mode: 'narrow_interval'
   },
   C_medium: {
     grade: 'C_medium',
-    label: '参考区间（存在波动）',
-    shortLabel: 'C · 参考区间（存在波动）',
+    label: '区间参考',
+    scoreTag: '参考范围',
     tone: 'medium',
     mode: 'interval_only'
   },
   D_low_lead: {
     grade: 'D_low_lead',
-    label: '线索待验证',
-    shortLabel: 'D · 线索待验证',
+    label: '暂缺公开参考',
+    scoreTag: '',
     tone: 'low',
     mode: 'hidden_unverified'
   }
@@ -31,13 +31,13 @@ const GRADE_META = {
 
 const UNCALIBRATED_META = {
   grade: null,
-  label: '暂无已校准事实',
-  shortLabel: '暂无已校准事实',
+  label: '历史资料参考',
+  scoreTag: '',
   tone: 'uncalibrated',
   mode: 'uncalibrated'
 }
 
-const D_GRADE_EXCLUSION_NOTICE = '有效独立样本不足，暂未纳入录取匹配计算，请勿据此安排保底志愿'
+const D_GRADE_EXCLUSION_NOTICE = '暂缺近年公开分数参考'
 
 const PROHIBITED_PROMISE_TERMS = [
   '稳录',
@@ -53,6 +53,35 @@ const PROHIBITED_PROMISE_TERMS = [
   '铁定录取'
 ]
 
+const PARENT_PROHIBITED_JARGON_TERMS = [
+  'A_official',
+  'B_high',
+  'C_medium',
+  'D_low_lead',
+  'A ·',
+  'B ·',
+  'C ·',
+  'D ·',
+  '校准区间',
+  '真实校准区间',
+  '已校准事实',
+  '校准参考位次',
+  '防呆',
+  '保底护栏',
+  '护栏提醒',
+  '保底锚点',
+  '多源交叉验证',
+  '多源收敛区间',
+  'N_eff',
+  '有效独立样本',
+  '独立平台',
+  '线索待验证',
+  '待验证线索',
+  '高确定性保底门槛',
+  '严防滑档',
+  '已拦截'
+]
+
 function gradeMeta(grade) {
   return (grade && GRADE_META[grade]) || UNCALIBRATED_META
 }
@@ -63,20 +92,39 @@ function formatNum(value) {
   return String(num)
 }
 
+function findParentJargonTerms(text) {
+  if (typeof text !== 'string' || !text) return []
+  return PARENT_PROHIBITED_JARGON_TERMS.filter(term => text.includes(term))
+}
+
+function stripScoreSuffix(scoreText) {
+  if (typeof scoreText !== 'string') return ''
+  return scoreText.replace(/（[^）]*）/g, '').trim()
+}
+
+function sanitizeLabel(grade, rawLabel) {
+  const meta = gradeMeta(grade)
+  if (rawLabel && findParentJargonTerms(rawLabel).length === 0 && !['参考区间（存在波动）', '官方发布'].includes(rawLabel)) {
+    return rawLabel
+  }
+  return meta.label
+}
+
 function normalizeCaliberTags(source, fallback = {}) {
   const raw = source?.caliber_tags || source
-  const meta = gradeMeta(raw?.confidence_grade || source?.confidence_grade || fallback.confidence_grade)
+  const grade = raw?.confidence_grade ?? source?.confidence_grade ?? fallback.confidence_grade ?? null
+  const meta = gradeMeta(grade)
   const yearVal = raw?.reference_year ?? source?.reference_year ?? fallback.reference_year ?? null
-  const yearLabel = raw?.year_label || (yearVal ? `${yearVal}年` : '年份待核实')
+  const yearLabel = yearVal ? `${yearVal}年` : '近年'
   const rawType = raw?.admission_type || source?.admission_type || fallback.admission_type || ''
-  const admissionType = (!rawType || rawType === '未知') ? '路径待核实' : rawType === '统招参考' ? '统招' : rawType
+  const admissionType = (!rawType || ['未知', '路径待核实', '历史参考', '历史录取参考'].includes(rawType))
+    ? '录取参考'
+    : rawType === '统招参考' ? '统招' : rawType
   const fullMarkVal = raw?.score_full_mark ?? source?.score_full_mark ?? fallback.score_full_mark ?? null
-  const fullMarkLabel = raw?.full_mark_label || (Number.isFinite(Number(fullMarkVal)) && Number(fullMarkVal) > 0
-    ? `${formatNum(fullMarkVal)}分制` : '满分制待核实')
-  const confidenceLabel = raw?.confidence_label || source?.confidence_label || meta.label
-  const tags = Array.isArray(raw?.tags) && raw.tags.length === 4
-    ? raw.tags
-    : [yearLabel, admissionType, fullMarkLabel, confidenceLabel]
+  const fullMarkLabel = (Number.isFinite(Number(fullMarkVal)) && Number(fullMarkVal) > 0)
+    ? `${formatNum(fullMarkVal)}分制`
+    : (raw?.full_mark_label && !raw.full_mark_label.includes('待核实') ? raw.full_mark_label : '满分待确认')
+  const confidenceLabel = sanitizeLabel(grade, raw?.confidence_label || source?.confidence_label)
   return {
     reference_year: yearVal,
     year_label: yearLabel,
@@ -85,18 +133,18 @@ function normalizeCaliberTags(source, fallback = {}) {
     full_mark_label: fullMarkLabel,
     confidence_grade: meta.grade,
     confidence_label: confidenceLabel,
-    tags
+    tags: [yearLabel, admissionType, fullMarkLabel, confidenceLabel]
   }
 }
 
-function formatIntervalScore(interval, suffix = '') {
+function formatIntervalScore(interval) {
   if (!Array.isArray(interval) || interval.length !== 2) return ''
   const low = Number(interval[0])
   const high = Number(interval[1])
   if (!Number.isFinite(low) || !Number.isFinite(high)) return ''
   const lo = Math.min(low, high)
   const hi = Math.max(low, high)
-  return `${formatNum(lo)}–${formatNum(hi)} 分${suffix}`
+  return `${formatNum(lo)}–${formatNum(hi)} 分`
 }
 
 function formatRankRange(range, { intervalOnly = false } = {}) {
@@ -112,6 +160,49 @@ function formatRankRange(range, { intervalOnly = false } = {}) {
   return `第 ${lo.toLocaleString()}–${hi.toLocaleString()} 名`
 }
 
+function buildDataNoteLine({ grade, mode, hideScoreLine, caliberTags, publisher, rawSummary }) {
+  if (rawSummary && findParentJargonTerms(rawSummary).length === 0 && !rawSummary.includes('单点精确线')) {
+    return rawSummary
+  }
+  if (hideScoreLine || grade === 'D_low_lead' || mode === 'hidden_unverified') {
+    return `${D_GRADE_EXCLUSION_NOTICE}，建议以学校招办当年公布为准。`
+  }
+  const headParts = [
+    `${caliberTags.year_label}${caliberTags.admission_type}`,
+    caliberTags.full_mark_label && !caliberTags.full_mark_label.includes('待确认') ? caliberTags.full_mark_label : ''
+  ].filter(Boolean).join(' · ')
+  if (grade === 'A_official' || mode === 'exact') {
+    const pub = publisher || '教育考试院或学校官方'
+    return `${headParts} · 数据来自${pub}公布，仅供志愿参考，以当年招生政策为准。`
+  }
+  if (grade === 'B_high' || mode === 'narrow_interval') {
+    return `${headParts} · 数据来自多方公开信息整理，可供参考，建议以学校招办公布为准。`
+  }
+  if (grade === 'C_medium' || mode === 'interval_only') {
+    return `${headParts} · 数据来自多方整理，存在一定波动，建议以学校招办公布为准。`
+  }
+  return `${headParts} · 依据往年公开资料整理，正式填报建议以学校招办当年公布为准。`
+}
+
+function sanitizeSafetyTip(rawWarning, { grade, safetyAnchorEligible }) {
+  if (safetyAnchorEligible) return ''
+  if (!rawWarning) return ''
+  if (findParentJargonTerms(rawWarning).length === 0) return rawWarning
+  if (grade === 'C_medium') {
+    return '该校近年分数参考存在一定波动，正式填报建议再多备一所历史位次更稳的学校。'
+  }
+  return '该校近年公开分数参考较少，正式填报建议再多备一所历史位次更稳的学校。'
+}
+
+function formatCompactReference(source, fallback = {}) {
+  if (!source) return ''
+  const view = source.caliberTags && 'compactReferenceText' in source
+    ? source
+    : buildConfidenceView(source, fallback)
+  if (!view) return ''
+  return view.compactReferenceText || ''
+}
+
 function buildConfidenceView(source, fallback = {}) {
   if (!source) {
     return null
@@ -120,7 +211,10 @@ function buildConfidenceView(source, fallback = {}) {
   const grade = calibratedFact.confidence_grade ?? source.confidence_grade ?? null
   const meta = gradeMeta(grade)
   const mode = calibratedFact.display_value_mode || source.display_value_mode || meta.mode
-  const caliberTags = normalizeCaliberTags(calibratedFact.caliber_tags || source.caliber_tags || calibratedFact, fallback)
+  const caliberTags = normalizeCaliberTags(
+    calibratedFact.caliber_tags || source.caliber_tags || calibratedFact,
+    { ...fallback, confidence_grade: grade, confidence_label: calibratedFact.confidence_label || source.confidence_label }
+  )
   const hideScoreLine = grade === 'D_low_lead' || mode === 'hidden_unverified' || calibratedFact.ranking_excluded === true
 
   let displayScoreText = ''
@@ -128,14 +222,14 @@ function buildConfidenceView(source, fallback = {}) {
   if (!hideScoreLine) {
     if (grade === 'C_medium' || mode === 'interval_only') {
       // C-grade MUST show interval only, never a single-point exact cutoff.
-      displayScoreText = formatIntervalScore(calibratedFact.display_interval, '（区间参考）')
-        || (typeof calibratedFact.display_score_text === 'string' && calibratedFact.display_score_text.includes('–')
-          ? calibratedFact.display_score_text : '')
+      const cleanRaw = stripScoreSuffix(calibratedFact.display_score_text)
+      displayScoreText = formatIntervalScore(calibratedFact.display_interval)
+        || (cleanRaw.includes('–') ? cleanRaw : '')
     } else if (grade === 'B_high' || mode === 'narrow_interval') {
-      displayScoreText = calibratedFact.display_score_text
+      displayScoreText = stripScoreSuffix(calibratedFact.display_score_text)
         || formatIntervalScore(calibratedFact.display_interval)
     } else if (grade === 'A_official' || mode === 'exact') {
-      displayScoreText = calibratedFact.display_score_text
+      displayScoreText = stripScoreSuffix(calibratedFact.display_score_text)
         || (Number.isFinite(Number(calibratedFact.display_point_estimate))
           ? `${formatNum(calibratedFact.display_point_estimate)} 分`
           : formatIntervalScore(calibratedFact.display_interval))
@@ -150,42 +244,54 @@ function buildConfidenceView(source, fallback = {}) {
   }
 
   const disclosure = calibratedFact.evidence_disclosure || source.evidence_disclosure || {}
-  const disclosureSummary = disclosure.summary || (
-    hideScoreLine
-      ? `${D_GRADE_EXCLUSION_NOTICE}。`
-      : grade === 'C_medium'
-        ? '参考区间（存在波动）：仅展示区间、不提供单点精确线，请以学校招办核实为准。'
-        : grade === 'B_high'
-          ? '多源交叉验证收敛窄区间，可供参考。'
-          : grade === 'A_official'
-            ? '官方发布，允许展示精确分数与官方位次参考。'
-            : '暂无已校准事实记录，当前仅基于历史公开资料参考，请以学校招办当年公告为准。'
-  )
+  const dataNoteLine = buildDataNoteLine({
+    grade,
+    mode,
+    hideScoreLine,
+    caliberTags,
+    publisher: disclosure.publisher || '',
+    rawSummary: disclosure.summary || ''
+  })
 
   const safetyAnchorEligible = Boolean(
     (calibratedFact.safety_anchor_eligible ?? source.safety_anchor_eligible) === true
     && !hideScoreLine
     && (grade === 'A_official' || grade === 'B_high')
   )
-  const safetyGuardrailWarning = calibratedFact.safety_guardrail_warning
-    || source.safety_guardrail_warning
-    || (safetyAnchorEligible ? '' : '')
+  const rawWarning = calibratedFact.safety_guardrail_warning || source.safety_guardrail_warning || ''
+  const softSafetyHint = sanitizeSafetyTip(rawWarning, { grade, safetyAnchorEligible })
+
+  let compactReferenceText = ''
+  if (hideScoreLine) {
+    compactReferenceText = D_GRADE_EXCLUSION_NOTICE
+  } else if (displayScoreText) {
+    const cleanType = caliberTags.admission_type && caliberTags.admission_type !== '录取参考'
+      ? caliberTags.admission_type
+      : ''
+    const prefix = caliberTags.reference_year
+      ? `${caliberTags.reference_year}${cleanType || '年'}`
+      : '近年'
+    compactReferenceText = `${prefix} 参考 ${displayScoreText}`
+  }
 
   return {
     calibrated: Boolean(calibratedFact.calibrated ?? Boolean(grade)),
     grade,
-    label: calibratedFact.confidence_label || source.confidence_label || meta.label,
-    shortLabel: meta.shortLabel,
+    label: sanitizeLabel(grade, calibratedFact.confidence_label || source.confidence_label),
+    scoreTag: meta.scoreTag,
     tone: meta.tone,
     mode,
     hideScoreLine,
     displayScoreText,
     displayRankText,
+    compactReferenceText,
     caliberTags,
     tags: caliberTags.tags,
     safetyAnchorEligible,
-    safetyGuardrailWarning,
-    disclosureSummary,
+    safetyGuardrailWarning: softSafetyHint,
+    softSafetyHint,
+    dataNoteLine,
+    disclosureSummary: dataNoteLine,
     rankingExcluded: hideScoreLine,
     independentPlatformCount: disclosure.independent_platform_count ?? null,
     effectiveIndependentSamples: disclosure.effective_independent_samples ?? null,
@@ -200,7 +306,9 @@ function collectSafetyGuardrailWarnings(forecast) {
     forecast.reasonable_projection?.safety_guardrail_warning,
     forecast.current_snapshot?.safety_guardrail_warning,
     forecast.target_comparison?.safety_guardrail_warning
-  ].filter(Boolean)
+  ]
+    .map(raw => sanitizeSafetyTip(raw, { grade: null, safetyAnchorEligible: false }))
+    .filter(Boolean)
   return [...new Set(items)]
 }
 
@@ -214,9 +322,13 @@ module.exports = {
   UNCALIBRATED_META,
   D_GRADE_EXCLUSION_NOTICE,
   PROHIBITED_PROMISE_TERMS,
+  PARENT_PROHIBITED_JARGON_TERMS,
   gradeMeta,
   normalizeCaliberTags,
+  formatCompactReference,
+  sanitizeSafetyTip,
   buildConfidenceView,
   collectSafetyGuardrailWarnings,
-  findProhibitedPromiseTerms
+  findProhibitedPromiseTerms,
+  findParentJargonTerms
 }

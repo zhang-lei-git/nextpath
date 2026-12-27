@@ -27,11 +27,16 @@ from app.services.evidence_calibration import (
     EvidenceCalibrationRepository,
     EvidenceTier,
     MetricType,
+    PARENT_D_GRADE_NOTICE,
+    PARENT_PROHIBITED_JARGON_TERMS,
+    PARENT_UNCALIBRATED_LABEL,
     PROHIBITED_PROMISE_TERMS,
     UNCALIBRATED_CONFIDENCE_LABEL,
     build_school_guardrail,
+    find_parent_jargon_terms,
     find_prohibited_promise_terms,
     resolve_full_mark_for_year,
+    scan_parent_visible_payload_for_jargon,
     scan_payload_for_prohibited_terms,
 )
 from app.services.published_reference_data import (
@@ -475,6 +480,49 @@ def test_abcd_guardrail_display_rules_and_four_element_caliber_tags() -> None:
     )
     assert view_uncal_2026.caliber_tags.tags == ["2026年", "统招", "640分制", UNCALIBRATED_CONFIDENCE_LABEL]
 
+    # P2-1: Parent audience produces plain, calm copy with zero internal jargon while preserving all guardrails
+    parent_views = [
+        build_school_guardrail(row_a, school_name="官方A高中", audience="parent"),
+        build_school_guardrail(row_b, school_name="多源B高中", audience="parent"),
+        build_school_guardrail(row_c, school_name="波动C高中", context="safe_tier", audience="parent"),
+        build_school_guardrail(row_c_eq, school_name="单点退化C高中", audience="parent"),
+        build_school_guardrail(row_d, school_name="线索D高中", context="safe_tier", audience="parent"),
+        build_school_guardrail(
+            None,
+            school_name="未校准2025高中",
+            region="西安",
+            fallback_year=2025,
+            fallback_admission_type="统招",
+            fallback_full_mark=640.0,
+            context="target",
+            audience="parent",
+        ),
+    ]
+    p_a, p_b, p_c, p_c_eq, p_d, p_uncal = parent_views
+    assert p_a.confidence_label == "官方公布"
+    assert p_a.display_score_text == "610.5 分"
+    assert p_a.safety_anchor_eligible is True
+    assert p_a.safety_guardrail_warning is None
+    assert p_b.confidence_label == "多方核对"
+    assert p_b.display_score_text == "581–583 分"
+    assert p_b.safety_anchor_eligible is True
+    assert p_c.confidence_label == "区间参考"
+    assert p_c.display_point_estimate is None
+    assert p_c.display_score_text == "656–664 分"
+    assert p_c.safety_anchor_eligible is False
+    assert p_c.safety_guardrail_warning and "多备一所" in p_c.safety_guardrail_warning
+    assert p_c_eq.display_point_estimate is None
+    assert p_c_eq.display_interval is not None and p_c_eq.display_interval[0] < p_c_eq.display_interval[1]
+    assert p_c_eq.display_rank_text is None
+    assert p_d.confidence_label == "暂缺公开参考"
+    assert p_d.display_score_text is None
+    assert p_d.ranking_excluded is True
+    assert p_d.safety_anchor_eligible is False
+    assert PARENT_D_GRADE_NOTICE in p_d.evidence_disclosure.summary
+    assert p_uncal.caliber_tags.tags == ["2025年", "统招", "820分制", PARENT_UNCALIBRATED_LABEL]
+    for pv in parent_views:
+        assert scan_parent_visible_payload_for_jargon(pv.model_dump(mode="json")) == []
+
 
 @pytest.mark.asyncio
 async def test_resolver_prefers_active_over_superseded_in_isolated_sqlite(tmp_path) -> None:
@@ -689,12 +737,12 @@ def test_end_to_end_recommendations_reports_and_school_endpoints_guardrails(monk
     with TestClient(app) as client:
         asyncio.run(_seed_calibrated_facts())
 
-        # 1. School detail endpoints for A/B/C/D and uncalibrated school
+        # 1. School detail endpoints for A/B/C/D and uncalibrated school (parent-facing plain copy)
         resp_a = client.get(f"/api/v1/data/consumer/schools/{school_a}", params={"region": "西安", "reference_year": 2027})
         assert resp_a.status_code == 200, resp_a.text
         data_a = resp_a.json()
         assert data_a["confidence_grade"] == "A_official"
-        assert data_a["confidence_label"] == "官方发布"
+        assert data_a["confidence_label"] == "官方公布"
         assert data_a["display_value_mode"] == "exact"
         assert data_a["safety_anchor_eligible"] is True
         assert data_a["safety_guardrail_warning"] is None
@@ -705,7 +753,7 @@ def test_end_to_end_recommendations_reports_and_school_endpoints_guardrails(monk
         assert resp_b.status_code == 200
         data_b = resp_b.json()
         assert data_b["confidence_grade"] == "B_high"
-        assert data_b["confidence_label"] == "多源交叉验证"
+        assert data_b["confidence_label"] == "多方核对"
         assert data_b["display_value_mode"] == "narrow_interval"
         assert data_b["calibrated_fact"]["display_point_estimate"] is None
         assert data_b["calibrated_fact"]["display_interval"] == [544.0, 546.5]
@@ -716,24 +764,24 @@ def test_end_to_end_recommendations_reports_and_school_endpoints_guardrails(monk
         assert resp_c.status_code == 200
         data_c = resp_c.json()
         assert data_c["confidence_grade"] == "C_medium"
-        assert data_c["confidence_label"] == "参考区间（存在波动）"
+        assert data_c["confidence_label"] == "区间参考"
         assert data_c["display_value_mode"] == "interval_only"
         assert data_c["calibrated_fact"]["display_point_estimate"] is None
         assert data_c["calibrated_fact"]["display_interval"] == [501.0, 509.0]
         assert data_c["safety_anchor_eligible"] is False
-        assert data_c["safety_guardrail_warning"] and "严防滑档" in data_c["safety_guardrail_warning"]
+        assert data_c["safety_guardrail_warning"] and "多备一所" in data_c["safety_guardrail_warning"]
 
         resp_d = client.get(f"/api/v1/data/consumer/schools/{school_d_match}", params={"region": "西安", "reference_year": 2027})
         assert resp_d.status_code == 200
         data_d = resp_d.json()
         assert data_d["confidence_grade"] == "D_low_lead"
-        assert data_d["confidence_label"] == "线索待验证"
+        assert data_d["confidence_label"] == "暂缺公开参考"
         assert data_d["display_value_mode"] == "hidden_unverified"
         assert data_d["school_rank_range"] is None
         assert data_d["calibrated_fact"]["display_score_text"] is None
         assert data_d["calibrated_fact"]["display_point_estimate"] is None
         assert data_d["calibrated_fact"]["display_interval"] is None
-        assert D_GRADE_EXCLUSION_NOTICE in data_d["evidence_disclosure"]["summary"]
+        assert PARENT_D_GRADE_NOTICE in data_d["evidence_disclosure"]["summary"]
         assert data_d["safety_anchor_eligible"] is False
         assert data_d["safety_guardrail_warning"]
         # N5: D-grade school detail must not leak cutoff line facts
@@ -743,10 +791,10 @@ def test_end_to_end_recommendations_reports_and_school_endpoints_guardrails(monk
         assert resp_uncal.status_code == 200
         data_uncal = resp_uncal.json()
         assert data_uncal["confidence_grade"] is None
-        assert data_uncal["confidence_label"] == UNCALIBRATED_CONFIDENCE_LABEL
+        assert data_uncal["confidence_label"] == PARENT_UNCALIBRATED_LABEL
         assert data_uncal["display_value_mode"] == "uncalibrated"
         assert data_uncal["safety_anchor_eligible"] is False
-        assert data_uncal["caliber_tags"]["tags"] == ["2026年", "统招", "640分制", UNCALIBRATED_CONFIDENCE_LABEL]
+        assert data_uncal["caliber_tags"]["tags"] == ["2026年", "统招", "640分制", PARENT_UNCALIBRATED_LABEL]
 
         # 2. school-options: D-grade excluded in nearby matching, visible with hidden rank_range in browse (band=all)
         nearby = client.get(
@@ -763,7 +811,7 @@ def test_end_to_end_recommendations_reports_and_school_endpoints_guardrails(monk
             assert len(row["caliber_tags"]["tags"]) == 4
         # B4: uncalibrated school with 2025 reference_year MUST pair with 820分制 (never 2025年·640分制)
         uncal_nearby = next(row for row in nearby.json()["schools"] if row["name"] == school_uncal)
-        assert uncal_nearby["caliber_tags"]["tags"] == ["2025年", "统招", "820分制", UNCALIBRATED_CONFIDENCE_LABEL]
+        assert uncal_nearby["caliber_tags"]["tags"] == ["2025年", "统招", "820分制", PARENT_UNCALIBRATED_LABEL]
 
         browse_d = client.get(
             "/api/v1/data/consumer/school-options",
@@ -830,47 +878,47 @@ def test_end_to_end_recommendations_reports_and_school_endpoints_guardrails(monk
             assert scenario["school_guardrails"][school_a]["safety_anchor_eligible"] is True
             assert len(scenario["school_guardrails"][school_a]["caliber_tags"]["tags"]) == 4
 
-            # C_medium safe candidate was intercepted and triggered a guardrail warning
+            # C_medium safe candidate was intercepted and triggered a gentle safety notice
             intercepted_names = {item["school"] for item in scenario["safety_intercepted_schools"]}
             assert school_c_safe in intercepted_names
             assert scenario["safety_guardrail_warning"]
-            assert "严防滑档" in scenario["safety_guardrail_warning"]
+            assert "暂未列入保底位" in scenario["safety_guardrail_warning"]
             # B4: uncalibrated school inside dashboard guardrails must use 2025年·820分制
             assert scenario["school_guardrails"][school_uncal]["caliber_tags"]["tags"] == [
-                "2025年", "统招", "820分制", UNCALIBRATED_CONFIDENCE_LABEL
+                "2025年", "统招", "820分制", PARENT_UNCALIBRATED_LABEL
             ]
 
-        # Target school is C_medium: must NOT be packaged as "稳妥", must carry safety_guardrail_warning + 4 tags
+        # Target school is C_medium: must NOT be packaged as "稳妥", must carry gentle safety notice + 4-element schema
         target = forecast["target_comparison"]
         assert target["school"] == school_c_safe
         assert target["confidence_grade"] == "C_medium"
-        assert target["confidence_label"] == "参考区间（存在波动）"
+        assert target["confidence_label"] == "区间参考"
         assert target["safety_anchor_eligible"] is False
         assert target["risk"] != "稳妥"
-        assert target["safety_guardrail_warning"] and "严防滑档" in target["safety_guardrail_warning"]
+        assert target["safety_guardrail_warning"] and "多备一所" in target["safety_guardrail_warning"]
         assert len(target["caliber_tags"]["tags"]) == 4
         # N1: report.target_summary must also not retain stale "稳妥" wording for C_medium target
         assert "稳妥" not in dashboard["report"]["target_summary"]
 
-        # Single-exam report JSON & HTML include guardrails, target 4-element tags & target warning (B2/B3)
+        # Single-exam report JSON & HTML include guardrails, gentle data note, and ZERO internal jargon
         report_id = dashboard["report_id"]
         report_detail = client.get(f"/api/v1/reports/{report_id}", headers=headers).json()
         report_html = client.get(f"/api/v1/reports/{report_id}/html", headers=headers).text
         assert report_detail["content"]["safety_guardrail_warning"]
         assert report_detail["content"]["confidence_guardrails"]["target_guardrail"]["confidence_grade"] == "C_medium"
         assert report_detail["content"]["target_guardrail"]["caliber_tags"]["tags"] == [
-            "2026年", "统招", "640分制", "参考区间（存在波动）"
+            "2026年", "统招", "640分制", "区间参考"
         ]
         assert target["safety_guardrail_warning"] in report_detail["content"]["guardrail_warnings"]
-        assert "保底护栏提醒" in report_html
         rendered_html_body = report_html.split("<script")[0]
         assert school_d_match not in rendered_html_body
         assert school_a in rendered_html_body
-        # B2: target school 4-element tags AND dedicated target warning must appear in rendered HTML body
-        assert "2026年 · 统招 · 640分制 · 参考区间（存在波动）" in rendered_html_body
+        assert "数据说明" in rendered_html_body
+        assert "2026年统招 · 640分制" in rendered_html_body
         assert target["safety_guardrail_warning"] in rendered_html_body
+        assert find_parent_jargon_terms(rendered_html_body) == []
 
-        # 4. Target school is D_low_lead: definite rank range hidden, risk="数据不足", mandatory notice
+        # 4. Target school is D_low_lead: definite rank range hidden, risk="数据不足", gentle parent notice
         headers_d = {"X-Demo-User": f"p1-3-d-target-{uuid4().hex}"}
         assert client.put(
             "/api/v1/profile",
@@ -899,10 +947,10 @@ def test_end_to_end_recommendations_reports_and_school_endpoints_guardrails(monk
         assert target_d["confidence_grade"] == "D_low_lead"
         assert target_d["risk"] == "数据不足"
         assert target_d["school_rank_range"] is None
-        assert D_GRADE_EXCLUSION_NOTICE in target_d["projected_relation"]
+        assert PARENT_D_GRADE_NOTICE in target_d["projected_relation"]
         assert target_d["safety_guardrail_warning"]
 
-        # 5. Absolute-promise wording audit across all API outputs
+        # 5. Absolute-promise wording & internal-jargon audit across all parent-facing API outputs
         for label, payload in [
             ("school_a", data_a),
             ("school_b", data_b),
@@ -916,7 +964,12 @@ def test_end_to_end_recommendations_reports_and_school_endpoints_guardrails(monk
         ]:
             violations = scan_payload_for_prohibited_terms(payload)
             assert violations == [], f"Prohibited wording in {label}: {violations}"
+            jargon_violations = scan_parent_visible_payload_for_jargon(payload)
+            assert jargon_violations == [], f"Internal jargon leaked to parent in {label}: {jargon_violations}"
         assert find_prohibited_promise_terms(report_html) == []
-        # Verify the detector itself catches prohibited terms
+        # Verify the detectors themselves catch prohibited promise & jargon terms
         for term in PROHIBITED_PROMISE_TERMS[:5]:
             assert term in find_prohibited_promise_terms(f"该校今年{term}无忧")
+        for term in ("C_medium", "D_low_lead", "保底护栏", "保底锚点", "防呆", "校准区间", "多源交叉验证", "N_eff"):
+            assert term in PARENT_PROHIBITED_JARGON_TERMS
+            assert term in find_parent_jargon_terms(f"测试包含内部术语：{term}")

@@ -2,12 +2,13 @@ const { withShare } = require('../../utils/share')
 const { request } = require('../../utils/request')
 const { admissionRegion, decodeOption } = require('../../utils/navigation')
 const { recommendationGroups, openResultSchool, takeRecommendations } = require('../../utils/recommendations')
+const { formatCompactReference, sanitizeSafetyTip } = require('../../utils/confidence-guardrails')
 
 Page(withShare({
   data: {
     rank: '', rankLow: null, rankHigh: null, query: '', band: 'nearby', region: '西安', year: 2027,
     schools: [], groups: [], total: 0, groupTitle: '', scoreLabel: '', score: '', rankText: '',
-    safetyGuardrailWarning: '', safetyInterceptedSchools: [], excludedUnverifiedSchools: [],
+    softSafetyTip: '',
     recommendation: false, loading: false, failed: false, filtersOpen: false, message: '',
     filters: { district:'', ownership:'', tier:'' }, filterOptions: [], shownGroups: [], shownTotal:0,
     district:'', ownership:'', browseFilters:[
@@ -66,12 +67,13 @@ Page(withShare({
   },
 
   showRecommendations({ groups, title = '', label = '', score = '', example = false,
-    safetyGuardrailWarning = '', safetyInterceptedSchools = [], excludedUnverifiedSchools = [] }) {
+    safetyGuardrailWarning = '' }) {
     clearTimeout(this.groupTimer)
     const total = groups.reduce((sum, group) => sum + group.schools.length, 0)
+    const softSafetyTip = sanitizeSafetyTip(safetyGuardrailWarning, { grade: null, safetyAnchorEligible: false })
     this.setData({
       example, groups, groupTitle: title, scoreLabel: label, score, total,
-      safetyGuardrailWarning, safetyInterceptedSchools, excludedUnverifiedSchools,
+      softSafetyTip,
       recommendation: true, loading: false, message: ''
     })
     this.applyGroupFilters()
@@ -114,17 +116,12 @@ Page(withShare({
         const metadata = [...new Set(matches.map(row => [row.campus === '本部' ? '' : row.campus, row.district, row.ownership].filter(Boolean).join(' · ')).filter(Boolean))].join(' / ')
         const matched = matches.length === 1 ? matches[0] : null
         const guardrail = group.guardrails?.[school] || group.fit?.[school] || matched || null
-        const grade = guardrail?.confidence_grade || null
-        const toneMap = { A_official: 'official', B_high: 'high', C_medium: 'medium', D_low_lead: 'low' }
         return [{
           name: school,
           summary: metadata,
           code: matched?.school_code,
           campus: matched?.campus,
-          confidenceLabel: guardrail?.confidence_label || '',
-          confidenceTone: toneMap[grade] || (guardrail?.confidence_label ? 'uncalibrated' : ''),
-          caliberTags: guardrail?.caliber_tags?.tags || [],
-          displayScoreText: guardrail?.display_value_mode === 'hidden_unverified' ? '' : (guardrail?.display_score_text || '')
+          compactRef: formatCompactReference(guardrail)
         }]
       })
       return { ...group, rows, count:rows.length }
@@ -191,13 +188,14 @@ Page(withShare({
           const values = ['不限', ...new Set([...(result.filters?.[option.key] || []), this.data[option.key]].filter(Boolean))]
           return { ...option, values, index:Math.max(0, values.indexOf(this.data[option.key])) }
         })
-        const toneMap = { A_official: 'official', B_high: 'high', C_medium: 'medium', D_low_lead: 'low' }
-        const normalizedSchools = (result.schools || []).map(item => ({
-          ...item,
-          confidenceTone: toneMap[item.confidence_grade] || (item.confidence_label ? 'uncalibrated' : ''),
-          caliberTagList: item.caliber_tags?.tags || [],
-          hideScoreLine: item.confidence_grade === 'D_low_lead' || item.display_value_mode === 'hidden_unverified' || item.ranking_excluded === true
-        }))
+        const normalizedSchools = (result.schools || []).map(item => {
+          const hideScoreLine = item.confidence_grade === 'D_low_lead' || item.display_value_mode === 'hidden_unverified' || item.ranking_excluded === true
+          return {
+            ...item,
+            hideScoreLine,
+            compactRef: hideScoreLine ? '' : formatCompactReference(item)
+          }
+        })
         this.setData({ schools: normalizedSchools, message:result.message || '', browseFilters })
       }
     } catch (_) {

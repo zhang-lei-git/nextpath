@@ -1343,6 +1343,7 @@ class DataService:
                     fallback_year=row_year,
                     fallback_admission_type='统招',
                     fallback_full_mark=resolve_full_mark_for_year(row_year, region),
+                    audience='parent',
                 )
                 if not browse and view.ranking_excluded:
                     # D-grade / frozen_anomaly schools must not enter rank-matched recommendations.

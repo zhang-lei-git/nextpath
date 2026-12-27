@@ -382,6 +382,7 @@ async def consumer_school_directory(
             fallback_year=row_year,
             fallback_admission_type='统招',
             fallback_full_mark=resolve_full_mark_for_year(row_year, region),
+            audience='parent',
         )
         dumped = view.model_dump(mode='json')
         enriched.append({
@@ -803,6 +804,7 @@ async def consume_school(
             fallback_year=fallback_year,
             fallback_admission_type=fallback_admission_type,
             fallback_full_mark=fallback_full_mark,
+            audience='parent',
         )
         for row in calibrated_rows
     ]
@@ -818,6 +820,7 @@ async def consume_school(
             fallback_year=fallback_year,
             fallback_admission_type=fallback_admission_type,
             fallback_full_mark=fallback_full_mark,
+            audience='parent',
         )
     )
     if primary_view.ranking_excluded:

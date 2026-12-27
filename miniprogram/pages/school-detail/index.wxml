@@ -20,28 +20,18 @@
   <block wx:elif="{{detail.hasInfo}}">
     <view class="school-summary card">
       <view wx:if="{{detail.info}}">{{detail.info}}</view>
-      <view class="confidence-row" wx:if="{{detail.confidence}}">
-        <text class="confidence-badge {{detail.confidence.tone}}">{{detail.confidence.shortLabel}}</text>
-      </view>
-      <view class="caliber-tags" wx:if="{{detail.confidence && detail.confidence.tags.length}}">
-        <text class="caliber-tag" wx:for="{{detail.confidence.tags}}" wx:key="*this">{{item}}</text>
-      </view>
       <view class="school-tags" wx:if="{{detail.tags}}">{{detail.tags}}</view>
       <view class="school-tags" wx:if="{{detail.overview}}">{{detail.overview}}</view>
     </view>
-    <view class="guardrail-banner" wx:if="{{detail.confidence && detail.confidence.safetyGuardrailWarning}}">
-      <view class="guardrail-banner-title">保底护栏提醒</view>
-      <view>{{detail.confidence.safetyGuardrailWarning}}</view>
-    </view>
     <view class="detail-card card">
       <view class="detail-title">{{detail.historical ? '往年统招参考' : '录取参考'}}</view>
-      <view class="guardrail-unverified" wx:if="{{detail.confidence && detail.confidence.hideScoreLine}}">
-        <view>{{detail.confidence.disclosureSummary}}</view>
-      </view>
+      <block wx:if="{{detail.confidence && detail.confidence.hideScoreLine}}">
+        <view class="detail-note">暂缺近年公开分数参考</view>
+        <view class="soft-tip" wx:if="{{detail.confidence.softSafetyHint}}">{{detail.confidence.softSafetyHint}}</view>
+      </block>
       <block wx:else>
-        <view wx:if="{{detail.confidence && detail.confidence.calibrated && detail.confidence.displayScoreText}}" class="rank-figure">{{detail.confidence.displayScoreText}}<text wx:if="{{detail.confidence.mode === 'interval_only'}}"> · 仅展示区间参考</text><text wx:elif="{{detail.confidence.mode === 'narrow_interval'}}"> · 多源交叉验证区间</text><text wx:elif="{{detail.confidence.mode === 'exact'}}"> · 官方发布口径</text></view>
-        <view wx:if="{{detail.confidence && detail.confidence.calibrated && detail.confidence.displayRankText}}" class="detail-note">校准参考位次：{{detail.confidence.displayRankText}}</view>
-        <view wx:if="{{detail.confidence && detail.confidence.disclosureSummary}}" class="detail-note">{{detail.confidence.disclosureSummary}}</view>
+        <view wx:if="{{detail.confidence && detail.confidence.calibrated && detail.confidence.displayScoreText}}" class="rank-figure">{{detail.confidence.displayScoreText}}<text wx:if="{{detail.confidence.scoreTag}}"> · {{detail.confidence.scoreTag}}</text></view>
+        <view wx:if="{{detail.confidence && detail.confidence.calibrated && detail.confidence.displayRankText}}" class="detail-note">参考位次：{{detail.confidence.displayRankText}}</view>
         <view wx:if="{{detail.rankText}}" class="rank-figure">第 {{detail.rankText}} 名<text>{{detail.savedResult ? ' · 本次分析参考排名' : ' · 城六区参考排名'}}</text></view>
         <view wx:if="{{detail.comparison}}" class="detail-note">{{detail.comparison}}</view>
         <block wx:for="{{detail.admissions}}" wx:key="key">
@@ -52,6 +42,14 @@
         <view class="detail-note" wx:if="{{detail.admissions.length > 0}}">{{detail.historical ? '分差仅比较相同满分口径的往年统招参考。' : '各年录取分数按当年计分口径展示。'}}</view>
         <view class="detail-note" wx:if="{{detail.admissions.length === 0 && !detail.rankText && !(detail.confidence && detail.confidence.displayScoreText)}}">{{detail.historical ? '该校暂无可查的往年统招分数。' : '暂无可展示的录取参考。'}}</view>
         <view class="detail-note" wx:if="{{detail.reference}}">2026 年公开预估 {{detail.reference}}<text wx:if="{{detail.referenceDate}}"> · {{detail.referenceDate}}</text>。该区间为当年公开预估。</view>
+        <view class="data-note-box" wx:if="{{detail.confidence && detail.confidence.dataNoteLine}}">
+          <view class="action-row">
+            <view class="action-content muted">数据说明</view>
+            <button class="action-link" bindtap="toggleDataNote">{{showDataNote ? '收起' : '展开'}} ›</button>
+          </view>
+          <view class="data-note-body" wx:if="{{showDataNote}}">{{detail.confidence.dataNoteLine}}</view>
+        </view>
+        <view class="soft-tip" wx:if="{{detail.confidence && detail.confidence.softSafetyHint}}">{{detail.confidence.softSafetyHint}}</view>
       </block>
     </view>
     <view class="detail-card card">

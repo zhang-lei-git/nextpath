@@ -4,7 +4,7 @@ const { request } = require('../../utils/request')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
 const { buildReportView, schoolLevel } = require('../../utils/report-view')
 Page(withShare({
-  data: { example:false, forecast: null, latest: null, targetSchool: null, schoolDetails:{}, year:2027, region:'西安', loading: true, loadError:false },
+  data: { example:false, forecast: null, latest: null, targetSchool: null, schoolDetails:{}, year:2027, region:'西安', loading: true, loadError:false, showTargetDataNote:false },
   async onLoad(options = {}) {
     this.setData({example:options.example === '1', first:options.first === '1' && options.example !== '1'})
     // 分享菜单由 utils/share.js 的 withShare 在普通模式统一打开，朋友圈单页模式跳过。
@@ -21,7 +21,6 @@ Page(withShare({
         const tiers = recommendationGroups(scenario)
         return { key, title:index ? '按中考预估看' : '按现在的成绩看', scenario,
           observed:index ? null : result.first_screen?.score ?? result.latest_exam?.total_score ?? null,
-          safetyGuardrailWarning: scenario?.safety_guardrail_warning || '',
           groups:tiers.map(tier => ({...tier, schools:tier.schools.slice(0,2)})),
           total:tiers.reduce((sum,tier) => sum + tier.count,0) }
       })
@@ -52,6 +51,7 @@ Page(withShare({
   section(event) { wx.pageScrollTo({selector:'#' + event.currentTarget.dataset.section, duration:250, offsetTop:-52}) },
   recordNext() { return startEntry() },
   toggleRates() { this.setData({showRates:!this.data.showRates}) },
+  toggleTargetDataNote() { this.setData({showTargetDataNote:!this.data.showTargetDataNote}) },
   selectPoint(event) { this.setData({ selectedPoint:event.detail.point }) },
   onUnload() { this.closed = true; clearTimeout(this.pollTimer) },
   async retryAnalysis() {
