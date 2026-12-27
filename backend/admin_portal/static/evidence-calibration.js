@@ -3,6 +3,7 @@
 
 (function () {
   const ecState = {
+    activeTab: "facts",
     page: 1,
     pageSize: 50,
     district: "",
@@ -13,6 +14,52 @@
     filtersMeta: null,
     controller: null,
     initialized: false,
+  };
+
+  const radarState = {
+    district: "",
+    gapType: "",
+    priority: "",
+    admissionType: "统招",
+    q: "",
+    controller: null,
+    lastData: null,
+    loaded: false,
+  };
+
+  const PRIORITY_ORDER = ["P0", "P1", "P2", "OK"];
+  const PRIORITY_LABELS = {
+    P0: "P0 · 紧急补采/核实",
+    P1: "P1 · 高优补采/核实",
+    P2: "P2 · 常规补采冲B",
+    OK: "OK · 已达高置信",
+  };
+  const PRIORITY_CLASS = {
+    P0: "ec-prio-p0",
+    P1: "ec-prio-p1",
+    P2: "ec-prio-p2",
+    OK: "ec-prio-ok",
+  };
+  const GAP_TYPE_ORDER = [
+    "no_2026_evidence",
+    "conflict_or_outlier",
+    "single_source",
+    "below_b_threshold",
+    "healthy",
+  ];
+  const GAP_TYPE_LABELS = {
+    no_2026_evidence: "无2026证据",
+    conflict_or_outlier: "多源冲突/离群",
+    single_source: "仅单一来源",
+    below_b_threshold: "未达B级样本门槛",
+    healthy: "已达高置信",
+  };
+  const GAP_TYPE_CLASS = {
+    no_2026_evidence: "ec-conflict-danger",
+    conflict_or_outlier: "ec-conflict-warn",
+    single_source: "ec-grade-c",
+    below_b_threshold: "ec-conflict-minor",
+    healthy: "ec-conflict-ok",
   };
 
   const GRADE_ORDER = ["A_official", "B_high", "C_medium", "D_low_lead"];
@@ -241,6 +288,152 @@
     select.value = currentValue || "";
   }
 
+  function csvEscapeCell(value) {
+    let text = value === null || value === undefined ? "" : String(value);
+    // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR) on export.
+    if (/^[=+\-@\t\r]/.test(text)) {
+      text = `'${text}`;
+    }
+    if (/[",\r\n]/.test(text)) {
+      text = `"${text.replace(/"/g, '""')}"`;
+    }
+    return text;
+  }
+
+  function triggerBlobDownload(filename, mimeType, content) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = el("a", { href: url, download: filename, hidden: true });
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function buildGapRadarFilename(ext) {
+    const stamp = new Date().toISOString().slice(0, 10);
+    const distPart = radarState.district ? `-${radarState.district}` : "-all";
+    const gapPart = radarState.gapType ? `-${radarState.gapType}` : "";
+    return `nextpath-gap-radar-${stamp}${distPart}${gapPart}.${ext}`;
+  }
+
+  function exportGapRadarCsv() {
+    const data = radarState.lastData;
+    const items = (data && data.items) || [];
+    if (!items.length) {
+      notice("当前筛选条件下暂无可导出的缺口清单", true);
+      return;
+    }
+    const headers = [
+      "补采优先级",
+      "优先级分值",
+      "学校代码",
+      "学校名称",
+      "校区",
+      "行政区",
+      "计划归属区",
+      "批次",
+      "年度",
+      "录取路径",
+      "置信度等级",
+      "冲突状态",
+      "当前安全区间",
+      "原始帖数",
+      "有效独立样本N_eff",
+      "独立平台数",
+      "独立簇数",
+      "有效L2簇数",
+      "离群剔除数",
+      "距B级直通缺L2数",
+      "距B级缺平台数",
+      "主要缺口类型",
+      "全部缺口标签",
+      "已有渠道",
+      "建议补采渠道",
+      "下一步建议补采动作",
+    ];
+    const rows = [headers.map(csvEscapeCell).join(",")];
+    for (const item of items) {
+      const cols = [
+        item.priority_level || "",
+        item.priority_score ?? "",
+        item.school_code || "",
+        item.school_name || "",
+        item.campus || "",
+        item.district || "",
+        item.plan_district || "",
+        item.batch || "",
+        item.reference_year ?? "",
+        item.admission_type || "",
+        item.confidence_label || item.confidence_grade || "",
+        item.conflict_status_label || item.conflict_status || "",
+        item.display_score_text || "已隐藏待验证",
+        item.raw_post_count ?? 0,
+        item.effective_independent_samples ?? 0,
+        item.independent_platform_count ?? 0,
+        item.independent_cluster_count ?? 0,
+        item.inlier_l2_clusters ?? 0,
+        item.outlier_evidence_count ?? 0,
+        item.l2_needed_for_b_high ?? 0,
+        item.platforms_needed_for_b_high ?? 0,
+        item.primary_gap_label || item.primary_gap_type || "",
+        (item.gap_type_labels || []).join(" / "),
+        (item.existing_platform_labels || []).join(" / "),
+        (item.missing_channels || []).join(" / "),
+        item.recommended_action_summary || "",
+      ];
+      rows.push(cols.map(csvEscapeCell).join(","));
+    }
+    const csvContent = "\uFEFF" + rows.join("\r\n");
+    triggerBlobDownload(buildGapRadarFilename("csv"), "text/csv;charset=utf-8", csvContent);
+    notice(`已导出 ${items.length} 所学校的 CSV 缺口清单`);
+  }
+
+  function exportGapRadarJson() {
+    const data = radarState.lastData;
+    const items = (data && data.items) || [];
+    if (!items.length) {
+      notice("当前筛选条件下暂无可导出的缺口清单", true);
+      return;
+    }
+    const payload = {
+      exported_at: new Date().toISOString(),
+      applied_filters: {
+        district: radarState.district || null,
+        gap_type: radarState.gapType || null,
+        priority: radarState.priority || null,
+        admission_type: radarState.admissionType || "统招",
+        q: radarState.q || null,
+      },
+      summary: data.summary || {},
+      districts: data.districts || [],
+      total: items.length,
+      items,
+    };
+    triggerBlobDownload(
+      buildGapRadarFilename("json"),
+      "application/json;charset=utf-8",
+      JSON.stringify(payload, null, 2)
+    );
+    notice(`已导出 ${items.length} 所学校的 JSON 缺口清单`);
+  }
+
+  function switchEcSubTab(root, tabName) {
+    ecState.activeTab = tabName;
+    const tabs = root.querySelectorAll("[data-ec-tab]");
+    for (const btn of tabs) {
+      const active = btn.dataset.ecTab === tabName;
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+    const factsPane = root.querySelector("#ecFactsPane");
+    const radarPane = root.querySelector("#ecGapRadarPane");
+    if (factsPane) factsPane.hidden = tabName !== "facts";
+    if (radarPane) radarPane.hidden = tabName !== "gap-radar";
+    if (tabName === "gap-radar") {
+      loadGapRadar().catch((err) => notice(err.message, true));
+    }
+  }
+
   function ensureShell(root) {
     if (ecState.initialized && root.querySelector("#ecKpiArea")) return;
     ecState.initialized = true;
@@ -255,11 +448,39 @@
         el(
           "p",
           { className: "muted" },
-          "汇总原始多源证据、5 步自动交叉验证结果、置信度分级、有效独立样本量 N_eff、同源聚类与自动剔除离群值。只读展示，不影响线上预测与发布数据。"
+          "汇总西安城六区多源原始证据、5 步自动交叉验证结果、置信度分级与「数据缺口雷达」补采靶点。只读展示，不影响线上预测与发布数据。"
         )
       )
     );
 
+    const subTabs = el(
+      "div",
+      { className: "workspace-tabs ec-subtabs", role: "tablist", "aria-label": "证据与校准子视图" },
+      el(
+        "button",
+        {
+          type: "button",
+          className: "workspace-tab",
+          dataset: { ecTab: "facts" },
+          "aria-pressed": "true",
+          onClick: () => switchEcSubTab(root, "facts"),
+        },
+        "校准明细"
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          className: "workspace-tab",
+          dataset: { ecTab: "gap-radar" },
+          "aria-pressed": "false",
+          onClick: () => switchEcSubTab(root, "gap-radar"),
+        },
+        "数据缺口雷达"
+      )
+    );
+
+    // ---- Pane 1: Calibrated Facts Overview (P1-4) ----
     const kpiArea = el("div", { id: "ecKpiArea" });
 
     const districtSelect = el("select", { id: "ecDistrictFilter", "aria-label": "行政区筛选" });
@@ -317,10 +538,127 @@
 
     const summaryLine = el("p", { id: "ecTableSummary", className: "muted ec-summary", role: "status" });
     const tableHost = el("div", { id: "ecTableHost", "aria-live": "polite" });
-
     const tablePanel = el("section", { className: "school-table-panel" }, filterForm, summaryLine, tableHost);
+    const factsPane = el("div", { id: "ecFactsPane" }, kpiArea, tablePanel);
 
-    root.replaceChildren(intro, kpiArea, tablePanel);
+    // ---- Pane 2: Data Gap Radar (P2-2) ----
+    const radarKpiArea = el("div", { id: "ecRadarKpiArea" });
+    const radarDistrictPanel = el(
+      "section",
+      { className: "school-table-panel ec-radar-district-panel" },
+      el(
+        "div",
+        { className: "ec-panel-toolbar" },
+        el(
+          "div",
+          null,
+          el("h3", null, "按行政区数据缺口汇总"),
+          el("p", { className: "muted" }, "点击任意行政区行，快速下钻该区逐校补采优先队列。")
+        )
+      ),
+      el("div", { id: "ecRadarDistrictHost", "aria-live": "polite" })
+    );
+
+    const radarDistrictSelect = el("select", { id: "ecRadarDistrictFilter", "aria-label": "缺口雷达行政区筛选" });
+    const radarGapTypeSelect = el("select", { id: "ecRadarGapTypeFilter", "aria-label": "缺口类型筛选" });
+    const radarPrioritySelect = el("select", { id: "ecRadarPriorityFilter", "aria-label": "补采优先级筛选" });
+    const radarAdmissionSelect = el("select", { id: "ecRadarAdmissionFilter", "aria-label": "缺口雷达录取路径" });
+    const radarQueryInput = el("input", {
+      id: "ecRadarQueryInput",
+      type: "search",
+      placeholder: "输入学校名称、代码或建议关键词",
+      "aria-label": "缺口队列搜索",
+    });
+
+    const radarFilterForm = el(
+      "form",
+      { id: "ecRadarFilterForm", className: "data-filter ec-filters" },
+      el("label", null, "行政区", radarDistrictSelect),
+      el("label", null, "缺口类型", radarGapTypeSelect),
+      el("label", null, "补采优先级", radarPrioritySelect),
+      el("label", null, "录取路径", radarAdmissionSelect),
+      el("label", null, "校名 / 代码搜索", radarQueryInput),
+      el(
+        "div",
+        { className: "actions" },
+        el("button", { type: "submit", className: "button query" }, "筛选"),
+        el("button", { type: "button", id: "ecRadarResetFilter", className: "button text-action" }, "重置"),
+        el(
+          "button",
+          {
+            type: "button",
+            id: "ecExportGapCsv",
+            className: "button secondary",
+            onClick: () => exportGapRadarCsv(),
+          },
+          "导出 CSV 缺口清单"
+        ),
+        el(
+          "button",
+          {
+            type: "button",
+            id: "ecExportGapJson",
+            className: "button secondary",
+            onClick: () => exportGapRadarJson(),
+          },
+          "导出 JSON"
+        )
+      )
+    );
+
+    radarFilterForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      radarState.district = radarDistrictSelect.value;
+      radarState.gapType = radarGapTypeSelect.value;
+      radarState.priority = radarPrioritySelect.value;
+      radarState.admissionType = radarAdmissionSelect.value || "统招";
+      radarState.q = radarQueryInput.value.trim();
+      loadGapRadar().catch((err) => notice(err.message, true));
+    });
+
+    radarFilterForm.querySelector("#ecRadarResetFilter").addEventListener("click", () => {
+      radarState.district = "";
+      radarState.gapType = "";
+      radarState.priority = "";
+      radarState.admissionType = "统招";
+      radarState.q = "";
+      radarDistrictSelect.value = "";
+      radarGapTypeSelect.value = "";
+      radarPrioritySelect.value = "";
+      radarAdmissionSelect.value = "统招";
+      radarQueryInput.value = "";
+      loadGapRadar().catch((err) => notice(err.message, true));
+    });
+
+    const radarSummaryLine = el("p", { id: "ecRadarSummary", className: "muted ec-summary", role: "status" });
+    const radarQueueHost = el("div", { id: "ecRadarQueueHost", "aria-live": "polite" });
+    const radarQueuePanel = el(
+      "section",
+      { className: "school-table-panel ec-radar-queue-panel" },
+      el(
+        "div",
+        { className: "ec-panel-toolbar" },
+        el(
+          "div",
+          null,
+          el("h3", null, "逐校补采优先队列"),
+          el("p", { className: "muted" }, "按补采紧急度排序：P0 紧急缺证/异常冻结 → P1 单源/双峰/离群 → P2 补足独立 L2 样本冲 B 级。")
+        )
+      ),
+      radarFilterForm,
+      radarSummaryLine,
+      radarQueueHost
+    );
+
+    const radarPane = el(
+      "div",
+      { id: "ecGapRadarPane", hidden: true },
+      radarKpiArea,
+      radarDistrictPanel,
+      radarQueuePanel
+    );
+
+    root.replaceChildren(intro, subTabs, factsPane, radarPane);
   }
 
   function renderFactsTable(host, data) {
@@ -923,11 +1261,448 @@
     loadDetailIntoDialog(dialog, factId);
   }
 
+  function renderRadarKpis(container, summary) {
+    const grid = el("div", { className: "metrics ec-metrics" });
+    const prio = summary.priority_distribution || {};
+    const grade = summary.grade_distribution || {};
+    const highConf = (grade.A_official || 0) + (grade.B_high || 0);
+
+    grid.appendChild(
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, `已校准覆盖校数（${summary.reference_year || 2026} ${summary.admission_type || "统招"}）`),
+        el("strong", null, `${summary.calibrated_schools ?? 0} / ${summary.citywide_roster_total ?? 116}`),
+        el("small", null, `已达 A/B 高置信 ${highConf} 校 · 未达 B 级 ${summary.below_b_count ?? 0} 校`)
+      )
+    );
+
+    grid.appendChild(
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "紧急与高优补采靶点（P0 + P1）"),
+        el("strong", null, String((prio.P0 || 0) + (prio.P1 || 0))),
+        el("small", null, `P0 紧急 ${prio.P0 || 0} 校 · P1 高优 ${prio.P1 || 0} 校 · P2 冲B ${prio.P2 || 0} 校`)
+      )
+    );
+
+    grid.appendChild(
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "零证据 / 单源薄弱校"),
+        el("strong", null, String((summary.no_2026_evidence_count || 0) + (summary.single_source_count || 0))),
+        el(
+          "small",
+          null,
+          `无 ${summary.reference_year || 2026} 有效证据 ${summary.no_2026_evidence_count ?? 0} 校 · 仅单一来源 ${summary.single_source_count ?? 0} 校`
+        )
+      )
+    );
+
+    grid.appendChild(
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "多源冲突 / 离群异常校"),
+        el("strong", null, String(summary.conflict_or_anomaly_count ?? 0)),
+        el(
+          "small",
+          null,
+          `双峰/严重冲突/冻结 ${summary.severe_conflict_count ?? 0} 校 · 含离群剔除 ${summary.outlier_school_count ?? 0} 校（共 ${summary.outlier_evidence_total ?? 0} 条）`
+        )
+      )
+    );
+
+    container.replaceChildren(grid);
+  }
+
+  function renderRadarDistrictTable(host, districts) {
+    if (!districts || !districts.length) {
+      host.replaceChildren(
+        el(
+          "div",
+          { className: "ec-empty-state" },
+          el("strong", null, "暂无行政区缺口汇总数据"),
+          el(
+            "p",
+            { className: "muted" },
+            "请先在服务端运行 scripts/seed_p1_pilot_to_db.py --scope all116 完成全城 116 校入库与交叉验证后刷新。"
+          )
+        )
+      );
+      return;
+    }
+
+    const headers = [
+      "行政区",
+      "覆盖 / 已校准校数",
+      "A / B / C / D 分布",
+      "无 2026 证据",
+      "仅单源",
+      "未达 B 级",
+      "冲突 / 异常校",
+      "平均 N_eff",
+      "快捷下钻",
+    ];
+    const thead = el("tr", null, headers.map((h) => el("th", { scope: "col" }, h)));
+    const tbody = el("tbody");
+
+    for (const d of districts) {
+      const gd = d.grade_distribution || {};
+      const isSelected = radarState.district === d.district;
+      const selectDistrict = () => {
+        radarState.district = isSelected ? "" : d.district;
+        const selectEl = document.querySelector("#ecRadarDistrictFilter");
+        if (selectEl) selectEl.value = radarState.district;
+        loadGapRadar().catch((err) => notice(err.message, true));
+      };
+
+      const tr = el(
+        "tr",
+        {
+          className: `ec-clickable-row${isSelected ? " ec-row-selected" : ""}`,
+          onClick: (event) => {
+            if (event.target.closest("button")) return;
+            selectDistrict();
+          },
+        },
+        el(
+          "td",
+          null,
+          el("strong", null, d.district),
+          d.p0_count > 0 ? el("div", null, makeBadge(`P0 紧急 ${d.p0_count}`, "ec-prio-p0")) : null
+        ),
+        el("td", null, `${d.total_schools} / ${d.calibrated_schools} 校`),
+        el(
+          "td",
+          null,
+          el(
+            "div",
+            { className: "ec-pill-row" },
+            el("span", { className: "ec-mini-pill ec-grade-a" }, `A:${gd.A_official || 0}`),
+            el("span", { className: "ec-mini-pill ec-grade-b" }, `B:${gd.B_high || 0}`),
+            el("span", { className: "ec-mini-pill ec-grade-c" }, `C:${gd.C_medium || 0}`),
+            el("span", { className: "ec-mini-pill ec-grade-d" }, `D:${gd.D_low_lead || 0}`)
+          )
+        ),
+        el(
+          "td",
+          null,
+          d.no_2026_evidence_count > 0
+            ? makeBadge(`${d.no_2026_evidence_count} 校`, "ec-conflict-danger")
+            : el("span", { className: "muted" }, "0")
+        ),
+        el(
+          "td",
+          null,
+          d.single_source_count > 0
+            ? makeBadge(`${d.single_source_count} 校`, "ec-grade-c")
+            : el("span", { className: "muted" }, "0")
+        ),
+        el("td", null, `${d.below_b_count} 校`),
+        el(
+          "td",
+          null,
+          d.conflict_or_anomaly_count > 0
+            ? el(
+                "div",
+                null,
+                makeBadge(`${d.conflict_or_anomaly_count} 校`, "ec-conflict-warn"),
+                el(
+                  "div",
+                  { className: "ec-subnote" },
+                  `冲突/冻结 ${d.severe_conflict_count} · 离群 ${d.outlier_school_count} 校`
+                )
+              )
+            : el("span", { className: "muted" }, "0")
+        ),
+        el("td", null, formatNumber(d.avg_n_eff, 2)),
+        el(
+          "td",
+          null,
+          el(
+            "button",
+            {
+              type: "button",
+              className: "button text-action",
+              onClick: (event) => {
+                event.stopPropagation();
+                selectDistrict();
+              },
+            },
+            isSelected ? "取消筛选" : "仅看本区 ›"
+          )
+        )
+      );
+      tbody.appendChild(tr);
+    }
+
+    host.replaceChildren(
+      el(
+        "div",
+        { className: "school-table-scroll" },
+        el("table", { className: "school-table workspace-table ec-table" }, el("thead", null, thead), tbody)
+      )
+    );
+  }
+
+  function renderRadarQueueTable(host, data) {
+    const items = data.items || [];
+    if (!items.length) {
+      host.replaceChildren(
+        el(
+          "div",
+          { className: "ec-empty-state" },
+          el("strong", null, "当前筛选条件下暂无缺口学校"),
+          el("p", { className: "muted" }, "可调整行政区、缺口类型、优先级或搜索词，或点击「重置」查看全部学校。")
+        )
+      );
+      return;
+    }
+
+    const headers = [
+      "优先级",
+      "学校 / 行政区",
+      "当前置信度与样本",
+      "距 B 级高置信差额",
+      "缺口与异常标记",
+      "下一步建议补采动作",
+      "下钻",
+    ];
+    const thead = el("tr", null, headers.map((h) => el("th", { scope: "col" }, h)));
+    const tbody = el("tbody");
+
+    for (const item of items) {
+      const prioCell = el(
+        "td",
+        null,
+        makeBadge(item.priority_level || "OK", PRIORITY_CLASS[item.priority_level] || "ec-prio-ok"),
+        el("div", { className: "ec-subnote" }, `紧急度 ${item.priority_score ?? 0}`)
+      );
+
+      const schoolCell = el(
+        "td",
+        null,
+        el("strong", null, item.school_name || "未命名学校"),
+        el(
+          "div",
+          { className: "muted" },
+          [item.school_code || "无代码", item.campus || "", item.district || "未分区", item.batch || ""]
+            .filter(Boolean)
+            .join(" · ")
+        ),
+        item.plan_district && item.district && item.plan_district !== item.district
+          ? el("div", { className: "ec-subnote" }, `计划归属：${item.plan_district}`)
+          : null
+      );
+
+      const sampleCell = el(
+        "td",
+        null,
+        makeBadge(item.confidence_label || GRADE_LABELS[item.confidence_grade] || item.confidence_grade, GRADE_CLASS[item.confidence_grade]),
+        el(
+          "div",
+          { className: "ec-subnote" },
+          `N_eff=${formatNumber(item.effective_independent_samples, 2)} · ${item.independent_platform_count ?? 0}平台 · ${item.inlier_l2_clusters ?? 0}条L2`
+        ),
+        (item.existing_platform_labels || []).length
+          ? el("div", { className: "ec-subnote" }, `已有：${item.existing_platform_labels.join(" / ")}`)
+          : el("div", { className: "ec-subnote ec-danger-text" }, "暂无 2026 有效渠道")
+      );
+
+      const gapDeltaCell = el("td");
+      if (item.confidence_grade === "A_official" || item.confidence_grade === "B_high") {
+        gapDeltaCell.appendChild(makeBadge("已达高置信", "ec-conflict-ok"));
+      } else {
+        gapDeltaCell.appendChild(
+          el("strong", null, `差 ${item.l2_needed_for_b_high ?? 0} 条独立 L2`)
+        );
+        if (item.platforms_needed_for_b_high > 0) {
+          gapDeltaCell.appendChild(
+            el("div", { className: "ec-subnote ec-danger-text" }, `差 ${item.platforms_needed_for_b_high} 个独立平台`)
+          );
+        }
+        gapDeltaCell.appendChild(
+          el(
+            "div",
+            { className: "ec-subnote" },
+            `混合路径差 ${item.l2_needed_for_b_mixed ?? 0} L2 + ${formatNumber(item.n_eff_needed_for_b_mixed, 1)} N_eff`
+          )
+        );
+      }
+
+      const tagsWrap = el("div", { className: "ec-flag-list" });
+      for (const gt of item.gap_types || []) {
+        tagsWrap.appendChild(makeBadge(GAP_TYPE_LABELS[gt] || gt, GAP_TYPE_CLASS[gt] || ""));
+      }
+      const conflictCell = el(
+        "td",
+        null,
+        tagsWrap,
+        el(
+          "div",
+          { className: "ec-subnote" },
+          `冲突状态：${item.conflict_status_label || item.conflict_status}` +
+            (item.dispersion_metric !== null && item.dispersion_metric !== undefined
+              ? `（离散 ${item.dispersion_metric} 分）`
+              : "")
+        ),
+        item.outlier_evidence_count > 0
+          ? el(
+              "div",
+              { className: "ec-subnote ec-danger-text" },
+              `已自动剔除 ${item.outlier_evidence_count} 条离群值`
+            )
+          : null
+      );
+
+      const channelWrap = el("div", { className: "ec-flag-list" });
+      for (const ch of item.missing_channels || []) {
+        channelWrap.appendChild(el("span", { className: "ec-tag" }, `缺 ${ch}`));
+      }
+      const actionCell = el(
+        "td",
+        { className: "ec-action-col" },
+        el("div", null, item.recommended_action_summary || "—"),
+        (item.missing_channels || []).length ? channelWrap : null
+      );
+
+      const detailBtn = el(
+        "button",
+        {
+          type: "button",
+          className: "button text-action",
+          onClick: (event) => {
+            event.stopPropagation();
+            openEvidenceFactDrawer(item.fact_id, event.currentTarget);
+          },
+        },
+        "下钻明细 ›"
+      );
+
+      const rowClass =
+        item.priority_level === "P0"
+          ? "ec-clickable-row ec-row-outlier"
+          : "ec-clickable-row";
+
+      tbody.appendChild(
+        el(
+          "tr",
+          {
+            className: rowClass,
+            onClick: (event) => {
+              if (event.target.closest("button, a")) return;
+              openEvidenceFactDrawer(item.fact_id, detailBtn);
+            },
+          },
+          prioCell,
+          schoolCell,
+          sampleCell,
+          gapDeltaCell,
+          conflictCell,
+          actionCell,
+          el("td", null, detailBtn)
+        )
+      );
+    }
+
+    host.replaceChildren(
+      el(
+        "div",
+        { className: "school-table-scroll" },
+        el("table", { className: "school-table workspace-table ec-table ec-radar-table" }, el("thead", null, thead), tbody)
+      )
+    );
+  }
+
+  async function loadGapRadar() {
+    const root = document.querySelector("#evidenceCalibrationWorkspace");
+    if (!root) return;
+    ensureShell(root);
+
+    if (radarState.controller) radarState.controller.abort();
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    radarState.controller = controller;
+
+    const params = new URLSearchParams({
+      admission_type: radarState.admissionType || "统招",
+      reference_year: "2026",
+    });
+    if (radarState.district) params.set("district", radarState.district);
+    if (radarState.gapType) params.set("gap_type", radarState.gapType);
+    if (radarState.priority) params.set("priority", radarState.priority);
+    if (radarState.q) params.set("q", radarState.q);
+
+    const queueHost = root.querySelector("#ecRadarQueueHost");
+    const summaryLine = root.querySelector("#ecRadarSummary");
+    if (queueHost) queueHost.setAttribute("aria-busy", "true");
+
+    try {
+      const data = await api(`evidence-calibration/gap-radar?${params.toString()}`, {
+        cache: "no-store",
+        ...(controller ? { signal: controller.signal } : {}),
+      });
+      if (controller && controller.signal.aborted) return;
+
+      radarState.lastData = data;
+      radarState.loaded = true;
+
+      const filters = data.filters || {};
+      renderRadarKpis(root.querySelector("#ecRadarKpiArea"), data.summary || {});
+      renderRadarDistrictTable(root.querySelector("#ecRadarDistrictHost"), data.districts || []);
+      populateSelect(
+        root.querySelector("#ecRadarDistrictFilter"),
+        filters.districts || [],
+        radarState.district,
+        "全部行政区"
+      );
+      populateSelect(
+        root.querySelector("#ecRadarGapTypeFilter"),
+        filters.gap_types || GAP_TYPE_ORDER.map((k) => ({ value: k, label: GAP_TYPE_LABELS[k] })),
+        radarState.gapType,
+        "全部缺口类型"
+      );
+      populateSelect(
+        root.querySelector("#ecRadarPriorityFilter"),
+        filters.priorities || PRIORITY_ORDER.map((k) => ({ value: k, label: PRIORITY_LABELS[k] })),
+        radarState.priority,
+        "全部优先级"
+      );
+      populateSelect(
+        root.querySelector("#ecRadarAdmissionFilter"),
+        filters.admission_types || ["统招"],
+        radarState.admissionType,
+        "统招（默认）"
+      );
+
+      if (summaryLine) {
+        const totalSchools = (data.summary && data.summary.total_schools) || 0;
+        summaryLine.textContent = `当前筛选命中 ${data.total ?? 0} 所学校（库内 ${radarState.admissionType || "统招"} 共 ${totalSchools} 校）。支持一键导出 CSV / JSON 缺口清单用于定向补采。`;
+      }
+      renderRadarQueueTable(queueHost, data);
+    } catch (error) {
+      if (controller && controller.signal.aborted) return;
+      if (queueHost) {
+        queueHost.replaceChildren(el("p", { className: "notice error" }, error.message || "加载数据缺口雷达失败"));
+      }
+    } finally {
+      if (radarState.controller === controller) radarState.controller = null;
+      if (queueHost) queueHost.removeAttribute("aria-busy");
+    }
+  }
+
   async function loadEvidenceCalibration(page) {
     const root = document.querySelector("#evidenceCalibrationWorkspace");
     if (!root) return;
     ensureShell(root);
     if (typeof page === "number" && page >= 1) ecState.page = page;
+
+    if (ecState.activeTab === "gap-radar") {
+      await loadGapRadar();
+      return;
+    }
 
     if (ecState.controller) ecState.controller.abort();
     const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -988,4 +1763,5 @@
   }
 
   window.loadEvidenceCalibration = loadEvidenceCalibration;
+  window.loadGapRadar = loadGapRadar;
 })();

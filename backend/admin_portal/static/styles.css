@@ -296,4 +296,18 @@ main select:focus, dialog select:focus { border-color:var(--control-hover); }
 .ec-step-num { display:inline-block; padding:2px 8px; border-radius:999px; background:var(--control-tint); color:var(--teal-dark); font-size:12px; font-weight:700; }
 .ec-step-details { margin-top:8px; }
 .ec-step-details summary { cursor:pointer; font-size:12px; color:var(--teal); }
+.ec-subtabs { margin:0 0 16px; }
+.ec-radar-district-panel { margin-bottom:18px; }
+.ec-panel-toolbar { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:16px 16px 0; flex-wrap:wrap; }
+.ec-panel-toolbar h3 { margin:0; font-size:16px; color:var(--teal-dark); }
+.ec-panel-toolbar p { margin:4px 0 0; }
+.ec-mini-pill { display:inline-flex; align-items:center; padding:2px 7px; border-radius:999px; font-size:11px; font-weight:700; }
+.ec-prio-p0 { background:#fde7e4; color:#b42318; font-weight:700; }
+.ec-prio-p1 { background:#fff2dd; color:#9a6114; font-weight:700; }
+.ec-prio-p2 { background:#e7f0f8; color:#275f86; font-weight:700; }
+.ec-prio-ok { background:#daf3e6; color:#0f6239; font-weight:700; }
+.ec-row-selected { background:#eaf5f2 !important; }
+.ec-row-selected td:first-child { box-shadow:inset 4px 0 var(--teal); }
+.ec-radar-table { min-width:960px; }
+.ec-action-col { max-width:340px; line-height:1.5; }
 @media (max-width: 900px) { .ec-dist-strip, .ec-checks-grid { grid-template-columns:1fr; } }

@@ -10,11 +10,13 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.evidence_models import CalibratedAdmissionFact, RawAdmissionEvidence
+from app.services.evidence_calibration.cross_validation_engine import CalibrationConfig
 from app.services.evidence_calibration.guardrails import (
     CONFIDENCE_GRADE_LABELS,
     build_school_guardrail,
 )
 from app.services.evidence_calibration.schemas import (
+    AdmissionType,
     ConfidenceGrade,
     ConflictStatus,
     EffectiveStatus,
@@ -113,6 +115,33 @@ _GRADE_KEYS = (
     ConfidenceGrade.D_LOW_LEAD.value,
 )
 
+GAP_TYPE_ORDER = (
+    "no_2026_evidence",
+    "conflict_or_outlier",
+    "single_source",
+    "below_b_threshold",
+    "healthy",
+)
+
+GAP_TYPE_LABELS: dict[str, str] = {
+    "no_2026_evidence": "无2026证据",
+    "conflict_or_outlier": "多源冲突/离群",
+    "single_source": "仅单一来源",
+    "below_b_threshold": "未达B级样本门槛",
+    "healthy": "已达高置信",
+}
+
+PRIORITY_ORDER = ("P0", "P1", "P2", "OK")
+
+PRIORITY_LABELS: dict[str, str] = {
+    "P0": "P0 · 紧急补采/核实",
+    "P1": "P1 · 高优补采/核实",
+    "P2": "P2 · 常规补采冲B",
+    "OK": "OK · 已达高置信",
+}
+
+CITYWIDE_ROSTER_TOTAL = 116
+
 
 def _school_identity_key(
     school_code: str | None,
@@ -120,9 +149,10 @@ def _school_identity_key(
     campus: str | None,
 ) -> str:
     code = (school_code or "").strip()
+    norm_campus = (campus or "本部").strip() or "本部"
     if code:
-        return code
-    return f"{school_name.strip()}|{(campus or '').strip()}"
+        return f"{code}|{norm_campus}"
+    return f"{school_name.strip()}|{norm_campus}"
 
 
 def _format_iso(value: Any) -> str | None:
@@ -646,14 +676,17 @@ class EvidenceCalibrationOpsService:
                     }
                 )
 
-        # Load other non-superseded facts for the same school (e.g. 统招 vs 定转统).
+        # Load other non-superseded facts for the same school (e.g. 统招 vs 定转统), scoped to same campus.
         related_stmt = select(CalibratedAdmissionFact).where(
             CalibratedAdmissionFact.effective_status != EffectiveStatus.SUPERSEDED.value,
             CalibratedAdmissionFact.id != fact.id,
         )
         if fact.school_code:
             related_stmt = related_stmt.where(
-                (CalibratedAdmissionFact.school_code == fact.school_code)
+                (
+                    (CalibratedAdmissionFact.school_code == fact.school_code)
+                    & (CalibratedAdmissionFact.campus == (fact.campus or ""))
+                )
                 | (CalibratedAdmissionFact.school_name == fact.school_name)
             )
         else:
@@ -708,4 +741,558 @@ class EvidenceCalibrationOpsService:
                 }
                 for r in related_rows
             ],
+        }
+
+    async def gap_radar(
+        self,
+        *,
+        district: str | None = None,
+        gap_type: str | None = None,
+        priority: str | None = None,
+        admission_type: str = AdmissionType.GENERAL.value,
+        reference_year: int = 2026,
+        q: str | None = None,
+    ) -> dict[str, Any]:
+        """Compute district-level summary and per-school prioritized gap queue for targeted collection."""
+        cfg = CalibrationConfig()
+        adm_filter = (admission_type or AdmissionType.GENERAL.value).strip() or AdmissionType.GENERAL.value
+        dist_filter = (district or "").strip()
+        gap_filter = (gap_type or "").strip()
+        prio_filter = (priority or "").strip().upper()
+        q_norm = (q or "").strip().lower()
+
+        empty_filters = {
+            "districts": [],
+            "admission_types": [adm_filter],
+            "reference_years": [reference_year],
+            "gap_types": [{"value": key, "label": GAP_TYPE_LABELS[key]} for key in GAP_TYPE_ORDER],
+            "priorities": [{"value": key, "label": PRIORITY_LABELS[key]} for key in PRIORITY_ORDER],
+        }
+
+        try:
+            all_active_stmt = select(CalibratedAdmissionFact).where(
+                CalibratedAdmissionFact.effective_status != EffectiveStatus.SUPERSEDED.value
+            )
+            all_active_facts = list((await self.session.execute(all_active_stmt)).scalars().all())
+
+            scope_raw_stmt = select(RawAdmissionEvidence).where(
+                RawAdmissionEvidence.reference_year == reference_year,
+                RawAdmissionEvidence.admission_type == adm_filter,
+                RawAdmissionEvidence.metric_type.in_(
+                    [
+                        MetricType.CUTOFF_SCORE.value,
+                        MetricType.INDIVIDUAL_ADMITTED.value,
+                        MetricType.INDIVIDUAL_REJECTED.value,
+                    ]
+                ),
+            )
+            scope_raw_rows = list((await self.session.execute(scope_raw_stmt)).scalars().all())
+        except OperationalError as exc:
+            if "no such table" not in str(exc).lower():
+                raise
+            return {
+                "summary": {
+                    "reference_year": reference_year,
+                    "admission_type": adm_filter,
+                    "citywide_roster_total": CITYWIDE_ROSTER_TOTAL,
+                    "total_schools": 0,
+                    "calibrated_schools": 0,
+                    "grade_distribution": {k: 0 for k in _GRADE_KEYS},
+                    "gap_school_count": 0,
+                    "no_2026_evidence_count": 0,
+                    "single_source_count": 0,
+                    "below_b_count": 0,
+                    "conflict_or_anomaly_count": 0,
+                    "severe_conflict_count": 0,
+                    "outlier_school_count": 0,
+                    "outlier_evidence_total": 0,
+                    "healthy_school_count": 0,
+                    "priority_distribution": {k: 0 for k in PRIORITY_ORDER},
+                },
+                "districts": [],
+                "filters": empty_filters,
+                "total": 0,
+                "items": [],
+            }
+
+        available_admission_types = sorted(
+            {(f.admission_type or "").strip() for f in all_active_facts if (f.admission_type or "").strip()}
+        ) or [adm_filter]
+        available_years = sorted({f.reference_year for f in all_active_facts}, reverse=True) or [reference_year]
+
+        target_facts = [
+            f
+            for f in all_active_facts
+            if f.reference_year == reference_year and (f.admission_type or "") == adm_filter
+        ]
+
+        # Group raw 2026 cutoff evidence by canonical school identity key.
+        raw_by_school_key: dict[str, list[RawAdmissionEvidence]] = {}
+        raw_by_id: dict[str, RawAdmissionEvidence] = {}
+        for row in scope_raw_rows:
+            skey = _school_identity_key(row.school_code, row.school_name, row.campus)
+            raw_by_school_key.setdefault(skey, []).append(row)
+            raw_by_id[row.id] = row
+
+        # B_high thresholds from CalibrationConfig (exact parity with Step 5 engine).
+        is_general = adm_filter == AdmissionType.GENERAL.value
+        b_l2_target = cfg.general_b_high_l2_min if is_general else cfg.other_b_high_l2_min
+        b_mixed_l2_target = cfg.general_b_high_mixed_l2_min if is_general else cfg.other_b_high_mixed_l2_min
+        b_mixed_n_eff_target = (
+            cfg.general_b_high_mixed_n_eff_min if is_general else cfg.other_b_high_mixed_n_eff_min
+        )
+        b_platforms_target = cfg.b_high_min_platforms
+
+        all_items: list[dict[str, Any]] = []
+        district_buckets: dict[str, dict[str, Any]] = {}
+        global_grade_dist: dict[str, int] = {k: 0 for k in _GRADE_KEYS}
+        global_prio_dist: dict[str, int] = {k: 0 for k in PRIORITY_ORDER}
+        global_outlier_ids: set[str] = set()
+
+        for fact in target_facts:
+            skey = _school_identity_key(fact.school_code, fact.school_name, fact.campus)
+            school_raws = raw_by_school_key.get(skey, [])
+            dist_name = (fact.district or "未分区").strip() or "未分区"
+            effective_status = fact.effective_status or EffectiveStatus.ACTIVE.value
+            conflict_status = fact.conflict_status or ConflictStatus.INSUFFICIENT.value
+            effective_grade = (
+                ConfidenceGrade.D_LOW_LEAD.value
+                if effective_status == EffectiveStatus.FROZEN_ANOMALY.value
+                else (fact.confidence_grade or ConfidenceGrade.D_LOW_LEAD.value)
+            )
+
+            # Extract Step 5 exact cluster/tier details when present in audit log.
+            step5_details: dict[str, Any] = {}
+            for st in fact.step_audit_log_json or []:
+                if isinstance(st, dict) and st.get("step") == 5 and isinstance(st.get("details"), dict):
+                    step5_details = st["details"]
+                    break
+
+            supporting_ids = {eid for eid in (fact.supporting_evidence_ids_json or []) if isinstance(eid, str)}
+            outlier_ids = [eid for eid in (fact.outlier_evidence_ids_json or []) if isinstance(eid, str)]
+            for oid in outlier_ids:
+                global_outlier_ids.add(oid)
+
+            # Compute tier counts over raw rows.
+            l1_raw_cnt = 0
+            l2_raw_cnt = 0
+            l3_raw_cnt = 0
+            l4_raw_cnt = 0
+            existing_platforms_set: set[str] = set()
+            for r in school_raws:
+                eff_tier = r.effective_tier or r.source_tier
+                if eff_tier == EvidenceTier.L1.value:
+                    l1_raw_cnt += 1
+                elif eff_tier == EvidenceTier.L2.value:
+                    l2_raw_cnt += 1
+                elif eff_tier == EvidenceTier.L3.value:
+                    l3_raw_cnt += 1
+                else:
+                    l4_raw_cnt += 1
+                if eff_tier != EvidenceTier.L4.value and not r.is_ai_summary_without_source:
+                    existing_platforms_set.add(r.source_platform)
+
+            if "inlier_l2_clusters" in step5_details:
+                inlier_l2_clusters = int(step5_details.get("inlier_l2_clusters") or 0)
+            elif school_raws:
+                inlier_l2_clusters = sum(
+                    1
+                    for r in school_raws
+                    if (r.effective_tier or r.source_tier) == EvidenceTier.L2.value
+                    and (not supporting_ids or r.id in supporting_ids)
+                )
+            else:
+                inlier_l2_clusters = (
+                    int(fact.independent_cluster_count or 0)
+                    if fact.highest_evidence_tier == EvidenceTier.L2.value
+                    else 0
+                )
+
+            n_eff = round(
+                float(
+                    step5_details.get("inlier_non_marketing_n_eff")
+                    if "inlier_non_marketing_n_eff" in step5_details
+                    else (fact.effective_independent_samples or 0.0)
+                ),
+                2,
+            )
+            platform_count = int(
+                step5_details.get("inlier_non_marketing_platforms")
+                if "inlier_non_marketing_platforms" in step5_details
+                else (fact.independent_platform_count or 0)
+            )
+            cluster_count = int(fact.independent_cluster_count or 0)
+            raw_post_count = int(fact.raw_post_count or 0)
+            outlier_count = len(outlier_ids)
+
+            raw_checks = dict(fact.cross_validation_checks_json or {})
+            failed_checks = [
+                k for k, v in raw_checks.items() if isinstance(v, dict) and v.get("status") == "failed"
+            ]
+
+            usable_non_l4 = l1_raw_cnt + l2_raw_cnt + l3_raw_cnt
+            if school_raws:
+                has_usable_2026 = usable_non_l4 > 0
+            else:
+                has_usable_2026 = raw_post_count > 0 and (
+                    n_eff > 0 or effective_grade in (ConfidenceGrade.A_OFFICIAL.value, ConfidenceGrade.B_HIGH.value)
+                )
+
+            is_no_2026 = not has_usable_2026
+            is_healthy_grade = effective_grade in (
+                ConfidenceGrade.A_OFFICIAL.value,
+                ConfidenceGrade.B_HIGH.value,
+            )
+            is_severe_conflict = (
+                conflict_status
+                in (
+                    ConflictStatus.BIMODAL_SPLIT.value,
+                    ConflictStatus.MAJOR_CONFLICT.value,
+                    ConflictStatus.FROZEN_ANOMALY.value,
+                )
+                or effective_status == EffectiveStatus.FROZEN_ANOMALY.value
+                or len(failed_checks) > 0
+            )
+            is_conflict_or_outlier = is_severe_conflict or outlier_count > 0
+            is_single_source = (
+                (not is_no_2026)
+                and (not is_healthy_grade)
+                and (cluster_count <= 1 or platform_count <= 1)
+            )
+            is_below_b = not is_healthy_grade
+
+            gap_types: list[str] = []
+            if is_no_2026:
+                gap_types.append("no_2026_evidence")
+            if is_conflict_or_outlier:
+                gap_types.append("conflict_or_outlier")
+            if is_single_source:
+                gap_types.append("single_source")
+            if is_below_b:
+                gap_types.append("below_b_threshold")
+            if not gap_types:
+                gap_types.append("healthy")
+
+            # Exact sample gap to reach B_high.
+            if is_healthy_grade:
+                l2_needed_direct = 0
+                l2_needed_mixed = 0
+                n_eff_needed_mixed = 0.0
+                platforms_needed = 0
+            else:
+                l2_needed_direct = max(0, b_l2_target - inlier_l2_clusters)
+                l2_needed_mixed = max(0, b_mixed_l2_target - inlier_l2_clusters)
+                n_eff_needed_mixed = round(max(0.0, b_mixed_n_eff_target - n_eff), 2)
+                platforms_needed = max(0, b_platforms_target - platform_count)
+
+            is_first_batch = fact.batch == "第一批次"
+            if is_no_2026:
+                primary_gap = "no_2026_evidence"
+                priority_level = "P0"
+                priority_score = 100 if is_first_batch else 95
+            elif (
+                conflict_status in (ConflictStatus.FROZEN_ANOMALY.value, ConflictStatus.MAJOR_CONFLICT.value)
+                or effective_status == EffectiveStatus.FROZEN_ANOMALY.value
+            ):
+                primary_gap = "conflict_or_outlier"
+                priority_level = "P0"
+                priority_score = 92 if is_first_batch else 90
+            elif conflict_status == ConflictStatus.BIMODAL_SPLIT.value or len(failed_checks) > 0:
+                primary_gap = "conflict_or_outlier"
+                priority_level = "P1"
+                priority_score = 84 if is_first_batch else 80
+            elif is_single_source:
+                primary_gap = "single_source"
+                priority_level = "P1"
+                priority_score = 78 if is_first_batch else 74
+            elif outlier_count > 0:
+                primary_gap = "conflict_or_outlier"
+                priority_level = "P1"
+                priority_score = 72 if is_first_batch else 68
+            elif is_below_b:
+                primary_gap = "below_b_threshold"
+                priority_level = "P2"
+                priority_score = (
+                    50
+                    + (6 if is_first_batch else 0)
+                    + (6 if conflict_status == ConflictStatus.MINOR_SPREAD.value else 0)
+                    + min(6, l2_needed_direct)
+                )
+            else:
+                primary_gap = "healthy"
+                priority_level = "OK"
+                priority_score = 0
+
+            # Identify missing target collection channels & build concrete next-step actions.
+            missing_channels: list[str] = []
+            if inlier_l2_clusters < b_l2_target and not is_healthy_grade:
+                missing_channels.append("一手L2家长录取截图")
+            if "xiaohongshu" not in existing_platforms_set and not is_healthy_grade:
+                missing_channels.append("小红书")
+            if "douyin" not in existing_platforms_set and not is_healthy_grade:
+                missing_channels.append("抖音评论区")
+            if "wechat_mp" not in existing_platforms_set and not is_healthy_grade:
+                missing_channels.append("本地升学公众号")
+
+            actions: list[str] = []
+            if is_no_2026:
+                msg = f"紧急补采 {reference_year} 年{adm_filter}线：优先检索小红书/本地公众号/抖音评论区一手家长录取截图（L2）"
+                if l4_raw_cnt > 0:
+                    msg += f"（当前仅有 {l4_raw_cnt} 条未核实 L4 线索待追溯原帖）"
+                actions.append(msg)
+            if is_severe_conflict:
+                actions.append(
+                    "存在多源严重分歧/异常冻结待核实：核查统招/定转统/分校口径混用，并补采≥2条一手 L2 家长录取截图交叉仲裁"
+                )
+            elif outlier_count > 0:
+                actions.append(
+                    f"已自动剔除 {outlier_count} 条异常离群报价，建议补采小红书/抖音评论区一手 L2 家长样本复核区间"
+                )
+            if is_single_source:
+                actions.append(
+                    f"当前仅 {platform_count} 个平台 / {cluster_count} 个独立簇，需至少补采 1 个独立平台（如小红书或抖音评论区）交叉印证"
+                )
+            if is_below_b and not is_no_2026:
+                if l2_needed_direct > 0:
+                    actions.append(
+                        f"缺一手 L2 家长样本：距 B 级直通还差 {l2_needed_direct} 条独立 L2"
+                        + (f"（或混合路径差 {l2_needed_mixed} 条 L2 + {n_eff_needed_mixed:.1f} N_eff）" if l2_needed_mixed > 0 or n_eff_needed_mixed > 0 else "")
+                    )
+                if platforms_needed > 0 and not is_single_source:
+                    actions.append(f"还差 {platforms_needed} 个独立平台以满足跨平台门槛")
+            if not actions:
+                actions.append("已达高置信标准，保持常规监控即可")
+
+            outlier_preview = []
+            for oid in outlier_ids:
+                orow = raw_by_id.get(oid)
+                if orow is not None:
+                    outlier_preview.append(
+                        {
+                            "evidence_id": orow.id,
+                            "score": orow.numeric_min,
+                            "platform": orow.source_platform,
+                            "platform_label": PLATFORM_LABELS.get(orow.source_platform, orow.source_platform),
+                        }
+                    )
+
+            view = build_school_guardrail(
+                fact,
+                school_name=fact.school_name,
+                school_code=fact.school_code or None,
+                campus=fact.campus or None,
+                region=fact.admission_unit or fact.city,
+                fallback_year=fact.reference_year,
+                fallback_admission_type=fact.admission_type,
+                fallback_full_mark=fact.score_full_mark,
+                context="school_detail",
+            )
+
+            item = {
+                "fact_id": fact.id,
+                "school_id": fact.school_id,
+                "school_code": fact.school_code or "",
+                "school_name": fact.school_name,
+                "campus": fact.campus or "本部",
+                "district": dist_name,
+                "plan_district": fact.plan_district or dist_name,
+                "batch": fact.batch,
+                "reference_year": fact.reference_year,
+                "admission_type": fact.admission_type,
+                "confidence_grade": effective_grade,
+                "confidence_label": CONFIDENCE_GRADE_LABELS.get(effective_grade, effective_grade),
+                "effective_status": effective_status,
+                "effective_status_label": EFFECTIVE_STATUS_LABELS.get(effective_status, effective_status),
+                "conflict_status": conflict_status,
+                "conflict_status_label": CONFLICT_STATUS_LABELS.get(conflict_status, conflict_status),
+                "display_score_text": view.display_score_text,
+                "display_value_mode": view.display_value_mode,
+                "dispersion_metric": round(float(fact.dispersion_metric), 2)
+                if fact.dispersion_metric is not None
+                else None,
+                "raw_post_count": raw_post_count,
+                "effective_independent_samples": n_eff,
+                "independent_platform_count": platform_count,
+                "independent_cluster_count": cluster_count,
+                "inlier_l2_clusters": inlier_l2_clusters,
+                "tier_counts": {
+                    "L1": l1_raw_cnt,
+                    "L2": l2_raw_cnt,
+                    "L3": l3_raw_cnt,
+                    "L4": l4_raw_cnt,
+                },
+                "existing_platforms": sorted(existing_platforms_set),
+                "existing_platform_labels": [
+                    PLATFORM_LABELS.get(p, p) for p in sorted(existing_platforms_set)
+                ],
+                "missing_channels": missing_channels,
+                "outlier_evidence_count": outlier_count,
+                "outlier_preview": outlier_preview,
+                "failed_checks": failed_checks,
+                "l2_needed_for_b_high": l2_needed_direct,
+                "l2_needed_for_b_mixed": l2_needed_mixed,
+                "n_eff_needed_for_b_mixed": n_eff_needed_mixed,
+                "platforms_needed_for_b_high": platforms_needed,
+                "gap_types": gap_types,
+                "gap_type_labels": [GAP_TYPE_LABELS.get(g, g) for g in gap_types],
+                "primary_gap_type": primary_gap,
+                "primary_gap_label": GAP_TYPE_LABELS.get(primary_gap, primary_gap),
+                "priority_level": priority_level,
+                "priority_label": PRIORITY_LABELS.get(priority_level, priority_level),
+                "priority_score": priority_score,
+                "recommended_actions": actions,
+                "recommended_action_summary": "；".join(actions),
+            }
+            all_items.append(item)
+
+            # Accumulate global & district stats (unfiltered so district radar stays complete).
+            global_grade_dist[effective_grade] = global_grade_dist.get(effective_grade, 0) + 1
+            global_prio_dist[priority_level] = global_prio_dist.get(priority_level, 0) + 1
+
+            bucket = district_buckets.setdefault(
+                dist_name,
+                {
+                    "district": dist_name,
+                    "total_schools": 0,
+                    "calibrated_schools": 0,
+                    "grade_distribution": {k: 0 for k in _GRADE_KEYS},
+                    "gap_school_count": 0,
+                    "no_2026_evidence_count": 0,
+                    "single_source_count": 0,
+                    "below_b_count": 0,
+                    "conflict_or_anomaly_count": 0,
+                    "severe_conflict_count": 0,
+                    "outlier_school_count": 0,
+                    "outlier_evidence_count": 0,
+                    "healthy_school_count": 0,
+                    "p0_count": 0,
+                    "p1_count": 0,
+                    "p2_count": 0,
+                    "_n_eff_sum": 0.0,
+                },
+            )
+            bucket["total_schools"] += 1
+            bucket["calibrated_schools"] += 1
+            bucket["grade_distribution"][effective_grade] = (
+                bucket["grade_distribution"].get(effective_grade, 0) + 1
+            )
+            if is_no_2026:
+                bucket["no_2026_evidence_count"] += 1
+            if is_single_source:
+                bucket["single_source_count"] += 1
+            if is_below_b:
+                bucket["below_b_count"] += 1
+            if is_conflict_or_outlier:
+                bucket["conflict_or_anomaly_count"] += 1
+            if is_severe_conflict:
+                bucket["severe_conflict_count"] += 1
+            if outlier_count > 0:
+                bucket["outlier_school_count"] += 1
+                bucket["outlier_evidence_count"] += outlier_count
+            if primary_gap == "healthy":
+                bucket["healthy_school_count"] += 1
+            else:
+                bucket["gap_school_count"] += 1
+            if priority_level == "P0":
+                bucket["p0_count"] += 1
+            elif priority_level == "P1":
+                bucket["p1_count"] += 1
+            elif priority_level == "P2":
+                bucket["p2_count"] += 1
+            bucket["_n_eff_sum"] += n_eff
+
+        # Finalize district summaries sorted by P0+P1 urgency descending, then total schools descending.
+        districts_list: list[dict[str, Any]] = []
+        for dist_name, b in district_buckets.items():
+            total_s = b["total_schools"]
+            avg_n_eff = round(b["_n_eff_sum"] / total_s, 2) if total_s else 0.0
+            gap_rate = round(b["gap_school_count"] / total_s, 4) if total_s else 0.0
+            entry = {k: v for k, v in b.items() if not k.startswith("_")}
+            entry["avg_n_eff"] = avg_n_eff
+            entry["gap_rate"] = gap_rate
+            districts_list.append(entry)
+
+        districts_list.sort(
+            key=lambda d: (
+                -d["p0_count"],
+                -d["p1_count"],
+                -d["conflict_or_anomaly_count"],
+                -d["total_schools"],
+                d["district"],
+            )
+        )
+
+        # Apply item-level filters.
+        filtered_items: list[dict[str, Any]] = []
+        for item in all_items:
+            if dist_filter and item["district"] != dist_filter:
+                continue
+            if gap_filter and gap_filter not in item["gap_types"]:
+                continue
+            if prio_filter and item["priority_level"] != prio_filter:
+                continue
+            if q_norm:
+                haystack = (
+                    f"{item['school_name']} {item['school_code']} {item['campus']} "
+                    f"{item['district']} {item['recommended_action_summary']}"
+                ).lower()
+                if q_norm not in haystack:
+                    continue
+            filtered_items.append(item)
+
+        filtered_items.sort(
+            key=lambda item: (
+                -item["priority_score"],
+                0 if item["batch"] == "第一批次" else 1,
+                item["effective_independent_samples"],
+                item["district"],
+                item["school_code"],
+                item["school_name"],
+            )
+        )
+
+        summary = {
+            "reference_year": reference_year,
+            "admission_type": adm_filter,
+            "citywide_roster_total": CITYWIDE_ROSTER_TOTAL,
+            "total_schools": len(all_items),
+            "calibrated_schools": len(all_items),
+            "grade_distribution": global_grade_dist,
+            "gap_school_count": sum(1 for item in all_items if item["primary_gap_type"] != "healthy"),
+            "no_2026_evidence_count": sum(1 for item in all_items if "no_2026_evidence" in item["gap_types"]),
+            "single_source_count": sum(1 for item in all_items if "single_source" in item["gap_types"]),
+            "below_b_count": sum(1 for item in all_items if "below_b_threshold" in item["gap_types"]),
+            "conflict_or_anomaly_count": sum(
+                1 for item in all_items if "conflict_or_outlier" in item["gap_types"]
+            ),
+            "severe_conflict_count": sum(
+                1
+                for item in all_items
+                if item["conflict_status"]
+                in (
+                    ConflictStatus.BIMODAL_SPLIT.value,
+                    ConflictStatus.MAJOR_CONFLICT.value,
+                    ConflictStatus.FROZEN_ANOMALY.value,
+                )
+                or item["effective_status"] == EffectiveStatus.FROZEN_ANOMALY.value
+                or bool(item["failed_checks"])
+            ),
+            "outlier_school_count": sum(1 for item in all_items if item["outlier_evidence_count"] > 0),
+            "outlier_evidence_total": len(global_outlier_ids),
+            "healthy_school_count": sum(1 for item in all_items if item["primary_gap_type"] == "healthy"),
+            "priority_distribution": global_prio_dist,
+        }
+
+        return {
+            "summary": summary,
+            "districts": districts_list,
+            "filters": {
+                "districts": sorted(district_buckets.keys()),
+                "admission_types": available_admission_types,
+                "reference_years": available_years,
+                "gap_types": [{"value": key, "label": GAP_TYPE_LABELS[key]} for key in GAP_TYPE_ORDER],
+                "priorities": [{"value": key, "label": PRIORITY_LABELS[key]} for key in PRIORITY_ORDER],
+            },
+            "total": len(filtered_items),
+            "items": filtered_items,
         }

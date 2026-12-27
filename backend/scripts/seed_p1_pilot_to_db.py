@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Idempotent 27-school P1 pilot evidence & calibration seeding script.
+"""Idempotent P1/P2 evidence & calibration seeding script (`pilot27` and `all116`).
 
-Reuses P1-2 `pilot_loader.py` (Beilin 15 + Lianhu 12 = 27 schools, 263 real
-multi-source evidence rows) and P1-1 `EvidenceCalibrationService`.
+Supports both:
+  - `--scope pilot27` (default, 100% backward compatible): Beilin 15 + Lianhu 12 = 27 schools.
+  - `--scope all116` (or `--all-schools`): All 116 Xi'an Six-District schools from
+    `legacy-school-details.json` via `citywide_loader.py`.
 
 Strict safety guarantees:
   - ONLY reads/writes `raw_admission_evidence` and `calibrated_admission_fact`.
   - NEVER touches `data_facts`, `data_releases`, `student_profiles`, `exams`,
     `student_reports`, or any other production business table.
   - Atomic transaction on SQLite/SQLAlchemy: any mid-run error rolls back both
-    raw evidence and calibrated facts (no partial `raw=263 / facts=0` residue).
-  - Strictly idempotent: running repeatedly with the same `--fact-version`
+    raw evidence and calibrated facts (no partial residue).
+  - Strictly idempotent: running repeatedly with the same `--scope` and `--fact-version`
     produces identical row counts and IDs with zero duplicates; switching
     `--fact-version` cleanly supersedes previous active versions so only a
-    single active fact set (41 rows) remains live.
+    single active fact set remains live.
   - Cloud backend-only deployment compatible: works directly under
     `/opt/nextpath-api/scripts/seed_p1_pilot_to_db.py` with `--repo-root`
     (alias `--evidence-root` or env `NEXT_PATH_EVIDENCE_ROOT`).
@@ -21,8 +23,8 @@ Strict safety guarantees:
 
 Usage:
   python scripts/seed_p1_pilot_to_db.py --list-evidence-files
-  python scripts/seed_p1_pilot_to_db.py --dry-run --repo-root /opt/nextpath-pilot-evidence --database-url sqlite+aiosqlite:////var/lib/nextpath/nextpath.db
-  python scripts/seed_p1_pilot_to_db.py --repo-root /opt/nextpath-pilot-evidence --database-url sqlite+aiosqlite:////var/lib/nextpath/nextpath.db
+  python scripts/seed_p1_pilot_to_db.py --scope all116 --dry-run --repo-root /opt/nextpath-pilot-evidence --database-url sqlite+aiosqlite:////var/lib/nextpath/nextpath.db
+  python scripts/seed_p1_pilot_to_db.py --scope all116 --repo-root /opt/nextpath-pilot-evidence --database-url sqlite+aiosqlite:////var/lib/nextpath/nextpath.db
 """
 
 from __future__ import annotations
@@ -34,7 +36,7 @@ import json
 import os
 from pathlib import Path
 import sys
-from typing import Any
+from typing import Any, Literal
 
 import sqlalchemy as sa
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
@@ -57,6 +59,11 @@ if str(BACKEND_DIR) not in sys.path:
 from app.core.config import settings  # noqa: E402
 from app.domain.base import Base  # noqa: E402
 from app.domain.evidence_models import CalibratedAdmissionFact, RawAdmissionEvidence  # noqa: E402
+from app.services.evidence_calibration.citywide_loader import (  # noqa: E402
+    build_citywide_2026_calibration_contexts,
+    load_citywide_dataset_bundle,
+    make_citywide_scope,
+)
 from app.services.evidence_calibration.cross_validation_engine import (  # noqa: E402
     CalibrationConfig,
     run_cross_validation_engine,
@@ -83,6 +90,8 @@ from app.services.evidence_calibration.schemas import (  # noqa: E402
 from app.services.evidence_calibration.service import EvidenceCalibrationService  # noqa: E402
 
 DEFAULT_FACT_VERSION = "pilot_2026_v1"
+DEFAULT_CITYWIDE_FACT_VERSION = "citywide_2026_v1"
+VALID_SCOPES: tuple[str, ...] = ("pilot27", "all116")
 ALLOWED_TABLES = (
     RawAdmissionEvidence.__table__,
     CalibratedAdmissionFact.__table__,
@@ -224,13 +233,35 @@ def _grade_counter_template() -> dict[str, int]:
     }
 
 
+def _load_scope_bundle_and_contexts(
+    evidence_root: Path,
+    *,
+    scope: Literal["pilot27", "all116"],
+):
+    if scope == "all116":
+        bundle = load_citywide_dataset_bundle(evidence_root)
+        contexts = build_citywide_2026_calibration_contexts(bundle)
+        return bundle, contexts, make_citywide_scope
+    if scope == "pilot27":
+        bundle = load_pilot_dataset_bundle(evidence_root)
+        pilot_contexts = _build_2026_calibration_contexts(bundle)
+        # Re-key by school_id for uniform collision-safe lookup.
+        contexts = {s.school_id: pilot_contexts[s.school_code] for s in bundle.schools}
+        return bundle, contexts, _make_scope
+    raise ValueError(f"Unsupported scope: {scope!r} (expected one of {VALID_SCOPES})")
+
+
+def _default_fact_version_for_scope(scope: Literal["pilot27", "all116"]) -> str:
+    return DEFAULT_CITYWIDE_FACT_VERSION if scope == "all116" else DEFAULT_FACT_VERSION
+
+
 def _collect_dry_run_preview(
     evidence_root: Path,
     *,
     fact_version: str,
+    scope: Literal["pilot27", "all116"] = "pilot27",
 ) -> dict[str, Any]:
-    bundle = load_pilot_dataset_bundle(evidence_root)
-    contexts = _build_2026_calibration_contexts(bundle)
+    bundle, contexts, scope_builder = _load_scope_bundle_and_contexts(evidence_root, scope=scope)
     config = CalibrationConfig()
 
     all_raw = bundle.all_raw_evidence
@@ -238,8 +269,8 @@ def _collect_dry_run_preview(
 
     by_scope_key: dict[tuple[str, str], list[RawEvidenceInput]] = {}
     for item in all_raw:
-        if item.reference_year == 2026 and item.metric_type == MetricType.CUTOFF_SCORE and item.school_code:
-            by_scope_key.setdefault((item.school_code, item.admission_type.value), []).append(
+        if item.reference_year == 2026 and item.metric_type == MetricType.CUTOFF_SCORE and item.school_id:
+            by_scope_key.setdefault((item.school_id, item.admission_type.value), []).append(
                 RawEvidenceInput(**item.model_dump())
             )
 
@@ -253,14 +284,14 @@ def _collect_dry_run_preview(
 
     for spec in bundle.schools:
         for adm_type in (AdmissionType.GENERAL, AdmissionType.DIRECTED_TO_GENERAL):
-            ev_list = by_scope_key.get((spec.school_code, adm_type.value), [])
+            ev_list = by_scope_key.get((spec.school_id, adm_type.value), [])
             if adm_type == AdmissionType.DIRECTED_TO_GENERAL and not ev_list:
                 continue
-            scope = _make_scope(spec, reference_year=2026, admission_type=adm_type)
+            cal_scope = scope_builder(spec, reference_year=2026, admission_type=adm_type)
             output = run_cross_validation_engine(
-                scope,
+                cal_scope,
                 ev_list,
-                context=contexts[spec.school_code],
+                context=contexts[spec.school_id],
                 fact_version=fact_version,
                 config=config,
             )
@@ -281,6 +312,7 @@ def _collect_dry_run_preview(
                         "evidence_id": oid,
                         "school_code": spec.school_code,
                         "school_name": spec.school_name,
+                        "campus": spec.campus,
                         "admission_type": adm_type.value,
                         "score": raw_item.numeric_min if raw_item else None,
                         "source_platform": raw_item.source_platform if raw_item else None,
@@ -290,10 +322,13 @@ def _collect_dry_run_preview(
 
     district_counts = dict(sorted(Counter(s.district for s in bundle.schools).items()))
     return {
+        "scope": scope,
+        "target_schools_count": len(bundle.schools),
         "pilot_schools_count": len(bundle.schools),
         "district_school_counts": district_counts,
         "ingested_raw_evidence_count": len(all_raw),
         "calibrated_scopes_count": calibrated_count,
+        "general_grade_distribution": general_grades,
         "general_27_grade_distribution": general_grades,
         "all_calibrated_grade_distribution": all_grades,
         "conflict_status_distribution": dict(sorted(conflict_dist.items())),
@@ -308,10 +343,14 @@ async def run_seed_pilot_to_db(
     *,
     database_url: str | None = None,
     dry_run: bool = False,
-    fact_version: str = DEFAULT_FACT_VERSION,
+    fact_version: str | None = None,
     repo_root: str | Path | None = None,
+    scope: Literal["pilot27", "all116"] = "pilot27",
 ) -> dict[str, Any]:
-    """Atomically and idempotently seed 27-school pilot data into ONLY the two P1 tables."""
+    """Atomically and idempotently seed pilot27 or all116 evidence into ONLY the two P1 tables."""
+    if scope not in VALID_SCOPES:
+        raise ValueError(f"Unsupported scope: {scope!r} (expected one of {VALID_SCOPES})")
+    resolved_fact_version = (fact_version or "").strip() or _default_fact_version_for_scope(scope)
     evidence_root = resolve_evidence_root(repo_root)
     validate_pilot_evidence_root(evidence_root)
 
@@ -328,12 +367,16 @@ async def run_seed_pilot_to_db(
         )
 
     if dry_run:
-        preview = _collect_dry_run_preview(evidence_root, fact_version=fact_version)
+        preview = _collect_dry_run_preview(
+            evidence_root,
+            fact_version=resolved_fact_version,
+            scope=scope,
+        )
         return {
             "mode": "dry_run",
             "database_url": async_url,
             "evidence_root": str(evidence_root),
-            "fact_version": fact_version,
+            "fact_version": resolved_fact_version,
             "tables_touched": [],
             "allowed_tables": [t.name for t in ALLOWED_TABLES],
             "warning": warning,
@@ -349,8 +392,7 @@ async def run_seed_pilot_to_db(
     if sqlite_path is not None:
         sqlite_path.parent.mkdir(parents=True, exist_ok=True)
 
-    bundle = load_pilot_dataset_bundle(evidence_root)
-    contexts = _build_2026_calibration_contexts(bundle)
+    bundle, contexts, scope_builder = _load_scope_bundle_and_contexts(evidence_root, scope=scope)
     all_raw = bundle.all_raw_evidence
     raw_by_id = {item.id: item for item in all_raw}
 
@@ -382,12 +424,12 @@ async def run_seed_pilot_to_db(
                 await service.ingest_raw_evidence(all_raw, commit=False)
 
                 for spec in bundle.schools:
-                    # 1. Calibrate 2026 统招 (all 27 pilot schools)
-                    gen_scope = _make_scope(spec, reference_year=2026, admission_type=AdmissionType.GENERAL)
+                    # 1. Calibrate 2026 统招 (all schools in target scope)
+                    gen_scope = scope_builder(spec, reference_year=2026, admission_type=AdmissionType.GENERAL)
                     gen_fact = await service.calibrate_scope(
                         gen_scope,
-                        context=contexts[spec.school_code],
-                        fact_version=fact_version,
+                        context=contexts[spec.school_id],
+                        fact_version=resolved_fact_version,
                         supersede_previous=True,
                         commit=False,
                     )
@@ -405,15 +447,15 @@ async def run_seed_pilot_to_db(
                         metric_type=MetricType.CUTOFF_SCORE.value,
                     )
                     if d2g_raws:
-                        d2g_scope = _make_scope(
+                        d2g_scope = scope_builder(
                             spec,
                             reference_year=2026,
                             admission_type=AdmissionType.DIRECTED_TO_GENERAL,
                         )
                         d2g_fact = await service.calibrate_scope(
                             d2g_scope,
-                            context=contexts[spec.school_code],
-                            fact_version=fact_version,
+                            context=contexts[spec.school_id],
+                            fact_version=resolved_fact_version,
                             supersede_previous=True,
                             commit=False,
                         )
@@ -436,6 +478,7 @@ async def run_seed_pilot_to_db(
                         "evidence_id": oid,
                         "school_code": fact.school_code,
                         "school_name": fact.school_name,
+                        "campus": fact.campus,
                         "admission_type": fact.admission_type,
                         "score": raw_item.numeric_min if raw_item else None,
                         "source_platform": raw_item.source_platform if raw_item else None,
@@ -449,11 +492,13 @@ async def run_seed_pilot_to_db(
     district_counts = dict(sorted(Counter(s.district for s in bundle.schools).items()))
     return {
         "mode": "apply",
+        "scope": scope,
         "database_url": async_url,
         "evidence_root": str(evidence_root),
-        "fact_version": fact_version,
+        "fact_version": resolved_fact_version,
         "tables_touched": [t.name for t in ALLOWED_TABLES],
         "warning": warning,
+        "target_schools_count": len(bundle.schools),
         "pilot_schools_count": len(bundle.schools),
         "district_school_counts": district_counts,
         "before": before_counts,
@@ -466,6 +511,7 @@ async def run_seed_pilot_to_db(
         },
         "ingested_raw_evidence_count": len(all_raw),
         "calibrated_scopes_count": len(calibrated_facts),
+        "general_grade_distribution": general_grades,
         "general_27_grade_distribution": general_grades,
         "all_calibrated_grade_distribution": all_grades,
         "conflict_status_distribution": dict(sorted(conflict_dist.items())),
@@ -477,16 +523,24 @@ async def run_seed_pilot_to_db(
 
 
 def _format_text_summary(summary: dict[str, Any]) -> str:
+    scope_val = summary.get("scope", "pilot27")
+    school_cnt = summary.get("target_schools_count", summary.get("pilot_schools_count", 0))
+    header = (
+        f"P1 Pilot Seed Summary ({summary['mode']})"
+        if scope_val == "pilot27"
+        else f"P2 Citywide 116-School Seed Summary ({summary['mode']})"
+    )
     lines = [
-        f"P1 Pilot Seed Summary ({summary['mode']})",
+        header,
+        f"Scope         : {scope_val}",
         f"Database      : {summary['database_url']}",
         f"Evidence Root : {summary['evidence_root']}",
         f"Fact Version  : {summary['fact_version']}",
         f"Tables Touched: {', '.join(summary['tables_touched']) or '(none - dry-run)'}",
-        f"Pilot Schools : {summary['pilot_schools_count']} ({summary['district_school_counts']})",
+        f"Target Schools: {school_cnt} ({summary['district_school_counts']})",
         f"Before Rows   : raw={summary['before']['raw_evidence_rows']}, facts={summary['before']['calibrated_fact_rows']} (active={summary['before']['active_calibrated_fact_rows']})",
         f"After Rows    : raw={summary['after']['raw_evidence_rows']}, facts={summary['after']['calibrated_fact_rows']} (active={summary['after']['active_calibrated_fact_rows']})",
-        f"27-School 统招 Grades : {summary['general_27_grade_distribution']}",
+        f"{school_cnt}-School 统招 Grades : {summary.get('general_grade_distribution', summary['general_27_grade_distribution'])}",
         f"All Calibrated Grades : {summary['all_calibrated_grade_distribution']}",
         f"Conflict Distribution : {summary['conflict_status_distribution']}",
         f"Safety Anchors        : eligible={summary['safety_anchor_eligible_count']}, intercepted={summary['safety_anchor_intercepted_count']}",
@@ -504,7 +558,18 @@ def _format_text_summary(summary: dict[str, Any]) -> str:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Idempotently seed P1 27-school pilot raw evidence & calibrated facts into ONLY P1 tables."
+        description="Idempotently seed P1 pilot27 or P2 citywide all116 raw evidence & calibrated facts into ONLY P1 tables."
+    )
+    parser.add_argument(
+        "--scope",
+        choices=VALID_SCOPES,
+        default="pilot27",
+        help="Target school roster scope: `pilot27` (default, Beilin+Lianhu 27 schools) or `all116` (all 116 Xi'an schools).",
+    )
+    parser.add_argument(
+        "--all-schools",
+        action="store_true",
+        help="Shortcut for `--scope all116` (seed all 116 Xi'an schools).",
     )
     parser.add_argument(
         "--database-url",
@@ -516,7 +581,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--evidence-root",
         dest="repo_root",
         default=None,
-        help="Directory containing read-only `docs/...` pilot evidence files (also configurable via NEXT_PATH_EVIDENCE_ROOT).",
+        help="Directory containing read-only `docs/...` evidence files (also configurable via NEXT_PATH_EVIDENCE_ROOT).",
     )
     parser.add_argument(
         "--dry-run",
@@ -525,8 +590,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--fact-version",
-        default=DEFAULT_FACT_VERSION,
-        help=f"Calibrated fact_version key (default: {DEFAULT_FACT_VERSION}; switching versions supersedes previous active facts).",
+        default=None,
+        help=(
+            f"Calibrated fact_version key (default: {DEFAULT_FACT_VERSION} for pilot27, "
+            f"{DEFAULT_CITYWIDE_FACT_VERSION} for all116; switching versions supersedes previous active facts)."
+        ),
     )
     parser.add_argument(
         "--format",
@@ -537,7 +605,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--list-evidence-files",
         action="store_true",
-        help="Print the manifest of required and optional read-only pilot evidence files and exit.",
+        help="Print the manifest of required and optional read-only evidence files and exit.",
     )
     return parser.parse_args(argv)
 
@@ -551,16 +619,18 @@ def main(argv: list[str] | None = None) -> int:
             "legacy_reference_file": "app/services/reference/legacy-school-details.json",
         }
         if args.format == "text":
-            print("Required pilot evidence files (10):")
+            print("Required evidence files (10):")
             for rel in manifest["required_files"]:
                 print(f"  - {rel}")
-            print("Optional pilot evidence files (1):")
+            print("Optional evidence files (1):")
             for rel in manifest["optional_files"]:
                 print(f"  - {rel}")
             print(f"Legacy reference file: {manifest['legacy_reference_file']}")
         else:
             print(json.dumps(manifest, ensure_ascii=False, indent=2))
         return 0
+
+    effective_scope: Literal["pilot27", "all116"] = "all116" if args.all_schools else args.scope
 
     try:
         summary = asyncio.run(
@@ -569,6 +639,7 @@ def main(argv: list[str] | None = None) -> int:
                 dry_run=args.dry_run,
                 fact_version=args.fact_version,
                 repo_root=args.repo_root,
+                scope=effective_scope,
             )
         )
     except PilotEvidenceMissingError as exc:

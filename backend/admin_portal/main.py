@@ -411,6 +411,16 @@ async def evidence_calibration_fact_detail(fact_id: str, request: Request, usern
     )
 
 
+@app.get("/api/evidence-calibration/gap-radar")
+async def evidence_calibration_gap_radar(request: Request, username: str = Depends(current_user)) -> JSONResponse:
+    require_role(username, set())
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        "ops/evidence-calibration/gap-radar",
+        request,
+    )
+
+
 @app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])
 async def proxy_data(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
     canonical_path, forward_path = sanitize_proxy_path(path, request)
