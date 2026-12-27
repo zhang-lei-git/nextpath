@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 from typing import Any, Literal, Sequence
@@ -338,9 +339,64 @@ for _spec in PILOT_27_SCHOOLS:
         _ALIAS_INDEX[_alias] = _spec
 
 
+REQUIRED_PILOT_EVIDENCE_FILES: tuple[str, ...] = (
+    "docs/business/evidence/admission-ranks-2025-2026/2025-curve-rows.json",
+    "docs/testing/phase-two-low-score-20261126/public-reference-v2.json",
+    "docs/business/evidence/phase2-20261125/2025-school-plan-extracted.json",
+    "docs/business/evidence/phase2-20261125/2026-school-plan-extracted-candidates.json",
+    "docs/business/evidence/admission-ranks-2025-2026/2025-school-rows.json",
+    "docs/business/evidence/phase2-20261125/xhs-2026-admission-candidates.json",
+    "docs/business/evidence/phase2-20261125/2026-wechat-school-table.json",
+    "docs/business/evidence/admission-ranks-2025-2026/2026-school-rows.tsv",
+    "docs/testing/phase-two-2026-evidence-review-20261127/evidence-review.json",
+    "docs/business/evidence/phase2-20261125/social-public-source-pilot.json",
+)
+
+OPTIONAL_PILOT_EVIDENCE_FILES: tuple[str, ...] = (
+    "docs/internal/2026-school-search-evidence-20261108.json",
+)
+
+
 def default_repo_root() -> Path:
-    """Resolve repository root from this module path."""
-    return Path(__file__).resolve().parents[4]
+    """Resolve evidence/repository root for both repo checkout and backend-only cloud deployments."""
+    env_root = os.getenv("NEXT_PATH_EVIDENCE_ROOT", "").strip()
+    if env_root:
+        return Path(env_root).expanduser().resolve()
+
+    module_path = Path(__file__).resolve()
+    # parents[3] is backend/ (repo) or /opt/nextpath-api (cloud); parents[4] is repo root (if exists).
+    deploy_root = module_path.parents[3]
+    if len(module_path.parents) > 4:
+        repo_root = module_path.parents[4]
+        if (repo_root / "docs").is_dir():
+            return repo_root
+    if (deploy_root / "docs").is_dir():
+        return deploy_root
+    return module_path.parents[4] if len(module_path.parents) > 4 else deploy_root
+
+
+def resolve_legacy_school_details_path(repo_root: Path | None = None) -> Path:
+    """Resolve legacy-school-details.json across repo checkout and backend-only layouts."""
+    root = Path(repo_root).expanduser().resolve() if repo_root is not None else default_repo_root()
+    candidates = (
+        root / "backend/app/services/reference/legacy-school-details.json",
+        root / "app/services/reference/legacy-school-details.json",
+        Path(__file__).resolve().parents[1] / "reference/legacy-school-details.json",
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return candidates[0]
+
+
+def find_missing_pilot_evidence_files(repo_root: Path | None = None) -> list[str]:
+    """Return missing required pilot evidence file paths relative to `repo_root`."""
+    root = Path(repo_root).expanduser().resolve() if repo_root is not None else default_repo_root()
+    missing = [rel for rel in REQUIRED_PILOT_EVIDENCE_FILES if not (root / rel).is_file()]
+    legacy_path = resolve_legacy_school_details_path(root)
+    if not legacy_path.is_file():
+        missing.append("app/services/reference/legacy-school-details.json")
+    return missing
 
 
 def _clean_school_label(raw_name: str | None) -> str:
@@ -601,7 +657,7 @@ def load_historical_cutoff_evidence(repo_root: Path | None = None) -> list[RawEv
     items: list[RawEvidenceCreate] = []
 
     # 1. legacy-school-details.json (2023: 700, 2024: 700, 2025: 820)
-    legacy_path = root / "backend/app/services/reference/legacy-school-details.json"
+    legacy_path = resolve_legacy_school_details_path(root)
     legacy_rows = json.loads(legacy_path.read_text(encoding="utf-8"))
     full_marks_by_year = {2023: 700.0, 2024: 700.0, 2025: 820.0}
 

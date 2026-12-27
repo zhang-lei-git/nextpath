@@ -9,7 +9,7 @@ $('#loadAudit').addEventListener('click',async()=>{
   try { const rows=await api('audit');$('#auditList').innerHTML=workspaceTable(['操作者','方法','状态','路径','时间'],rows.map(row=>[text(row.actor),text(row.method),text(row.status),text(row.path),formatDate(row.created_at)]),'暂无操作记录。'); }
   catch(error){notice(error.message,true)}
 });
-const titles = { overview: "数据总览", data: "基础数据", sources: "数据来源", capture: "采集录入", review: "审核发布", quality: "质量治理", gaps: "数据缺口", models: "分析模型", users: "用户管理" };
+const titles = { overview: "数据总览", data: "基础数据", sources: "数据来源", capture: "采集录入", review: "审核发布", quality: "质量治理", evidenceCalibration: "证据与校准", gaps: "数据缺口", models: "分析模型", users: "用户管理" };
 function $(selector) { return document.querySelector(selector); }
 function $$(selector) { return [...document.querySelectorAll(selector)]; }
 $('#modelForm').noValidate = true;
@@ -83,6 +83,8 @@ async function load() {
   const [me]=await Promise.all([api('auth/me')]);
   state.operatorRole = me.role;
   $('#currentUser').textContent=me.username;
+  const ecNav = document.querySelector('.nav-item[data-view="evidenceCalibration"]');
+  if (ecNav) ecNav.hidden = me.role !== 'admin';
   if(typeof loadWorkspace==='function') { await loadWorkspace(active); return; }
 }
 async function loadPublishedFacts() { state.publishedFacts = state.selectedReleaseId ? await dataApi(`releases/${state.selectedReleaseId}/facts`) : []; }

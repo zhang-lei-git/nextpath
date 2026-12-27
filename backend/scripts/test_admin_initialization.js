@@ -11,5 +11,6 @@ const root=path.resolve(__dirname,'../admin_portal/static');
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(root,'app.js'),'utf8'),sandbox);
 vm.runInContext(fs.readFileSync(path.join(root,'school-library.js'),'utf8'),sandbox);
+vm.runInContext(fs.readFileSync(path.join(root,'evidence-calibration.js'),'utf8'),sandbox);
 vm.runInContext(fs.readFileSync(path.join(root,'ops-workspace.js'),'utf8'),sandbox);
-console.log(JSON.stringify({suite:'admin-initialization',scripts:3,passed:3}));
+console.log(JSON.stringify({suite:'admin-initialization',scripts:4,passed:4}));

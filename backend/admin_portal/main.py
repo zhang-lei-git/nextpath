@@ -10,6 +10,8 @@ import sqlite3
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
+import posixpath
+from urllib.parse import quote, unquote
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -330,21 +332,104 @@ async def reset_password(user_id: int, payload: PasswordReset, _: str = Depends(
     return {"ok": True}
 
 
+def sanitize_proxy_path(path: str, request: Request) -> tuple[str, str]:
+    """Validate and canonicalize a proxy subpath before RBAC checks and upstream forwarding.
+
+    Rejects any dot segments (`.` / `..`), encoded dot segments (`%2e%2e`, `%252e%252e`),
+    encoded slashes (`%2f`), duplicate slashes (`//`), backslashes (`\\` / `%5c`),
+    null bytes, or control characters with HTTP 400 so URL normalization can never
+    bypass role checks.
+
+    Returns `(canonical_path, encoded_forward_path)`.
+    """
+    raw_path_bytes = request.scope.get("raw_path")
+    if isinstance(raw_path_bytes, (bytes, bytearray)) and raw_path_bytes:
+        raw_text = raw_path_bytes.decode("latin-1")
+        raw_lower = raw_text.lower()
+        if "//" in raw_text or "\\" in raw_text or "%5c" in raw_lower or "%00" in raw_lower:
+            raise HTTPException(status_code=400, detail="非法的代理路径")
+        for raw_seg in raw_text.split("/"):
+            decoded_seg = raw_seg
+            for _ in range(3):
+                nxt = unquote(decoded_seg)
+                if nxt == decoded_seg:
+                    break
+                decoded_seg = nxt
+            if decoded_seg in {".", ".."} or "/" in decoded_seg or "\\" in decoded_seg:
+                raise HTTPException(status_code=400, detail="非法的代理路径")
+
+    decoded = path
+    for _ in range(3):
+        nxt = unquote(decoded)
+        if nxt == decoded:
+            break
+        decoded = nxt
+
+    if (
+        not decoded
+        or "\\" in decoded
+        or "\x00" in decoded
+        or any(ord(ch) < 32 or ord(ch) == 127 for ch in decoded)
+        or decoded.startswith("/")
+        or decoded.endswith("/")
+        or "//" in decoded
+    ):
+        raise HTTPException(status_code=400, detail="非法的代理路径")
+
+    segments = decoded.split("/")
+    if any(seg in {"", ".", ".."} for seg in segments):
+        raise HTTPException(status_code=400, detail="非法的代理路径")
+
+    canonical = posixpath.normpath(decoded)
+    if canonical != decoded or canonical.startswith((".", "/")):
+        raise HTTPException(status_code=400, detail="非法的代理路径")
+
+    encoded_forward = "/".join(quote(seg, safe="") for seg in segments)
+    return canonical, encoded_forward
+
+
+@app.get("/api/evidence-calibration/overview")
+async def evidence_calibration_overview(request: Request, username: str = Depends(current_user)) -> JSONResponse:
+    require_role(username, set())
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        "ops/evidence-calibration/overview",
+        request,
+    )
+
+
+@app.get("/api/evidence-calibration/facts/{fact_id}")
+async def evidence_calibration_fact_detail(fact_id: str, request: Request, username: str = Depends(current_user)) -> JSONResponse:
+    require_role(username, set())
+    if not fact_id or fact_id in {".", ".."} or any(ch in fact_id for ch in ("/", "\\", "\x00")):
+        raise HTTPException(status_code=400, detail="非法的校准事实标识")
+    safe_id = quote(fact_id, safe="")
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        f"ops/evidence-calibration/facts/{safe_id}",
+        request,
+    )
+
+
 @app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])
 async def proxy_data(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
+    canonical_path, forward_path = sanitize_proxy_path(path, request)
+    if canonical_path == "ops/evidence-calibration" or canonical_path.startswith("ops/evidence-calibration/"):
+        require_role(_, set())
     if request.method != 'GET':
-        if path == 'ops/model-service' or path.startswith('ops/model-service/'):
+        if canonical_path == 'ops/model-service' or canonical_path.startswith('ops/model-service/'):
             require_role(_, set())
         else:
-            role='publisher' if path.startswith('releases') or path.endswith('/publish') or path in {'ops/release-apply','ops/release-preview'} else 'reviewer' if path.endswith('/review') or path=='ops/batch-review' else 'admin' if path=='service-pricing' else 'collector'
+            role='publisher' if canonical_path.startswith('releases') or canonical_path.endswith('/publish') or canonical_path in {'ops/release-apply','ops/release-preview'} else 'reviewer' if canonical_path.endswith('/review') or canonical_path=='ops/batch-review' else 'admin' if canonical_path=='service-pricing' else 'collector'
             require_role(_,{role})
-    return await proxy_to_nextpath(os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"), path, request)
+    return await proxy_to_nextpath(os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"), forward_path, request)
 
 
 @app.api_route("/api/analysis/{path:path}", methods=["GET", "POST", "PUT"])
 async def proxy_analysis(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
-    if request.method != 'GET' or path.rstrip('/') == 'family-outcomes':require_role(_,{'analyst'})
-    return await proxy_to_nextpath(os.getenv("NEXT_PATH_ANALYSIS_API_BASE", "http://127.0.0.1:8000/api/v1/analysis"), path, request)
+    canonical_path, forward_path = sanitize_proxy_path(path, request)
+    if request.method != 'GET' or canonical_path == 'family-outcomes':require_role(_,{'analyst'})
+    return await proxy_to_nextpath(os.getenv("NEXT_PATH_ANALYSIS_API_BASE", "http://127.0.0.1:8000/api/v1/analysis"), forward_path, request)
 
 @app.get('/api/audit')
 async def read_audit(_:str=Depends(current_user)):
@@ -381,7 +466,7 @@ async def proxy_to_nextpath(api_base: str, path: str, request: Request) -> JSONR
     except ValueError:
         payload = {"detail": "数据服务返回了无法识别的内容"}
     cache_control = response.headers.get('cache-control')
-    if path.startswith('ops/model-service'):
+    if path.startswith('ops/model-service') or path.startswith('ops/evidence-calibration'):
         cache_control = 'private, no-store'
     return JSONResponse(status_code=response.status_code, content=payload,
                         headers={'Cache-Control': cache_control} if cache_control else None)
