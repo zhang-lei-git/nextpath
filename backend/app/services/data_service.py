@@ -729,6 +729,16 @@ class DataService:
             run_public_search_radar,
         )
 
+        job_id = job.id
+        job_name = job.name
+        job_source_id = job.source_id
+        job_target_url = job.target_url
+        run_id = run.id
+        run_trigger_type = run.trigger_type
+        run_attempt = run.attempt
+        run_started_at = run.started_at
+        run_scheduled_at = run.scheduled_at
+
         overrides = parse_job_radar_overrides(job.extraction_hint)
         if extract_mode in ("llm", "rule"):
             overrides["extract_mode"] = extract_mode
@@ -753,42 +763,65 @@ class DataService:
             )
         except Exception as error:
             finished_at = datetime.now(timezone.utc)
-            # `commit_social_import` rolls back on unexpected errors; re-anchor job & run safely.
-            refreshed_job = await self.repository.get_collection_job(job.id)
-            if refreshed_job is not None:
-                job = refreshed_job
-            existing_run = await self.repository.get_collection_run(run.id)
+            error_text = (str(error).strip() or type(error).__name__)[:2000]
+            # Roll back any partial writes from the failed radar pass and re-query using
+            # snapshotted scalar IDs only (never touch expired ORM instances after rollback).
+            await self.session.rollback()
+            refreshed_job = await self.repository.get_collection_job(job_id)
+            existing_run = await self.repository.get_collection_run(run_id)
             if existing_run is None:
-                run = await self.repository.add_collection_run(CollectionRun(
-                    job_id=job.id,
-                    trigger_type=run.trigger_type,
+                failed_run = await self.repository.add_collection_run(CollectionRun(
+                    id=run_id,
+                    job_id=job_id,
+                    trigger_type=run_trigger_type,
                     status="failed",
-                    idempotency_key=f"{job.id}:{uuid4()}",
-                    attempt=run.attempt,
-                    started_at=run.started_at,
-                    scheduled_at=run.scheduled_at,
+                    idempotency_key=f"{job_id}:{uuid4()}",
+                    attempt=run_attempt,
+                    started_at=run_started_at,
+                    scheduled_at=run_scheduled_at,
                     finished_at=finished_at,
-                    error_message=str(error)[:2000],
+                    error_message=error_text,
                 ))
             else:
-                run = existing_run
-                run.status = "failed"
-                run.error_message = str(error)[:2000]
-                run.finished_at = finished_at
+                failed_run = existing_run
+                failed_run.status = "failed"
+                failed_run.error_message = error_text
+                failed_run.finished_at = finished_at
             await self._record_step(
-                run.id,
+                failed_run.id,
                 None,
                 PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
                 "failed",
                 processor_version=f"public-search-radar:{input_payload['provider']}",
                 input_payload=input_payload,
-                error_message=str(error)[:2000],
+                error_message=error_text,
             )
-            job.last_run_at = finished_at
-            job.last_status = "failed"
-            job.last_message = f"公开搜索雷达执行失败：{str(error)[:1900]}"
+            recent_runs = await self.repository.recent_runs_for_job(job_id)
+            consecutive_failures = 0
+            for recent_item in recent_runs:
+                if recent_item.status != "failed":
+                    break
+                consecutive_failures += 1
+            if consecutive_failures >= 2:
+                await self.repository.add_alert(OperationAlert(
+                    alert_type="collection_failed",
+                    severity="high" if consecutive_failures >= 3 else "medium",
+                    source_id=job_source_id,
+                    job_id=job_id,
+                    run_id=failed_run.id,
+                    title=f"连续 {consecutive_failures} 次采集失败：{job_name}",
+                    details={
+                        "error": error_text,
+                        "target_url": job_target_url,
+                        "consecutive_failures": consecutive_failures,
+                    },
+                ))
+            if refreshed_job is not None:
+                refreshed_job.last_run_at = finished_at
+                refreshed_job.last_status = "failed"
+                refreshed_job.last_message = f"公开搜索雷达执行失败：{error_text[:1900]}"
             await self.session.commit()
-            raise HTTPException(status_code=422, detail=f"公开搜索雷达执行失败：{error}") from error
+            raise HTTPException(status_code=422, detail=f"公开搜索雷达执行失败：{error_text}") from error
 
         finished_at = datetime.now(timezone.utc)
         summary_dict = report.to_run_summary_dict()
@@ -1939,9 +1972,16 @@ class DataService:
     @staticmethod
     def _validate_radar_target_url(value: str) -> None:
         from urllib.parse import urlparse
-        parsed = urlparse(value)
-        host = (parsed.hostname or "").strip().lower()
-        if parsed.scheme not in {"http", "https"} or not host:
+        stripped = (value or "").strip()
+        if (
+            not stripped
+            or len(stripped) > 1024
+            or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in stripped)
+        ):
+            raise ValueError("公开搜索雷达任务地址必须是有效的 HTTP 或 HTTPS 地址")
+        parsed = urlparse(stripped)
+        host = (parsed.hostname or "").strip().lower().rstrip(".")
+        if parsed.scheme not in {"http", "https"} or not host or ".." in host or host.startswith("."):
             raise ValueError("公开搜索雷达任务地址必须是有效的 HTTP 或 HTTPS 地址")
         if host in {"localhost", "localhost.localdomain"} or host.endswith(".local"):
             raise ValueError("公开搜索雷达任务地址不能指向本机或内网")

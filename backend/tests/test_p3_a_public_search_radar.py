@@ -8,6 +8,7 @@ from pathlib import Path
 import sqlite3
 from typing import Any, Sequence
 
+from fastapi import HTTPException
 import httpx
 import pytest
 from sqlalchemy import func, select
@@ -15,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 
 from app.core.config import settings
 from app.domain.evidence_models import CalibratedAdmissionFact, RawAdmissionEvidence
-from app.domain.models import Base, CollectionJob, CollectionRun, DataEvidence, DataFact
+from app.domain.models import Base, CollectionJob, CollectionRun, DataEvidence, DataFact, OperationAlert
 from app.domain.schemas import CollectionJobCreate
 from app.services.data_service import DataService
 from app.services.evidence_calibration.pilot_loader import ADMISSION_UNIT_XIAN_SIX
@@ -1074,6 +1075,280 @@ def test_title_school_with_score_only_snippet_and_job_hint_overrides(tmp_path):
                             collection_type=PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
                         )
                     )
+        finally:
+            await engine.dispose()
+
+    asyncio.run(_run())
+
+
+# ---------------------------------------------------------------------------
+# 5. DeepSeek Review Blocker Regressions (B1 Rollback MissingGreenlet & B2 Poison-Pill URL/Hit)
+# ---------------------------------------------------------------------------
+
+
+def test_b1_commit_social_import_rollback_records_failed_run_without_missing_greenlet(
+    tmp_path, monkeypatch
+):
+    """B1 regression: when commit_social_import / calibrate_scope raises and rolls back the session,
+    DataService._run_public_search_radar_job must NOT hit MissingGreenlet on expired ORM instances;
+    it must persist the failed CollectionRun, ProcessingStep, job.last_*, and surface the root error."""
+
+    async def _run():
+        db_file, engine, factory = await _init_isolated_db(tmp_path, "radar_b1_rollback.db")
+        try:
+            async with factory() as session:
+                await _seed_gap_radar_fixture(session)
+                service = DataService(session)
+                job = await service.create_collection_job(
+                    CollectionJobCreate(
+                        name="西安2026回滚容错测试雷达",
+                        target_url="https://nextpath.top/ops/gap-radar",
+                        collection_type=PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
+                        region="西安",
+                        data_type="admission",
+                        is_active=True,
+                    )
+                )
+
+            mock_client = MockPublicSearchClient(
+                responses_by_school={
+                    "西安市远东第一中学": [
+                        PublicSearchHit(
+                            title="2026年西安市远东第一中学统招线",
+                            url="https://mp.weixin.qq.com/s/b1-trigger-rollback-1",
+                            snippet="2026年西安中考640分制，西安市远东第一中学统招分数线568分。",
+                        )
+                    ]
+                }
+            )
+
+            async def _boom(*args, **kwargs):
+                raise RuntimeError("simulated calibration engine failure")
+
+            monkeypatch.setattr(EvidenceCalibrationService, "calibrate_scope", _boom)
+
+            async with factory() as session:
+                before_raw = await session.scalar(select(func.count(RawAdmissionEvidence.id)))
+                service = DataService(session, public_search_client=mock_client)
+
+                with pytest.raises(HTTPException) as exc_info:
+                    await service.run_collection_job(
+                        job.id,
+                        "data-scheduler",
+                        trigger_type="scheduled",
+                        radar_config=PublicSearchRadarConfig(
+                            provider="bocha",
+                            api_key="mock-unused",
+                            max_schools_per_run=1,
+                            max_results_per_school=3,
+                            extract_mode="rule",
+                        ),
+                        repo_root=REPO_ROOT,
+                    )
+
+                # Root cause surfaced (NOT MissingGreenlet!)
+                assert exc_info.value.status_code == 422
+                assert "simulated calibration engine failure" in str(exc_info.value.detail)
+
+                # Atomicity preserved: raw evidence rolled back cleanly
+                assert await session.scalar(select(func.count(RawAdmissionEvidence.id))) == before_raw
+
+                # Failed run, processing step, and job.last_* persisted cleanly!
+                runs = await service.list_collection_runs(job_id=job.id)
+                assert len(runs) == 1
+                assert runs[0].status == "failed"
+                assert runs[0].error_message and "simulated calibration engine failure" in runs[0].error_message
+
+                detail = await service.collection_run_detail(runs[0].id)
+                assert len(detail.steps) == 1
+                assert detail.steps[0].step_name == PUBLIC_SEARCH_RADAR_COLLECTION_TYPE
+                assert detail.steps[0].status == "failed"
+                assert detail.steps[0].error_message and "simulated calibration engine failure" in detail.steps[0].error_message
+
+                refreshed_job = await session.get(CollectionJob, job.id)
+                assert refreshed_job is not None
+                assert refreshed_job.last_status == "failed"
+                assert refreshed_job.last_run_at is not None
+                assert refreshed_job.last_message and "simulated calibration engine failure" in refreshed_job.last_message
+
+                # Second consecutive failure opens OperationAlert cleanly without MissingGreenlet
+                with pytest.raises(HTTPException) as exc_info_2:
+                    await service.run_collection_job(
+                        job.id,
+                        "data-scheduler",
+                        trigger_type="scheduled",
+                        radar_config=PublicSearchRadarConfig(
+                            provider="bocha",
+                            api_key="mock-unused",
+                            max_schools_per_run=1,
+                            max_results_per_school=3,
+                            extract_mode="rule",
+                        ),
+                        repo_root=REPO_ROOT,
+                    )
+                assert "simulated calibration engine failure" in str(exc_info_2.value.detail)
+                alerts = list(
+                    (
+                        await session.execute(
+                            select(OperationAlert).where(
+                                OperationAlert.job_id == job.id,
+                                OperationAlert.alert_type == "collection_failed",
+                            )
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                assert len(alerts) == 1
+        finally:
+            await engine.dispose()
+
+    asyncio.run(_run())
+
+
+def test_b2_overlong_and_malformed_urls_or_hits_are_isolated_without_poisoning_batch(tmp_path):
+    """B2 + N2 regression: an overlong (>1024 char) URL, whitespace/trailing-dot localhost URL,
+    malformed hit payload, or unexpected client exception must be skipped & counted per item/school
+    without poisoning other hits or remaining schools in the same batch."""
+
+    async def _run():
+        db_file, engine, factory = await _init_isolated_db(tmp_path, "radar_b2_poison_url.db")
+        try:
+            async with factory() as session:
+                await _seed_gap_radar_fixture(session)
+                service = DataService(session)
+                job = await service.create_collection_job(
+                    CollectionJobCreate(
+                        name="西安2026毒丸URL隔离测试雷达",
+                        target_url="https://nextpath.top/ops/gap-radar",
+                        collection_type=PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
+                        region="西安",
+                        data_type="admission",
+                        is_active=True,
+                    )
+                )
+
+                # Verify N2 target_url hardening on trailing-dot localhost/loopback & whitespace URLs
+                for bad_target in (
+                    "https://localhost./ops/gap-radar",
+                    "http://127.0.0.1./ops/gap-radar",
+                    "https://exa mple.com/ops/gap-radar",
+                    "https://example.com/ops/" + "x" * 1050,
+                ):
+                    with pytest.raises(ValueError):
+                        await service.create_collection_job(
+                            CollectionJobCreate(
+                                name="非法目标地址",
+                                target_url=bad_target,
+                                collection_type=PUBLIC_SEARCH_RADAR_COLLECTION_TYPE,
+                            )
+                        )
+
+            overlong_url = "https://example.com/news/2026?" + "a" * 1100
+            assert len(overlong_url) > 1024
+
+            class PoisonBatchSearchClient:
+                provider_name = "mock_poison"
+
+                async def search(
+                    self,
+                    query: str,
+                    *,
+                    max_results: int = 10,
+                    timeout_seconds: float = 20.0,
+                ):
+                    if "西安市远东第一中学" in query:
+                        return [
+                            # Poison pill #1: >1024 char URL
+                            PublicSearchHit(
+                                title="超长跟踪参数URL",
+                                url=overlong_url,
+                                snippet="2026年西安市远东第一中学统招分数线568分。",
+                            ),
+                            # Poison pill #2-4: trailing-dot localhost, whitespace, newline URLs
+                            PublicSearchHit(
+                                title="尾点localhost",
+                                url="https://localhost./leak",
+                                snippet="2026年西安市远东第一中学统招分数线568分。",
+                            ),
+                            PublicSearchHit(
+                                title="含空格URL",
+                                url="https://exa mple.com/news/2026",
+                                snippet="2026年西安市远东第一中学统招分数线568分。",
+                            ),
+                            PublicSearchHit(
+                                title="含换行URL",
+                                url="https://example.com/news\n2026",
+                                snippet="2026年西安市远东第一中学统招分数线568分。",
+                            ),
+                            # Poison pill #5: malformed non-PublicSearchHit object
+                            {"url": 12345, "title": object()},
+                            # Valid hit for the SAME school must still succeed!
+                            PublicSearchHit(
+                                title="2026年西安市远东第一中学统招线实录",
+                                url="https://mp.weixin.qq.com/s/b2-valid-yd1z-568",
+                                snippet="2026年西安中考640分制，西安市远东第一中学统招分数线568分。",
+                            ),
+                        ]
+                    if "西安市庆安高级中学" in query:
+                        return [
+                            PublicSearchHit(
+                                title="2026西安庆安高级中学统招分数线",
+                                url="https://zhuanlan.zhihu.com/p/b2-valid-qingan-573",
+                                snippet="2026年西安市庆安高级中学统招分数线573分（640分制）。",
+                            )
+                        ]
+                    if "西安市第六中学" in query:
+                        raise TypeError("unexpected malformed client payload shape")
+                    return []
+
+            async with factory() as session:
+                before_raw = await session.scalar(select(func.count(RawAdmissionEvidence.id)))
+                service = DataService(session, public_search_client=PoisonBatchSearchClient())
+
+                ingestion = await service.run_collection_job(
+                    job.id,
+                    "data-scheduler",
+                    trigger_type="scheduled",
+                    radar_config=PublicSearchRadarConfig(
+                        provider="bocha",
+                        api_key="mock-unused",
+                        max_schools_per_run=3,
+                        max_results_per_school=10,
+                        extract_mode="rule",
+                    ),
+                    repo_root=REPO_ROOT,
+                )
+
+                assert ingestion.status == "partial_failed"
+                summary = json.loads(ingestion.extraction_text or "{}")
+                assert summary["scanned_schools_count"] == 3
+                assert summary["inserted_valid_count"] == 2
+                assert summary["intercepted_breakdown"]["url_too_long"] == 1
+                assert summary["intercepted_breakdown"]["missing_or_invalid_url"] == 3
+                assert summary["intercepted_breakdown"]["invalid_hit"] == 1
+                assert summary["school_errors_count"] == 1
+                assert summary["school_errors"][0]["school_name"] == "西安市第六中学"
+                assert summary["school_errors"][0]["error_type"] == "TypeError"
+
+                # Both valid hits (same school + next school) persisted; zero poison rows persisted!
+                after_raw = await session.scalar(select(func.count(RawAdmissionEvidence.id)))
+                assert after_raw == before_raw + 2
+                radar_rows = list(
+                    (
+                        await session.execute(
+                            select(RawAdmissionEvidence).where(
+                                RawAdmissionEvidence.source_post_id.like("radar-%")
+                            )
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                assert {r.source_url for r in radar_rows} == {
+                    "https://mp.weixin.qq.com/s/b2-valid-yd1z-568",
+                    "https://zhuanlan.zhihu.com/p/b2-valid-qingan-573",
+                }
         finally:
             await engine.dispose()
 

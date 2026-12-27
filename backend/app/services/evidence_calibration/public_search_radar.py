@@ -55,6 +55,7 @@ from app.services.evidence_calibration.school_resolver import XianSchoolResolver
 
 PUBLIC_SEARCH_RADAR_COLLECTION_TYPE = "public_search_radar"
 SUPPORTED_PUBLIC_SEARCH_PROVIDERS: tuple[str, ...] = ("bocha", "tavily", "serper")
+MAX_PUBLIC_SOURCE_URL_LENGTH = 1024
 
 BOCHA_SEARCH_ENDPOINT = "https://api.bochaai.com/v1/web-search"
 TAVILY_SEARCH_ENDPOINT = "https://api.tavily.com/search"
@@ -172,7 +173,12 @@ class RadarRejectedHit(BaseModel):
     query: str
     url: str | None = None
     title: str = ""
-    reason_code: Literal["rejected_missing_url", "rejected_empty_content"]
+    reason_code: Literal[
+        "rejected_missing_url",
+        "rejected_url_too_long",
+        "rejected_empty_content",
+        "rejected_invalid_hit",
+    ]
     reason_detail: str
 
 
@@ -288,23 +294,40 @@ def _parse_optional_datetime(raw: Any) -> datetime | None:
 
 
 def is_public_http_url(raw_url: str | None) -> bool:
-    """Validate that a search hit carries a real, non-local HTTP(S) URL."""
-    if not is_valid_http_url(raw_url):
+    """Validate that a search hit carries a real, non-local HTTP(S) URL within length bounds."""
+    if not raw_url or not isinstance(raw_url, str):
         return False
-    assert raw_url is not None
-    parsed = urlsplit(raw_url.strip())
-    host = (parsed.hostname or "").strip().lower()
-    if not host or host in {"localhost", "localhost.localdomain"} or host.endswith(".local"):
+    stripped = raw_url.strip()
+    if (
+        not stripped
+        or len(stripped) > MAX_PUBLIC_SOURCE_URL_LENGTH
+        or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in stripped)
+    ):
+        return False
+    if not is_valid_http_url(stripped):
+        return False
+    parsed = urlsplit(stripped)
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if (
+        not host
+        or ".." in host
+        or host.startswith(".")
+        or host in {"localhost", "localhost.localdomain"}
+        or host.endswith(".local")
+    ):
         return False
     try:
         ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None:
         if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
             return False
-    except ValueError:
+    else:
         # Hostname (not an IP literal); require at least one dot for a public domain.
         if "." not in host:
             return False
-    return True
+    return len(canonicalize_source_url(stripped)) <= MAX_PUBLIC_SOURCE_URL_LENGTH
 
 
 def canonicalize_source_url(raw_url: str) -> str:
@@ -404,27 +427,53 @@ def convert_hit_to_social_post(
     query: str,
     school_item: dict[str, Any],
 ) -> tuple[SocialPostInput | None, RadarRejectedHit | None]:
-    """Convert a search hit to `SocialPostInput`, strictly rejecting missing/invalid URLs."""
+    """Convert a search hit to `SocialPostInput`, strictly rejecting missing/invalid/overlong URLs."""
     school_name = str(school_item.get("school_name") or "")
-    if not is_public_http_url(hit.url):
+    raw_url = hit.url if isinstance(hit.url, str) else None
+    stripped_url = raw_url.strip() if raw_url else ""
+    if stripped_url and len(stripped_url) > MAX_PUBLIC_SOURCE_URL_LENGTH:
         return None, RadarRejectedHit(
             school_name=school_name,
             query=query,
-            url=hit.url,
-            title=hit.title[:160],
+            url=stripped_url[:200],
+            title=(hit.title or "")[:160],
+            reason_code="rejected_url_too_long",
+            reason_detail=(
+                f"搜索结果 URL 长度 {len(stripped_url)} 超过上限 {MAX_PUBLIC_SOURCE_URL_LENGTH} 字符，"
+                "已自动拦截跳过，不中断批次。"
+            ),
+        )
+    if not is_public_http_url(raw_url):
+        return None, RadarRejectedHit(
+            school_name=school_name,
+            query=query,
+            url=stripped_url[:200] if stripped_url else None,
+            title=(hit.title or "")[:160],
             reason_code="rejected_missing_url",
             reason_detail="搜索结果缺少合法公开 HTTP(S) 原始 URL，严禁将无链接摘要混充有效证据源。",
         )
 
-    assert hit.url is not None
-    canonical_url = canonicalize_source_url(hit.url)
+    assert raw_url is not None
+    canonical_url = canonicalize_source_url(raw_url)
+    if len(canonical_url) > MAX_PUBLIC_SOURCE_URL_LENGTH:
+        return None, RadarRejectedHit(
+            school_name=school_name,
+            query=query,
+            url=canonical_url[:200],
+            title=(hit.title or "")[:160],
+            reason_code="rejected_url_too_long",
+            reason_detail=(
+                f"规范化后 URL 长度 {len(canonical_url)} 超过上限 {MAX_PUBLIC_SOURCE_URL_LENGTH} 字符，"
+                "已自动拦截跳过，不中断批次。"
+            ),
+        )
     content_text = compose_hit_content_text(hit, target_school_name=school_name)
     if not content_text:
         return None, RadarRejectedHit(
             school_name=school_name,
             query=query,
             url=canonical_url,
-            title=hit.title[:160],
+            title=(hit.title or "")[:160],
             reason_code="rejected_empty_content",
             reason_detail="搜索结果正文与摘要为空，已自动拦截。",
         )
@@ -433,27 +482,37 @@ def convert_hit_to_social_post(
     post_id = f"radar-{hashlib.sha1(canonical_url.encode('utf-8')).hexdigest()[:16]}"
     author_handle = (hit.author_handle or hit.site_name or urlsplit(canonical_url).hostname or "")[:128] or None
 
-    post = SocialPostInput(
-        post_id=post_id,
-        source_platform=platform,
-        source_url=canonical_url,
-        author_handle=author_handle,
-        author_type=_default_author_type_for_platform(platform),
-        has_primary_artifact=bool(hit.has_primary_artifact),
-        publish_time=hit.published_at,
-        retrieval_channel="search_engine_snippet",
-        is_ai_summary_without_source=False,
-        content_text=content_text,
-        extra_metadata={
-            "radar_provider": provider,
-            "radar_query": query,
-            "target_school_id": school_item.get("school_id"),
-            "target_school_code": school_item.get("school_code") or "",
-            "target_school_name": school_name,
-            "title": hit.title[:240],
-            "site_name": hit.site_name,
-        },
-    )
+    try:
+        post = SocialPostInput(
+            post_id=post_id,
+            source_platform=platform,
+            source_url=canonical_url,
+            author_handle=author_handle,
+            author_type=_default_author_type_for_platform(platform),
+            has_primary_artifact=bool(hit.has_primary_artifact),
+            publish_time=hit.published_at,
+            retrieval_channel="search_engine_snippet",
+            is_ai_summary_without_source=False,
+            content_text=content_text,
+            extra_metadata={
+                "radar_provider": provider,
+                "radar_query": query,
+                "target_school_id": school_item.get("school_id"),
+                "target_school_code": school_item.get("school_code") or "",
+                "target_school_name": school_name,
+                "title": (hit.title or "")[:240],
+                "site_name": hit.site_name,
+            },
+        )
+    except Exception as exc:
+        return None, RadarRejectedHit(
+            school_name=school_name,
+            query=query,
+            url=canonical_url[:200],
+            title=(hit.title or "")[:160],
+            reason_code="rejected_invalid_hit",
+            reason_detail=f"搜索结果转换为 SocialPostInput 校验失败（{type(exc).__name__}），已跳过：{str(exc)[:200]}",
+        )
     return post, None
 
 
@@ -884,14 +943,8 @@ async def run_public_search_radar(
                 max_results=active_config.max_results_per_school,
                 timeout_seconds=active_config.timeout_seconds,
             )
-        except (
-            httpx.HTTPError,
-            asyncio.TimeoutError,
-            TimeoutError,
-            OSError,
-            RuntimeError,
-            ValueError,
-        ) as exc:
+            hit_list = list(hits or [])[: active_config.max_results_per_school]
+        except Exception as exc:
             err_msg = str(exc).strip() or type(exc).__name__
             school_record.error = f"{type(exc).__name__}: {err_msg[:260]}"
             school_errors.append(
@@ -907,17 +960,32 @@ async def run_public_search_radar(
             scanned_records.append(school_record)
             continue
 
-        hit_list = list(hits or [])[: active_config.max_results_per_school]
         school_record.result_count = len(hit_list)
         total_search_results += len(hit_list)
 
         for hit in hit_list:
-            post, rejected = convert_hit_to_social_post(
-                hit,
-                provider=provider_label,
-                query=query,
-                school_item=school,
-            )
+            try:
+                normalized_hit = (
+                    hit if isinstance(hit, PublicSearchHit) else PublicSearchHit.model_validate(hit)
+                )
+                post, rejected = convert_hit_to_social_post(
+                    normalized_hit,
+                    provider=provider_label,
+                    query=query,
+                    school_item=school,
+                )
+            except Exception as exc:
+                rejected_hits.append(
+                    RadarRejectedHit(
+                        school_name=school_record.school_name,
+                        query=query,
+                        url=None,
+                        title="",
+                        reason_code="rejected_invalid_hit",
+                        reason_detail=f"单条搜索结果畸形（{type(exc).__name__}），已跳过：{str(exc)[:200]}",
+                    )
+                )
+                continue
             if rejected is not None:
                 rejected_hits.append(rejected)
                 continue
@@ -945,11 +1013,15 @@ async def run_public_search_radar(
 
     # 4. Aggregate interception, ingestion, and C->B promotion statistics.
     no_url_count = sum(1 for item in rejected_hits if item.reason_code == "rejected_missing_url")
+    url_too_long_count = sum(1 for item in rejected_hits if item.reason_code == "rejected_url_too_long")
     empty_content_count = sum(1 for item in rejected_hits if item.reason_code == "rejected_empty_content")
+    invalid_hit_count = sum(1 for item in rejected_hits if item.reason_code == "rejected_invalid_hit")
 
     breakdown: dict[str, int] = {
         "missing_or_invalid_url": no_url_count,
+        "url_too_long": url_too_long_count,
         "empty_content": empty_content_count,
+        "invalid_hit": invalid_hit_count,
         "rejected_incomplete": 0,
         "rejected_cross_region": 0,
         "rejected_ambiguous": 0,
@@ -972,7 +1044,9 @@ async def run_public_search_radar(
 
     intercepted_total = (
         no_url_count
+        + url_too_long_count
         + empty_content_count
+        + invalid_hit_count
         + breakdown["rejected_incomplete"]
         + breakdown["rejected_cross_region"]
         + breakdown["rejected_ambiguous"]
