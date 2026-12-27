@@ -89,6 +89,8 @@ VALIDATION_FLAG_LABELS: dict[str, str] = {
     "stale_repost_pre_exam": "考前旧帖换壳降权",
     "agency_l1_spoof_downgraded": "营销号伪造官方降权",
     "high_marketing_risk_penalized": "高营销风险降权",
+    "marketing_signal_detected": "识别到营销引流信号",
+    "recalled_via_platform_ai_verified_original_post": "平台AI召回已核验原帖",
     "repost_cluster_deduplicated": "同源转发簇去重",
 }
 
