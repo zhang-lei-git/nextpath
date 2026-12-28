@@ -46,6 +46,7 @@ class PublishedReferenceData:
     school_plans: tuple[dict, ...] = ()
     population_basis: str | None = None
     require_compatible_curve: bool = False
+    public_control_line_score: float | None = None
 
     @property
     def has_any_fact(self) -> bool:
@@ -190,6 +191,11 @@ class PublishedReferenceDataService:
             school_plans=tuple(plans),
             population_basis=curve_source.population_basis,
             require_compatible_curve=curve_source.require_compatible_curve,
+            public_control_line_score=(
+                curve_source.public_control_line_score
+                if curve_source.public_control_line_score is not None
+                else latest.public_control_line_score
+            ),
         )
 
     async def _from_release(self, release, reference_year: int) -> PublishedReferenceData | None:
@@ -205,9 +211,18 @@ class PublishedReferenceDataService:
         school_references: list[PublishedSchoolReference] = []
         plan_by_school: dict[tuple, tuple[int | None, int | None]] = {}
         school_plans = []
+        public_control_line_score: float | None = None
+        control_line_priority = 99
 
         for fact in admissions:
-            if fact.field == "一分一段参考点":
+            if fact.field == "普高录取控制线":
+                raw_score = fact.value.get("score")
+                if isinstance(raw_score, (float, int)) and not isinstance(raw_score, bool) and float(raw_score) > 0:
+                    conf_prio = {"official": 0, "verified": 1, "observation": 2}.get(fact.confidence, 3)
+                    if conf_prio < control_line_priority:
+                        public_control_line_score = float(raw_score)
+                        control_line_priority = conf_prio
+            elif fact.field == "一分一段参考点":
                 curve_fact_id = fact.id
                 points = fact.value.get("points", [])
                 parsed_points = []
@@ -312,5 +327,6 @@ class PublishedReferenceDataService:
             school_plans=tuple(school_plans),
             population_basis=population_basis,
             require_compatible_curve=require_compatible_curve,
+            public_control_line_score=public_control_line_score,
         )
         return data if data.has_any_fact else None

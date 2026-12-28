@@ -168,6 +168,7 @@ class ForecastScenario(BaseModel):
     safety_guardrail_warning: str | None = None
     school_guardrails: dict[str, dict] = Field(default_factory=dict)
     safety_intercepted_schools: list[dict] = Field(default_factory=list)
+    fallback_safe_schools: list[dict] = Field(default_factory=list)
     excluded_unverified_schools: list[dict] = Field(default_factory=list)
 
 

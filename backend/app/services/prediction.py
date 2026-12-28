@@ -15,6 +15,10 @@ from app.services.school_boundary import SchoolAdmissionObservation, SchoolBound
 PHYSICAL_EDUCATION_FULL_MARK = 60
 DEFAULT_ACADEMIC_FULL_MARK = 580
 FORECAST_CONTRACT = 'two-groups-score-rank-v11'
+PUBLIC_CONTROL_LINE_WARNING = (
+    "当前分数紧贴或低于往年普高控制线参考，存在滑出普高线风险，"
+    "建议同步了解综合高中、民办或职普融通等多元升学路径。"
+)
 
 
 @dataclass(frozen=True)
@@ -244,6 +248,8 @@ class BaselinePredictionEngine:
                     scenario.parent_reasons.append(coverage_note)
             if scenario.position_available and not scenario.range_usable:
                 scenario.parent_reasons.append("可以先了解这些学校，后续模考成绩和招生信息更新后，再细化匹配关系。")
+        control_line_score = self._resolve_public_control_line_score(self._total_full_mark(input_data))
+        control_line_buffer = float(self.position_parameters.get("public_control_line_buffer_points", 3.0))
         for scenario in (current_snapshot, reasonable_projection):
             if scenario.position_available:
                 true_center_rank = (
@@ -257,6 +263,12 @@ class BaselinePredictionEngine:
                     student_center=true_center_rank,
                     target_year=input_data.analysis_year,
                 )
+                if self._is_near_or_below_control_line(
+                    scenario.total_range,
+                    control_line_score=control_line_score,
+                    buffer_points=control_line_buffer,
+                ):
+                    self._apply_control_line_tier_cap(scenario)
                 scenario.school_tiers = self._limit_school_tiers(scenario.school_candidates)
 
         if current_percentile is None:
@@ -300,8 +312,14 @@ class BaselinePredictionEngine:
             reasonable_projection, target_base, prediction_level,
             target_boundary.rank_range if target_boundary else None,
             annual_curve,
+            control_line_score=control_line_score,
+            control_line_buffer=control_line_buffer,
         )
         school_tiers = reasonable_projection.school_tiers
+        forecast_control_warning = (
+            reasonable_projection.safety_guardrail_warning
+            or current_snapshot.safety_guardrail_warning
+        )
         return Forecast(
             tier=tier,
             estimated_rank_range=rank_range,
@@ -338,6 +356,7 @@ class BaselinePredictionEngine:
             missing_inputs=missing_inputs,
             candidate_count_range=annual_curve.candidate_count_range if annual_curve else None,
             candidate_count_confidence=getattr(self.reference_data, 'candidate_count_confidence', None) if self.reference_data else None,
+            safety_guardrail_warning=forecast_control_warning,
         )
 
     def build_report(self, input_data: PredictionInput) -> AdmissionReport:
@@ -1031,7 +1050,7 @@ class BaselinePredictionEngine:
         )
 
     def _limit_school_tiers(self, candidates: dict[str, list[str]]) -> dict[str, list[str]]:
-        limit = max(1, int(self.position_parameters.get("school_tier_display_limit", 3)))
+        limit = max(1, int(self.position_parameters.get("school_tier_display_limit", 5)))
         return {bucket: names[:limit] for bucket, names in candidates.items()}
 
     def _ranked_school_tiers(
@@ -1113,6 +1132,10 @@ class BaselinePredictionEngine:
                     else "近期水平基本匹配"
                 )
                 return "match", abs(gap), label
+            if match_r < below_center <= safe_max_r and (below_center < safe_min_r or edge_margin < safe_edge_r):
+                # Seamlessly bridge schools sitting between match_r and safe_edge_r into the lower edge
+                # of match rather than dropping them into a dead zone or misclassifying them as safe.
+                return "match", below_center, "正常发挥有一定余量"
             if match_r < gap <= reach_r and student[0] <= school[1] + match_r * 0.5:
                 return "reach", gap, "较好发挥可以争取" if gap <= (match_r + reach_r) / 2.0 else "需要更好的发挥"
             return None
@@ -1138,7 +1161,84 @@ class BaselinePredictionEngine:
             return 'reach', gap, '较好发挥可以争取' if gap <= (match + reach) / 2 else '需要更好的发挥'
         return None
 
-    def _exam_outcomes(self, projection, candidate_count, prediction_level, target_range, annual_curve=None):
+    def _resolve_public_control_line_score(self, target_full_mark: float | None) -> float | None:
+        """Resolve the regional public high school minimum control line on the target score scale."""
+        explicit_param = self.position_parameters.get("public_control_line_score")
+        if isinstance(explicit_param, (int, float)) and not isinstance(explicit_param, bool) and float(explicit_param) > 0:
+            return float(explicit_param)
+        if not self.reference_data:
+            return None
+        same_scale = (
+            target_full_mark is None
+            or self.reference_data.rank_full_mark is None
+            or abs(float(self.reference_data.rank_full_mark) - float(target_full_mark)) <= 1.0
+        )
+        if not same_scale:
+            return None
+        explicit_ref = getattr(self.reference_data, "public_control_line_score", None)
+        if isinstance(explicit_ref, (int, float)) and not isinstance(explicit_ref, bool) and float(explicit_ref) > 0:
+            return float(explicit_ref)
+        # Fallback: effective bottom floor of ranked unified schools in a regional release (>=10 schools).
+        unified_ranked_scores = sorted(
+            float(ref.score)
+            for ref in self.reference_data.school_references
+            if ref.score and ref.score > 0 and ref.rank is not None and (not ref.admission_type or ref.admission_type == "统招")
+        )
+        if len(unified_ranked_scores) < 10:
+            return None
+        # For large citywide pools (>=20 schools), use the 2nd lowest ranked cutoff so a single low-end
+        # C-grade private outlier (e.g. 514.9) does not understate the ~518 regional control floor.
+        return unified_ranked_scores[1] if len(unified_ranked_scores) >= 20 else unified_ranked_scores[0]
+
+    @staticmethod
+    def _is_near_or_below_control_line(
+        total_range: tuple[float, float] | None,
+        *,
+        control_line_score: float | None,
+        buffer_points: float = 3.0,
+    ) -> bool:
+        if control_line_score is None or not total_range:
+            return False
+        center_score = (float(total_range[0]) + float(total_range[1])) / 2.0
+        return center_score < (control_line_score + max(0.0, buffer_points))
+
+    @staticmethod
+    def _apply_control_line_tier_cap(scenario: ForecastScenario) -> None:
+        """Downgrade any match/safe candidates to reach (edge watch) when near/below control line."""
+        candidates = scenario.school_candidates or {"reach": [], "match": [], "safe": []}
+        downgraded = [
+            *(candidates.get("match") or []),
+            *(candidates.get("safe") or []),
+        ]
+        existing_reach = list(candidates.get("reach") or [])
+        merged_reach: list[str] = []
+        for name in (*downgraded, *existing_reach):
+            if name not in merged_reach:
+                merged_reach.append(name)
+        for name in downgraded:
+            fit_entry = dict(scenario.school_fit.get(name) or {})
+            fit_entry["label"] = "压线观察"
+            scenario.school_fit[name] = fit_entry
+        scenario.school_candidates = {
+            "reach": merged_reach,
+            "match": [],
+            "safe": [],
+        }
+        if PUBLIC_CONTROL_LINE_WARNING not in scenario.parent_reasons:
+            scenario.parent_reasons.append(PUBLIC_CONTROL_LINE_WARNING)
+        scenario.safety_guardrail_warning = PUBLIC_CONTROL_LINE_WARNING
+
+    def _exam_outcomes(
+        self,
+        projection,
+        candidate_count,
+        prediction_level,
+        target_range,
+        annual_curve=None,
+        *,
+        control_line_score: float | None = None,
+        control_line_buffer: float = 3.0,
+    ):
         if not projection.total_range or not projection.position_available:
             return []
         low, high = projection.total_range
@@ -1160,6 +1260,13 @@ class BaselinePredictionEngine:
             rank_range = (min(mapped), max(mapped))
             center_percentile = sum(rank_range) / 2 / candidate_count * 100 if candidate_count else None
             tiers = self._school_tiers(rank_range, candidate_count) if prediction_level == "complete" and projection.range_usable else {"reach": [], "match": [], "safe": []}
+            if self._is_near_or_below_control_line(
+                score_range,
+                control_line_score=control_line_score,
+                buffer_points=control_line_buffer,
+            ):
+                merged_reach = list(dict.fromkeys([*tiers.get("match", []), *tiers.get("safe", []), *tiers.get("reach", [])]))
+                tiers = self._limit_school_tiers({"reach": merged_reach, "match": [], "safe": []})
             relation = self._gap_relation((rank_range[0] - target_range[1], rank_range[1] - target_range[0])) if target_range else None
             outcome = ExamOutcomeScenario(
                 key=key, title=title, total_range=score_range, total_full_mark=projection.total_full_mark,

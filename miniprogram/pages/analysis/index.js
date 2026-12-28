@@ -21,7 +21,11 @@ Page(withShare({
         const tiers = recommendationGroups(scenario)
         return { key, title:index ? '按中考预估看' : '按现在的成绩看', scenario,
           observed:index ? null : result.first_screen?.score ?? resolveInclusiveTotalScore(result.latest_exam),
-          groups:tiers.map(tier => ({...tier, schools:tier.schools.slice(0,2)})),
+          groups:tiers.map(tier => ({
+            ...tier,
+            schools:tier.schools.slice(0,2),
+            provisionalSchools:(tier.provisionalSchools || []).slice(0,2)
+          })),
           total:tiers.reduce((sum,tier) => sum + tier.count,0) }
       })
       const view = buildReportView(result)

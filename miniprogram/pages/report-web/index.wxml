@@ -65,7 +65,14 @@
               <text>{{school}}</text>
               <view class="school-ref-line" wx:if="{{item.schoolRefs && item.schoolRefs[school]}}">{{item.schoolRefs[school]}}</view>
             </view>
-            <text wx:if="{{!group.schools.length}}">{{group.key === 'safe' ? '暂缺合适参考，建议多了解几所保底校' : '暂无符合条件的学校'}}</text>
+            <block wx:if="{{!group.schools.length && group.key === 'safe' && item.fallbackSafeSchools && item.fallbackSafeSchools.length}}">
+              <view class="report-note">正式保底 0 所 · 参考备选（{{item.fallbackSafeSchools.length}} 所 · 建议核实当年招生要求）</view>
+              <view wx:for="{{item.fallbackSafeSchools}}" wx:for-item="school" wx:key="*this">
+                <text>{{school}}</text>
+                <view class="school-ref-line" wx:if="{{item.schoolRefs && item.schoolRefs[school]}}">{{item.schoolRefs[school]}}</view>
+              </view>
+            </block>
+            <text wx:elif="{{!group.schools.length}}">{{group.key === 'safe' ? '暂缺合适参考，建议多了解几所保底校' : '暂无符合条件的学校'}}</text>
           </view>
         </view>
       </block>

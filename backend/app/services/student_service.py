@@ -418,7 +418,7 @@ class StudentService:
                     region=guardrail_region,
                     max_reference_year=profile.cohort_year,
                 )
-                display_limit = max(1, int(combined_parameters.get('school_tier_display_limit', 3)))
+                display_limit = max(1, int(combined_parameters.get('school_tier_display_limit', 5)))
                 fallback_year = forecast.reference_year or (profile.cohort_year - 1)
                 apply_forecast_guardrails(
                     forecast,

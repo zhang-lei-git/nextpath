@@ -160,11 +160,35 @@ def test_four_source_high_consistency_xian_no3_and_no25_converges_narrow_interva
     assert (res_4.interval_high - res_4.interval_low) < 1.0
     assert res_4.independent_platform_count == 4
     assert res_4.independent_cluster_count == 4
-    # 4 L2 < 5 L2 gate for general cutoff -> C_medium (no point estimate, not safety anchor)
-    assert res_4.confidence_grade == ConfidenceGrade.C_MEDIUM
-    assert res_4.point_estimate is None
+    # 4 independent platforms + L2>=1 + N_eff>=3.0 + consistent -> qualifies via multi-platform consensus B_high
+    assert res_4.confidence_grade == ConfidenceGrade.B_HIGH
+    assert res_4.point_estimate is not None
+    assert 598.0 <= res_4.point_estimate <= 598.6
     assert res_4.can_enter_prediction_model is True
-    assert res_4.can_serve_as_safety_anchor is False
+    assert res_4.can_serve_as_safety_anchor is True
+
+    # Under legacy strict config (multi-platform consensus disabled), 4 L2 < 5 L2 stays C_medium
+    res_4_strict = run_cross_validation_engine(
+        scope_no3,
+        evidences_4,
+        CrossValidationContext(score_rank_tables=[_xian_2026_640_table()]),
+        config=CalibrationConfig(enable_multiplatform_consensus_b_high=False),
+    )
+    assert res_4_strict.confidence_grade == ConfidenceGrade.C_MEDIUM
+    assert res_4_strict.point_estimate is None
+    assert res_4_strict.can_enter_prediction_model is True
+    assert res_4_strict.can_serve_as_safety_anchor is False
+
+    # Only 2 independent platforms (<3) with L2<5 stays C_medium even under default config
+    res_2 = run_cross_validation_engine(
+        scope_no3,
+        evidences_4[:2],
+        CrossValidationContext(score_rank_tables=[_xian_2026_640_table()]),
+    )
+    assert res_2.confidence_grade == ConfidenceGrade.C_MEDIUM
+    assert res_2.point_estimate is None
+    assert res_2.can_enter_prediction_model is True
+    assert res_2.can_serve_as_safety_anchor is False
 
     # Adding 5th independent L2 source on 西安市第二十五中学 satisfies L2>=5 & platforms>=2 -> B_high
     scope_no25 = CalibrationScope(

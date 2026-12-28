@@ -205,8 +205,8 @@ def test_seed_all116_dry_run_idempotency_upgrade_and_table_isolation(tmp_path: P
     }
     assert run1["general_grade_distribution"] == {
         "A_official": 0,
-        "B_high": 0,
-        "C_medium": 100,
+        "B_high": 54,
+        "C_medium": 46,
         "D_low_lead": 16,
     }
     assert run1["excluded_outliers_count"] == 19
@@ -478,8 +478,8 @@ def test_ops_gap_radar_auth_rbac_traversal_and_citywide_116_analytics(monkeypatc
             assert summary["calibrated_schools"] == 116
             assert summary["no_2026_evidence_count"] == 3
             assert summary["single_source_count"] == 10
-            assert summary["below_b_count"] == 116
-            assert summary["healthy_school_count"] == 0
+            assert summary["below_b_count"] == 62
+            assert summary["healthy_school_count"] == 47  # 54 B_high minus 7 B_high schools with excluded outliers
             assert summary["severe_conflict_count"] == 8  # 5 bimodal_split + 3 frozen_anomaly
             assert summary["outlier_evidence_total"] == 19
             assert summary["priority_distribution"]["P0"] == 6  # 3 zero-2026 + 3 frozen_anomaly

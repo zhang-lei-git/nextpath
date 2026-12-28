@@ -99,7 +99,17 @@
                 </view>
                 <text class="home-chevron">›</text>
               </button>
-              <view wx:if="{{!tier.count}}" class="tier-empty">{{tier.key === 'safe' ? '暂缺合适参考，建议多了解几所保底校' : '暂无符合条件的学校'}}</view>
+              <block wx:if="{{!tier.count && tier.provisionalCount}}">
+                <view class="tier-empty">正式保底 0 所 · 以下为参考备选（建议核实当年招生要求）</view>
+                <button class="school-row" wx:for="{{tier.provisionalSchools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="{{result.key}}" bindtap="openSchool">
+                  <view class="action-content">
+                    <view>{{school}}</view>
+                    <view class="school-ref-line" wx:if="{{tier.schoolRefs[school]}}">{{tier.schoolRefs[school]}}</view>
+                  </view>
+                  <text class="home-chevron">›</text>
+                </button>
+              </block>
+              <view wx:elif="{{!tier.count}}" class="tier-empty">{{tier.key === 'safe' ? '暂缺合适参考，建议多了解几所保底校' : '暂无符合条件的学校'}}</view>
             </view>
           </view>
         </view>

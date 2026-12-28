@@ -31,10 +31,12 @@
     region: "西安",
     referenceYear: 2026,
     admissionType: "统招",
+    includeActiveCMedium: false,
     releaseNote: "",
     rollbackTargetId: "",
     lastPreview: null,
     lastActionBanner: null,
+    previewSeq: 0,
     busy: false,
     loaded: false,
   };
@@ -2077,16 +2079,19 @@
       )
     );
 
+    const abCount = report.eligible_high_confidence_count ?? report.eligible_count ?? 0;
+    const cCount = report.eligible_c_medium_count ?? 0;
+    const totalEligible = report.eligible_count ?? 0;
     grid.appendChild(
       el(
         "div",
         { className: "metric" },
-        el("span", null, "合格 A/B 级发布候选"),
-        el("strong", null, `${report.eligible_count ?? 0} 校`),
+        el("span", null, report.include_active_c_medium ? "合格发布候选（含有效 C 级）" : "合格 A/B 级发布候选"),
+        el("strong", null, `${totalEligible} 校`),
         el(
           "small",
           null,
-          `新增 ${report.added_count ?? 0} · 更新 ${report.updated_count ?? 0} · 线上已一致 ${report.unchanged_count ?? 0}`
+          `高可信 B/A 级 ${abCount} 校 + 多源参考 C 级 ${cCount} 校 = 共 ${totalEligible} 校（新增 ${report.added_count ?? 0} · 更新 ${report.updated_count ?? 0} · 一致 ${report.unchanged_count ?? 0}）`
         )
       )
     );
@@ -2100,7 +2105,7 @@
         el(
           "small",
           null,
-          `C级 ${intercepted.C_medium ?? 0} · D级 ${intercepted.D_low_lead ?? 0} · 熔断 ${intercepted.frozen_anomaly ?? 0} · 旧版 ${intercepted.superseded ?? 0}`
+          `C级 ${intercepted.C_medium ?? 0} · 双峰/冲突 ${intercepted.bimodal_or_conflict ?? 0} · D级 ${intercepted.D_low_lead ?? 0} · 熔断 ${intercepted.frozen_anomaly ?? 0} · 降级/旧版 ${(intercepted.downgraded || 0) + (intercepted.superseded || 0)}`
         )
       )
     );
@@ -2209,9 +2214,11 @@
     }
 
     if (statusLine) {
+      const abCount = report.eligible_high_confidence_count ?? report.eligible_count ?? 0;
+      const cCount = report.eligible_c_medium_count ?? 0;
       statusLine.textContent = report.can_publish
-        ? `预演就绪：共 ${report.eligible_count} 所合格 A/B 校（新增 ${report.added_count}、更新 ${report.updated_count}、未变更 ${report.unchanged_count}），已拦截 ${(report.intercepted_counts && report.intercepted_counts.total_intercepted) || 0} 条不合格记录。`
-        : `预演完成（只读，未写库）：合格 ${report.eligible_count ?? 0} 校，可发布变更 ${report.changed_count ?? 0} 校。`;
+        ? `预演就绪：高可信 B/A 级 ${abCount} 校 + 多源参考 C 级 ${cCount} 校 = 共 ${report.eligible_count} 校（新增 ${report.added_count}、更新 ${report.updated_count}、未变更 ${report.unchanged_count}），已拦截 ${(report.intercepted_counts && report.intercepted_counts.total_intercepted) || 0} 条不合格记录。`
+        : `预演完成（只读，未写库）：高可信 B/A 级 ${abCount} 校 + 多源参考 C 级 ${cCount} 校 = 共 ${report.eligible_count ?? 0} 校，可发布变更 ${report.changed_count ?? 0} 校。`;
     }
 
     if (!diffHost) return;
@@ -2220,12 +2227,24 @@
     // Per-school Diff Table
     const diffSection = el("section", { className: "panel ec-import-section" });
     const diffItems = report.diff_items || [];
+    const abDiffCount = report.eligible_high_confidence_count ?? diffItems.length;
+    const cDiffCount = report.eligible_c_medium_count ?? 0;
     diffSection.appendChild(
       el(
         "div",
         { className: "panel-head" },
-        el("h3", null, `逐校新旧分数 Diff 预演表（共 ${diffItems.length} 所合格 A/B 校）`),
-        el("span", { className: "muted" }, "仅展示通过硬门禁的 A_official / B_high 活跃记录；A→official，B→verified")
+        el(
+          "h3",
+          null,
+          `逐校新旧分数 Diff 预演表（高可信 B/A 级 ${abDiffCount} 校 + 多源参考 C 级 ${cDiffCount} 校 = 共 ${diffItems.length} 校）`
+        ),
+        el(
+          "span",
+          { className: "muted" },
+          report.include_active_c_medium
+            ? "A→official，B→verified，有效 C→observation（区间参考，不作保底锚点）"
+            : "仅展示通过硬门禁的 A_official / B_high 活跃记录；A→official，B→verified"
+        )
       )
     );
 
@@ -2371,13 +2390,15 @@
     diffHost.replaceChildren(container);
   }
 
-  async function runReleasePreview(root, { silentNotice = false } = {}) {
-    if (releaseState.busy) return;
+  async function runReleasePreview(root, { silentNotice = false, force = false } = {}) {
+    if (releaseState.busy && !force) return;
     const previewBtn = root.querySelector("#ecReleasePreviewBtn");
     const publishBtn = root.querySelector("#ecReleasePublishBtn");
     const statusLine = root.querySelector("#ecReleaseStatus");
 
+    const seq = ++releaseState.previewSeq;
     releaseState.busy = true;
+    releaseState.lastPreview = null;
     if (previewBtn) previewBtn.disabled = true;
     if (publishBtn) publishBtn.disabled = true;
     if (statusLine) statusLine.textContent = "正在运行只读发布预演，对比当前线上生效预测包…";
@@ -2388,12 +2409,14 @@
         region: releaseState.region || "西安",
         reference_year: Number(releaseState.referenceYear) || 2026,
         admission_type: releaseState.admissionType || "统招",
+        include_active_c_medium: Boolean(releaseState.includeActiveCMedium),
       };
       const report = await api("data/ops/evidence-calibration/release/preview", {
         method: "POST",
         headers: { "X-CSRF-Token": csrfToken },
         body: JSON.stringify(payload),
       });
+      if (seq !== releaseState.previewSeq) return;
       releaseState.lastPreview = report;
       releaseState.loaded = true;
       renderReleasePreviewBody(root, report);
@@ -2401,13 +2424,16 @@
         notice(`发布预演完成：合格 ${report.eligible_count} 校（新增 ${report.added_count}、更新 ${report.updated_count}），未写库`);
       }
     } catch (error) {
+      if (seq !== releaseState.previewSeq) return;
       if (statusLine) statusLine.textContent = `发布预演失败：${error.message || "请求异常"}`;
       notice(error.message || "发布预演失败", true);
     } finally {
-      releaseState.busy = false;
-      if (previewBtn) previewBtn.disabled = false;
-      if (publishBtn && releaseState.lastPreview) {
-        publishBtn.disabled = !releaseState.lastPreview.can_publish;
+      if (seq === releaseState.previewSeq) {
+        releaseState.busy = false;
+        if (previewBtn) previewBtn.disabled = false;
+        if (publishBtn) {
+          publishBtn.disabled = !(releaseState.lastPreview && releaseState.lastPreview.can_publish);
+        }
       }
     }
   }
@@ -2435,6 +2461,7 @@
           region: preview.region,
           reference_year: preview.reference_year,
           admission_type: preview.admission_type,
+          include_active_c_medium: Boolean(preview.include_active_c_medium),
           release_note: (releaseState.releaseNote || "").trim(),
           expected_preview_digest: preview.preview_digest,
         }),
@@ -2516,6 +2543,7 @@
     });
     regionInput.addEventListener("input", () => {
       releaseState.region = regionInput.value.trim() || "西安";
+      releaseState.lastPreview = null;
       const pubBtn = root.querySelector("#ecReleasePublishBtn");
       if (pubBtn) pubBtn.disabled = true;
     });
@@ -2530,6 +2558,7 @@
     });
     yearInput.addEventListener("input", () => {
       releaseState.referenceYear = Number(yearInput.value) || 2026;
+      releaseState.lastPreview = null;
       const pubBtn = root.querySelector("#ecReleasePublishBtn");
       if (pubBtn) pubBtn.disabled = true;
     });
@@ -2542,6 +2571,23 @@
     admissionSelect.value = releaseState.admissionType;
     admissionSelect.addEventListener("change", () => {
       releaseState.admissionType = admissionSelect.value || "统招";
+      releaseState.lastPreview = null;
+      const pubBtn = root.querySelector("#ecReleasePublishBtn");
+      if (pubBtn) pubBtn.disabled = true;
+    });
+
+    const includeCCheckbox = el("input", {
+      id: "ecReleaseIncludeCMedium",
+      type: "checkbox",
+      "aria-label": "同时纳入有效多源参考 C 级学校",
+    });
+    includeCCheckbox.checked = Boolean(releaseState.includeActiveCMedium);
+    includeCCheckbox.addEventListener("change", () => {
+      releaseState.includeActiveCMedium = Boolean(includeCCheckbox.checked);
+      releaseState.lastPreview = null;
+      const pubBtn = root.querySelector("#ecReleasePublishBtn");
+      if (pubBtn) pubBtn.disabled = true;
+      runReleasePreview(root, { silentNotice: true, force: true }).catch((err) => notice(err.message, true));
     });
 
     const noteInput = el("input", {
@@ -2594,8 +2640,8 @@
             title: "二次确认：发布新版线上预测包",
             messageLines: [
               `地区与年度：${prev.region} · ${prev.reference_year} 年（${prev.admission_type}）`,
-              `本次将上线 ${prev.changed_count} 所合格 A/B 级学校（新增 ${prev.added_count} 校、更新 ${prev.updated_count} 校），完整保留既有 ${prev.preserved_summary.total_preserved_facts} 条其他学校、一分一段曲线与政策/计划事实。`,
-              `硬门禁已 100% 拦截 ${(prev.intercepted_counts && prev.intercepted_counts.total_intercepted) || 0} 条 C/D/熔断/旧版记录，绝不进入预测包。`,
+              `本次候选构成：高可信 B/A 级 ${prev.eligible_high_confidence_count ?? prev.eligible_count} 校 + 多源参考 C 级 ${prev.eligible_c_medium_count ?? 0} 校 = 共 ${prev.eligible_count} 校（本次变更 ${prev.changed_count} 校：新增 ${prev.added_count} 校、更新 ${prev.updated_count} 校），完整保留既有 ${prev.preserved_summary.total_preserved_facts} 条其他学校、一分一段曲线与政策/计划事实。`,
+              `硬门禁已 100% 拦截 ${(prev.intercepted_counts && prev.intercepted_counts.total_intercepted) || 0} 条不合格记录（D级/双峰/熔断/降级/旧版绝不入预测包）。`,
               `发布备注：${noteText}`,
             ],
             confirmLabel: "确认原子发布上线",
@@ -2659,6 +2705,16 @@
           el("label", null, "发布地区", regionInput),
           el("label", null, "参考年度", yearInput),
           el("label", null, "录取路径", admissionSelect)
+        ),
+        el(
+          "label",
+          { className: "ec-checkbox-row" },
+          includeCCheckbox,
+          el(
+            "span",
+            null,
+            "同时纳入有效多源参考 C 级学校（保留 observation 口径与区间参考元信息，不作保底锚点；D级/双峰/降级/熔断仍 100% 拦截）"
+          )
         ),
         el(
           "div",
