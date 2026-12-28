@@ -27,6 +27,18 @@
     loaded: false,
   };
 
+  const releaseState = {
+    region: "西安",
+    referenceYear: 2026,
+    admissionType: "统招",
+    releaseNote: "",
+    rollbackTargetId: "",
+    lastPreview: null,
+    lastActionBanner: null,
+    busy: false,
+    loaded: false,
+  };
+
   const PRIORITY_ORDER = ["P0", "P1", "P2", "OK"];
   const PRIORITY_LABELS = {
     P0: "P0 · 紧急补采/核实",
@@ -1959,6 +1971,717 @@
     }
   }
 
+  const RELEASE_ACTION_LABELS = {
+    added: "新增上线",
+    updated: "更新参考线",
+    unchanged: "线上已一致",
+  };
+  const RELEASE_ACTION_CLASS = {
+    added: "ec-grade-a",
+    updated: "ec-grade-b",
+    unchanged: "ec-conflict-muted",
+  };
+  const DATA_FACT_CONF_LABELS = {
+    official: "official（官方）",
+    verified: "verified（已核验）",
+    observation: "observation（待核验）",
+  };
+
+  function openSafeConfirmDialog({ title, messageLines, confirmLabel, confirmClass, reasonPlaceholder, onConfirm }) {
+    const dialog = el("dialog", {
+      className: "school-drawer ec-confirm-dialog",
+      "aria-label": title,
+    });
+    let reasonInput = null;
+    if (reasonPlaceholder) {
+      reasonInput = el("textarea", {
+        rows: "3",
+        placeholder: reasonPlaceholder,
+        "aria-label": "操作说明",
+      });
+    }
+    const cancelBtn = el(
+      "button",
+      {
+        type: "button",
+        className: "button secondary",
+        onClick: () => dialog.close(),
+      },
+      "取消"
+    );
+    const confirmBtn = el(
+      "button",
+      {
+        type: "button",
+        className: `button ${confirmClass || ""}`.trim(),
+        onClick: () => {
+          const reasonVal = reasonInput ? reasonInput.value.trim() : "";
+          dialog.close();
+          onConfirm(reasonVal);
+        },
+      },
+      confirmLabel || "确认"
+    );
+
+    const bodyNodes = (messageLines || []).map((line) => el("p", null, line));
+    if (reasonInput) {
+      bodyNodes.push(el("label", { className: "form-stack" }, "回滚原因（可选）", reasonInput));
+    }
+    bodyNodes.push(el("div", { className: "actions ec-confirm-actions" }, cancelBtn, confirmBtn));
+
+    dialog.append(
+      el(
+        "header",
+        { className: "school-drawer-header" },
+        el("h2", null, title),
+        el("button", { type: "button", className: "button text-action", onClick: () => dialog.close() }, "关闭")
+      ),
+      el("div", { className: "school-drawer-body" }, bodyNodes)
+    );
+    dialog.addEventListener("close", () => dialog.remove());
+    document.body.appendChild(dialog);
+    if (typeof dialog.showModal === "function") {
+      dialog.showModal();
+    } else {
+      dialog.setAttribute("open", "open");
+    }
+  }
+
+  function formatDeltaScore(delta) {
+    if (delta === null || delta === undefined || Number.isNaN(Number(delta))) return "—";
+    const num = Number(delta);
+    if (num > 0) return `+${num.toFixed(1)} 分`;
+    if (num < 0) return `${num.toFixed(1)} 分`;
+    return "0.0 分";
+  }
+
+  function renderReleaseKpis(container, report) {
+    const cur = report.current_release;
+    const intercepted = report.intercepted_counts || {};
+    const preserved = report.preserved_summary || {};
+    const grid = el("div", { className: "metrics ec-metrics" });
+
+    grid.appendChild(
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, `当前线上生效预测包（${report.region} · ${report.reference_year}）`),
+        el("strong", null, cur ? `${cur.fact_count} 条事实` : "暂无生效版本"),
+        el(
+          "small",
+          null,
+          cur
+            ? `${cur.name} · ID ${cur.id.slice(0, 8)} · ${formatDate(cur.published_at)}`
+            : "首次发布将创建该年度生产预测包"
+        )
+      )
+    );
+
+    grid.appendChild(
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "合格 A/B 级发布候选"),
+        el("strong", null, `${report.eligible_count ?? 0} 校`),
+        el(
+          "small",
+          null,
+          `新增 ${report.added_count ?? 0} · 更新 ${report.updated_count ?? 0} · 线上已一致 ${report.unchanged_count ?? 0}`
+        )
+      )
+    );
+
+    grid.appendChild(
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "门禁强拦截（绝不入预测包）"),
+        el("strong", null, `${intercepted.total_intercepted ?? 0} 条`),
+        el(
+          "small",
+          null,
+          `C级 ${intercepted.C_medium ?? 0} · D级 ${intercepted.D_low_lead ?? 0} · 熔断 ${intercepted.frozen_anomaly ?? 0} · 旧版 ${intercepted.superseded ?? 0}`
+        )
+      )
+    );
+
+    grid.appendChild(
+      el(
+        "div",
+        { className: "metric" },
+        el("span", null, "增量保留既有线上事实"),
+        el("strong", null, `${preserved.total_preserved_facts ?? 0} 条`),
+        el(
+          "small",
+          null,
+          `他校参考线 ${preserved.preserved_other_school_cutoffs ?? 0} · 曲线 ${preserved.preserved_curve_facts ?? 0} · 计划/政策 ${(preserved.preserved_plan_facts || 0) + (preserved.preserved_policy_facts || 0)}`
+        )
+      )
+    );
+
+    container.replaceChildren(grid);
+  }
+
+  function renderReleasePreviewBody(root, report) {
+    const kpiArea = root.querySelector("#ecReleaseKpiArea");
+    const bannerHost = root.querySelector("#ecReleaseBannerHost");
+    const diffHost = root.querySelector("#ecReleaseDiffHost");
+    const publishBtn = root.querySelector("#ecReleasePublishBtn");
+    const rollbackBtn = root.querySelector("#ecReleaseRollbackBtn");
+    const rollbackSelect = root.querySelector("#ecReleaseRollbackSelect");
+    const statusLine = root.querySelector("#ecReleaseStatus");
+
+    if (kpiArea) renderReleaseKpis(kpiArea, report);
+
+    // Populate rollback candidate dropdown
+    if (rollbackSelect) {
+      const candidates = report.rollback_candidates || [];
+      rollbackSelect.replaceChildren();
+      if (!candidates.length) {
+        rollbackSelect.appendChild(el("option", { value: "" }, "暂无可回滚的历史稳定版本"));
+        rollbackSelect.disabled = true;
+        releaseState.rollbackTargetId = "";
+      } else {
+        rollbackSelect.disabled = false;
+        const preferredPrevId = (report.current_release && report.current_release.previous_release_id) || candidates[0].id;
+        for (const rel of candidates) {
+          const prefix = rel.id === preferredPrevId ? "[上一稳定版] " : "";
+          rollbackSelect.appendChild(
+            el(
+              "option",
+              { value: rel.id },
+              `${prefix}${rel.name}（${rel.fact_count}条 · ${formatDate(rel.published_at)} · ${rel.id.slice(0, 8)}）`
+            )
+          );
+        }
+        const exists = candidates.some((c) => c.id === releaseState.rollbackTargetId);
+        releaseState.rollbackTargetId = exists ? releaseState.rollbackTargetId : preferredPrevId;
+        if (!candidates.some((c) => c.id === releaseState.rollbackTargetId)) {
+          releaseState.rollbackTargetId = candidates[0].id;
+        }
+        rollbackSelect.value = releaseState.rollbackTargetId;
+      }
+      if (rollbackBtn) {
+        rollbackBtn.disabled = releaseState.busy || candidates.length === 0;
+      }
+    }
+
+    if (publishBtn) {
+      publishBtn.disabled = releaseState.busy || !report.can_publish;
+    }
+
+    // Banner area: action result + gate blockers
+    if (bannerHost) {
+      const banners = [];
+      if (releaseState.lastActionBanner) {
+        banners.push(
+          el(
+            "div",
+            {
+              className: releaseState.lastActionBanner.isError ? "ec-red-alert-banner" : "ec-promo-banner",
+              role: "status",
+            },
+            el("strong", null, releaseState.lastActionBanner.title),
+            el("div", { className: "ec-subnote" }, releaseState.lastActionBanner.detail)
+          )
+        );
+      }
+      const blockers = report.blocking_reasons || [];
+      if (blockers.length) {
+        const isOnlyUnchanged = blockers.length === 1 && blockers[0].code === "no_changes_to_publish";
+        banners.push(
+          el(
+            "div",
+            {
+              className: isOnlyUnchanged ? "ec-bookmarklet-banner" : "ec-red-alert-banner",
+              role: "status",
+            },
+            el("strong", null, isOnlyUnchanged ? "当前无需重复发布" : "发布门禁阻断（发布按钮已自动禁用）"),
+            el(
+              "ul",
+              { className: "ec-blocker-list" },
+              blockers.map((b) => el("li", null, b.message || b.code))
+            )
+          )
+        );
+      }
+      bannerHost.replaceChildren(...banners);
+    }
+
+    if (statusLine) {
+      statusLine.textContent = report.can_publish
+        ? `预演就绪：共 ${report.eligible_count} 所合格 A/B 校（新增 ${report.added_count}、更新 ${report.updated_count}、未变更 ${report.unchanged_count}），已拦截 ${(report.intercepted_counts && report.intercepted_counts.total_intercepted) || 0} 条不合格记录。`
+        : `预演完成（只读，未写库）：合格 ${report.eligible_count ?? 0} 校，可发布变更 ${report.changed_count ?? 0} 校。`;
+    }
+
+    if (!diffHost) return;
+    const container = el("div", { className: "ec-import-section" });
+
+    // Per-school Diff Table
+    const diffSection = el("section", { className: "panel ec-import-section" });
+    const diffItems = report.diff_items || [];
+    diffSection.appendChild(
+      el(
+        "div",
+        { className: "panel-head" },
+        el("h3", null, `逐校新旧分数 Diff 预演表（共 ${diffItems.length} 所合格 A/B 校）`),
+        el("span", { className: "muted" }, "仅展示通过硬门禁的 A_official / B_high 活跃记录；A→official，B→verified")
+      )
+    );
+
+    if (!diffItems.length) {
+      diffSection.appendChild(
+        el(
+          "div",
+          { className: "ec-empty-state" },
+          el("strong", null, "暂无合格的 A/B 级校准学校可进入预测包"),
+          el(
+            "p",
+            { className: "muted" },
+            "只有 effective_status=active、未触发 frozen_anomaly、can_enter_prediction_model=true 且置信度为 A_official / B_high 的学校才允许进入线上预测发布包。"
+          )
+        )
+      );
+    } else {
+      const headers = [
+        "变更动作",
+        "学校 / 代码 / 批次",
+        "置信度映射",
+        "线上旧分",
+        "新校准分 / 区间",
+        "分差 Δ",
+        "独立样本量 / 来源",
+      ];
+      const thead = el("tr", null, headers.map((h) => el("th", { scope: "col" }, h)));
+      const tbody = el("tbody");
+
+      for (const item of diffItems) {
+        const intervalText =
+          item.interval_low !== null && item.interval_low !== undefined && item.interval_high !== null && item.interval_high !== undefined
+            ? `区间 ${formatNumber(item.interval_low)}–${formatNumber(item.interval_high)} 分`
+            : "单点估计";
+        const deltaClass =
+          item.delta_score !== null && item.delta_score !== undefined && item.delta_score !== 0
+            ? item.delta_score > 0
+              ? "ec-delta-up"
+              : "ec-delta-down"
+            : "muted";
+        const rowClass = item.action === "added" || item.action === "updated" ? "ec-row-promoted" : "";
+
+        tbody.appendChild(
+          el(
+            "tr",
+            { className: rowClass },
+            el("td", null, makeBadge(RELEASE_ACTION_LABELS[item.action] || item.action, RELEASE_ACTION_CLASS[item.action] || "")),
+            el(
+              "td",
+              null,
+              el("strong", null, item.school_name),
+              el(
+                "div",
+                { className: "muted" },
+                [item.school_code, item.campus, item.district, item.batch, item.admission_type].filter(Boolean).join(" · ")
+              )
+            ),
+            el(
+              "td",
+              null,
+              makeBadge(item.confidence_label || item.confidence_grade, GRADE_CLASS[item.confidence_grade] || ""),
+              el("div", { className: "ec-subnote" }, `→ ${DATA_FACT_CONF_LABELS[item.mapped_data_fact_confidence] || item.mapped_data_fact_confidence}`)
+            ),
+            el(
+              "td",
+              null,
+              item.old_score !== null && item.old_score !== undefined
+                ? el("strong", null, `${formatNumber(item.old_score)} 分`)
+                : el("span", { className: "muted" }, "线上暂无"),
+              item.old_confidence ? el("div", { className: "ec-subnote" }, `旧等级：${item.old_confidence}`) : null
+            ),
+            el(
+              "td",
+              null,
+              el("strong", null, `${formatNumber(item.new_score)} 分`),
+              el("div", { className: "ec-subnote" }, intervalText),
+              item.derived_rank ? el("div", { className: "ec-subnote" }, `曲线位次：第 ${item.derived_rank} 名`) : null
+            ),
+            el("td", null, el("strong", { className: deltaClass }, formatDeltaScore(item.delta_score))),
+            el(
+              "td",
+              null,
+              el("div", null, `N_eff=${formatNumber(item.effective_independent_samples, 2)} · ${item.independent_platform_count ?? 0}平台`),
+              el("div", { className: "ec-subnote" }, `原帖 ${item.raw_post_count ?? 0} 条 · 版本 ${item.fact_version}`)
+            )
+          )
+        );
+      }
+
+      diffSection.appendChild(
+        el(
+          "div",
+          { className: "school-table-scroll ec-table-top" },
+          el("table", { className: "school-table workspace-table ec-table" }, el("thead", null, thead), tbody)
+        )
+      );
+    }
+    container.appendChild(diffSection);
+
+    // Intercepted C/D/frozen/superseded audit disclosure
+    const interceptedItems = report.intercepted_items || [];
+    if (interceptedItems.length) {
+      const interceptSection = el("section", { className: "panel ec-import-section" });
+      const interceptSummary = el(
+        "details",
+        { className: "ec-step-details" },
+        el("summary", null, `查看被硬门禁 100% 拦截的记录（共 ${interceptedItems.length} 条，绝不进入预测包）`)
+      );
+      const iHead = el(
+        "tr",
+        null,
+        ["学校 / 代码", "置信度等级", "有效状态 / 冲突状态", "拦截原因"].map((h) => el("th", { scope: "col" }, h))
+      );
+      const iBody = el("tbody");
+      for (const item of interceptedItems.slice(0, 100)) {
+        iBody.appendChild(
+          el(
+            "tr",
+            { className: item.intercept_reason === "frozen_anomaly" ? "ec-row-outlier" : "" },
+            el(
+              "td",
+              null,
+              el("strong", null, item.school_name),
+              el("div", { className: "muted" }, [item.school_code, item.campus, item.fact_version].filter(Boolean).join(" · "))
+            ),
+            el("td", null, makeBadge(item.confidence_grade, GRADE_CLASS[item.confidence_grade] || "")),
+            el("td", null, `${item.effective_status} / ${item.conflict_status}`),
+            el("td", null, makeBadge(item.intercept_reason_label || item.intercept_reason, "ec-outlier-badge"))
+          )
+        );
+      }
+      interceptSummary.appendChild(
+        el(
+          "div",
+          { className: "school-table-scroll ec-table-top" },
+          el("table", { className: "school-table workspace-table ec-table" }, el("thead", null, iHead), iBody)
+        )
+      );
+      interceptSection.appendChild(interceptSummary);
+      container.appendChild(interceptSection);
+    }
+
+    diffHost.replaceChildren(container);
+  }
+
+  async function runReleasePreview(root, { silentNotice = false } = {}) {
+    if (releaseState.busy) return;
+    const previewBtn = root.querySelector("#ecReleasePreviewBtn");
+    const publishBtn = root.querySelector("#ecReleasePublishBtn");
+    const statusLine = root.querySelector("#ecReleaseStatus");
+
+    releaseState.busy = true;
+    if (previewBtn) previewBtn.disabled = true;
+    if (publishBtn) publishBtn.disabled = true;
+    if (statusLine) statusLine.textContent = "正在运行只读发布预演，对比当前线上生效预测包…";
+
+    try {
+      const csrfToken = await ensureCsrfToken();
+      const payload = {
+        region: releaseState.region || "西安",
+        reference_year: Number(releaseState.referenceYear) || 2026,
+        admission_type: releaseState.admissionType || "统招",
+      };
+      const report = await api("data/ops/evidence-calibration/release/preview", {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: JSON.stringify(payload),
+      });
+      releaseState.lastPreview = report;
+      releaseState.loaded = true;
+      renderReleasePreviewBody(root, report);
+      if (!silentNotice) {
+        notice(`发布预演完成：合格 ${report.eligible_count} 校（新增 ${report.added_count}、更新 ${report.updated_count}），未写库`);
+      }
+    } catch (error) {
+      if (statusLine) statusLine.textContent = `发布预演失败：${error.message || "请求异常"}`;
+      notice(error.message || "发布预演失败", true);
+    } finally {
+      releaseState.busy = false;
+      if (previewBtn) previewBtn.disabled = false;
+      if (publishBtn && releaseState.lastPreview) {
+        publishBtn.disabled = !releaseState.lastPreview.can_publish;
+      }
+    }
+  }
+
+  async function executeReleasePublish(root) {
+    if (releaseState.busy || !releaseState.lastPreview || !releaseState.lastPreview.can_publish) return;
+    const preview = releaseState.lastPreview;
+    const previewBtn = root.querySelector("#ecReleasePreviewBtn");
+    const publishBtn = root.querySelector("#ecReleasePublishBtn");
+    const rollbackBtn = root.querySelector("#ecReleaseRollbackBtn");
+    const statusLine = root.querySelector("#ecReleaseStatus");
+
+    releaseState.busy = true;
+    if (previewBtn) previewBtn.disabled = true;
+    if (publishBtn) publishBtn.disabled = true;
+    if (rollbackBtn) rollbackBtn.disabled = true;
+    if (statusLine) statusLine.textContent = "正在单事务原子发布新版预测包…";
+
+    try {
+      const csrfToken = await ensureCsrfToken();
+      const result = await api("data/ops/evidence-calibration/release/publish", {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({
+          region: preview.region,
+          reference_year: preview.reference_year,
+          admission_type: preview.admission_type,
+          release_note: (releaseState.releaseNote || "").trim(),
+          expected_preview_digest: preview.preview_digest,
+        }),
+      });
+      releaseState.lastActionBanner = {
+        isError: false,
+        title: `已原子发布新版线上预测包：${result.release.name}`,
+        detail: `新版本 ID ${result.release.id}（共 ${result.published_fact_count} 条事实，新增 ${result.added_count} 校、更新 ${result.updated_count} 校，完整保留 ${result.preserved_summary.total_preserved_facts} 条既有事实；发布前版本 ${result.previous_release_id || "无"} 可随时一键回滚）。`,
+      };
+      notice(`发布成功：新版预测包 ${result.release.id.slice(0, 8)} 已上线生效`);
+    } catch (error) {
+      releaseState.lastActionBanner = {
+        isError: true,
+        title: "发布未执行（事务已完整回滚）",
+        detail: error.message || "发布失败",
+      };
+      notice(error.message || "发布新版预测包失败", true);
+    } finally {
+      releaseState.busy = false;
+      if (previewBtn) previewBtn.disabled = false;
+    }
+    await runReleasePreview(root, { silentNotice: true });
+  }
+
+  async function executeReleaseRollback(root, targetReleaseId, reason) {
+    if (releaseState.busy || !targetReleaseId) return;
+    const previewBtn = root.querySelector("#ecReleasePreviewBtn");
+    const publishBtn = root.querySelector("#ecReleasePublishBtn");
+    const rollbackBtn = root.querySelector("#ecReleaseRollbackBtn");
+    const statusLine = root.querySelector("#ecReleaseStatus");
+
+    releaseState.busy = true;
+    if (previewBtn) previewBtn.disabled = true;
+    if (publishBtn) publishBtn.disabled = true;
+    if (rollbackBtn) rollbackBtn.disabled = true;
+    if (statusLine) statusLine.textContent = "正在原子回滚线上预测包至目标稳定版本…";
+
+    try {
+      const csrfToken = await ensureCsrfToken();
+      const result = await api("data/ops/evidence-calibration/release/rollback", {
+        method: "POST",
+        headers: { "X-CSRF-Token": csrfToken },
+        body: JSON.stringify({
+          target_release_id: targetReleaseId,
+          region: releaseState.region || "西安",
+          reference_year: Number(releaseState.referenceYear) || 2026,
+          reason: (reason || "").trim(),
+        }),
+      });
+      releaseState.lastActionBanner = {
+        isError: false,
+        title: `已一键回滚至稳定版本：${result.new_release.name}`,
+        detail: `已基于目标版本 ${result.rolled_back_to_release_id} 生成不可变恢复版本 ${result.new_release.id}（恢复 ${result.restored_fact_count} 条事实，同步 ${result.synced_calibrated_facts_count} 条校准回写标记，历史版本完整保留）。`,
+      };
+      notice(`回滚成功：线上预测包已切回目标稳定版本`);
+    } catch (error) {
+      releaseState.lastActionBanner = {
+        isError: true,
+        title: "回滚失败（线上版本未改变）",
+        detail: error.message || "回滚失败",
+      };
+      notice(error.message || "回滚预测包失败", true);
+    } finally {
+      releaseState.busy = false;
+      if (previewBtn) previewBtn.disabled = false;
+    }
+    await runReleasePreview(root, { silentNotice: true });
+  }
+
+  function buildReleasePublishPane(root) {
+    const kpiArea = el("div", { id: "ecReleaseKpiArea" });
+    const bannerHost = el("div", { id: "ecReleaseBannerHost", "aria-live": "polite" });
+
+    const regionInput = el("input", {
+      id: "ecReleaseRegion",
+      type: "text",
+      value: releaseState.region,
+      "aria-label": "发布地区",
+    });
+    regionInput.addEventListener("input", () => {
+      releaseState.region = regionInput.value.trim() || "西安";
+      const pubBtn = root.querySelector("#ecReleasePublishBtn");
+      if (pubBtn) pubBtn.disabled = true;
+    });
+
+    const yearInput = el("input", {
+      id: "ecReleaseYear",
+      type: "number",
+      min: "2020",
+      max: "2100",
+      value: String(releaseState.referenceYear),
+      "aria-label": "参考年度",
+    });
+    yearInput.addEventListener("input", () => {
+      releaseState.referenceYear = Number(yearInput.value) || 2026;
+      const pubBtn = root.querySelector("#ecReleasePublishBtn");
+      if (pubBtn) pubBtn.disabled = true;
+    });
+
+    const admissionSelect = el(
+      "select",
+      { id: "ecReleaseAdmissionType", "aria-label": "录取路径" },
+      el("option", { value: "统招" }, "统招（预测引擎主路径）")
+    );
+    admissionSelect.value = releaseState.admissionType;
+    admissionSelect.addEventListener("change", () => {
+      releaseState.admissionType = admissionSelect.value || "统招";
+    });
+
+    const noteInput = el("input", {
+      id: "ecReleaseNote",
+      type: "text",
+      maxlength: "500",
+      placeholder: "例如：2026城六区多源交叉验证晋升B级学校首批上线",
+      "aria-label": "发布备注",
+    });
+    noteInput.addEventListener("input", () => {
+      releaseState.releaseNote = noteInput.value;
+    });
+
+    const rollbackSelect = el(
+      "select",
+      { id: "ecReleaseRollbackSelect", "aria-label": "回滚目标稳定版本" },
+      el("option", { value: "" }, "请先运行发布预演加载历史版本")
+    );
+    rollbackSelect.disabled = true;
+    rollbackSelect.addEventListener("change", () => {
+      releaseState.rollbackTargetId = rollbackSelect.value;
+    });
+
+    const previewBtn = el(
+      "button",
+      {
+        type: "button",
+        id: "ecReleasePreviewBtn",
+        className: "button secondary",
+        onClick: () => {
+          releaseState.lastActionBanner = null;
+          runReleasePreview(root).catch((err) => notice(err.message, true));
+        },
+      },
+      "运行发布预演"
+    );
+
+    const publishBtn = el(
+      "button",
+      {
+        type: "button",
+        id: "ecReleasePublishBtn",
+        className: "button",
+        disabled: true,
+        onClick: () => {
+          const prev = releaseState.lastPreview;
+          if (!prev || !prev.can_publish) return;
+          const noteText = (releaseState.releaseNote || "").trim() || "（未填写备注）";
+          openSafeConfirmDialog({
+            title: "二次确认：发布新版线上预测包",
+            messageLines: [
+              `地区与年度：${prev.region} · ${prev.reference_year} 年（${prev.admission_type}）`,
+              `本次将上线 ${prev.changed_count} 所合格 A/B 级学校（新增 ${prev.added_count} 校、更新 ${prev.updated_count} 校），完整保留既有 ${prev.preserved_summary.total_preserved_facts} 条其他学校、一分一段曲线与政策/计划事实。`,
+              `硬门禁已 100% 拦截 ${(prev.intercepted_counts && prev.intercepted_counts.total_intercepted) || 0} 条 C/D/熔断/旧版记录，绝不进入预测包。`,
+              `发布备注：${noteText}`,
+            ],
+            confirmLabel: "确认原子发布上线",
+            onConfirm: () => {
+              executeReleasePublish(root).catch((err) => notice(err.message, true));
+            },
+          });
+        },
+      },
+      "确认发布新版预测包"
+    );
+
+    const rollbackBtn = el(
+      "button",
+      {
+        type: "button",
+        id: "ecReleaseRollbackBtn",
+        className: "button secondary ec-rollback-btn",
+        disabled: true,
+        onClick: () => {
+          const prev = releaseState.lastPreview;
+          const targetId = releaseState.rollbackTargetId;
+          if (!prev || !targetId) return;
+          const targetRel = (prev.rollback_candidates || []).find((r) => r.id === targetId);
+          openSafeConfirmDialog({
+            title: "二次确认：回滚到上一稳定版",
+            messageLines: [
+              `当前线上生效版本：${prev.current_release ? `${prev.current_release.name}（${prev.current_release.id}）` : "无"}`,
+              `目标回滚稳定版本：${targetRel ? `${targetRel.name}（${targetRel.id}，${targetRel.fact_count} 条事实）` : targetId}`,
+              "回滚将以不可变新版本形式原子切换线上生效预测包，所有历史发布记录完整保留。",
+            ],
+            confirmLabel: "确认回滚到所选稳定版",
+            confirmClass: "danger",
+            reasonPlaceholder: "例如：发现某校校准口径需复核，先回滚至上一稳定版本",
+            onConfirm: (reason) => {
+              executeReleaseRollback(root, targetId, reason).catch((err) => notice(err.message, true));
+            },
+          });
+        },
+      },
+      "回滚到上一稳定版"
+    );
+
+    const statusLine = el("p", { id: "ecReleaseStatus", className: "muted", role: "status" });
+
+    const controlPanel = el(
+      "section",
+      { className: "panel form-panel" },
+      el("h3", null, "校准事实预演对比与一键发布到预测包"),
+      el(
+        "p",
+        { className: "muted" },
+        "仅允许有效且未熔断的 A_official（映射 official）与 B_high（映射 verified）校准事实进入线上预测包 DataRelease；C_medium、D_low_lead、frozen_anomaly 与 superseded 100% 强制拦截。所有未受影响的学校、一分一段曲线、招生计划与政策完整保留。"
+      ),
+      el(
+        "div",
+        { className: "form-stack" },
+        el(
+          "div",
+          { className: "ec-import-grid" },
+          el("label", null, "发布地区", regionInput),
+          el("label", null, "参考年度", yearInput),
+          el("label", null, "录取路径", admissionSelect)
+        ),
+        el(
+          "div",
+          { className: "ec-release-action-grid" },
+          el("label", null, "本次发布备注（可选）", noteInput),
+          el("label", null, "回滚目标稳定版本", rollbackSelect)
+        ),
+        el("div", { className: "actions" }, previewBtn, publishBtn, rollbackBtn),
+        statusLine
+      )
+    );
+
+    const diffHost = el("div", { id: "ecReleaseDiffHost", "aria-live": "polite" });
+    return el(
+      "div",
+      { id: "ecReleasePublishPane", hidden: true },
+      kpiArea,
+      bannerHost,
+      controlPanel,
+      diffHost
+    );
+  }
+
   function switchEcSubTab(root, tabName) {
     ecState.activeTab = tabName;
     const tabs = root.querySelectorAll("[data-ec-tab]");
@@ -1969,13 +2692,17 @@
     const factsPane = root.querySelector("#ecFactsPane");
     const radarPane = root.querySelector("#ecGapRadarPane");
     const socialPane = root.querySelector("#ecSocialImportPane");
+    const releasePane = root.querySelector("#ecReleasePublishPane");
     if (factsPane) factsPane.hidden = tabName !== "facts";
     if (radarPane) radarPane.hidden = tabName !== "gap-radar";
     if (socialPane) socialPane.hidden = tabName !== "social-import";
+    if (releasePane) releasePane.hidden = tabName !== "release-publish";
     if (tabName === "facts") {
       loadEvidenceCalibration(ecState.page).catch((err) => notice(err.message, true));
     } else if (tabName === "gap-radar") {
       loadGapRadar().catch((err) => notice(err.message, true));
+    } else if (tabName === "release-publish") {
+      runReleasePreview(root, { silentNotice: true }).catch((err) => notice(err.message, true));
     }
   }
 
@@ -1993,7 +2720,7 @@
         el(
           "p",
           { className: "muted" },
-          "汇总西安城六区多源原始证据、5 步自动交叉验证结果、「数据缺口雷达」补采靶点，以及「社媒线索导入」结构化抽提与自动重算闭环。"
+          "汇总西安城六区多源原始证据、5 步自动交叉验证结果、「数据缺口雷达」补采靶点、「社媒线索导入」抽提重算，以及 A/B 级校准事实经预演对比「发布到预测包」全链路闭环。"
         )
       )
     );
@@ -2033,6 +2760,17 @@
           onClick: () => switchEcSubTab(root, "social-import"),
         },
         "社媒线索导入"
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          className: "workspace-tab",
+          dataset: { ecTab: "release-publish" },
+          "aria-pressed": "false",
+          onClick: () => switchEcSubTab(root, "release-publish"),
+        },
+        "发布到预测包"
       )
     );
 
@@ -2215,8 +2953,9 @@
     );
 
     const socialImportPane = buildSocialImportPane(root);
+    const releasePublishPane = buildReleasePublishPane(root);
 
-    root.replaceChildren(intro, subTabs, factsPane, radarPane, socialImportPane);
+    root.replaceChildren(intro, subTabs, factsPane, radarPane, socialImportPane, releasePublishPane);
   }
 
   function renderFactsTable(host, data) {
@@ -3262,6 +4001,10 @@
       return;
     }
     if (ecState.activeTab === "social-import") {
+      return;
+    }
+    if (ecState.activeTab === "release-publish") {
+      await runReleasePreview(root, { silentNotice: true });
       return;
     }
 

@@ -339,4 +339,11 @@ main select:focus, dialog select:focus { border-color:var(--control-hover); }
 .ec-bookmarklet-code { width:100%; min-height:72px; font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; line-height:1.45; color:#324a4f; background:#f4f8f7; }
 .ec-bookmarklet-banner { padding:14px 16px; margin-bottom:14px; border:1px solid #96c8bb; border-radius:8px; background:#edf8f5; color:var(--teal-dark); }
 .ec-bookmarklet-banner strong { display:block; font-size:14px; margin-bottom:4px; }
-@media (max-width: 900px) { .ec-dist-strip, .ec-checks-grid, .ec-import-grid { grid-template-columns:1fr; } }
+.ec-release-action-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.ec-blocker-list { margin:6px 0 0; padding-left:18px; display:grid; gap:4px; font-size:13px; }
+.ec-delta-up { color:#0f6239; }
+.ec-delta-down { color:#b42318; }
+.ec-confirm-dialog { width:min(560px,92vw); }
+.ec-confirm-actions { justify-content:flex-end; margin-top:16px; }
+.ec-rollback-btn { border-color:#e0b4ae; color:#9a3226; }
+@media (max-width: 900px) { .ec-dist-strip, .ec-checks-grid, .ec-import-grid, .ec-release-action-grid { grid-template-columns:1fr; } }

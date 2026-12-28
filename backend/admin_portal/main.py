@@ -500,6 +500,65 @@ async def evidence_calibration_social_import_commit(
     )
 
 
+@app.get("/api/evidence-calibration/release/status")
+async def evidence_calibration_release_status(
+    request: Request,
+    username: str = Depends(current_user),
+) -> JSONResponse:
+    _, forward_path = sanitize_proxy_path("ops/evidence-calibration/release/status", request)
+    require_role(username, set())
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        forward_path,
+        request,
+    )
+
+
+@app.post("/api/evidence-calibration/release/preview")
+async def evidence_calibration_release_preview(
+    request: Request,
+    username: str = Depends(current_user),
+) -> JSONResponse:
+    _, forward_path = sanitize_proxy_path("ops/evidence-calibration/release/preview", request)
+    require_role(username, set())
+    verify_ops_csrf(request)
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        forward_path,
+        request,
+    )
+
+
+@app.post("/api/evidence-calibration/release/publish")
+async def evidence_calibration_release_publish(
+    request: Request,
+    username: str = Depends(current_user),
+) -> JSONResponse:
+    _, forward_path = sanitize_proxy_path("ops/evidence-calibration/release/publish", request)
+    require_role(username, set())
+    verify_ops_csrf(request)
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        forward_path,
+        request,
+    )
+
+
+@app.post("/api/evidence-calibration/release/rollback")
+async def evidence_calibration_release_rollback(
+    request: Request,
+    username: str = Depends(current_user),
+) -> JSONResponse:
+    _, forward_path = sanitize_proxy_path("ops/evidence-calibration/release/rollback", request)
+    require_role(username, set())
+    verify_ops_csrf(request)
+    return await proxy_to_nextpath(
+        os.getenv("NEXT_PATH_API_BASE", "http://127.0.0.1:8000/api/v1/data"),
+        forward_path,
+        request,
+    )
+
+
 @app.api_route("/api/data/{path:path}", methods=["GET", "POST", "PATCH", "DELETE"])
 async def proxy_data(path: str, request: Request, _: str = Depends(current_user)) -> JSONResponse:
     canonical_path, forward_path = sanitize_proxy_path(path, request)
