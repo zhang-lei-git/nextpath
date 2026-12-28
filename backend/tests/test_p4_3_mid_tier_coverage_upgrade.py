@@ -73,7 +73,11 @@ from app.services.evidence_calibration import (  # noqa: E402
     scan_payload_for_prohibited_terms,
 )
 from app.services.evidence_calibration.service import EvidenceCalibrationService  # noqa: E402
-from app.services.prediction import BaselinePredictionEngine, PredictionInput  # noqa: E402
+from app.services.prediction import (  # noqa: E402
+    PUBLIC_CONTROL_LINE_WARNING,
+    BaselinePredictionEngine,
+    PredictionInput,
+)
 from app.services.published_reference_data import (  # noqa: E402
     PublishedReferenceData,
     PublishedReferenceDataService,
@@ -566,9 +570,45 @@ async def test_p4_3_release_bridge_95_schools_and_end_to_end_538_25_coverage(tmp
             assert len(snap.school_tiers["match"]) <= 5
             assert len(snap.school_tiers["safe"]) <= 5
 
-            dumped_forecast = forecast.model_dump(mode="json")
-            assert scan_parent_visible_payload_for_jargon(dumped_forecast) == []
-            assert scan_payload_for_prohibited_terms(dumped_forecast) == []
+            # 7. Verify 515.0 score hits public control line hard constraint: match == 0, safe == 0!
+            forecast_515 = pred_engine.predict(
+                PredictionInput(
+                    total_score=515.0,
+                    total_full_mark=640.0,
+                    physical_score=60.0,
+                    score_includes_pe=True,
+                    class_rank=None,
+                    target_school=None,
+                    analysis_year=2027,
+                    analysis_date=date(2026, 12, 28),
+                    admission_region="西安城六区",
+                )
+            )
+            apply_forecast_guardrails(
+                forecast_515,
+                cal_map,
+                region="西安城六区",
+                fallback_year=2026,
+                fallback_full_mark=640.0,
+                display_limit=5,
+            )
+            snap_515 = forecast_515.current_snapshot
+            assert snap_515 is not None
+            assert snap_515.school_tiers["match"] == []
+            assert snap_515.school_tiers["safe"] == []
+            assert snap_515.school_candidates["match"] == []
+            assert snap_515.school_candidates["safe"] == []
+            assert snap_515.fallback_safe_schools == []
+            assert len(snap_515.school_tiers["reach"]) >= 1
+            assert snap_515.safety_guardrail_warning == PUBLIC_CONTROL_LINE_WARNING
+            assert any("普高控制线" in r for r in snap_515.parent_reasons)
+            assert any(
+                fit.get("label") == "压线观察"
+                for fit in snap_515.school_fit.values()
+            )
+            dumped_515 = forecast_515.model_dump(mode="json")
+            assert scan_parent_visible_payload_for_jargon(dumped_515) == []
+            assert scan_payload_for_prohibited_terms(dumped_515) == []
     finally:
         await engine.dispose()
 
@@ -668,8 +708,14 @@ def test_p4_3_guardrail_gentle_provisional_fallback_and_formal_anchor_priority()
     apply_forecast_guardrails(forecast_a, cal_map_a, region="西安城六区", fallback_year=2026, fallback_full_mark=640.0)
     snap_a = forecast_a.current_snapshot
     assert snap_a is not None
-    # Only active non-bimodal C_medium schools enter provisional fallback safe display!
-    assert snap_a.school_tiers["safe"] == ["活跃C保底1", "活跃C保底2"]
+    # Strict count isolation: formal `safe` tier/candidates remain empty (`保 0 所`),
+    # while active non-bimodal C_medium schools are exposed exclusively in `fallback_safe_schools`.
+    assert PROVISIONAL_SAFETY_LABEL == "参考备选·建议核实当年招生要求"
+    assert snap_a.school_tiers["safe"] == []
+    assert snap_a.school_candidates["safe"] == []
+    assert forecast_a.confidence_guardrail_summary["safety_anchor_count"] == 0
+    assert len(snap_a.fallback_safe_schools) == 2
+    assert forecast_a.confidence_guardrail_summary["provisional_safe_count"] >= 2
     assert [item["school"] for item in snap_a.fallback_safe_schools] == ["活跃C保底1", "活跃C保底2"]
     assert all(item["is_provisional_safety"] is True for item in snap_a.fallback_safe_schools)
     assert all(item["safety_anchor_eligible"] is False for item in snap_a.fallback_safe_schools)
@@ -686,6 +732,7 @@ def test_p4_3_guardrail_gentle_provisional_fallback_and_formal_anchor_priority()
     assert "活跃C保底1" in {item["school"] for item in snap_a.safety_intercepted_schools}
     assert snap_a.safety_guardrail_warning is not None
     assert "参考备选" in snap_a.safety_guardrail_warning
+    assert "建议核实当年招生要求" in snap_a.safety_guardrail_warning
     # Zero jargon & zero absolute-promise wording!
     dumped_a = forecast_a.model_dump(mode="json")
     assert scan_parent_visible_payload_for_jargon(dumped_a) == []
@@ -706,6 +753,120 @@ def test_p4_3_guardrail_gentle_provisional_fallback_and_formal_anchor_priority()
     assert snap_b.school_tiers["safe"] == ["正式B保底"]
     assert snap_b.fallback_safe_schools == []
     assert "活跃C保底1" not in snap_b.school_tiers["safe"]
+
+
+@pytest.mark.asyncio
+async def test_p4_3_active_c_medium_conflict_status_explicit_allowlist(tmp_path: Path) -> None:
+    """Explicit allowlist (`consistent`, `minor_spread`) rejects empty/None/unknown conflict_status in both bridge and guardrails."""
+    # 1. Guardrails check: empty / None / unknown conflict_status must NOT enter fallback_safe_schools
+    safe_pool = ["合法C一致", "合法C微幅", "空冲突C校", "未知冲突C校", "空值冲突C校"]
+    forecast = _build_synthetic_forecast_for_guardrails(safe_pool)
+    cal_map = {
+        "冲刺甲校": _make_fact_row("冲刺甲校", "B_high", can_safety=True, low=564.0, high=566.0),
+        "稳档乙校": _make_fact_row("稳档乙校", "B_high", can_safety=True, low=544.0, high=546.0),
+        "合法C一致": _make_fact_row("合法C一致", "C_medium", effective_status="active", conflict_status="consistent", can_enter=True, can_safety=False),
+        "合法C微幅": _make_fact_row("合法C微幅", "C_medium", effective_status="active", conflict_status="minor_spread", can_enter=True, can_safety=False),
+        "空冲突C校": _make_fact_row("空冲突C校", "C_medium", effective_status="active", conflict_status="", can_enter=True, can_safety=False),
+        "未知冲突C校": _make_fact_row("未知冲突C校", "C_medium", effective_status="active", conflict_status="unknown_state", can_enter=True, can_safety=False),
+        "空值冲突C校": _make_fact_row("空值冲突C校", "C_medium", effective_status="active", conflict_status="consistent", can_enter=True, can_safety=False),
+    }
+    cal_map["空值冲突C校"].conflict_status = None  # type: ignore[assignment]
+    apply_forecast_guardrails(forecast, cal_map, region="西安城六区", fallback_year=2026, fallback_full_mark=640.0)
+    snap = forecast.current_snapshot
+    assert snap is not None
+    assert snap.school_tiers["safe"] == []
+    fallback_names = [item["school"] for item in snap.fallback_safe_schools]
+    assert fallback_names == ["合法C一致", "合法C微幅"]
+
+    # 2. Release bridge check: empty / unknown conflict_status on active C_medium must be intercepted
+    db_path = tmp_path / f"p4_3_allowlist_{uuid4().hex}.db"
+    engine = create_async_engine(f"sqlite+aiosqlite:///{db_path}")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    factory = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+    try:
+        async with factory() as session:
+            session.add_all(
+                [
+                    _make_fact_row("桥接C一致", "C_medium", effective_status="active", conflict_status="consistent", can_enter=True, can_safety=False),
+                    _make_fact_row("桥接C微幅", "C_medium", effective_status="active", conflict_status="minor_spread", can_enter=True, can_safety=False),
+                    _make_fact_row("桥接C空串", "C_medium", effective_status="active", conflict_status="", can_enter=True, can_safety=False),
+                    _make_fact_row("桥接C未知", "C_medium", effective_status="active", conflict_status="unrecognized_conflict", can_enter=True, can_safety=False),
+                ]
+            )
+            await session.commit()
+            preview = await preview_calibrated_release(
+                session, region="西安", reference_year=2026, include_active_c_medium=True
+            )
+            eligible_names = {item.school_name for item in preview.diff_items}
+            assert eligible_names == {"桥接C一致", "桥接C微幅"}
+            assert preview.eligible_count == 2
+            assert preview.eligible_c_medium_count == 2
+            assert preview.intercepted_counts["bimodal_or_conflict"] == 2
+    finally:
+        await engine.dispose()
+
+
+def test_p4_3_explicit_public_control_line_hard_constraint_edge_zone() -> None:
+    """Explicit public control line (518.0): scores < 521.0 (below or <3pt above) forbid `match`/`safe` and downgrade to `reach`."""
+    ref_data = PublishedReferenceData(
+        reference_year=2026,
+        rank_full_mark=640.0,
+        candidate_count=80547,
+        rank_points=((640, 1), (560, 30000), (530, 42000), (518, 47500), (510, 51000)),
+        public_control_line_score=518.0,
+        school_references=(
+            PublishedSchoolReference("压线一中", 518.0, "测试", 2026, 47500, 80547, admission_type="统招"),
+            PublishedSchoolReference("压线二中", 520.0, "测试", 2026, 46600, 80547, admission_type="统招"),
+            PublishedSchoolReference("中档三中", 535.0, "测试", 2026, 40200, 80547, admission_type="统招"),
+        ),
+    )
+    v2_pos = {**DEFAULT_POSITION_PARAMETERS, **P4_2B_MODEL_PARAMETER_PATCHES["position"]}
+    v2_bnd = {**DEFAULT_SCHOOL_BOUNDARY_PARAMETERS, **P4_2B_MODEL_PARAMETER_PATCHES["school_boundary"]}
+    engine = BaselinePredictionEngine(ref_data, position_parameters=v2_pos, school_boundary_parameters=v2_bnd)
+
+    # 515.0 (below 518) and 520.0 (only +2.0 above 518, within <3pt edge risk zone) -> match == [] & safe == []
+    for edge_score in (515.0, 520.0):
+        fc = engine.predict(
+            PredictionInput(
+                total_score=edge_score,
+                total_full_mark=640.0,
+                physical_score=60.0,
+                score_includes_pe=True,
+                class_rank=None,
+                target_school=None,
+                analysis_year=2027,
+                analysis_date=date(2026, 12, 28),
+            )
+        )
+        snap = fc.current_snapshot
+        assert snap is not None
+        assert snap.school_tiers["match"] == []
+        assert snap.school_tiers["safe"] == []
+        assert snap.school_candidates["match"] == []
+        assert snap.school_candidates["safe"] == []
+        assert snap.safety_guardrail_warning == PUBLIC_CONTROL_LINE_WARNING
+        assert any("普高控制线" in reason for reason in snap.parent_reasons)
+        dumped = fc.model_dump(mode="json")
+        assert scan_parent_visible_payload_for_jargon(dumped) == []
+        assert scan_payload_for_prohibited_terms(dumped) == []
+
+    # 535.0 (well above 518 + 3 = 521) -> NOT restricted, `match` works normally
+    fc_normal = engine.predict(
+        PredictionInput(
+            total_score=535.0,
+            total_full_mark=640.0,
+            physical_score=60.0,
+            score_includes_pe=True,
+            class_rank=None,
+            target_school=None,
+            analysis_year=2027,
+            analysis_date=date(2026, 12, 28),
+        )
+    )
+    assert fc_normal.current_snapshot is not None
+    assert "中档三中" in fc_normal.current_snapshot.school_tiers["match"]
+    assert fc_normal.current_snapshot.safety_guardrail_warning != PUBLIC_CONTROL_LINE_WARNING
 
 
 # ---------------------------------------------------------------------------
@@ -753,3 +914,5 @@ def test_p4_3_ops_release_ui_c_medium_toggle_and_zero_innerhtml() -> None:
     assert "ecReleaseIncludeCMedium" in js_source
     assert "高可信 B/A 级" in js_source
     assert "多源参考 C 级" in js_source
+    assert "previewSeq" in js_source
+    assert "releaseState.lastPreview = null" in js_source

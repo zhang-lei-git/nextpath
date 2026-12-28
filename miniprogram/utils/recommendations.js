@@ -1,5 +1,5 @@
 const { admissionRegion } = require('./navigation')
-const { formatCompactReference, sanitizeSafetyTip } = require('./confidence-guardrails')
+const { PROVISIONAL_SAFETY_LABEL, formatCompactReference, sanitizeSafetyTip } = require('./confidence-guardrails')
 
 const TIERS = [['reach', '冲'], ['match', '稳'], ['safe', '保']]
 const pendingLists = new Map()
@@ -32,11 +32,56 @@ function recommendationGroups(scenario, preview = false) {
       const text = formatCompactReference(guardrails[name])
       return text ? [name, text] : null
     }).filter(Boolean))
-    return { key, label, count: schools.length, schools, fit, guardrails, schoolRefs }
+
+    // Strict count isolation: when formal safe count == 0, keep `schools` and `count` strictly at 0,
+    // and expose active C_medium fallback schools separately as `provisionalSchools` / `provisionalCount`.
+    let provisionalSchools = []
+    let provisionalLabel = ''
+    if (key === 'safe' && schools.length === 0 && Array.isArray(scenario?.fallback_safe_schools)) {
+      const provisionalSeen = new Set()
+      for (const rawEntry of scenario.fallback_safe_schools) {
+        const name = typeof rawEntry === 'string' ? rawEntry : rawEntry?.school
+        if (!name || seen.has(name) || provisionalSeen.has(name)) continue
+        const rawGuardrail = scenario?.school_guardrails?.[name]
+          || (typeof rawEntry === 'object' ? rawEntry : null)
+          || scenario?.school_fit?.[name]
+        if (rawGuardrail?.confidence_grade === 'D_low_lead' || rawGuardrail?.ranking_excluded === true) continue
+        provisionalSeen.add(name)
+        provisionalSchools.push(name)
+        if (scenario?.school_fit?.[name]) fit[name] = scenario.school_fit[name]
+        const mergedGuardrail = {
+          ...(rawGuardrail || {}),
+          safety_anchor_eligible: false,
+          is_provisional_safety: true,
+          provisional_safety_label: rawGuardrail?.provisional_safety_label || PROVISIONAL_SAFETY_LABEL
+        }
+        guardrails[name] = mergedGuardrail
+        const refText = formatCompactReference(mergedGuardrail)
+        if (refText) schoolRefs[name] = refText
+      }
+      if (provisionalSchools.length) {
+        provisionalLabel = PROVISIONAL_SAFETY_LABEL
+      }
+    }
+
+    return {
+      key,
+      label,
+      count: schools.length,
+      schools,
+      provisionalCount: provisionalSchools.length,
+      provisionalSchools,
+      provisionalLabel,
+      fit,
+      guardrails,
+      schoolRefs
+    }
   })
   if (!preview) return groups
   return groups.map(group => ({
-    ...group, schools: group.schools.slice(0, group.count * 5 >= seen.size * 2 ? 3 : 2)
+    ...group,
+    schools: group.schools.slice(0, group.count * 5 >= seen.size * 2 ? 3 : 2),
+    provisionalSchools: group.provisionalSchools.slice(0, 2)
   }))
 }
 
@@ -46,9 +91,9 @@ function openRecommendations(scenario, context) {
   const interval = range?.[0] > 0 && range[1] >= range[0]
     ? `&rank_low=${range[0]}&rank_high=${range[1]}&rank=${Math.round((range[0] + range[1]) / 2)}` : ''
   const groups = recommendationGroups(scenario)
-  const names = groups.flatMap(group => group.schools)
+  const hasAnySchools = groups.some(group => group.schools.length > 0 || (group.provisionalSchools && group.provisionalSchools.length > 0))
   const url = `/pages/schools/index?year=${year || 2027}&region=${encodeURIComponent(admissionRegion(region))}${interval}`
-  if (!names.length && !title) return wx.navigateTo({ url })
+  if (!hasAnySchools && !title) return wx.navigateTo({ url })
   const payload = {
     groups,
     title: example ? '示例 · ' + title : title,

@@ -673,6 +673,8 @@ class StudentReportService:
         school_action = None
         if projection and projection.position_available:
             school_note = f'按中考预估，有 {len(alternatives.get("match", []))} 所稳档、{safe_count} 所保档。'
+            if safe_count == 0 and projection.fallback_safe_schools:
+                school_note += f'另有 {len(projection.fallback_safe_schools)} 所参考备选（建议核实当年招生要求）。'
             if prior_safe_count is not None and prior_safe_count != safe_count:
                 school_note += f'按同一套资料估算，上次有 {prior_safe_count} 所保档。'
             if safe_count < 2 and (target and target.risk in ('仍有差距', '边界冲刺') or prior_safe_count and prior_safe_count > safe_count):

@@ -108,7 +108,7 @@ Page(withShare({
       { key:'tier', label:'推荐档位', values:['不限', ...groups.map(group => group.label)] }
     ].map(option => ({ ...option, index:Math.max(0, option.values.indexOf(filters[option.key])) }))
     const shownGroups = groups.filter(group => !filters.tier || group.label === filters.tier).map(group => {
-      const rows = group.schools.flatMap(school => {
+      const toRows = list => (list || []).flatMap(school => {
         const records = directory[school] || []
         const matches = records.filter(row =>
           (!filters.district || row.district === filters.district) && (!filters.ownership || row.ownership === filters.ownership))
@@ -124,7 +124,9 @@ Page(withShare({
           compactRef: formatCompactReference(guardrail)
         }]
       })
-      return { ...group, rows, count:rows.length }
+      const rows = toRows(group.schools)
+      const provisionalRows = rows.length === 0 ? toRows(group.provisionalSchools) : []
+      return { ...group, rows, count: rows.length, provisionalRows, provisionalCount: provisionalRows.length }
     })
     this.setData({ shownGroups, filterOptions, shownTotal:shownGroups.reduce((sum, group) => sum + group.count, 0) })
   },

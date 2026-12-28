@@ -15,8 +15,25 @@ function enrichReportForParent(report) {
       const refText = formatCompactReference(g)
       if (refText) schoolRefs[school] = refText
     }
+    const fallbackSafeSchools = (item.fallback_safe_schools || [])
+      .filter(entry => {
+        const name = typeof entry === 'string' ? entry : entry?.school
+        if (!name) return false
+        const g = item.school_guardrails?.[name] || (typeof entry === 'object' ? entry : null)
+        if (g?.confidence_grade === 'D_low_lead' || g?.ranking_excluded === true) return false
+        if (!schoolRefs[name]) {
+          const refText = formatCompactReference({
+            ...(g || {}),
+            safety_anchor_eligible: false,
+            is_provisional_safety: true
+          })
+          if (refText) schoolRefs[name] = refText
+        }
+        return true
+      })
+      .map(entry => (typeof entry === 'string' ? entry : entry.school))
     const softSafetyTip = sanitizeSafetyTip(item.safety_guardrail_warning || '', { grade: null, safetyAnchorEligible: false })
-    return { ...item, schoolRefs, softSafetyTip }
+    return { ...item, schoolRefs, fallbackSafeSchools, softSafetyTip }
   })
   const firstOutcomeTip = outcomes.find(item => item.softSafetyTip)?.softSafetyTip
     || sanitizeSafetyTip(content.safety_guardrail_warning || '', { grade: null, safetyAnchorEligible: false })

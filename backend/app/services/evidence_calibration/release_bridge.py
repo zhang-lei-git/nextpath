@@ -67,12 +67,10 @@ GRADE_TO_DATA_FACT_CONFIDENCE: dict[str, Literal["official", "verified", "observ
     ConfidenceGrade.C_MEDIUM.value: "observation",
 }
 
-_DISALLOWED_C_MEDIUM_CONFLICTS: frozenset[str] = frozenset(
+ALLOWED_ACTIVE_C_MEDIUM_CONFLICTS: frozenset[str] = frozenset(
     {
-        ConflictStatus.FROZEN_ANOMALY.value,
-        ConflictStatus.BIMODAL_SPLIT.value,
-        ConflictStatus.MAJOR_CONFLICT.value,
-        ConflictStatus.INSUFFICIENT.value,
+        ConflictStatus.CONSISTENT.value,
+        ConflictStatus.MINOR_SPREAD.value,
     }
 )
 
@@ -304,7 +302,7 @@ def _classify_interception(
     if grade == ConfidenceGrade.C_MEDIUM.value:
         if not include_active_c_medium:
             return "C_medium"
-        if conflict in _DISALLOWED_C_MEDIUM_CONFLICTS:
+        if conflict not in ALLOWED_ACTIVE_C_MEDIUM_CONFLICTS:
             return "bimodal_or_conflict"
     elif grade not in ELIGIBLE_CONFIDENCE_GRADES:
         return "D_low_lead"

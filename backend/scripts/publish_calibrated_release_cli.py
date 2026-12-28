@@ -6,7 +6,9 @@ Supports:
   - `--include-active-c-medium`: explicitly include active non-bimodal C_medium schools
     alongside A_official / B_high (mapped to `observation` with safety_anchor_eligible=False).
     Defaults to False (strict A/B only, matching P4-1 default gate).
-  - Never touches `backend/var` unless explicitly passed via `--database-url`.
+  - `--database-url`: optional target SQLAlchemy DB URL; when omitted, defaults to
+    `settings.database_url`. For isolated dry-runs or testing, pass an explicit temporary
+    `--database-url sqlite+aiosqlite:///<tmp_path>`.
 """
 
 from __future__ import annotations

@@ -64,14 +64,12 @@ DISPLAY_VALUE_MODES: dict[str, DisplayValueMode] = {
 
 D_GRADE_EXCLUSION_NOTICE = "有效独立样本不足，暂未纳入录取匹配计算，请勿据此安排保底志愿"
 PARENT_D_GRADE_NOTICE = "暂缺近年公开分数参考"
-PROVISIONAL_SAFETY_LABEL = "参考备选·建议核实当年招生口径"
+PROVISIONAL_SAFETY_LABEL = "参考备选·建议核实当年招生要求"
 
-_DISALLOWED_PROVISIONAL_SAFE_CONFLICTS = frozenset(
+ALLOWED_ACTIVE_C_MEDIUM_CONFLICTS = frozenset(
     {
-        ConflictStatus.BIMODAL_SPLIT.value,
-        ConflictStatus.MAJOR_CONFLICT.value,
-        ConflictStatus.FROZEN_ANOMALY.value,
-        ConflictStatus.INSUFFICIENT.value,
+        ConflictStatus.CONSISTENT.value,
+        ConflictStatus.MINOR_SPREAD.value,
     }
 )
 
@@ -870,11 +868,12 @@ def _apply_scenario_guardrails(
                         "evidence_disclosure": dumped["evidence_disclosure"],
                     }
                 fact = _lookup_fact(calibrated_by_school, name)
+                conflict_val = (fact.conflict_status or "").strip() if fact is not None else ""
                 is_active_c_fallback = (
                     fact is not None
                     and view.confidence_grade == ConfidenceGrade.C_MEDIUM.value
-                    and (fact.effective_status or EffectiveStatus.ACTIVE.value) == EffectiveStatus.ACTIVE.value
-                    and (fact.conflict_status or "") not in _DISALLOWED_PROVISIONAL_SAFE_CONFLICTS
+                    and (fact.effective_status or "").strip() == EffectiveStatus.ACTIVE.value
+                    and conflict_val in ALLOWED_ACTIVE_C_MEDIUM_CONFLICTS
                     and bool(fact.can_enter_prediction_model)
                     and not view.ranking_excluded
                 )
@@ -931,11 +930,11 @@ def _apply_scenario_guardrails(
     fallback_safe_schools: list[dict[str, Any]] = []
 
     # Gentle provisional degradation: only when formal A/B safe anchor count is 0
-    # and active non-bimodal C_medium safe candidates exist, surface Top-N as
-    # clearly labeled provisional safe references (safety_anchor_eligible remains False).
+    # and active non-bimodal C_medium safe candidates exist, expose Top-N exclusively
+    # in `fallback_safe_schools` (keeping `school_tiers["safe"]` / `school_candidates["safe"]`
+    # strictly empty so formal safe count remains 0 and never misleads parents).
     if safe_anchor_count == 0 and provisional_c_candidates:
         for name, intercepted_entry, dumped in provisional_c_candidates[:display_limit]:
-            new_candidates["safe"].append(name)
             provisional_guardrail = {
                 **dumped,
                 "safety_anchor_eligible": False,
@@ -974,12 +973,15 @@ def _apply_scenario_guardrails(
         bucket: names[:display_limit] for bucket, names in new_candidates.items()
     }
 
+    existing_warning = getattr(scenario, "safety_guardrail_warning", None)
     scenario_warning: str | None = None
-    if fallback_safe_schools:
+    if existing_warning and "普高控制线" in existing_warning:
+        scenario_warning = existing_warning
+    elif fallback_safe_schools:
         fallback_names = "、".join(item["school"] for item in fallback_safe_schools[:3])
         scenario_warning = (
-            f"{fallback_names}近年分数参考存在一定波动，当前作为参考备选列出，"
-            "建议核实当年招生口径并再多备一所历史位次更稳的学校。"
+            f"{fallback_names}近年分数参考存在一定波动，当前作为参考备选单独列出，"
+            "建议核实当年招生要求并再多备一所历史位次更稳的学校。"
         )
     elif intercepted_safe or (
         scenario.position_available

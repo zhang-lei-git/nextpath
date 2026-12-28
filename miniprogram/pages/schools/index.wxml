@@ -18,7 +18,11 @@
       <view class="group-index {{tier.key}}"><text>{{tier.label}}</text><text class="group-count">{{tier.count}} 所</text></view>
       <view class="group-names">
         <button wx:for="{{tier.rows}}" wx:for-item="school" wx:key="name" class="group-school" data-name="{{school.name}}" data-code="{{school.code}}" data-campus="{{school.campus}}" data-tier="{{tier.key}}" bindtap="open"><view><view>{{school.name}}</view><view class="muted" wx:if="{{school.summary}}">{{school.summary}}</view><view class="school-ref-line" wx:if="{{school.compactRef}}">{{school.compactRef}}</view></view><text>›</text></button>
-        <view wx:if="{{!tier.count}}" class="note">{{tier.key === 'safe' && !filters.district && !filters.ownership ? '暂缺合适参考，建议多了解几所保底校' : '这一档暂无符合筛选条件的学校'}}</view>
+        <block wx:if="{{!tier.count && tier.provisionalCount}}">
+          <view class="note">正式保底 0 所 · 参考备选（{{tier.provisionalCount}} 所 · 建议核实当年招生要求）</view>
+          <button wx:for="{{tier.provisionalRows}}" wx:for-item="school" wx:key="name" class="group-school" data-name="{{school.name}}" data-code="{{school.code}}" data-campus="{{school.campus}}" data-tier="{{tier.key}}" bindtap="open"><view><view>{{school.name}}</view><view class="muted" wx:if="{{school.summary}}">{{school.summary}}</view><view class="school-ref-line" wx:if="{{school.compactRef}}">{{school.compactRef}}</view></view><text>›</text></button>
+        </block>
+        <view wx:elif="{{!tier.count}}" class="note">{{tier.key === 'safe' && !filters.district && !filters.ownership ? '暂缺合适参考，建议多了解几所保底校' : '这一档暂无符合筛选条件的学校'}}</view>
       </view>
     </view>
     <view class="soft-tip" wx:if="{{softSafetyTip}}">{{softSafetyTip}}</view>

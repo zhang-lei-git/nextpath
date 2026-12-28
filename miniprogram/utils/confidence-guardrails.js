@@ -38,7 +38,7 @@ const UNCALIBRATED_META = {
 }
 
 const D_GRADE_EXCLUSION_NOTICE = '暂缺近年公开分数参考'
-const PROVISIONAL_SAFETY_LABEL = '参考备选·建议核实当年招生口径'
+const PROVISIONAL_SAFETY_LABEL = '参考备选·建议核实当年招生要求'
 
 const PROHIBITED_PROMISE_TERMS = [
   '稳录',

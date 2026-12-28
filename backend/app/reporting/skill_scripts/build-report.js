@@ -169,7 +169,7 @@ function formatSchoolBrief(school, guardrails) {
   const provisionalLabel = g.is_provisional_safety
     ? (g.provisional_safety_label && !hasInternalJargon(g.provisional_safety_label)
       ? g.provisional_safety_label
-      : '参考备选·建议核实当年招生口径')
+      : '参考备选·建议核实当年招生要求')
     : '';
   const rawScore = typeof g.display_score_text === 'string'
     ? g.display_score_text.replace(/（[^）]*）/g, '').trim()
@@ -248,7 +248,16 @@ function renderBody(report) {
     : '';
   const groups=(report.outcomes || []).map(item=>{
     const itemTip = cleanParentTip(item.safety_guardrail_warning);
-    return `<div class="panel"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.score)} · ${escapeHtml(item.rank)}</p>${(item.groups || []).map(group=>`<p><strong>${escapeHtml(group.label)}</strong> ${(group.schools || []).map(school => formatSchoolBrief(school, item.school_guardrails)).join('、') || (group.key === 'safe' ? '暂缺合适参考，建议多了解几所保底校' : '暂无符合条件的学校')}</p>`).join('')}${itemTip ? `<p class="small muted" style="margin-top:8px">${escapeHtml(itemTip)}</p>` : ''}</div>`;
+    const fallbackSafe = Array.isArray(item.fallback_safe_schools) ? item.fallback_safe_schools : [];
+    const tierLines = (item.groups || []).map(group => {
+      const schools = group.schools || [];
+      if (group.key === 'safe' && schools.length === 0 && fallbackSafe.length > 0) {
+        const fbNames = fallbackSafe.map(fb => formatSchoolBrief(fb.school, item.school_guardrails)).join('、');
+        return `<p><strong>${escapeHtml(group.label)}</strong> 正式保底 0 所</p><p class="small muted"><strong>参考备选（${fallbackSafe.length} 所 · 建议核实当年招生要求）</strong> ${fbNames}</p>`;
+      }
+      return `<p><strong>${escapeHtml(group.label)}</strong> ${schools.map(school => formatSchoolBrief(school, item.school_guardrails)).join('、') || (group.key === 'safe' ? '暂缺合适参考，建议多了解几所保底校' : '暂无符合条件的学校')}</p>`;
+    }).join('');
+    return `<div class="panel"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.score)} · ${escapeHtml(item.rank)}</p>${tierLines}${itemTip ? `<p class="small muted" style="margin-top:8px">${escapeHtml(itemTip)}</p>` : ''}</div>`;
   }).join('');
   return `<div class="report">${renderHero(report)}${renderGlance(report)}${renderNav(report)}<main>${groups?`<section><h2>本次学校建议</h2><div class="two-col">${groups}</div>${gentleTipNote}</section>`:''}${renderConclusion(report)}${renderData(report)}${renderSubjects(report)}${renderSchool(report)}${renderPath(report)}${renderAction(report)}${renderDecisions(report)}</main><footer class="footer">${escapeHtml(report.footer)}</footer></div>`;
 }

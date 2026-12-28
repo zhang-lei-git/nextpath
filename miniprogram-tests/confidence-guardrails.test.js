@@ -226,13 +226,74 @@ test('推荐分组工具强制过滤 D 级学校并生成精简单行参考文�
     caliber_tags: { reference_year: 2026, admission_type: '统招', score_full_mark: 640 },
     safety_anchor_eligible: false,
     is_provisional_safety: true,
-    provisional_safety_label: '参考备选·建议核实当年招生口径'
+    provisional_safety_label: '参考备选·建议核实当年招生要求'
   })
   assert.equal(provisionalSafeView.safetyAnchorEligible, false)
   assert.equal(provisionalSafeView.isProvisionalSafety, true)
-  assert.equal(provisionalSafeView.compactReferenceText, '2026统招 参考 528–533 分 · 参考备选·建议核实当年招生口径')
+  assert.equal(provisionalSafeView.compactReferenceText, '2026统招 参考 528–533 分 · 参考备选·建议核实当年招生要求')
   assert.deepEqual(findParentJargonTerms(provisionalSafeView.compactReferenceText), [])
   assert.deepEqual(findProhibitedPromiseTerms(provisionalSafeView.compactReferenceText), [])
+
+  // P4-3 计数隔离：正式保底为 0 时，fallback_safe_schools 不得混入正式 safe.schools 或 safe.count
+  const isolatedScenario = {
+    school_candidates: {
+      reach: ['冲刺B校'],
+      match: ['稳档C校'],
+      safe: []
+    },
+    school_guardrails: {
+      冲刺B校: scenario.school_guardrails['冲刺B校'],
+      稳档C校: scenario.school_guardrails['稳档C校'],
+      备选C一中: {
+        confidence_grade: 'C_medium',
+        display_value_mode: 'interval_only',
+        display_interval: [528, 533],
+        caliber_tags: { reference_year: 2026, admission_type: '统招', score_full_mark: 640 },
+        safety_anchor_eligible: false,
+        is_provisional_safety: true,
+        provisional_safety_label: '参考备选·建议核实当年招生要求'
+      },
+      备选C二中: {
+        confidence_grade: 'C_medium',
+        display_value_mode: 'interval_only',
+        display_interval: [525, 530],
+        caliber_tags: { reference_year: 2026, admission_type: '统招', score_full_mark: 640 },
+        safety_anchor_eligible: false,
+        is_provisional_safety: true,
+        provisional_safety_label: '参考备选·建议核实当年招生要求'
+      },
+      备选C三中: {
+        confidence_grade: 'C_medium',
+        display_value_mode: 'interval_only',
+        display_interval: [522, 527],
+        caliber_tags: { reference_year: 2026, admission_type: '统招', score_full_mark: 640 },
+        safety_anchor_eligible: false,
+        is_provisional_safety: true,
+        provisional_safety_label: '参考备选·建议核实当年招生要求'
+      }
+    },
+    fallback_safe_schools: [
+      { school: '备选C一中', confidence_grade: 'C_medium', is_provisional_safety: true, safety_anchor_eligible: false },
+      { school: '备选C二中', confidence_grade: 'C_medium', is_provisional_safety: true, safety_anchor_eligible: false },
+      { school: '备选C三中', confidence_grade: 'C_medium', is_provisional_safety: true, safety_anchor_eligible: false },
+      { school: '线索D保底校', confidence_grade: 'D_low_lead', ranking_excluded: true }
+    ]
+  }
+  const fullGroups = recommendationGroups(isolatedScenario, false)
+  const fullSafe = fullGroups.find(g => g.key === 'safe')
+  assert.equal(fullSafe.count, 0)
+  assert.deepEqual(fullSafe.schools, [])
+  assert.equal(fullSafe.provisionalCount, 3)
+  assert.deepEqual(fullSafe.provisionalSchools, ['备选C一中', '备选C二中', '备选C三中'])
+  assert.equal(fullSafe.provisionalLabel, '参考备选·建议核实当年招生要求')
+  assert.equal(fullSafe.schoolRefs['备选C一中'], '2026统招 参考 528–533 分 · 参考备选·建议核实当年招生要求')
+
+  const previewGroups = recommendationGroups(isolatedScenario, true)
+  const previewSafe = previewGroups.find(g => g.key === 'safe')
+  assert.equal(previewSafe.count, 0)
+  assert.deepEqual(previewSafe.schools, [])
+  assert.equal(previewSafe.provisionalCount, 3)
+  assert.deepEqual(previewSafe.provisionalSchools, ['备选C一中', '备选C二中'])
 })
 
 test('报告视图聚合温和提示与目标校轻量数据说明', () => {

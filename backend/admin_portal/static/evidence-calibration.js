@@ -36,6 +36,7 @@
     rollbackTargetId: "",
     lastPreview: null,
     lastActionBanner: null,
+    previewSeq: 0,
     busy: false,
     loaded: false,
   };
@@ -2389,13 +2390,15 @@
     diffHost.replaceChildren(container);
   }
 
-  async function runReleasePreview(root, { silentNotice = false } = {}) {
-    if (releaseState.busy) return;
+  async function runReleasePreview(root, { silentNotice = false, force = false } = {}) {
+    if (releaseState.busy && !force) return;
     const previewBtn = root.querySelector("#ecReleasePreviewBtn");
     const publishBtn = root.querySelector("#ecReleasePublishBtn");
     const statusLine = root.querySelector("#ecReleaseStatus");
 
+    const seq = ++releaseState.previewSeq;
     releaseState.busy = true;
+    releaseState.lastPreview = null;
     if (previewBtn) previewBtn.disabled = true;
     if (publishBtn) publishBtn.disabled = true;
     if (statusLine) statusLine.textContent = "正在运行只读发布预演，对比当前线上生效预测包…";
@@ -2413,6 +2416,7 @@
         headers: { "X-CSRF-Token": csrfToken },
         body: JSON.stringify(payload),
       });
+      if (seq !== releaseState.previewSeq) return;
       releaseState.lastPreview = report;
       releaseState.loaded = true;
       renderReleasePreviewBody(root, report);
@@ -2420,13 +2424,16 @@
         notice(`发布预演完成：合格 ${report.eligible_count} 校（新增 ${report.added_count}、更新 ${report.updated_count}），未写库`);
       }
     } catch (error) {
+      if (seq !== releaseState.previewSeq) return;
       if (statusLine) statusLine.textContent = `发布预演失败：${error.message || "请求异常"}`;
       notice(error.message || "发布预演失败", true);
     } finally {
-      releaseState.busy = false;
-      if (previewBtn) previewBtn.disabled = false;
-      if (publishBtn && releaseState.lastPreview) {
-        publishBtn.disabled = !releaseState.lastPreview.can_publish;
+      if (seq === releaseState.previewSeq) {
+        releaseState.busy = false;
+        if (previewBtn) previewBtn.disabled = false;
+        if (publishBtn) {
+          publishBtn.disabled = !(releaseState.lastPreview && releaseState.lastPreview.can_publish);
+        }
       }
     }
   }
@@ -2536,6 +2543,7 @@
     });
     regionInput.addEventListener("input", () => {
       releaseState.region = regionInput.value.trim() || "西安";
+      releaseState.lastPreview = null;
       const pubBtn = root.querySelector("#ecReleasePublishBtn");
       if (pubBtn) pubBtn.disabled = true;
     });
@@ -2550,6 +2558,7 @@
     });
     yearInput.addEventListener("input", () => {
       releaseState.referenceYear = Number(yearInput.value) || 2026;
+      releaseState.lastPreview = null;
       const pubBtn = root.querySelector("#ecReleasePublishBtn");
       if (pubBtn) pubBtn.disabled = true;
     });
@@ -2562,6 +2571,9 @@
     admissionSelect.value = releaseState.admissionType;
     admissionSelect.addEventListener("change", () => {
       releaseState.admissionType = admissionSelect.value || "统招";
+      releaseState.lastPreview = null;
+      const pubBtn = root.querySelector("#ecReleasePublishBtn");
+      if (pubBtn) pubBtn.disabled = true;
     });
 
     const includeCCheckbox = el("input", {
@@ -2572,9 +2584,10 @@
     includeCCheckbox.checked = Boolean(releaseState.includeActiveCMedium);
     includeCCheckbox.addEventListener("change", () => {
       releaseState.includeActiveCMedium = Boolean(includeCCheckbox.checked);
+      releaseState.lastPreview = null;
       const pubBtn = root.querySelector("#ecReleasePublishBtn");
       if (pubBtn) pubBtn.disabled = true;
-      runReleasePreview(root, { silentNotice: true }).catch((err) => notice(err.message, true));
+      runReleasePreview(root, { silentNotice: true, force: true }).catch((err) => notice(err.message, true));
     });
 
     const noteInput = el("input", {
