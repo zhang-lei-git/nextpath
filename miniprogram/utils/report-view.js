@@ -13,6 +13,25 @@ function formatRange(range) {
   return range.map(value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ',')).filter((value, index, all) => index === 0 || value !== all[0]).join('–')
 }
 
+function toFiniteNumber(value) {
+  if (value === null || value === undefined || value === '') return null
+  const num = Number(value)
+  return Number.isFinite(num) ? num : null
+}
+
+function resolveInclusiveTotalScore(exam) {
+  if (!exam) return null
+  const inclusive = toFiniteNumber(exam.inclusive_total_score)
+  if (inclusive !== null) return inclusive
+  const total = toFiniteNumber(exam.total_score)
+  if (total === null) return null
+  if (exam.score_includes_pe === false) {
+    const pe = toFiniteNumber(exam.physical_score)
+    if (pe !== null) return Math.round((total + pe) * 100) / 100
+  }
+  return total
+}
+
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b)
   const middle = Math.floor(sorted.length / 2)
@@ -63,7 +82,7 @@ function buildReportView(result) {
     rising.length && rising[0].name + '逐场上涨（' + rising[0].scores.join(' → ') + '）。',
     declines.length && declines[0].name + '近几次得分为 ' + declines[0].scores.map(value => value ?? '—').join('、') + ' 分。'
   ].filter(Boolean)
-  const latestTotal = result.first_screen?.score ?? latest?.total_score ?? result.latest_exam?.total_score
+  const latestTotal = result.first_screen?.score ?? latest?.total_score ?? resolveInclusiveTotalScore(result.latest_exam)
   if (!points.length && Number.isFinite(Number(latestTotal)) && latestTotal != null) {
     points.push({label:result.latest_exam?.name || '本次', exam_date:result.latest_exam?.exam_date,
       total_score:Number(latestTotal), class_rank:result.latest_exam?.class_rank, grade_rank:result.latest_exam?.grade_rank})
@@ -108,4 +127,4 @@ function buildReportView(result) {
   }
 }
 
-module.exports = { buildReportView, schoolLevel }
+module.exports = { buildReportView, resolveInclusiveTotalScore, schoolLevel }

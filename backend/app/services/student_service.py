@@ -511,10 +511,12 @@ class StudentService:
                     "revision": exam.revision,
                     "scores": exam.scores,
                     "history": [dict(id=item.id, date=item.exam_date.isoformat(), total=item.total_score,
+                                     inclusive_total=self._inclusive_total(item),
                                      full_mark=item.total_full_mark, rank=item.grade_rank, size=item.grade_size,
                                      physical_score=item.physical_score, score_includes_pe=item.score_includes_pe)
                                 for item in exams if item.exam_date <= exam.exam_date],
                     "total_score": exam.total_score,
+                    "inclusive_total_score": self._inclusive_total(exam),
                     "total_full_mark": exam.total_full_mark,
                     "physical_score": exam.physical_score,
                     "score_includes_pe": exam.score_includes_pe,
@@ -684,7 +686,7 @@ class StudentService:
     def _inclusive_total(exam: Exam) -> float:
         if exam.score_includes_pe:
             return exam.total_score
-        return exam.total_score + (exam.physical_score if exam.physical_score is not None else 60)
+        return round(exam.total_score + (exam.physical_score if exam.physical_score is not None else 60), 2)
 
     async def get_profile(self, owner_id: str) -> StudentProfileRead:
         profile = await self.profiles.get_or_create_demo(owner_id)
@@ -1268,7 +1270,7 @@ class StudentService:
         scheme = scoring_scheme_for_region(profile.admission_region, profile.cohort_year)
         return [
             ExamListItem(
-                **ExamRead.model_validate(exam).model_dump(),
+                **ExamRead.model_validate(exam).model_dump(exclude={"inclusive_total_score"}),
                 inclusive_total_score=self._inclusive_total(exam),
                 analysis_full_mark=self._analysis_full_mark(exam, scheme),
             )

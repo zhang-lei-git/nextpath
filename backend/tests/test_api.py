@@ -359,3 +359,137 @@ def test_analysis_records_missing_data_as_idempotent_gap(monkeypatch) -> None:
             and item["details"].get("target_school") == target
         )
         assert target_gap["affected_users"] == 1
+
+
+def test_exam_read_and_input_snapshot_expose_inclusive_total_score() -> None:
+    import asyncio
+    from datetime import date
+    from sqlalchemy import select
+    from app.core.database import SessionLocal
+    from app.domain.models import AnalysisRun
+    from app.domain.schemas import ExamRead
+
+    # Direct schema validation for backward compatibility & edge cases.
+    excluded_pe = ExamRead(
+        id="exam-excl",
+        name="初三适应性训练7",
+        exam_date=date(2026, 12, 7),
+        total_score=478.25,
+        total_full_mark=640,
+        physical_score=60,
+        score_includes_pe=False,
+    )
+    assert excluded_pe.total_score == 478.25
+    assert excluded_pe.inclusive_total_score == 538.25
+
+    included_pe = ExamRead(
+        id="exam-incl",
+        name="三模",
+        exam_date=date(2026, 4, 20),
+        total_score=529.5,
+        total_full_mark=640,
+        physical_score=60,
+        score_includes_pe=True,
+    )
+    assert included_pe.total_score == 529.5
+    assert included_pe.inclusive_total_score == 529.5
+
+    zero_pe = ExamRead(
+        id="exam-zero-pe",
+        name="体育零分",
+        exam_date=date(2026, 4, 21),
+        total_score=520,
+        total_full_mark=640,
+        physical_score=0,
+        score_includes_pe=False,
+    )
+    assert zero_pe.inclusive_total_score == 520
+
+    default_pe = ExamRead(
+        id="exam-default-pe",
+        name="默认体育分",
+        exam_date=date(2026, 4, 22),
+        total_score=478.1,
+        total_full_mark=640,
+        physical_score=59.2,
+        score_includes_pe=False,
+    )
+    assert default_pe.inclusive_total_score == 537.3
+
+    # End-to-end API & AnalysisRun.input_snapshot verification.
+    headers = {"X-Demo-User": f"inclusive-snapshot-{uuid4().hex}"}
+    with TestClient(app) as client:
+        assert client.put(
+            "/api/v1/profile",
+            headers=headers,
+            json={"student_name": "小测", "junior_school": "示例初中", "grade": "初三"},
+        ).status_code == 200
+
+        pe_included = client.post(
+            "/api/v1/exams",
+            headers=headers,
+            json={
+                "name": "三模",
+                "exam_date": "2026-04-20",
+                "total_score": 529.5,
+                "total_full_mark": 640,
+                "physical_score": 60,
+                "score_includes_pe": True,
+            },
+        )
+        assert pe_included.status_code == 201, pe_included.text
+        assert pe_included.json()["total_score"] == 529.5
+        assert pe_included.json()["inclusive_total_score"] == 529.5
+
+        pe_excluded = client.post(
+            "/api/v1/exams",
+            headers=headers,
+            json={
+                "name": "初三适应性训练7",
+                "exam_date": "2026-12-07",
+                "total_score": 478.25,
+                "total_full_mark": 640,
+                "physical_score": 60,
+                "score_includes_pe": False,
+                "scores": {
+                    "chinese": 97.5, "math": 106, "english": 107.75,
+                    "physics": 59, "politics": 66, "history": 42, "pe": 60,
+                },
+            },
+        )
+        assert pe_excluded.status_code == 201, pe_excluded.text
+        exam_id = pe_excluded.json()["id"]
+        assert pe_excluded.json()["total_score"] == 478.25
+        assert pe_excluded.json()["inclusive_total_score"] == 538.25
+
+        fetched = client.get(f"/api/v1/exams/{exam_id}", headers=headers)
+        assert fetched.status_code == 200
+        assert fetched.json()["total_score"] == 478.25
+        assert fetched.json()["inclusive_total_score"] == 538.25
+
+        dashboard = client.get("/api/v1/dashboard", headers=headers, params={"exam_id": exam_id})
+        assert dashboard.status_code == 200
+        body = dashboard.json()
+        assert body["latest_exam"]["total_score"] == 478.25
+        assert body["latest_exam"]["inclusive_total_score"] == 538.25
+        trend_by_id = {row["id"]: row for row in body["trend"]}
+        assert trend_by_id[pe_included.json()["id"]]["inclusive_total_score"] == 529.5
+        assert trend_by_id[exam_id]["inclusive_total_score"] == 538.25
+
+        run_id = body["analysis_run_id"]
+        assert run_id
+
+        async def _load_snapshot() -> dict:
+            async with SessionLocal() as session:
+                run = await session.scalar(select(AnalysisRun).where(AnalysisRun.id == run_id))
+                assert run is not None
+                return run.input_snapshot
+
+        snapshot = asyncio.run(_load_snapshot())
+        assert snapshot["total_score"] == 478.25
+        assert snapshot["inclusive_total_score"] == 538.25
+        history_by_id = {row["id"]: row for row in snapshot["history"]}
+        assert history_by_id[pe_included.json()["id"]]["total"] == 529.5
+        assert history_by_id[pe_included.json()["id"]]["inclusive_total"] == 529.5
+        assert history_by_id[exam_id]["total"] == 478.25
+        assert history_by_id[exam_id]["inclusive_total"] == 538.25
