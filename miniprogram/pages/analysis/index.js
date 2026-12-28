@@ -2,7 +2,7 @@ const { withShare } = require('../../utils/share')
 const { signedIn, startEntry } = require('../../utils/onboarding')
 const { request } = require('../../utils/request')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
-const { buildReportView, schoolLevel } = require('../../utils/report-view')
+const { buildReportView, resolveInclusiveTotalScore, schoolLevel } = require('../../utils/report-view')
 Page(withShare({
   data: { example:false, forecast: null, latest: null, targetSchool: null, schoolDetails:{}, year:2027, region:'西安', loading: true, loadError:false, showTargetDataNote:false },
   async onLoad(options = {}) {
@@ -20,7 +20,7 @@ Page(withShare({
         const scenario = result.forecast?.[key]
         const tiers = recommendationGroups(scenario)
         return { key, title:index ? '按中考预估看' : '按现在的成绩看', scenario,
-          observed:index ? null : result.first_screen?.score ?? result.latest_exam?.total_score ?? null,
+          observed:index ? null : result.first_screen?.score ?? resolveInclusiveTotalScore(result.latest_exam),
           groups:tiers.map(tier => ({...tier, schools:tier.schools.slice(0,2)})),
           total:tiers.reduce((sum,tier) => sum + tier.count,0) }
       })

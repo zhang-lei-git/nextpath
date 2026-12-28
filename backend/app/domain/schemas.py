@@ -53,6 +53,7 @@ class ExamCreate(BaseModel):
 
 class ExamRead(ExamCreate):
     id: str
+    inclusive_total_score: float | None = None
     analysis_status: str = "pending"
     analysis_error: str | None = None
     analysis_attempts: int = 0
@@ -62,6 +63,16 @@ class ExamRead(ExamCreate):
     revision: int = 1
 
     model_config = {"from_attributes": True}
+
+    @model_validator(mode="after")
+    def populate_inclusive_total_score(self) -> "ExamRead":
+        if self.inclusive_total_score is None:
+            if not self.score_includes_pe:
+                physical_score = self.physical_score if self.physical_score is not None else 60
+                self.inclusive_total_score = round(self.total_score + physical_score, 2)
+            else:
+                self.inclusive_total_score = self.total_score
+        return self
 
 
 class ExamListItem(ExamRead):
