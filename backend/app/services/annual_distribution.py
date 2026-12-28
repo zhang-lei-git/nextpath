@@ -37,6 +37,22 @@ class AnnualDistributionProjection:
         scores = [score for score in scores if score is not None]
         return (min(scores), max(scores)) if len(scores) == 2 else None
 
+    def score_range_for_score_band(self, score: float, half_width_points: float) -> tuple[int, int] | None:
+        if len(self.points) < 2 or half_width_points < 0:
+            return None
+        center_rank = self.estimate(score).rank
+        if center_rank is None:
+            return None
+        max_score = self.points[0][0]
+        min_score = self.points[-1][0]
+        high_score = min(max_score, score + half_width_points)
+        low_score = max(min_score, score - half_width_points)
+        best_rank = self.estimate(high_score).rank
+        worst_rank = self.estimate(low_score).rank
+        if best_rank is None or worst_rank is None:
+            return None
+        return (min(best_rank, worst_rank), max(best_rank, worst_rank))
+
 
 @dataclass(frozen=True)
 class AnnualDistributionBacktest:
@@ -89,9 +105,28 @@ class AnnualDistributionModel:
         else:
             target_candidate_range = (target_candidates, target_candidates)
         score_shift = float(self.parameters.get("target_score_shift", 0.0))
+        pe_full_mark = float(self.parameters.get("pe_full_mark", 0.0))
+        preserve_pe_floor = bool(self.parameters.get("preserve_pe_floor", False))
+        use_pe_floor = (
+            preserve_pe_floor
+            and historical_full_mark != target_full_mark
+            and 0.0 < pe_full_mark < min(historical_full_mark, target_full_mark)
+        )
         projected: list[tuple[float, int]] = []
         for score, rank in historical_points:
-            target_score = min(target_full_mark, max(0, score / historical_full_mark * target_full_mark + score_shift))
+            if use_pe_floor:
+                if score <= pe_full_mark:
+                    scaled_score = score
+                else:
+                    scaled_score = (
+                        pe_full_mark
+                        + (score - pe_full_mark)
+                        / (historical_full_mark - pe_full_mark)
+                        * (target_full_mark - pe_full_mark)
+                    )
+                target_score = min(target_full_mark, max(0.0, scaled_score + score_shift))
+            else:
+                target_score = min(target_full_mark, max(0, score / historical_full_mark * target_full_mark + score_shift))
             target_rank = min(target_candidates, max(1, round(rank / historical_candidate_count * target_candidates)))
             projected.append((round(target_score, 2), target_rank))
         points = self._monotonic_points(projected)

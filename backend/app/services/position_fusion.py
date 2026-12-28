@@ -14,7 +14,9 @@ from app.services.position_engine import CalibrationPoint
 
 
 DEFAULT_FUSION_PARAMETERS = {
+    "score_uncertainty_mode": "flat_pp_v1",
     "score_channel_base_uncertainty_pp": 8.0,
+    "score_channel_min_uncertainty_pp": 2.0,
     "rank_channel_prior_uncertainty_pp": 12.0,
     "rank_channel_calibrated_uncertainty_pp": 5.0,
     "rank_channel_min_samples": 15,
@@ -91,16 +93,44 @@ class PositionFusionEngine:
         junior_school: str | None,
         assessment_stage: str | None,
         apply_difficulty: bool = True,
+        center_override: float | None = None,
     ) -> PositionChannel | None:
         if not percentile_range:
             return None
-        low, high = percentile_range
-        center = (low + high) / 2
+        low, high = min(percentile_range), max(percentile_range)
+        center = float(center_override) if center_override is not None else (low + high) / 2
+        profile = self._difficulty_profile(junior_school, assessment_stage) if apply_difficulty else None
+        applied = profile is not None
+        if self.parameters.get("score_uncertainty_mode") == "score_space_v2":
+            extra_uncertainty = self._stage_uncertainty(assessment_stage) if apply_difficulty else 0.0
+            if profile:
+                shift = float(profile.get("percentile_shift_pp", 0))
+                low += shift
+                high += shift
+                center += shift
+                extra_uncertainty += max(0.0, float(profile.get("residual_uncertainty_pp", 0)))
+            if high - low < 0.05:
+                min_u = float(self.parameters.get("score_channel_min_uncertainty_pp", 2.0))
+                low = center - min_u
+                high = center + min_u
+            if extra_uncertainty > 0:
+                low -= extra_uncertainty
+                high += extra_uncertainty
+            clamped_range = self._clamp_range(low, high)
+            clamped_center = round(min(clamped_range[1], max(clamped_range[0], self._clamp(center))), 2)
+            uncertainty = max(0.1, (clamped_range[1] - clamped_range[0]) / 2)
+            return PositionChannel(
+                name="score",
+                percentile_range=clamped_range,
+                center=clamped_center,
+                uncertainty_pp=round(uncertainty, 2),
+                sample_count=int(profile.get("sample_count", 0)) if profile else 0,
+                method="score_space_with_verified_difficulty" if applied else "score_space_band",
+                difficulty_applied=applied,
+            )
         uncertainty = float(self.parameters["score_channel_base_uncertainty_pp"])
         uncertainty = max(uncertainty, (high - low) / 2)
         uncertainty += self._stage_uncertainty(assessment_stage) if apply_difficulty else 0
-        profile = self._difficulty_profile(junior_school, assessment_stage) if apply_difficulty else None
-        applied = profile is not None
         if profile:
             center += float(profile.get("percentile_shift_pp", 0))
             uncertainty += max(0, float(profile.get("residual_uncertainty_pp", 0)))

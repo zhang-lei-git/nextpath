@@ -127,20 +127,65 @@ class AnalysisModelService:
         if not model:
             raise HTTPException(status_code=404, detail="未找到分析模型")
         merged_parameters = {**model.parameters, **payload.parameters}
-        if model.analysis_type == 'annual_distribution' and 'require_compatible_curve' in merged_parameters:
-            if not isinstance(merged_parameters['require_compatible_curve'], bool):
-                raise HTTPException(status_code=422, detail='计分口径一致性开关须为布尔值')
+        if model.analysis_type == 'annual_distribution':
+            for bool_key, label in (
+                ('require_compatible_curve', '计分口径一致性开关'),
+                ('preserve_pe_floor', '体育底数分离开关'),
+            ):
+                if bool_key in merged_parameters and not isinstance(merged_parameters[bool_key], bool):
+                    raise HTTPException(status_code=422, detail=f'{label}须为布尔值')
+        for bool_key, label in (('adaptive_parent_rank_interval', '位次区间自适应开关'),):
+            if bool_key in merged_parameters and not isinstance(merged_parameters[bool_key], bool):
+                raise HTTPException(status_code=422, detail=f'{label}须为布尔值')
+        enum_choices = {
+            'score_uncertainty_mode': {'flat_pp_v1', 'score_space_v2'},
+            'fit_mode': {'legacy_v1', 'center_gap_v2'},
+            'robust_trend_mode': {'legacy_v1', 'median_damped_v2'},
+            'boundary_mode': {'legacy_v1', 'supply_heteroscedastic_v2'},
+        }
+        for key, allowed in enum_choices.items():
+            if key in merged_parameters and merged_parameters[key] not in allowed:
+                raise HTTPException(status_code=422, detail=f'{key} 仅支持 {sorted(allowed)}')
         from math import isfinite
         for key, value in merged_parameters.items():
             if isinstance(value, (int,float)) and not isinstance(value,bool) and not isfinite(value):
                 raise HTTPException(status_code=422, detail=f'{key}不是有效数值')
-        generic_bounds = {'current_history_decay':(.01,1),'candidate_count_multiplier':(.1,3),
-            'rank_interval_ratio':(0,1),'minimum_rank_interval':(1,100000),'score_channel_base_uncertainty_pp':(.1,30),
-            'score_projection_trend_weight':(0,1),'score_projection_max_trend_points':(0,100),
-            'score_projection_range_points':(.1,100),'rank_channel_min_samples':(2,10000),'paired_score_min_samples':(2,10000)}
+        generic_bounds = {
+            'current_history_decay': (.01, 1),
+            'candidate_count_multiplier': (.1, 3),
+            'pe_full_mark': (0, 200),
+            'target_score_shift': (-200, 200),
+            'rank_interval_ratio': (0, 1),
+            'minimum_rank_interval': (1, 100000),
+            'score_channel_base_uncertainty_pp': (.1, 30),
+            'score_channel_min_uncertainty_pp': (.1, 20),
+            'score_channel_half_width_points': (1, 30),
+            'score_channel_min_half_width_points': (1, 20),
+            'score_channel_max_half_width_points': (2, 40),
+            'max_parent_rank_interval_pp': (1, 50),
+            'max_parent_rank_interval': (500, 100000),
+            'recommendation_match_pp': (.5, 15),
+            'recommendation_reach_pp': (1, 25),
+            'recommendation_safe_min_gap_pp': (.5, 15),
+            'recommendation_safe_window_pp': (1, 30),
+            'recommendation_safe_edge_margin_pp': (.1, 15),
+            'robust_trend_damping': (0, 1),
+            'robust_min_time_factor': (.1, 1),
+            'score_projection_trend_weight': (0, 1),
+            'score_projection_max_trend_points': (0, 100),
+            'score_projection_range_points': (.1, 100),
+            'rank_channel_min_samples': (2, 10000),
+            'paired_score_min_samples': (2, 10000),
+        }
         for key,(low,high) in generic_bounds.items():
             if key in merged_parameters and (isinstance(merged_parameters[key],bool) or not isinstance(merged_parameters[key],(int,float)) or not low <= merged_parameters[key] <= high):
                 raise HTTPException(status_code=422, detail=f'{key}应在{low}至{high}之间')
+        if (
+            'score_channel_min_half_width_points' in merged_parameters
+            and 'score_channel_max_half_width_points' in merged_parameters
+            and merged_parameters['score_channel_min_half_width_points'] > merged_parameters['score_channel_max_half_width_points']
+        ):
+            raise HTTPException(status_code=422, detail='score_channel_min_half_width_points 不能大于 score_channel_max_half_width_points')
         if model.analysis_type == 'school_boundary':
             from math import isfinite
             bounds = {
@@ -155,6 +200,22 @@ class AnalysisModelService:
                     raise HTTPException(status_code=422, detail=f'{key} 必须在 {low} 至 {high} 之间')
                 if key == 'preferred_observation_count' and int(value) != value:
                     raise HTTPException(status_code=422, detail='历史年度数必须是整数')
+            v2_boundary_bounds = {
+                'citywide_supply_weight': (0, 1.5),
+                'school_seat_weight': (0, 1.5),
+                'min_rank_half_width': (50, 20000),
+                'relative_rank_width': (0.01, 0.5),
+                'supply_envelope_weight': (0, 2.0),
+                'sparse_extra_rank_ratio': (0, 0.3),
+                'sparse_extra_min_rank': (0, 10000),
+                'anomaly_extra_rank_ratio': (0, 0.5),
+                'anomaly_extra_min_rank': (0, 10000),
+            }
+            for key, (low, high) in v2_boundary_bounds.items():
+                if key in merged_parameters:
+                    value = merged_parameters[key]
+                    if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or not low <= value <= high:
+                        raise HTTPException(status_code=422, detail=f'{key} 必须在 {low} 至 {high} 之间')
         if merged_parameters == model.parameters and payload.status == model.status:
             return AnalysisModelRead.model_validate(model)
         version = await self._next_revision(model.version)
