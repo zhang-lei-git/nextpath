@@ -38,6 +38,7 @@ const UNCALIBRATED_META = {
 }
 
 const D_GRADE_EXCLUSION_NOTICE = '暂缺近年公开分数参考'
+const PROVISIONAL_SAFETY_LABEL = '参考备选·建议核实当年招生口径'
 
 const PROHIBITED_PROMISE_TERMS = [
   '稳录',
@@ -261,6 +262,16 @@ function buildConfidenceView(source, fallback = {}) {
   const rawWarning = calibratedFact.safety_guardrail_warning || source.safety_guardrail_warning || ''
   const softSafetyHint = sanitizeSafetyTip(rawWarning, { grade, safetyAnchorEligible })
 
+  const isProvisionalSafety = Boolean(
+    !safetyAnchorEligible
+    && !hideScoreLine
+    && (calibratedFact.is_provisional_safety ?? source.is_provisional_safety) === true
+  )
+  const rawProvisionalLabel = calibratedFact.provisional_safety_label || source.provisional_safety_label || ''
+  const provisionalSafetyLabel = isProvisionalSafety
+    ? (rawProvisionalLabel && findParentJargonTerms(rawProvisionalLabel).length === 0 ? rawProvisionalLabel : PROVISIONAL_SAFETY_LABEL)
+    : ''
+
   let compactReferenceText = ''
   if (hideScoreLine) {
     compactReferenceText = D_GRADE_EXCLUSION_NOTICE
@@ -271,7 +282,11 @@ function buildConfidenceView(source, fallback = {}) {
     const prefix = caliberTags.reference_year
       ? `${caliberTags.reference_year}${cleanType || '年'}`
       : '近年'
-    compactReferenceText = `${prefix} 参考 ${displayScoreText}`
+    compactReferenceText = isProvisionalSafety
+      ? `${prefix} 参考 ${displayScoreText} · ${provisionalSafetyLabel}`
+      : `${prefix} 参考 ${displayScoreText}`
+  } else if (isProvisionalSafety) {
+    compactReferenceText = provisionalSafetyLabel
   }
 
   return {
@@ -288,6 +303,8 @@ function buildConfidenceView(source, fallback = {}) {
     caliberTags,
     tags: caliberTags.tags,
     safetyAnchorEligible,
+    isProvisionalSafety,
+    provisionalSafetyLabel,
     safetyGuardrailWarning: softSafetyHint,
     softSafetyHint,
     dataNoteLine,
@@ -321,6 +338,7 @@ module.exports = {
   GRADE_META,
   UNCALIBRATED_META,
   D_GRADE_EXCLUSION_NOTICE,
+  PROVISIONAL_SAFETY_LABEL,
   PROHIBITED_PROMISE_TERMS,
   PARENT_PROHIBITED_JARGON_TERMS,
   gradeMeta,

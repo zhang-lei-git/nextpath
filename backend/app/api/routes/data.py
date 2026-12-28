@@ -251,6 +251,7 @@ class CalibratedReleasePreviewRequest(BaseModel):
     region: str = Field(default="西安", min_length=1, max_length=80)
     reference_year: int = Field(default=2026, ge=2020, le=2100)
     admission_type: str = Field(default="统招", min_length=1, max_length=32)
+    include_active_c_medium: bool = Field(default=False)
 
 
 class CalibratedReleasePublishRequest(CalibratedReleasePreviewRequest):
@@ -271,6 +272,7 @@ async def ops_evidence_calibration_release_status(
     region: str = Query(default="西安", min_length=1, max_length=80),
     reference_year: int = Query(default=2026, ge=2020, le=2100),
     admission_type: str = Query(default="统招", min_length=1, max_length=32),
+    include_active_c_medium: bool = Query(default=False),
     _: str = Depends(current_data_admin),
     session: AsyncSession = Depends(get_session),
 ) -> JSONResponse:
@@ -281,6 +283,7 @@ async def ops_evidence_calibration_release_status(
         region=region,
         reference_year=reference_year,
         admission_type=admission_type,
+        include_active_c_medium=include_active_c_medium,
     )
     return JSONResponse(
         content=report.model_dump(mode="json"),
@@ -301,6 +304,7 @@ async def ops_evidence_calibration_release_preview(
         region=payload.region,
         reference_year=payload.reference_year,
         admission_type=payload.admission_type,
+        include_active_c_medium=payload.include_active_c_medium,
     )
     return JSONResponse(
         content=report.model_dump(mode="json"),
@@ -321,6 +325,7 @@ async def ops_evidence_calibration_release_publish(
         region=payload.region,
         reference_year=payload.reference_year,
         admission_type=payload.admission_type,
+        include_active_c_medium=payload.include_active_c_medium,
         actor=actor,
         release_note=payload.release_note,
         release_name=payload.release_name,

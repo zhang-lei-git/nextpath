@@ -88,6 +88,12 @@ class CalibrationConfig:
     other_b_high_mixed_n_eff_min: float = 8.0
     b_high_min_platforms: int = 2
 
+    # Multi-platform strong-consensus B_high path for cities without official L1 per-school cutoffs
+    enable_multiplatform_consensus_b_high: bool = True
+    multiplatform_consensus_b_high_l2_min: int = 1
+    multiplatform_consensus_b_high_platforms_min: int = 3
+    multiplatform_consensus_b_high_n_eff_min: float = 3.0
+
 
 @dataclass
 class _NormalizedEvidence:
@@ -1715,6 +1721,7 @@ def run_cross_validation_engine(
     can_serve_safety_anchor = False
     point_estimate: float | None = None
     confidence_score = 0.0
+    b_high_qualification_path: str | None = None
 
     if is_reputation_metric:
         # B1: Qualitative reputation tags never enter numerical prediction or serve as safety anchors.
@@ -1770,28 +1777,26 @@ def run_cross_validation_engine(
                 and scope.metric_type in (MetricType.CUTOFF_SCORE, MetricType.CUTOFF_RANK)
             )
             if is_core_general_cutoff:
-                meets_sample_gate = (
-                    len(inlier_l2) >= cfg.general_b_high_l2_min
-                    or (
-                        len(inlier_l2) >= cfg.general_b_high_mixed_l2_min
-                        and inlier_non_marketing_n_eff >= cfg.general_b_high_mixed_n_eff_min
-                    )
+                meets_l2_direct = len(inlier_l2) >= cfg.general_b_high_l2_min
+                meets_l2_mixed = (
+                    len(inlier_l2) >= cfg.general_b_high_mixed_l2_min
+                    and inlier_non_marketing_n_eff >= cfg.general_b_high_mixed_n_eff_min
                 )
             else:
-                meets_sample_gate = (
-                    len(inlier_l2) >= cfg.other_b_high_l2_min
-                    or (
-                        len(inlier_l2) >= cfg.other_b_high_mixed_l2_min
-                        and inlier_non_marketing_n_eff >= cfg.other_b_high_mixed_n_eff_min
-                    )
+                meets_l2_direct = len(inlier_l2) >= cfg.other_b_high_l2_min
+                meets_l2_mixed = (
+                    len(inlier_l2) >= cfg.other_b_high_mixed_l2_min
+                    and inlier_non_marketing_n_eff >= cfg.other_b_high_mixed_n_eff_min
                 )
 
+            meets_sample_gate = meets_l2_direct or meets_l2_mixed
             meets_platform_gate = len(inlier_non_marketing_platforms) >= cfg.b_high_min_platforms
             max_b_dispersion = max(2.5, 0.004 * scale_ref) if not is_rank_metric else 350.0
             dispersion_ok = dispersion_metric is None or dispersion_metric <= max_b_dispersion
             dominance_ok = not single_cluster_dominance_exceeded
+            not_outlier_dominated = len(inlier_non_marketing) > len(outlier_clusters)
 
-            if (
+            meets_legacy_b_high = (
                 meets_sample_gate
                 and meets_platform_gate
                 and dominance_ok
@@ -1799,7 +1804,26 @@ def run_cross_validation_engine(
                 and conflict_status in (ConflictStatus.CONSISTENT, ConflictStatus.MINOR_SPREAD)
                 and len(failed_checks) == 0
                 and center_value is not None
-            ):
+            )
+            meets_multiplatform_consensus_b_high = (
+                cfg.enable_multiplatform_consensus_b_high
+                and len(inlier_l2) >= cfg.multiplatform_consensus_b_high_l2_min
+                and len(inlier_non_marketing_platforms) >= cfg.multiplatform_consensus_b_high_platforms_min
+                and inlier_non_marketing_n_eff >= cfg.multiplatform_consensus_b_high_n_eff_min
+                and conflict_status == ConflictStatus.CONSISTENT
+                and not bimodal_modes_summary
+                and dominance_ok
+                and dispersion_ok
+                and not_outlier_dominated
+                and len(failed_checks) == 0
+                and center_value is not None
+            )
+
+            if meets_legacy_b_high or meets_multiplatform_consensus_b_high:
+                if meets_legacy_b_high:
+                    b_high_qualification_path = "l2_direct" if meets_l2_direct else "l2_mixed"
+                else:
+                    b_high_qualification_path = "multiplatform_consensus"
                 confidence_grade = ConfidenceGrade.B_HIGH
                 effective_status = EffectiveStatus.ACTIVE
                 point_estimate = center_value
@@ -1906,6 +1930,7 @@ def run_cross_validation_engine(
                 "trigger_freeze": trigger_freeze,
                 "confidence_grade": confidence_grade.value,
                 "confidence_score": confidence_score,
+                "b_high_qualification_path": b_high_qualification_path,
                 "can_enter_prediction_model": can_enter_prediction,
                 "can_serve_as_safety_anchor": can_serve_safety_anchor,
             },

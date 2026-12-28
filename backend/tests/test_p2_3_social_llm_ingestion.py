@@ -666,20 +666,21 @@ def test_ops_social_import_security_and_end_to_end_c_to_b_promotion(monkeypatch,
                 )
                 assert t_resp.status_code == 400, f"Expected 400 for {traversal_url}, got {t_resp.status_code}"
 
-            # 5. Locate pilot school 西安市第三中学 (010104) before import: confirm C_medium & anchor=False.
-            before_ov = client.get("/api/evidence-calibration/overview", params={"q": "010104"}).json()
-            sanzhong_before = next(
-                row for row in before_ov["items"] if row["school_code"] == "010104" and row["admission_type"] == "统招"
+            # 5. Locate 2-platform C_medium pilot school 西安市第八中学 (010131) before import:
+            #    confirm C_medium & safety_anchor_eligible=False so C->B promotion is genuinely exercised!
+            before_ov = client.get("/api/evidence-calibration/overview", params={"q": "010131"}).json()
+            bazhong_before = next(
+                row for row in before_ov["items"] if row["school_code"] == "010131" and row["admission_type"] == "统招"
             )
-            assert sanzhong_before["confidence_grade"] == ConfidenceGrade.C_MEDIUM.value
-            assert sanzhong_before["safety_anchor_eligible"] is False
+            assert bazhong_before["confidence_grade"] == ConfidenceGrade.C_MEDIUM.value
+            assert bazhong_before["safety_anchor_eligible"] is False
             # Compute target score right at the school's existing calibrated center so all multi-source
             # L2 samples converge tightly (consistent) with zero conflict!
-            lo_b, hi_b = sanzhong_before["display_interval"]
+            lo_b, hi_b = bazhong_before["display_interval"]
             target_score = round((lo_b + hi_b) / 2.0, 1)
 
             # Build realistic multi-platform batch:
-            # - 5 independent first-hand L2 parent posts across 4 platforms (xiaohongshu/douyin/wechat_mp/weibo)
+            # - 5 independent first-hand L2 parent posts across 5 platforms (xiaohongshu/douyin/wechat_mp/weibo/zhihu)
             #   with distinct wording & authors -> satisfies B_high (>=5 independent L2 clusters, >=2 platforms)
             # - 1 unsourced platform AI summary -> forced L4 (weight 0)
             # - 1 marketing post -> marketing_risk_score >= 0.80
@@ -689,72 +690,72 @@ def test_ops_social_import_security_and_end_to_end_c_to_b_promotion(monkeypatch,
                 "mode": "rule",
                 "items": [
                     {
-                        "post_id": "sz-l2-xhs-1",
+                        "post_id": "bz-l2-xhs-1",
                         "source_platform": "xiaohongshu",
-                        "source_url": "https://www.xiaohongshu.com/explore/sz_parent_01",
+                        "source_url": "https://www.xiaohongshu.com/explore/bz_parent_01",
                         "author_handle": "beilin_mom_1",
                         "author_type": "parent_student",
                         "has_primary_artifact": True,
-                        "content_text": f"2026年西安三中统招线实测{target_score:g}分，晒录取通知书原图纪念一下！",
+                        "content_text": f"2026年西安八中统招线实测{target_score:g}分，晒录取通知书原图纪念一下！",
                     },
                     {
-                        "post_id": "sz-l2-dy-2",
+                        "post_id": "bz-l2-dy-2",
                         "source_platform": "douyin",
-                        "source_url": "https://www.douyin.com/video/sz_parent_02",
+                        "source_url": "https://www.douyin.com/video/bz_parent_02",
                         "author_handle": "xian_dad_2",
                         "author_type": "parent_student",
                         "has_primary_artifact": True,
-                        "content_text": f"2026届三中统招线确实是{target_score:g}分，刚在教育局官网截了录取状态图",
+                        "content_text": f"2026届八中统招线确实是{target_score:g}分，刚在教育局官网截了录取状态图",
                     },
                     {
-                        "post_id": "sz-l2-wx-3",
+                        "post_id": "bz-l2-wx-3",
                         "source_platform": "wechat_mp",
-                        "source_url": "https://mp.weixin.qq.com/s/sz_parent_03",
+                        "source_url": "https://mp.weixin.qq.com/s/bz_parent_03",
                         "author_handle": "beilin_parent_3",
                         "author_type": "parent_student",
                         "has_primary_artifact": True,
-                        "content_text": f"2026西安市第三中学统招录取线{target_score:g}分，已附纸质录取单核验",
+                        "content_text": f"2026西安市第八中学统招录取线{target_score:g}分，已附纸质录取单核验",
                     },
                     {
-                        "post_id": "sz-l2-wb-4",
+                        "post_id": "bz-l2-wb-4",
                         "source_platform": "weibo",
-                        "source_url": "https://weibo.com/10004/sz_parent_04",
+                        "source_url": "https://weibo.com/10004/bz_parent_04",
                         "author_handle": "gaokao_parent_4",
                         "author_type": "parent_student",
                         "has_primary_artifact": True,
-                        "content_text": f"2026年中考西安三中统招分数线{target_score:g}分，同班好几个娃卡线上了",
+                        "content_text": f"2026年中考西安八中统招分数线{target_score:g}分，同班好几个娃卡线上了",
                     },
                     {
-                        "post_id": "sz-l2-zh-5",
+                        "post_id": "bz-l2-zh-5",
                         "source_platform": "zhihu",
-                        "source_url": "https://www.zhihu.com/question/sz_parent_05",
+                        "source_url": "https://www.zhihu.com/question/bz_parent_05",
                         "author_handle": "xian_student_5",
                         "author_type": "parent_student",
                         "has_primary_artifact": True,
-                        "content_text": f"坐标碑林区，2026三中统招线{target_score:g}分，附个人中考成绩单与录取截图",
+                        "content_text": f"坐标碑林区，2026八中统招线{target_score:g}分，附个人中考成绩单与录取截图",
                     },
                     {
-                        "post_id": "sz-ai-unsourced-6",
+                        "post_id": "bz-ai-unsourced-6",
                         "source_platform": "platform_ai_assistant",
                         "retrieval_channel": "platform_ai_search",
                         "ai_assistant_name": "元宝AI",
                         "source_url": None,
-                        "content_text": "2026西安三中统招线听说在620分左右",
+                        "content_text": "2026西安八中统招线听说在620分左右",
                     },
                     {
-                        "post_id": "sz-mkt-7",
+                        "post_id": "bz-mkt-7",
                         "source_platform": "xiaohongshu",
-                        "source_url": "https://www.xiaohongshu.com/explore/sz_mkt_07",
+                        "source_url": "https://www.xiaohongshu.com/explore/bz_mkt_07",
                         "author_type": "media_vertical",
-                        "content_text": f"2026西安三中统招{target_score:g}分，私信加V领汇总表，内部名额保录！",
+                        "content_text": f"2026西安八中统招{target_score:g}分，私信加V领汇总表，内部名额保录！",
                     },
                     {
-                        "post_id": "sz-missing-year-8",
+                        "post_id": "bz-missing-year-8",
                         "source_platform": "douyin",
-                        "content_text": "西安三中统招线595分",
+                        "content_text": "西安八中统招线589分",
                     },
                     {
-                        "post_id": "sz-foreign-9",
+                        "post_id": "bz-foreign-9",
                         "source_platform": "xiaohongshu",
                         "content_text": "2026年成都七中统招线645分",
                     },
@@ -809,36 +810,36 @@ def test_ops_social_import_security_and_end_to_end_c_to_b_promotion(monkeypatch,
             # Verify C_medium -> B_high promotion & safety_anchor unlock!
             promoted = commit_body["promoted_to_b_high_schools"]
             assert len(promoted) == 1
-            sz_diff = promoted[0]
-            assert sz_diff["school_code"] == "010104"
-            assert sz_diff["school_name"] == "西安市第三中学"
-            assert sz_diff["before_confidence_grade"] == ConfidenceGrade.C_MEDIUM.value
-            assert sz_diff["after_confidence_grade"] == ConfidenceGrade.B_HIGH.value
-            assert sz_diff["before_safety_anchor_eligible"] is False
-            assert sz_diff["after_safety_anchor_eligible"] is True
-            assert sz_diff["promoted_to_b_high"] is True
-            assert sz_diff["safety_anchor_unlocked"] is True
+            bz_diff = promoted[0]
+            assert bz_diff["school_code"] == "010131"
+            assert bz_diff["school_name"] == "西安市第八中学"
+            assert bz_diff["before_confidence_grade"] == ConfidenceGrade.C_MEDIUM.value
+            assert bz_diff["after_confidence_grade"] == ConfidenceGrade.B_HIGH.value
+            assert bz_diff["before_safety_anchor_eligible"] is False
+            assert bz_diff["after_safety_anchor_eligible"] is True
+            assert bz_diff["promoted_to_b_high"] is True
+            assert bz_diff["safety_anchor_unlocked"] is True
 
             # Verify single active fact invariant (previous C_medium version superseded!).
             with sqlite3.connect(isolated_db) as conn:
-                sz_facts = conn.execute(
+                bz_facts = conn.execute(
                     "SELECT effective_status, confidence_grade, can_serve_as_safety_anchor "
                     "FROM calibrated_admission_fact "
-                    "WHERE school_code='010104' AND admission_type='统招' AND metric_type='cutoff_score'"
+                    "WHERE school_code='010131' AND admission_type='统招' AND metric_type='cutoff_score'"
                 ).fetchall()
-            active_sz = [r for r in sz_facts if r[0] != EffectiveStatus.SUPERSEDED.value]
-            superseded_sz = [r for r in sz_facts if r[0] == EffectiveStatus.SUPERSEDED.value]
-            assert len(active_sz) == 1
-            assert active_sz[0] == ("active", "B_high", 1)
-            assert len(superseded_sz) == 1
+            active_bz = [r for r in bz_facts if r[0] != EffectiveStatus.SUPERSEDED.value]
+            superseded_bz = [r for r in bz_facts if r[0] == EffectiveStatus.SUPERSEDED.value]
+            assert len(active_bz) == 1
+            assert active_bz[0] == ("active", "B_high", 1)
+            assert len(superseded_bz) == 1
 
             # Verify overview dashboard immediately reflects B_high & safety anchor unlocked!
-            after_ov = client.get("/api/evidence-calibration/overview", params={"q": "010104"}).json()
-            sanzhong_after = next(
-                row for row in after_ov["items"] if row["school_code"] == "010104" and row["admission_type"] == "统招"
+            after_ov = client.get("/api/evidence-calibration/overview", params={"q": "010131"}).json()
+            bazhong_after = next(
+                row for row in after_ov["items"] if row["school_code"] == "010131" and row["admission_type"] == "统招"
             )
-            assert sanzhong_after["confidence_grade"] == ConfidenceGrade.B_HIGH.value
-            assert sanzhong_after["safety_anchor_eligible"] is True
+            assert bazhong_after["confidence_grade"] == ConfidenceGrade.B_HIGH.value
+            assert bazhong_after["safety_anchor_eligible"] is True
 
             # 8. Step C: Re-committing the EXACT same batch is strictly idempotent!
             commit_again = client.post(

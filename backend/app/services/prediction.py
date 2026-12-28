@@ -1031,7 +1031,7 @@ class BaselinePredictionEngine:
         )
 
     def _limit_school_tiers(self, candidates: dict[str, list[str]]) -> dict[str, list[str]]:
-        limit = max(1, int(self.position_parameters.get("school_tier_display_limit", 3)))
+        limit = max(1, int(self.position_parameters.get("school_tier_display_limit", 5)))
         return {bucket: names[:limit] for bucket, names in candidates.items()}
 
     def _ranked_school_tiers(
@@ -1113,6 +1113,10 @@ class BaselinePredictionEngine:
                     else "近期水平基本匹配"
                 )
                 return "match", abs(gap), label
+            if match_r < below_center <= safe_max_r and (below_center < safe_min_r or edge_margin < safe_edge_r):
+                # Seamlessly bridge schools sitting between match_r and safe_edge_r into the lower edge
+                # of match rather than dropping them into a dead zone or misclassifying them as safe.
+                return "match", below_center, "正常发挥有一定余量"
             if match_r < gap <= reach_r and student[0] <= school[1] + match_r * 0.5:
                 return "reach", gap, "较好发挥可以争取" if gap <= (match_r + reach_r) / 2.0 else "需要更好的发挥"
             return None

@@ -184,13 +184,22 @@ async def test_eval_a_cross_validation_adversarial_stress_and_real_school_behavi
     assert stress["l4_leakage_to_ab_count"] == 0
     assert stress["l4_leakage_to_any_supporting_count"] == 0
 
-    # 2. Low-sample / conflict safety anchor 100% interception
+    # 2. Low-sample / conflict safety anchor 100% interception, while multi-platform consistent (>=3 platforms, L2>=1) reaches B_high
     assert eval_a["safety_anchor_interception_rate"] == 1.0
-    assert eval_a["safety_anchor_allowed_count"] == 0
+    assert eval_a["safety_anchor_allowed_count"] == 18
 
     by_code = {r["school_code"]: r for r in eval_a["school_results"]}
     assert len(by_code) == 27
-    for r in by_code.values():
+    b_high_rows = [r for r in by_code.values() if r["confidence_grade"] == ConfidenceGrade.B_HIGH.value]
+    non_b_rows = [r for r in by_code.values() if r["confidence_grade"] != ConfidenceGrade.B_HIGH.value]
+    assert len(b_high_rows) == 18
+    assert len(non_b_rows) == 9
+    for r in b_high_rows:
+        assert r["independent_platform_count"] >= 3
+        assert r["effective_independent_samples"] >= 3.0
+        assert r["conflict_status"] == ConflictStatus.CONSISTENT.value
+        assert r["can_serve_as_safety_anchor"] is True
+    for r in non_b_rows:
         assert r["can_serve_as_safety_anchor"] is False
         assert r["confidence_grade"] in (ConfidenceGrade.C_MEDIUM.value, ConfidenceGrade.D_LOW_LEAD.value)
 

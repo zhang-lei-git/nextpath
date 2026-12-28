@@ -15,6 +15,7 @@ from app.services.evidence_calibration.guardrails import (
     PARENT_PROHIBITED_JARGON_TERMS,
     PARENT_UNCALIBRATED_LABEL,
     PROHIBITED_PROMISE_TERMS,
+    PROVISIONAL_SAFETY_LABEL,
     UNCALIBRATED_CONFIDENCE_LABEL,
     CaliberTags,
     CalibratedFactGuardrailResolver,
@@ -129,6 +130,7 @@ from app.services.evidence_calibration.public_search_radar import (
 )
 from app.services.evidence_calibration.release_bridge import (
     ELIGIBLE_CONFIDENCE_GRADES,
+    ELIGIBLE_WITH_C_MEDIUM_GRADES,
     GRADE_TO_DATA_FACT_CONFIDENCE,
     INTERCEPT_REASON_LABELS,
     CalibratedReleaseDiffItem,
@@ -178,6 +180,7 @@ __all__ = [
     "D_GRADE_EXCLUSION_NOTICE",
     "DISPLAY_VALUE_MODES",
     "ELIGIBLE_CONFIDENCE_GRADES",
+    "ELIGIBLE_WITH_C_MEDIUM_GRADES",
     "ENGINE_VERSION",
     "EffectiveStatus",
     "EvidenceCalibrationRepository",
@@ -204,6 +207,7 @@ __all__ = [
     "PILOT_27_SCHOOLS",
     "PILOT_BY_CODE",
     "PROHIBITED_PROMISE_TERMS",
+    "PROVISIONAL_SAFETY_LABEL",
     "PUBLIC_SEARCH_RADAR_COLLECTION_TYPE",
     "PeerSchoolConstraint",
     "PilotDatasetBundle",

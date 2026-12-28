@@ -270,6 +270,7 @@ class StudentReportService:
                 "safety_guardrail_warning": item.get("safety_guardrail_warning"),
                 "school_guardrails": item.get("school_guardrails") or {},
                 "safety_intercepted_schools": item.get("safety_intercepted_schools") or [],
+                "fallback_safe_schools": item.get("fallback_safe_schools") or [],
                 "excluded_unverified_schools": item.get("excluded_unverified_schools") or [],
             }
             for item in (report_json.get("outcomes") or [])
@@ -425,6 +426,8 @@ class StudentReportService:
         merged_school_guardrails: dict = {}
         merged_intercepted: list[dict] = []
         seen_intercepted: set[str] = set()
+        merged_fallback_safe: list[dict] = []
+        seen_fallback_safe: set[str] = set()
         merged_excluded: list[dict] = []
         seen_excluded: set[str] = set()
         for scenario in (current_scenario, reasonable_scenario):
@@ -437,6 +440,11 @@ class StudentReportService:
                 if school_key and school_key not in seen_intercepted:
                     seen_intercepted.add(school_key)
                     merged_intercepted.append(item)
+            for item in scenario.fallback_safe_schools or []:
+                school_key = item.get("school")
+                if school_key and school_key not in seen_fallback_safe:
+                    seen_fallback_safe.add(school_key)
+                    merged_fallback_safe.append(item)
             for item in scenario.excluded_unverified_schools or []:
                 school_key = item.get("school")
                 if school_key and school_key not in seen_excluded:
@@ -472,6 +480,7 @@ class StudentReportService:
             "target_guardrail": target_guardrail,
             "school_guardrails": merged_school_guardrails,
             "safety_intercepted_schools": merged_intercepted,
+            "fallback_safe_schools": merged_fallback_safe,
             "excluded_unverified_schools": merged_excluded,
         }
         return {
@@ -503,6 +512,7 @@ class StudentReportService:
                     "safety_guardrail_warning": item.safety_guardrail_warning,
                     "school_guardrails": item.school_guardrails,
                     "safety_intercepted_schools": item.safety_intercepted_schools,
+                    "fallback_safe_schools": item.fallback_safe_schools,
                     "excluded_unverified_schools": item.excluded_unverified_schools,
                 }
                 for item in (context.forecast.current_snapshot,context.forecast.reasonable_projection) if item

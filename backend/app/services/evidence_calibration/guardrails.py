@@ -19,6 +19,7 @@ from app.domain.evidence_models import CalibratedAdmissionFact
 from app.services.evidence_calibration.schemas import (
     AdmissionType,
     ConfidenceGrade,
+    ConflictStatus,
     EffectiveStatus,
     MetricType,
 )
@@ -63,6 +64,16 @@ DISPLAY_VALUE_MODES: dict[str, DisplayValueMode] = {
 
 D_GRADE_EXCLUSION_NOTICE = "有效独立样本不足，暂未纳入录取匹配计算，请勿据此安排保底志愿"
 PARENT_D_GRADE_NOTICE = "暂缺近年公开分数参考"
+PROVISIONAL_SAFETY_LABEL = "参考备选·建议核实当年招生口径"
+
+_DISALLOWED_PROVISIONAL_SAFE_CONFLICTS = frozenset(
+    {
+        ConflictStatus.BIMODAL_SPLIT.value,
+        ConflictStatus.MAJOR_CONFLICT.value,
+        ConflictStatus.FROZEN_ANOMALY.value,
+        ConflictStatus.INSUFFICIENT.value,
+    }
+)
 
 PROHIBITED_PROMISE_TERMS: tuple[str, ...] = (
     "稳录",
@@ -757,7 +768,7 @@ def _apply_scenario_guardrails(
     region: str | None = None,
     fallback_year: int | None,
     fallback_full_mark: float | None,
-    display_limit: int = 3,
+    display_limit: int = 5,
     is_outcome: bool = False,
 ) -> dict[str, Any]:
     """Apply D-grade ranking exclusion and safe-tier anchor interception to a ForecastScenario."""
@@ -776,6 +787,7 @@ def _apply_scenario_guardrails(
         return {
             "grade_counts": {},
             "safety_anchor_count": len(raw_candidates.get("safe", []) or []),
+            "provisional_safe_count": 0,
             "intercepted_safe_count": 0,
             "excluded_d_count": 0,
             "warning": None,
@@ -784,6 +796,7 @@ def _apply_scenario_guardrails(
     new_candidates: dict[str, list[str]] = {"reach": [], "match": [], "safe": []}
     excluded_unverified: list[dict[str, Any]] = []
     intercepted_safe: list[dict[str, Any]] = []
+    provisional_c_candidates: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
     school_guardrails: dict[str, dict[str, Any]] = {}
     grade_counts: dict[str, int] = {}
 
@@ -828,21 +841,20 @@ def _apply_scenario_guardrails(
 
             if bucket == "safe" and not view.safety_anchor_eligible:
                 fit_entry = dict(scenario.school_fit.get(name) or {})
-                intercepted_safe.append(
-                    {
-                        "school": name,
-                        "original_tier": "safe",
-                        "rank_range": fit_entry.get("rank_range"),
-                        "confidence_grade": view.confidence_grade,
-                        "confidence_label": view.confidence_label,
-                        "display_value_mode": view.display_value_mode,
-                        "display_score_text": view.display_score_text,
-                        "caliber_tags": dumped["caliber_tags"],
-                        "safety_anchor_eligible": False,
-                        "safety_guardrail_warning": view.safety_guardrail_warning,
-                        "evidence_disclosure": dumped["evidence_disclosure"],
-                    }
-                )
+                intercepted_entry = {
+                    "school": name,
+                    "original_tier": "safe",
+                    "rank_range": fit_entry.get("rank_range"),
+                    "confidence_grade": view.confidence_grade,
+                    "confidence_label": view.confidence_label,
+                    "display_value_mode": view.display_value_mode,
+                    "display_score_text": view.display_score_text,
+                    "caliber_tags": dumped["caliber_tags"],
+                    "safety_anchor_eligible": False,
+                    "safety_guardrail_warning": view.safety_guardrail_warning,
+                    "evidence_disclosure": dumped["evidence_disclosure"],
+                }
+                intercepted_safe.append(intercepted_entry)
                 school_guardrails[name] = dumped
                 if name in scenario.school_fit:
                     scenario.school_fit[name] = {
@@ -857,6 +869,17 @@ def _apply_scenario_guardrails(
                         "safety_guardrail_warning": view.safety_guardrail_warning,
                         "evidence_disclosure": dumped["evidence_disclosure"],
                     }
+                fact = _lookup_fact(calibrated_by_school, name)
+                is_active_c_fallback = (
+                    fact is not None
+                    and view.confidence_grade == ConfidenceGrade.C_MEDIUM.value
+                    and (fact.effective_status or EffectiveStatus.ACTIVE.value) == EffectiveStatus.ACTIVE.value
+                    and (fact.conflict_status or "") not in _DISALLOWED_PROVISIONAL_SAFE_CONFLICTS
+                    and bool(fact.can_enter_prediction_model)
+                    and not view.ranking_excluded
+                )
+                if is_active_c_fallback:
+                    provisional_c_candidates.append((name, intercepted_entry, dumped))
                 continue
 
             new_candidates[bucket].append(name)
@@ -904,6 +927,46 @@ def _apply_scenario_guardrails(
         if name not in school_guardrails:
             school_guardrails[name] = view.model_dump(mode="json")
 
+    safe_anchor_count = len(new_candidates["safe"])
+    fallback_safe_schools: list[dict[str, Any]] = []
+
+    # Gentle provisional degradation: only when formal A/B safe anchor count is 0
+    # and active non-bimodal C_medium safe candidates exist, surface Top-N as
+    # clearly labeled provisional safe references (safety_anchor_eligible remains False).
+    if safe_anchor_count == 0 and provisional_c_candidates:
+        for name, intercepted_entry, dumped in provisional_c_candidates[:display_limit]:
+            new_candidates["safe"].append(name)
+            provisional_guardrail = {
+                **dumped,
+                "safety_anchor_eligible": False,
+                "is_provisional_safety": True,
+                "provisional_safety_label": PROVISIONAL_SAFETY_LABEL,
+            }
+            school_guardrails[name] = provisional_guardrail
+            fit_entry = dict(scenario.school_fit.get(name) or {})
+            scenario.school_fit[name] = {
+                **fit_entry,
+                "label": PROVISIONAL_SAFETY_LABEL,
+                "confidence_grade": dumped.get("confidence_grade"),
+                "confidence_label": dumped.get("confidence_label"),
+                "display_value_mode": dumped.get("display_value_mode"),
+                "display_score_text": dumped.get("display_score_text"),
+                "caliber_tags": dumped.get("caliber_tags"),
+                "safety_anchor_eligible": False,
+                "is_provisional_safety": True,
+                "provisional_safety_label": PROVISIONAL_SAFETY_LABEL,
+                "safety_guardrail_warning": dumped.get("safety_guardrail_warning"),
+                "evidence_disclosure": dumped.get("evidence_disclosure"),
+            }
+            fallback_safe_schools.append(
+                {
+                    **intercepted_entry,
+                    "safety_anchor_eligible": False,
+                    "is_provisional_safety": True,
+                    "provisional_safety_label": PROVISIONAL_SAFETY_LABEL,
+                }
+            )
+
     scenario.representative_schools = filtered_reps
     if scenario.school_candidates is not None:
         scenario.school_candidates = new_candidates
@@ -911,9 +974,14 @@ def _apply_scenario_guardrails(
         bucket: names[:display_limit] for bucket, names in new_candidates.items()
     }
 
-    safe_anchor_count = len(new_candidates["safe"])
     scenario_warning: str | None = None
-    if intercepted_safe or (
+    if fallback_safe_schools:
+        fallback_names = "、".join(item["school"] for item in fallback_safe_schools[:3])
+        scenario_warning = (
+            f"{fallback_names}近年分数参考存在一定波动，当前作为参考备选列出，"
+            "建议核实当年招生口径并再多备一所历史位次更稳的学校。"
+        )
+    elif intercepted_safe or (
         scenario.position_available
         and safe_anchor_count == 0
         and any(item["original_tier"] == "safe" for item in excluded_unverified)
@@ -945,11 +1013,13 @@ def _apply_scenario_guardrails(
     scenario.safety_guardrail_warning = scenario_warning
     scenario.school_guardrails = school_guardrails
     scenario.safety_intercepted_schools = intercepted_safe
+    scenario.fallback_safe_schools = fallback_safe_schools
     scenario.excluded_unverified_schools = excluded_unverified
 
     return {
         "grade_counts": grade_counts,
         "safety_anchor_count": safe_anchor_count,
+        "provisional_safe_count": len(fallback_safe_schools),
         "intercepted_safe_count": len(intercepted_safe),
         "excluded_d_count": len(excluded_unverified),
         "warning": scenario_warning,
@@ -963,7 +1033,7 @@ def apply_forecast_guardrails(
     region: str | None = None,
     fallback_year: int | None = None,
     fallback_full_mark: float | None = None,
-    display_limit: int = 3,
+    display_limit: int = 5,
 ):
     """Apply P1-3 confidence grading, D-grade exclusion, and safety guardrails onto a Forecast."""
     year = fallback_year or (forecast.reference_year if getattr(forecast, "reference_year", 0) else None)
@@ -980,6 +1050,7 @@ def apply_forecast_guardrails(
 
     total_grade_counts: dict[str, int] = {}
     total_intercepted = 0
+    total_provisional_safe = 0
     total_excluded = 0
     warnings: list[str] = []
     reasonable_safe_anchor_count: int | None = None
@@ -1001,6 +1072,7 @@ def apply_forecast_guardrails(
         for k, v in stats["grade_counts"].items():
             total_grade_counts[k] = total_grade_counts.get(k, 0) + v
         total_intercepted += stats["intercepted_safe_count"]
+        total_provisional_safe += stats.get("provisional_safe_count", 0)
         total_excluded += stats["excluded_d_count"]
         if stats["warning"] and stats["warning"] not in warnings:
             warnings.append(stats["warning"])
@@ -1072,6 +1144,7 @@ def apply_forecast_guardrails(
     forecast.confidence_guardrail_summary = {
         "grade_counts": total_grade_counts,
         "safety_anchor_count": safe_anchor_count,
+        "provisional_safe_count": total_provisional_safe,
         "intercepted_safe_count": total_intercepted,
         "excluded_d_count": total_excluded,
         "has_safety_warning": bool(warnings),

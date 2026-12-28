@@ -53,16 +53,35 @@ ELIGIBLE_CONFIDENCE_GRADES: frozenset[str] = frozenset(
     {ConfidenceGrade.A_OFFICIAL.value, ConfidenceGrade.B_HIGH.value}
 )
 
-GRADE_TO_DATA_FACT_CONFIDENCE: dict[str, Literal["official", "verified"]] = {
+ELIGIBLE_WITH_C_MEDIUM_GRADES: frozenset[str] = frozenset(
+    {
+        ConfidenceGrade.A_OFFICIAL.value,
+        ConfidenceGrade.B_HIGH.value,
+        ConfidenceGrade.C_MEDIUM.value,
+    }
+)
+
+GRADE_TO_DATA_FACT_CONFIDENCE: dict[str, Literal["official", "verified", "observation"]] = {
     ConfidenceGrade.A_OFFICIAL.value: "official",
     ConfidenceGrade.B_HIGH.value: "verified",
+    ConfidenceGrade.C_MEDIUM.value: "observation",
 }
+
+_DISALLOWED_C_MEDIUM_CONFLICTS: frozenset[str] = frozenset(
+    {
+        ConflictStatus.FROZEN_ANOMALY.value,
+        ConflictStatus.BIMODAL_SPLIT.value,
+        ConflictStatus.MAJOR_CONFLICT.value,
+        ConflictStatus.INSUFFICIENT.value,
+    }
+)
 
 INTERCEPT_REASON_LABELS: dict[str, str] = {
     "superseded": "已替代旧版本（superseded）",
     "frozen_anomaly": "异常熔断冻结（frozen_anomaly）",
     "downgraded": "已降级非活跃状态",
-    "C_medium": "C级中置信（仅作区间参考，禁入预测包）",
+    "C_medium": "C级中置信（默认模式未勾选纳入多源参考 C 级，已拦截）",
+    "bimodal_or_conflict": "存在双峰分歧或严重冲突（禁止入预测包）",
     "D_low_lead": "D级低置信线索（强制拦截，禁入预测包）",
     "model_entry_blocked": "未通过入模资格校验（can_enter_prediction_model=false）",
     "invalid_score": "缺少有效数值分数估计",
@@ -126,9 +145,9 @@ class CalibratedReleaseDiffItem(BaseModel):
     admission_unit: str
     batch: str
     admission_type: str
-    confidence_grade: Literal["A_official", "B_high"]
+    confidence_grade: Literal["A_official", "B_high", "C_medium"]
     confidence_label: str
-    mapped_data_fact_confidence: Literal["official", "verified"]
+    mapped_data_fact_confidence: Literal["official", "verified", "observation"]
     old_fact_id: str | None = None
     old_score: float | None = None
     old_confidence: str | None = None
@@ -159,10 +178,13 @@ class CalibratedReleasePreviewReport(BaseModel):
     region: str
     reference_year: int
     admission_type: str
+    include_active_c_medium: bool = False
     current_release: ReleaseSummary | None = None
     rollback_candidates: list[ReleaseSummary] = Field(default_factory=list)
     scanned_total: int = 0
     eligible_count: int = 0
+    eligible_high_confidence_count: int = 0
+    eligible_c_medium_count: int = 0
     added_count: int = 0
     updated_count: int = 0
     unchanged_count: int = 0
@@ -179,7 +201,12 @@ class CalibratedReleasePreviewReport(BaseModel):
 class CalibratedReleasePublishReport(BaseModel):
     release: ReleaseSummary
     previous_release_id: str | None = None
+    include_active_c_medium: bool = False
     published_fact_count: int
+    eligible_high_confidence_count: int = 0
+    eligible_c_medium_count: int = 0
+    published_high_confidence_count: int = 0
+    published_c_medium_count: int = 0
     added_count: int
     updated_count: int
     unchanged_count: int
@@ -256,7 +283,11 @@ def _extract_valid_score(row: CalibratedAdmissionFact) -> tuple[float | None, fl
     )
 
 
-def _classify_interception(row: CalibratedAdmissionFact) -> str | None:
+def _classify_interception(
+    row: CalibratedAdmissionFact,
+    *,
+    include_active_c_medium: bool = False,
+) -> str | None:
     """Return interception reason code if row is NOT eligible, else None."""
     eff = (row.effective_status or "").strip()
     conflict = (row.conflict_status or "").strip()
@@ -268,11 +299,14 @@ def _classify_interception(row: CalibratedAdmissionFact) -> str | None:
         return "frozen_anomaly"
     if eff != EffectiveStatus.ACTIVE.value:
         return "downgraded"
-    if grade == ConfidenceGrade.C_MEDIUM.value:
-        return "C_medium"
     if grade == ConfidenceGrade.D_LOW_LEAD.value:
         return "D_low_lead"
-    if grade not in ELIGIBLE_CONFIDENCE_GRADES:
+    if grade == ConfidenceGrade.C_MEDIUM.value:
+        if not include_active_c_medium:
+            return "C_medium"
+        if conflict in _DISALLOWED_C_MEDIUM_CONFLICTS:
+            return "bimodal_or_conflict"
+    elif grade not in ELIGIBLE_CONFIDENCE_GRADES:
         return "D_low_lead"
     if not bool(row.can_enter_prediction_model):
         return "model_entry_blocked"
@@ -427,6 +461,7 @@ async def _analyze_release_bridge(
     region: str = "西安",
     reference_year: int = 2026,
     admission_type: str = AdmissionType.GENERAL.value,
+    include_active_c_medium: bool = False,
 ) -> tuple[
     CalibratedReleasePreviewReport,
     DataRelease | None,
@@ -493,6 +528,7 @@ async def _analyze_release_bridge(
 
     intercepted_counts: dict[str, int] = {
         "C_medium": 0,
+        "bimodal_or_conflict": 0,
         "D_low_lead": 0,
         "frozen_anomaly": 0,
         "superseded": 0,
@@ -505,7 +541,7 @@ async def _analyze_release_bridge(
     eligible_rows: list[CalibratedAdmissionFact] = []
 
     for row in scanned_rows:
-        reason = _classify_interception(row)
+        reason = _classify_interception(row, include_active_c_medium=include_active_c_medium)
         if reason is not None:
             intercepted_counts[reason] = intercepted_counts.get(reason, 0) + 1
             intercepted_counts["total_intercepted"] += 1
@@ -690,7 +726,10 @@ async def _analyze_release_bridge(
             independent_platform_count=int(row.independent_platform_count or 0),
             independent_cluster_count=int(row.independent_cluster_count or 0),
             raw_post_count=int(row.raw_post_count or 0),
-            can_serve_as_safety_anchor=bool(row.can_serve_as_safety_anchor),
+            can_serve_as_safety_anchor=(
+                bool(row.can_serve_as_safety_anchor)
+                and row.confidence_grade in ELIGIBLE_CONFIDENCE_GRADES
+            ),
         )
         diff_items.append(diff_item)
 
@@ -727,14 +766,21 @@ async def _analyze_release_bridge(
     updated_count = sum(1 for item in diff_items if item.action == "updated")
     unchanged_count = sum(1 for item in diff_items if item.action == "unchanged")
     changed_count = added_count + updated_count
+    eligible_high_confidence_count = sum(
+        1 for item in diff_items if item.confidence_grade in ELIGIBLE_CONFIDENCE_GRADES
+    )
+    eligible_c_medium_count = sum(
+        1 for item in diff_items if item.confidence_grade == ConfidenceGrade.C_MEDIUM.value
+    )
 
     if len(eligible_rows) == 0:
+        scope_label = "A/B 级或有效 C 级" if include_active_c_medium else "A/B 级"
         blockers.append(
             GateBlocker(
                 code="no_eligible_candidates",
                 message=(
-                    f"当前没有合格的 A/B 级（有效、未熔断、可入模）校准事实可发布"
-                    f"（已拦截 {intercepted_counts['total_intercepted']} 条 C/D/熔断/旧版记录）"
+                    f"当前没有合格的 {scope_label}（有效、未熔断、可入模）校准事实可发布"
+                    f"（已拦截 {intercepted_counts['total_intercepted']} 条不合格记录）"
                 ),
                 details={"intercepted_counts": intercepted_counts},
             )
@@ -743,7 +789,7 @@ async def _analyze_release_bridge(
         blockers.append(
             GateBlocker(
                 code="no_changes_to_publish",
-                message="所有合格 A/B 级校准事实均已与当前线上生效预测包一致，无新增或变更，无需重复发布",
+                message="所有合格校准事实均已与当前线上生效预测包一致，无新增或变更，无需重复发布",
                 details={"unchanged_count": unchanged_count},
             )
         )
@@ -754,6 +800,7 @@ async def _analyze_release_bridge(
         "region": region,
         "reference_year": reference_year,
         "admission_type": admission_type,
+        "include_active_c_medium": include_active_c_medium,
         "current_release_id": current_release.id if current_release else None,
         "diff_items": [item.model_dump(mode="json") for item in diff_items],
     }
@@ -765,10 +812,13 @@ async def _analyze_release_bridge(
         region=region,
         reference_year=reference_year,
         admission_type=admission_type,
+        include_active_c_medium=include_active_c_medium,
         current_release=current_summary,
         rollback_candidates=rollback_candidates,
         scanned_total=len(scanned_rows),
         eligible_count=len(eligible_rows),
+        eligible_high_confidence_count=eligible_high_confidence_count,
+        eligible_c_medium_count=eligible_c_medium_count,
         added_count=added_count,
         updated_count=updated_count,
         unchanged_count=unchanged_count,
@@ -790,13 +840,15 @@ async def preview_calibrated_release(
     region: str = "西安",
     reference_year: int = 2026,
     admission_type: str = AdmissionType.GENERAL.value,
+    include_active_c_medium: bool = False,
 ) -> CalibratedReleasePreviewReport:
-    """Strictly read-only preview of calibrated A/B facts vs active production DataRelease."""
+    """Strictly read-only preview of calibrated facts vs active production DataRelease."""
     report, _, _, _ = await _analyze_release_bridge(
         session,
         region=region,
         reference_year=reference_year,
         admission_type=admission_type,
+        include_active_c_medium=include_active_c_medium,
     )
     return report
 
@@ -846,17 +898,19 @@ async def publish_calibrated_release(
     region: str = "西安",
     reference_year: int = 2026,
     admission_type: str = AdmissionType.GENERAL.value,
+    include_active_c_medium: bool = False,
     actor: str = "data-admin",
     release_note: str = "",
     release_name: str | None = None,
     expected_preview_digest: str | None = None,
 ) -> CalibratedReleasePublishReport:
-    """Atomically project eligible A/B calibrated facts into DataFact and publish a new immutable DataRelease."""
+    """Atomically project eligible calibrated facts into DataFact and publish a new immutable DataRelease."""
     preview, current_release, actionable_entries, active_curve = await _analyze_release_bridge(
         session,
         region=region,
         reference_year=reference_year,
         admission_type=admission_type,
+        include_active_c_medium=include_active_c_medium,
     )
 
     if expected_preview_digest and preview.preview_digest != expected_preview_digest:
@@ -876,6 +930,8 @@ async def publish_calibrated_release(
     clean_note = (release_note or "").strip()
     audit_marker = (
         f"[calibrated_bridge previous_release_id={previous_release_id or 'none'} "
+        f"include_c={str(include_active_c_medium).lower()} "
+        f"ab={preview.eligible_high_confidence_count} c={preview.eligible_c_medium_count} "
         f"added={preview.added_count} updated={preview.updated_count} "
         f"intercepted={preview.intercepted_counts.get('total_intercepted', 0)}]"
     )
@@ -889,10 +945,13 @@ async def publish_calibrated_release(
     published_calibrated_fact_ids: list[str] = []
     remove_fact_ids: list[str] = []
 
+    published_high_confidence_count = 0
+    published_c_medium_count = 0
+
     try:
         for cal_row, diff_item, old_ids in actionable_entries:
             # Defense-in-depth re-check right before projection (never trust upstream alone).
-            if _classify_interception(cal_row) is not None:
+            if _classify_interception(cal_row, include_active_c_medium=include_active_c_medium) is not None:
                 raise HTTPException(
                     status_code=422,
                     detail=f"校准事实 {cal_row.id} 未通过发布硬门禁拦截",
@@ -906,11 +965,12 @@ async def publish_calibrated_release(
                 curve_fact=active_curve,
             )
 
-            source_label = (
-                "官方发布校准事实"
-                if diff_item.confidence_grade == ConfidenceGrade.A_OFFICIAL.value
-                else "多源交叉验证校准事实"
-            )
+            if diff_item.confidence_grade == ConfidenceGrade.A_OFFICIAL.value:
+                source_label = "官方发布校准事实"
+            elif diff_item.confidence_grade == ConfidenceGrade.B_HIGH.value:
+                source_label = "多源交叉验证校准事实"
+            else:
+                source_label = "多源区间参考校准事实"
 
             projected_scope: dict[str, Any] = {
                 "admission_unit": diff_item.admission_unit,
@@ -921,6 +981,7 @@ async def publish_calibrated_release(
                 "canonical_admission": True,
                 "calibrated_release_bridge": True,
                 "confidence_grade": diff_item.confidence_grade,
+                "safety_anchor_eligible": diff_item.can_serve_as_safety_anchor,
                 "calibrated_fact_id": cal_row.id,
                 "fact_version": cal_row.fact_version,
                 "engine_version": cal_row.engine_version,
@@ -934,6 +995,7 @@ async def publish_calibrated_release(
                 "full_mark": effective_full_mark,
                 "source": source_label,
                 "confidence_grade": diff_item.confidence_grade,
+                "safety_anchor_eligible": diff_item.can_serve_as_safety_anchor,
                 "calibrated_fact_id": cal_row.id,
                 "fact_version": cal_row.fact_version,
                 "effective_independent_samples": diff_item.effective_independent_samples,
@@ -944,6 +1006,8 @@ async def publish_calibrated_release(
                 "interval_high": diff_item.interval_high,
                 "canonical_admission": True,
             }
+            if diff_item.confidence_grade == ConfidenceGrade.C_MEDIUM.value:
+                projected_value["interval_only_reference"] = True
             if diff_item.interval_low is not None and diff_item.interval_high is not None:
                 projected_value["score_range"] = [diff_item.interval_low, diff_item.interval_high]
             if derived_rank is not None and rank_curve_fact_id is not None:
@@ -978,6 +1042,10 @@ async def publish_calibrated_release(
             new_data_fact_ids.append(projected_fact.id)
             published_calibrated_fact_ids.append(cal_row.id)
             remove_fact_ids.extend(old_ids)
+            if diff_item.confidence_grade in ELIGIBLE_CONFIDENCE_GRADES:
+                published_high_confidence_count += 1
+            elif diff_item.confidence_grade == ConfidenceGrade.C_MEDIUM.value:
+                published_c_medium_count += 1
 
         await session.flush()
         await _ensure_strictly_later_timestamp(current_release)
@@ -1019,7 +1087,12 @@ async def publish_calibrated_release(
     return CalibratedReleasePublishReport(
         release=release_summary,
         previous_release_id=previous_release_id,
+        include_active_c_medium=include_active_c_medium,
         published_fact_count=release_read.fact_count,
+        eligible_high_confidence_count=preview.eligible_high_confidence_count,
+        eligible_c_medium_count=preview.eligible_c_medium_count,
+        published_high_confidence_count=published_high_confidence_count,
+        published_c_medium_count=published_c_medium_count,
         added_count=preview.added_count,
         updated_count=preview.updated_count,
         unchanged_count=preview.unchanged_count,

@@ -166,15 +166,27 @@ function formatSchoolBrief(school, guardrails) {
   if (!g || g.confidence_grade === 'D_low_lead' || g.display_value_mode === 'hidden_unverified') {
     return escapeHtml(school);
   }
+  const provisionalLabel = g.is_provisional_safety
+    ? (g.provisional_safety_label && !hasInternalJargon(g.provisional_safety_label)
+      ? g.provisional_safety_label
+      : '参考备选·建议核实当年招生口径')
+    : '';
   const rawScore = typeof g.display_score_text === 'string'
     ? g.display_score_text.replace(/（[^）]*）/g, '').trim()
     : '';
-  if (!rawScore || hasInternalJargon(rawScore)) return escapeHtml(school);
+  if (!rawScore || hasInternalJargon(rawScore)) {
+    return provisionalLabel
+      ? `${escapeHtml(school)}（${escapeHtml(provisionalLabel)}）`
+      : escapeHtml(school);
+  }
   const year = g.caliber_tags?.reference_year ?? g.reference_year;
   const type = g.caliber_tags?.admission_type ?? g.admission_type;
   const cleanType = (type && !['路径待核实', '未知', '录取参考'].includes(type)) ? type : '';
   const prefix = year ? `${year}${cleanType || '年'}` : '近年';
-  return `${escapeHtml(school)}（${escapeHtml(prefix)} 参考 ${escapeHtml(rawScore)}）`;
+  const detail = provisionalLabel
+    ? `${prefix} 参考 ${rawScore} · ${provisionalLabel}`
+    : `${prefix} 参考 ${rawScore}`;
+  return `${escapeHtml(school)}（${escapeHtml(detail)}）`;
 }
 
 function renderSchool(report) {

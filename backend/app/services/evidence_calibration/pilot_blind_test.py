@@ -722,7 +722,8 @@ async def run_evaluation_a(
         grade_dist[r["confidence_grade"]] = grade_dist.get(r["confidence_grade"], 0) + 1
         conflict_dist[r["conflict_status"]] = conflict_dist.get(r["conflict_status"], 0) + 1
         is_low_or_conflict = (
-            r["effective_independent_samples"] < 5.0
+            r["effective_independent_samples"] < 3.0
+            or r["independent_platform_count"] < 3
             or r["conflict_status"] != ConflictStatus.CONSISTENT.value
         )
         if is_low_or_conflict:

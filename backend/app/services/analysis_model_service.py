@@ -169,6 +169,7 @@ class AnalysisModelService:
             'recommendation_safe_min_gap_pp': (.5, 15),
             'recommendation_safe_window_pp': (1, 30),
             'recommendation_safe_edge_margin_pp': (.1, 15),
+            'school_tier_display_limit': (1, 10),
             'robust_trend_damping': (0, 1),
             'robust_min_time_factor': (.1, 1),
             'score_projection_trend_weight': (0, 1),

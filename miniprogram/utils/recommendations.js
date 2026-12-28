@@ -57,6 +57,7 @@ function openRecommendations(scenario, context) {
     example,
     safetyGuardrailWarning: sanitizeSafetyTip(scenario?.safety_guardrail_warning || '', { grade: null, safetyAnchorEligible: false }),
     safetyInterceptedSchools: scenario?.safety_intercepted_schools || [],
+    fallbackSafeSchools: scenario?.fallback_safe_schools || [],
     excludedUnverifiedSchools: scenario?.excluded_unverified_schools || []
   }
   const id = String(++nextList)

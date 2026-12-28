@@ -169,14 +169,14 @@ def test_ops_evidence_calibration_auth_empty_and_populated_drilldown(monkeypatch
             assert kpis["active_calibrated_fact_count"] == 41
             assert kpis["confidence_grade_distribution"] == {
                 "A_official": 0,
-                "B_high": 0,
-                "C_medium": 27,
+                "B_high": 18,
+                "C_medium": 9,
                 "D_low_lead": 14,
             }
             assert kpis["conflict_status_distribution"]["consistent"] == 24
             assert kpis["conflict_status_distribution"]["minor_spread"] == 17
             assert kpis["outlier_evidence_total"] == 8
-            assert kpis["safety_anchor_intercepted_count"] == 41
+            assert kpis["safety_anchor_intercepted_count"] == 23
             assert kpis["ranking_excluded_count"] == 14
             assert set(overview["filters"]["districts"]) == {"碑林区", "莲湖区"}
 
@@ -198,7 +198,7 @@ def test_ops_evidence_calibration_auth_empty_and_populated_drilldown(monkeypatch
                 assert row["safety_anchor_eligible"] is False
 
             c_only = client.get("/api/evidence-calibration/overview", params={"confidence_grade": "C_medium"}).json()
-            assert c_only["total"] == 27
+            assert c_only["total"] == 9
             for row in c_only["items"]:
                 assert row["confidence_label"] == "参考区间（存在波动）"
                 assert row["display_value_mode"] == "interval_only"
