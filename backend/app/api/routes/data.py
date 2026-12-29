@@ -945,10 +945,12 @@ async def consume_school(
         build_school_guardrail,
         resolve_full_mark_for_year,
     )
+    from app.services.position_engine import PositionEngine
     from app.services.school_reference import legacy_school
 
     service = DataService(session)
     response = await service.consume("school", region, reference_year, school_name)
+    curves_by_year = await service.published_rank_curves_by_year(region, reference_year + 1)
     matching = [fact for fact in response.facts if
                 (not school_code or (fact.scope.get('school_code') or fact.value.get('school_code')) in (None, school_code)) and
                 (not campus or (fact.scope.get('campus') or fact.value.get('campus')) in (None, campus))]
@@ -1026,12 +1028,210 @@ async def consume_school(
         matching = [fact for fact in matching if fact.field != '录取参考线']
         if reference:
             reference = {**reference, 'lines': {}, 'estimate': None}
+
+    basic_val = basic.value if basic else {}
+    legacy_ref = reference or {}
+    raw_district = basic_val.get('district')
+    district = (
+        legacy_ref.get('district')
+        if raw_district == '雁塔区' and legacy_ref.get('district') == '高新区'
+        else (raw_district or legacy_ref.get('district'))
+    )
+    ownership = basic_val.get('ownership') or (legacy_ref.get('plan') or {}).get('source')
+    batch = basic_val.get('batch') or legacy_ref.get('batch') or next(
+        (
+            f.scope.get('batch')
+            for f in sorted(matching, key=lambda item: item.reference_year, reverse=True)
+            if f.field == '录取参考线'
+            and f.scope.get('batch') in ('第一批次', '第二批次', '正常批', '普通批')
+        ),
+        None,
+    )
+    school_profile = {
+        'name': school_name,
+        'ownership': ownership,
+        'batch': batch,
+        'district': district,
+        'level': basic_val.get('level'),
+        'campus': site or legacy_ref.get('campus'),
+        'school_code': code or legacy_ref.get('code'),
+    }
+
+    def _lookup_year_rank(
+        year: int,
+        score_val: float | None,
+        score_range_val: list[float] | None,
+        full_mark_val: float | None,
+    ) -> tuple[int | None, list[int] | None]:
+        curve_entry = curves_by_year.get(year)
+        if not curve_entry:
+            return None, None
+        curve_max, points = curve_entry
+        if curve_max is not None and full_mark_val is not None and abs(curve_max - full_mark_val) > 1.0:
+            return None, None
+        engine = PositionEngine(points)
+        derived_range: list[int] | None = None
+        if score_range_val and len(score_range_val) == 2 and score_range_val[0] < score_range_val[1]:
+            r_lo = engine.estimate(score_range_val[1]).rank
+            r_hi = engine.estimate(score_range_val[0]).rank
+            if r_lo is not None and r_hi is not None:
+                derived_range = [min(r_lo, r_hi), max(r_lo, r_hi)]
+        mid_score = (
+            score_val
+            if score_val is not None
+            else ((score_range_val[0] + score_range_val[1]) / 2.0 if score_range_val else None)
+        )
+        derived_rank = engine.estimate(mid_score).rank if mid_score is not None else None
+        if derived_rank is None and derived_range:
+            derived_rank = round((derived_range[0] + derived_range[1]) / 2)
+        return derived_rank, derived_range
+
+    admission_references: list[dict] = []
+    if not primary_view.ranking_excluded:
+        refs_by_year: dict[int, dict] = {}
+        allowed_batches = (None, '', '第一批次', '第二批次', '正常批', '普通批')
+        unified_types = (None, '', '统招', '统招参考', '历史录取参考', '录取参考')
+
+        for view in calibrated_views:
+            if not view.calibrated or view.ranking_excluded or view.reference_year is None:
+                continue
+            yr = int(view.reference_year)
+            if yr >= reference_year or yr in refs_by_year:
+                continue
+            if (view.admission_type or '统招') not in unified_types:
+                continue
+            fm = view.score_full_mark or resolve_full_mark_for_year(yr, region)
+            is_c = view.confidence_grade == 'C_medium' or view.display_value_mode == 'interval_only'
+            s_range = (
+                [float(view.display_interval[0]), float(view.display_interval[1])]
+                if view.display_interval
+                else None
+            )
+            s_val = (
+                None
+                if is_c
+                else (
+                    float(view.display_point_estimate)
+                    if view.display_point_estimate is not None
+                    else (round((s_range[0] + s_range[1]) / 2.0, 1) if s_range else None)
+                )
+            )
+            r_range = list(view.display_rank_range) if view.display_rank_range else None
+            r_val = round((r_range[0] + r_range[1]) / 2) if r_range else None
+            if r_val is None:
+                r_val, derived_range = _lookup_year_rank(yr, s_val, s_range, fm)
+                if r_range is None:
+                    r_range = derived_range
+            refs_by_year[yr] = {
+                'year': yr,
+                'admission_type': '统招',
+                'full_mark': int(fm) if fm and float(fm).is_integer() else fm,
+                'score': s_val,
+                'score_range': s_range,
+                'display_mode': view.display_value_mode,
+                'rank': r_val,
+                'rank_range': r_range,
+                'confidence_grade': view.confidence_grade,
+            }
+
+        for fact in sorted(matching, key=lambda item: item.reference_year, reverse=True):
+            if fact.field != '录取参考线':
+                continue
+            yr = int(fact.reference_year)
+            if yr >= reference_year:
+                continue
+            adm_type = fact.scope.get('admission_type')
+            fact_batch = fact.scope.get('batch')
+            if adm_type not in unified_types:
+                continue
+            if fact_batch not in allowed_batches and adm_type != '统招参考':
+                continue
+            val = fact.value or {}
+            raw_rank = val.get('rank')
+            valid_rank = (
+                int(raw_rank)
+                if isinstance(raw_rank, int)
+                and not isinstance(raw_rank, bool)
+                and raw_rank > 0
+                and val.get('rank_kind') in ('curve_derived', 'verified_actual')
+                else None
+            )
+            if yr in refs_by_year:
+                if refs_by_year[yr]['rank'] is None and valid_rank is not None:
+                    refs_by_year[yr]['rank'] = valid_rank
+                continue
+            raw_score = val.get('score')
+            obs_range = val.get('score_range')
+            valid_obs = (
+                isinstance(obs_range, list)
+                and len(obs_range) == 2
+                and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in obs_range)
+                and obs_range[0] <= obs_range[1]
+            )
+            if not isinstance(raw_score, (int, float)) and not valid_obs:
+                continue
+            fm = (
+                float(val['full_mark'])
+                if isinstance(val.get('full_mark'), (int, float)) and not isinstance(val.get('full_mark'), bool)
+                else resolve_full_mark_for_year(yr, region)
+            )
+            is_c = val.get('confidence_grade') == 'C_medium' or val.get('interval_only_reference') is True
+            s_range = [float(obs_range[0]), float(obs_range[1])] if valid_obs else None
+            if is_c and not s_range and isinstance(raw_score, (int, float)):
+                s_range = [round(max(0.0, float(raw_score) - 1.0), 1), round(float(raw_score) + 1.0, 1)]
+            s_val = None if is_c else (float(raw_score) if isinstance(raw_score, (int, float)) else None)
+            r_val = valid_rank
+            r_range = None
+            if r_val is None:
+                r_val, r_range = _lookup_year_rank(yr, s_val, s_range, fm)
+            refs_by_year[yr] = {
+                'year': yr,
+                'admission_type': '统招',
+                'full_mark': int(fm) if fm and float(fm).is_integer() else fm,
+                'score': s_val,
+                'score_range': s_range,
+                'display_mode': 'interval_only' if is_c else ('narrow_interval' if s_range and s_range[0] != s_range[1] else 'historical'),
+                'rank': r_val,
+                'rank_range': r_range,
+                'confidence_grade': val.get('confidence_grade'),
+            }
+
+        for year_key, raw_score in (legacy_ref.get('lines') or {}).items():
+            try:
+                yr = int(year_key)
+            except (TypeError, ValueError):
+                continue
+            if yr >= reference_year or yr in refs_by_year:
+                continue
+            if not isinstance(raw_score, (int, float)) or isinstance(raw_score, bool):
+                continue
+            fm = resolve_full_mark_for_year(yr, region)
+            r_val, r_range = _lookup_year_rank(yr, float(raw_score), None, fm)
+            refs_by_year[yr] = {
+                'year': yr,
+                'admission_type': '统招',
+                'full_mark': int(fm) if fm and float(fm).is_integer() else fm,
+                'score': float(raw_score),
+                'score_range': None,
+                'display_mode': 'historical',
+                'rank': r_val,
+                'rank_range': r_range,
+                'confidence_grade': None,
+            }
+
+        ordered_years = sorted(refs_by_year.keys(), reverse=True)
+        recent_years = [yr for yr in ordered_years if yr >= 2025]
+        selected_years = recent_years if recent_years else ordered_years[:2]
+        admission_references = [refs_by_year[yr] for yr in selected_years]
+
     primary_dumped = primary_view.model_dump(mode='json')
     return _public_school_response(ConsumerDataResponse(
         release=response.release,
         facts=matching,
         historical_school_reference=reference,
         school_rank_range=rank_range,
+        school_profile=school_profile,
+        admission_references=admission_references,
         confidence_grade=primary_view.confidence_grade,
         confidence_label=primary_view.confidence_label,
         display_value_mode=primary_view.display_value_mode,

@@ -99,6 +99,8 @@ function openRecommendations(scenario, context) {
     title: example ? '示例 · ' + title : title,
     label,
     score,
+    totalRange: Array.isArray(scenario?.total_range) && scenario.total_range.length === 2 ? scenario.total_range : null,
+    fullMark: Number.isFinite(Number(scenario?.total_full_mark)) && Number(scenario.total_full_mark) > 0 ? Number(scenario.total_full_mark) : null,
     example,
     safetyGuardrailWarning: sanitizeSafetyTip(scenario?.safety_guardrail_warning || '', { grade: null, safetyAnchorEligible: false }),
     safetyInterceptedSchools: scenario?.safety_intercepted_schools || [],
@@ -130,11 +132,38 @@ function openHistoricalSchools(context) {
   })
 }
 
-function openResultSchool({ name, region, year, code, campus, scenario, boundary, historical = false }) {
+function inferTierFromScenario(scenario, name) {
+  if (!scenario || !name) return { tier: '', provisionalSafe: false }
+  const candidates = scenario.school_candidates || scenario.school_tiers || {}
+  for (const key of ['reach', 'match', 'safe']) {
+    if (Array.isArray(candidates[key]) && candidates[key].includes(name)) {
+      return { tier: key, provisionalSafe: false }
+    }
+  }
+  const formalSafe = Array.isArray(candidates.safe) ? candidates.safe : []
+  if (formalSafe.length === 0 && Array.isArray(scenario.fallback_safe_schools)) {
+    const matched = scenario.fallback_safe_schools.some(entry => (typeof entry === 'string' ? entry : entry?.school) === name)
+    if (matched) return { tier: 'safe', provisionalSafe: true }
+  }
+  return { tier: '', provisionalSafe: false }
+}
+
+function openResultSchool({ name, region, year, code, campus, scenario, boundary, historical = false, tier = '', scoreRange = null, fullMark = null, provisionalSafe = false }) {
   if (!name) return
   const params = [`name=${encodeURIComponent(name)}`, `region=${encodeURIComponent(admissionRegion(region))}`, `year=${year || 2027}`]
   if (code) params.push('code=' + encodeURIComponent(code))
   if (campus) params.push('campus=' + encodeURIComponent(campus))
+  const resolvedScoreRange = Array.isArray(scoreRange) && scoreRange.length === 2 && scoreRange.every(Number.isFinite)
+    ? scoreRange
+    : (Array.isArray(scenario?.total_range) && scenario.total_range.length === 2 && scenario.total_range.every(Number.isFinite)
+      ? scenario.total_range
+      : null)
+  const resolvedFullMark = Number.isFinite(Number(fullMark)) && Number(fullMark) > 0
+    ? Number(fullMark)
+    : (Number.isFinite(Number(scenario?.total_full_mark)) && Number(scenario.total_full_mark) > 0 ? Number(scenario.total_full_mark) : null)
+  const inferred = inferTierFromScenario(scenario, name)
+  const resolvedTier = tier || inferred.tier
+  const resolvedProvisionalSafe = Boolean(provisionalSafe || inferred.provisionalSafe)
   if (historical) params.push('historical=1')
   else {
     params.push('saved_result=1')
@@ -142,6 +171,10 @@ function openResultSchool({ name, region, year, code, campus, scenario, boundary
     if (scenario?.position_available && position?.[0] > 0) params.push('position=' + position.join(','))
     if (boundary?.[0] > 0 && boundary[1] >= boundary[0]) params.push('boundary=' + boundary.join(','))
   }
+  if (resolvedScoreRange) params.push('score_range=' + resolvedScoreRange.join(','))
+  if (resolvedFullMark) params.push('full_mark=' + resolvedFullMark)
+  if (resolvedTier) params.push('tier=' + encodeURIComponent(resolvedTier))
+  if (resolvedProvisionalSafe) params.push('provisional_safe=1')
   wx.navigateTo({url: '/pages/school-detail/index?' + params.join('&')})
 }
 

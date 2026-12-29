@@ -44,6 +44,7 @@ P4_2B_MODEL_PARAMETER_PATCHES: dict[str, dict[str, Any]] = {
     "school_boundary": {
         "engine_contract": "school-boundary-supply-heteroscedastic-v2",
         "boundary_mode": "supply_heteroscedastic_v2",
+        "legacy_historical_plan_adjustment": False,
         "citywide_supply_weight": 0.5,
         "school_seat_weight": 0.5,
         "min_rank_half_width": 450.0,

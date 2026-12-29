@@ -22,6 +22,8 @@ Page(withShare({
         const boundary = decodeOption(options.boundary).split(',').filter(Boolean).map(Number)
         const historical = options.historical === '1'
         const scoreRange = decodeOption(options.score_range).split(',').filter(Boolean).map(Number)
+        const resultTier = decodeOption(options.tier)
+        const provisionalSafe = options.provisional_safe === '1'
         const data = {region, reference_year}
         if (code) data.school_code = code
         if (campus) data.campus = campus
@@ -34,6 +36,7 @@ Page(withShare({
           facts: result.facts || [],
           detail: buildSchoolDetail(result, {
             code, campus, position, boundary, savedResult:options.saved_result === '1', historical, scoreRange, year: reference_year, fullMark: Number(options.full_mark),
+            tier: resultTier, provisionalSafe
           }),
           showQuotas:false,
           showDataNote:false
