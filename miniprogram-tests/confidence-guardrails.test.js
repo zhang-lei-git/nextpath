@@ -428,11 +428,14 @@ test('WXML 条件链合法性与家长端界面精简结构检查', () => {
   )
   assert.ok(homeWxml.includes('tier.schoolRefs[school]'))
 
-  // 学校详情页、分析报告页、快照报告页均提供折叠「数据说明」与温和提示
+  // 学校详情页采用极简 2 层录取参考卡片 + 集中式页脚说明入口
   const detailWxml = fs.readFileSync(path.join(root, 'pages/school-detail/index.wxml'), 'utf8')
-  assert.ok(detailWxml.includes('数据说明'))
+  assert.ok(detailWxml.includes('分数与位次仅供参考，查看数据来源与说明 ›'))
   assert.ok(detailWxml.includes('toggleDataNote'))
   assert.ok(detailWxml.includes('暂缺近年公开分数参考'))
+  assert.ok(detailWxml.includes('admission-table'))
+  assert.ok(!detailWxml.includes('data-note-box'))
+  assert.ok(!detailWxml.includes('soft-tip'))
 
   const analysisWxml = fs.readFileSync(path.join(root, 'pages/analysis/index.wxml'), 'utf8')
   assert.ok(analysisWxml.includes('数据说明'))

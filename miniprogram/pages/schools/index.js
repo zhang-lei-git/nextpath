@@ -66,13 +66,22 @@ Page(withShare({
     return this.search()
   },
 
-  showRecommendations({ groups, title = '', label = '', score = '', example = false,
+  showRecommendations({ groups, title = '', label = '', score = '', totalRange = null, fullMark = null, example = false,
     safetyGuardrailWarning = '' }) {
     clearTimeout(this.groupTimer)
     const total = groups.reduce((sum, group) => sum + group.schools.length, 0)
     const softSafetyTip = sanitizeSafetyTip(safetyGuardrailWarning, { grade: null, safetyAnchorEligible: false })
+    let parsedRange = Array.isArray(totalRange) && totalRange.length === 2 && totalRange.every(Number.isFinite) ? totalRange : null
+    if (!parsedRange && score !== '' && score !== null && score !== undefined) {
+      const parts = String(score).split(/[–-]/).map(s => Number(s.trim())).filter(Number.isFinite)
+      if (parts.length === 1) parsedRange = [parts[0], parts[0]]
+      else if (parts.length === 2) parsedRange = parts
+    }
     this.setData({
-      example, groups, groupTitle: title, scoreLabel: label, score, total,
+      example, groups, groupTitle: title, scoreLabel: label, score,
+      recommendationScoreRange: parsedRange,
+      recommendationFullMark: Number.isFinite(Number(fullMark)) && Number(fullMark) > 0 ? Number(fullMark) : (parsedRange ? 640 : 0),
+      total,
       softSafetyTip,
       recommendation: true, loading: false, message: ''
     })
@@ -209,9 +218,17 @@ Page(withShare({
   open(event) {
     const {name, code, campus, tier} = event.currentTarget.dataset
     if (this.data.recommendation) {
-      const {year, region, rankLow, rankHigh} = this.data
-      const boundary = this.data.groups.find(group => group.key === tier)?.fit?.[name]?.rank_range
-      return openResultSchool({name, year, region, code, campus, boundary,
+      const {year, region, rankLow, rankHigh, recommendationScoreRange, recommendationFullMark} = this.data
+      const targetGroup = this.data.groups.find(group => group.key === tier)
+      const boundary = targetGroup?.fit?.[name]?.rank_range
+      const provisionalSafe = Boolean(
+        tier === 'safe'
+        && (targetGroup?.count || 0) === 0
+        && Array.isArray(targetGroup?.provisionalSchools)
+        && targetGroup.provisionalSchools.includes(name)
+      )
+      return openResultSchool({name, year, region, code, campus, boundary, fitTier: tier,
+        scoreRange: recommendationScoreRange, fullMark: recommendationFullMark, provisionalSafe,
         historical:this.data.example, scenario:{position_available:Boolean(rankLow && rankHigh),estimated_rank_range:[rankLow,rankHigh]}})
     }
     const identity = [code && 'code=' + encodeURIComponent(code), campus && 'campus=' + encodeURIComponent(campus)].filter(Boolean)

@@ -1520,6 +1520,35 @@ class DataService:
             facts=consumer_facts,
         )
 
+    async def published_rank_curves_by_year(
+        self,
+        region: str,
+        before_year: int,
+    ) -> dict[int, tuple[float | None, tuple[tuple[float, int], ...]]]:
+        """Return published per-year score-to-rank curves ({year: (max_score, points)})."""
+        releases = await self.repository.latest_releases_before(region, before_year)
+        curves: dict[int, tuple[float | None, tuple[tuple[float, int], ...]]] = {}
+        for release in releases:
+            if release.reference_year in curves:
+                continue
+            for fact in await self.repository.facts_in_release(release.id, "admission"):
+                if fact.field != "一分一段参考点":
+                    continue
+                raw_points = fact.value.get("points") or []
+                parsed = [
+                    (float(point[0]), int(point[1]))
+                    for point in raw_points
+                    if isinstance(point, (list, tuple)) and len(point) == 2
+                ]
+                if len(parsed) >= 2:
+                    max_score = fact.value.get("max_score")
+                    curves[release.reference_year] = (
+                        float(max_score) if isinstance(max_score, (int, float)) else None,
+                        tuple(sorted(parsed, reverse=True)),
+                    )
+                    break
+        return curves
+
     async def search_schools(
         self,
         region: str,

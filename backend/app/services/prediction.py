@@ -19,6 +19,9 @@ PUBLIC_CONTROL_LINE_WARNING = (
     "当前分数紧贴或低于往年普高控制线参考，存在滑出普高线风险，"
     "建议同步了解综合高中、民办或职普融通等多元升学路径。"
 )
+JUMP_PROGRESS_REMINDER = (
+    "本次成绩较前几次进步明显，建议结合下一次模考确认稳定后再调高冲刺目标"
+)
 
 
 @dataclass(frozen=True)
@@ -120,7 +123,7 @@ class BaselinePredictionEngine:
         current_position = self.position_fusion.fuse(level_score, level_rank)
         # Current total is the observed score; its rank interval is estimated separately.
 
-        projected_total = self._reasonable_total_range(input_data, current_total)
+        projected_total, projection_extra_reasons = self._reasonable_total_range_details(input_data, current_total)
         raw_projected_total = projected_total
         bridge = self._score_bridge(input_data, projected_total)
         raw_score_percentile, projected_center = self._score_channel_percentiles(
@@ -217,6 +220,9 @@ class BaselinePredictionEngine:
         )
         if input_data.stable_rank_score_anchor is not None:
             reasonable_projection.parent_reasons.append('近期可比考试的年级排名接近，预估参考这段时间的表现，减少单场卷面分波动的影响。')
+        for reason in projection_extra_reasons:
+            if reason not in reasonable_projection.parent_reasons:
+                reasonable_projection.parent_reasons.append(reason)
 
         prediction_level = self._prediction_level(input_data, annual_curve)
         if getattr(self.reference_data, 'candidate_count_confidence', '') == 'rank_coordinate_only':
@@ -421,6 +427,11 @@ class BaselinePredictionEngine:
     def _reasonable_total_range(
         self, input_data: PredictionInput, current_total: tuple[float, float]
     ) -> tuple[float, float]:
+        return self._reasonable_total_range_details(input_data, current_total)[0]
+
+    def _reasonable_total_range_details(
+        self, input_data: PredictionInput, current_total: tuple[float, float]
+    ) -> tuple[tuple[float, float], list[str]]:
         academic_full_mark = self._academic_full_mark(input_data.total_full_mark, input_data.analysis_year)
         physical_score = input_data.physical_score if input_data.physical_score is not None else PHYSICAL_EDUCATION_FULL_MARK
         rates = []
@@ -440,13 +451,13 @@ class BaselinePredictionEngine:
             center=self._academic_score(input_data)+physical_score+float(profile['score_gain'])
             center=min(academic_full_mark+physical_score,max(physical_score,center))
             width=float(profile['residual_points'])
-            return (round(max(physical_score,center-width),1),round(min(academic_full_mark+physical_score,center+width),1))
+            return (round(max(physical_score,center-width),1),round(min(academic_full_mark+physical_score,center+width),1)), []
         if input_data.stable_rank_score_anchor is not None:
             center = min(academic_full_mark + physical_score, max(physical_score, input_data.stable_rank_score_anchor))
             width = float(self.position_parameters.get('score_projection_range_points', 10.0))
-            return round(max(physical_score, center-width), 1), round(min(academic_full_mark + physical_score, center+width), 1)
+            return (round(max(physical_score, center-width), 1), round(min(academic_full_mark + physical_score, center+width), 1)), []
         if len(rates) < 2:
-            return current_total
+            return current_total, []
 
         if self.position_parameters.get("robust_trend_mode") == "median_damped_v2":
             recent_rates = rates[-4:]
@@ -473,7 +484,15 @@ class BaselinePredictionEngine:
             difficulty_points = self.position_fusion.score_projection_adjustment(
                 input_data.junior_school, input_data.assessment_stage
             )
-            center = min(academic_full_mark, max(0.0, anchor_rate * academic_full_mark + trend_points + difficulty_points)) + physical_score
+            raw_center = min(academic_full_mark, max(0.0, anchor_rate * academic_full_mark + trend_points + difficulty_points)) + physical_score
+            current_score = (current_total[0] + current_total[1]) / 2.0
+            # Floor-anchor at current_total when raw_center < current_total to prevent
+            # older lower mock scores from pulling down the current projection center.
+            center = max(raw_center, current_score)
+            extra_reasons: list[str] = []
+            jump_threshold = float(self.position_parameters.get("robust_jump_notice_points", 8.0))
+            if current_score - raw_center >= jump_threshold:
+                extra_reasons.append(JUMP_PROGRESS_REMINDER)
             sorted_rates = sorted(recent_rates)
             mid = len(sorted_rates) // 2
             med_rate = sorted_rates[mid] if len(sorted_rates) % 2 == 1 else (sorted_rates[mid - 1] + sorted_rates[mid]) / 2.0
@@ -488,7 +507,7 @@ class BaselinePredictionEngine:
             return (
                 round(max(physical_score, center - half_width), 1),
                 round(min(academic_full_mark + physical_score, center + half_width), 1),
-            )
+            ), extra_reasons
 
         recent_rates = rates[-4:]
         deltas = [right - left for left, right in zip(recent_rates, recent_rates[1:])]
@@ -517,7 +536,7 @@ class BaselinePredictionEngine:
         return (
             round(max(physical_score, center - half_width), 1),
             round(min(academic_full_mark + physical_score, center + half_width), 1),
-        )
+        ), []
 
     def _remaining_time_factor(self, input_data: PredictionInput) -> float:
         if not input_data.analysis_date or not input_data.analysis_year:

@@ -217,6 +217,8 @@ class AnalysisModelService:
                     value = merged_parameters[key]
                     if isinstance(value, bool) or not isinstance(value, (int, float)) or not isfinite(value) or not low <= value <= high:
                         raise HTTPException(status_code=422, detail=f'{key} 必须在 {low} 至 {high} 之间')
+            if 'legacy_historical_plan_adjustment' in merged_parameters and not isinstance(merged_parameters['legacy_historical_plan_adjustment'], bool):
+                raise HTTPException(status_code=422, detail='legacy_historical_plan_adjustment 须为布尔值')
         if merged_parameters == model.parameters and payload.status == model.status:
             return AnalysisModelRead.model_validate(model)
         version = await self._next_revision(model.version)

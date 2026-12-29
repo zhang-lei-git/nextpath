@@ -148,7 +148,7 @@ class SchoolBoundaryModel:
         if latest.target_plan is not None and latest.target_plan_base is not None:
             seat_delta = float(latest.target_plan - latest.target_plan_base)
             has_seat_delta = True
-        elif latest.plan is not None and latest.previous_year_plan is not None and self.parameters.get("legacy_historical_plan_adjustment", True):
+        elif latest.plan is not None and latest.previous_year_plan is not None and self.parameters.get("legacy_historical_plan_adjustment", False):
             seat_delta = float(latest.plan - latest.previous_year_plan)
             has_seat_delta = True
 

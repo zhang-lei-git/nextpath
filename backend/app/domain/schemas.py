@@ -701,6 +701,8 @@ class ConsumerDataResponse(BaseModel):
     facts: list[ConsumerFact]
     historical_school_reference: dict | None = None
     school_rank_range: tuple[int, int] | None = None
+    school_profile: dict | None = None
+    admission_references: list[dict] = Field(default_factory=list)
     confidence_grade: str | None = None
     confidence_label: str | None = None
     display_value_mode: str | None = None
