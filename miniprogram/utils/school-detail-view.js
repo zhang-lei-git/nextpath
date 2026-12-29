@@ -223,14 +223,18 @@ function buildAdmissionRows(result, identity, confidence, hideUnverified) {
   })
 }
 
-function buildMatchBar(admissionRows, identity, hideUnverified) {
+function buildMatchBar(admissionRows, identity, hideUnverified, isProvisionalSafe = false) {
   if (hideUnverified) return null
   const tierMap = {
     reach: { badge: '偏冲刺', tone: 'reach' },
     match: { badge: '偏稳妥', tone: 'match' },
     safe: { badge: '偏保底', tone: 'safe' }
   }
-  const explicitTier = identity?.tier && tierMap[identity.tier] ? tierMap[identity.tier] : null
+  const provisionalBadge = { badge: '备选保底', tone: 'provisional' }
+  const requestedTier = identity?.fitTier || identity?.tier || ''
+  const explicitTier = isProvisionalSafe
+    ? provisionalBadge
+    : (requestedTier && tierMap[requestedTier] ? tierMap[requestedTier] : null)
 
   const rawScoreRange = Array.isArray(identity?.scoreRange) && identity.scoreRange.length === 2
     && identity.scoreRange.every(v => Number.isFinite(Number(v)) && Number(v) > 0)
@@ -291,7 +295,8 @@ function buildMatchBar(admissionRows, identity, hideUnverified) {
     const fallbackText = {
       reach: '高于当前成绩位置，适合作为冲刺目标',
       match: '与当前成绩位置接近',
-      safe: '低于当前成绩位置，有一定余量'
+      safe: '低于当前成绩位置，有一定余量',
+      provisional: '低于当前成绩位置，可作备选参考'
     }[explicitTier.tone]
     return { badge: explicitTier.badge, tone: explicitTier.tone, text: fallbackText }
   }
@@ -424,9 +429,16 @@ function buildSchoolDetail(result, identity = {}) {
           && Number(entry.year) === Number(confidence.caliberTags.reference_year)
         ))
         .sort((a,b)=>Number(b.year)-Number(a.year))
+  const isProvisionalSafe = !hideUnverified && Boolean(
+    identity.provisionalSafe === true
+    || identity.isProvisionalSafety === true
+    || confidence?.isProvisionalSafety === true
+    || result.calibrated_fact?.is_provisional_safety === true
+    || result.is_provisional_safety === true
+  )
   const admissionRows = buildAdmissionRows(result, identity, confidence, hideUnverified)
-  const matchBar = buildMatchBar(admissionRows, identity, hideUnverified)
-  const fallbackActionTip = !hideUnverified && identity.provisionalSafe === true ? FALLBACK_SAFE_ACTION_TIP : ''
+  const matchBar = buildMatchBar(admissionRows, identity, hideUnverified, isProvisionalSafe)
+  const fallbackActionTip = isProvisionalSafe ? FALLBACK_SAFE_ACTION_TIP : ''
 
   return {
     info,

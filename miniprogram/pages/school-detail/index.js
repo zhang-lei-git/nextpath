@@ -3,13 +3,17 @@ const { request } = require('../../utils/request')
 const { decodeOption, admissionRegion } = require('../../utils/navigation')
 const {buildSchoolDetail} = require('../../utils/school-detail-view')
 Page(withShare({
-  data: { name: '', schoolCode: '', schoolCampus: '', facts: [], schools: [], tier: '', scope: '', region:'西安', year:2027, loading: true, failed:false, showDataNote:false },
+  data: { name: '', schoolCode: '', schoolCampus: '', facts: [], schools: [], tier: '', fitTier: '', scope: '', region:'西安', year:2027, loading: true, failed:false, showDataNote:false },
   async onLoad(options = {}) {
     this.options=options
     const name = decodeOption(options.name)
     const region=admissionRegion(options.region), reference_year=Number(options.year)||2027
     const names = decodeOption(options.names).split('|').filter(Boolean)
-    this.setData({ name, schoolCode: decodeOption(options.code), schoolCampus: decodeOption(options.campus), region, year:reference_year, tier: options.tier || '', scope: options.scope || '', schools: names.map((item) => ({ name: item, facts: [] })) })
+    const isSingleSchool = Boolean(name) && names.length === 0
+    const listTier = isSingleSchool ? '' : decodeOption(options.tier)
+    const listScope = isSingleSchool ? '' : decodeOption(options.scope)
+    const fitTier = isSingleSchool ? (decodeOption(options.fit_tier) || decodeOption(options.tier)) : ''
+    this.setData({ name, schoolCode: decodeOption(options.code), schoolCampus: decodeOption(options.campus), region, year:reference_year, tier: listTier, fitTier, scope: listScope, schools: names.map((item) => ({ name: item, facts: [] })) })
     this.setData({loading:true,failed:false})
     try {
       if (names.length) {
@@ -22,7 +26,6 @@ Page(withShare({
         const boundary = decodeOption(options.boundary).split(',').filter(Boolean).map(Number)
         const historical = options.historical === '1'
         const scoreRange = decodeOption(options.score_range).split(',').filter(Boolean).map(Number)
-        const resultTier = decodeOption(options.tier)
         const provisionalSafe = options.provisional_safe === '1'
         const data = {region, reference_year}
         if (code) data.school_code = code
@@ -36,7 +39,7 @@ Page(withShare({
           facts: result.facts || [],
           detail: buildSchoolDetail(result, {
             code, campus, position, boundary, savedResult:options.saved_result === '1', historical, scoreRange, year: reference_year, fullMark: Number(options.full_mark),
-            tier: resultTier, provisionalSafe
+            fitTier, provisionalSafe
           }),
           showQuotas:false,
           showDataNote:false

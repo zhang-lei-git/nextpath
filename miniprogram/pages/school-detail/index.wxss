@@ -18,10 +18,12 @@
 .match-bar-reach { background:#FFF6E8; }
 .match-bar-match { background:#EAF5EF; }
 .match-bar-safe { background:#EDF4FA; }
+.match-bar-provisional { background:#F6F4EC; }
 .match-badge { flex:none; padding:4rpx 12rpx; border-radius:8rpx; font-size:23rpx; font-weight:600; line-height:1.35; }
 .match-badge-reach { background:#F5DFB8; color:#8A560A; }
 .match-badge-match { background:#CFEAD9; color:#146C43; }
 .match-badge-safe { background:#D5E6F6; color:#2C6194; }
+.match-badge-provisional { background:#ECE4CB; color:#7A5B14; }
 .match-text { color:var(--text-primary); font-size:26rpx; font-weight:500; line-height:1.4; }
 .fallback-action-tip { margin:-4rpx 0 14rpx; padding:12rpx 16rpx; border-radius:10rpx; background:#F6F8F7; color:var(--text-secondary); font-size:24rpx; line-height:1.5; }
 .admission-table { border-top:1rpx solid #e4eee7; }

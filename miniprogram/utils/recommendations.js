@@ -148,7 +148,7 @@ function inferTierFromScenario(scenario, name) {
   return { tier: '', provisionalSafe: false }
 }
 
-function openResultSchool({ name, region, year, code, campus, scenario, boundary, historical = false, tier = '', scoreRange = null, fullMark = null, provisionalSafe = false }) {
+function openResultSchool({ name, region, year, code, campus, scenario, boundary, historical = false, fitTier = '', tier = '', scoreRange = null, fullMark = null, provisionalSafe = false }) {
   if (!name) return
   const params = [`name=${encodeURIComponent(name)}`, `region=${encodeURIComponent(admissionRegion(region))}`, `year=${year || 2027}`]
   if (code) params.push('code=' + encodeURIComponent(code))
@@ -162,7 +162,7 @@ function openResultSchool({ name, region, year, code, campus, scenario, boundary
     ? Number(fullMark)
     : (Number.isFinite(Number(scenario?.total_full_mark)) && Number(scenario.total_full_mark) > 0 ? Number(scenario.total_full_mark) : null)
   const inferred = inferTierFromScenario(scenario, name)
-  const resolvedTier = tier || inferred.tier
+  const resolvedFitTier = fitTier || tier || inferred.tier
   const resolvedProvisionalSafe = Boolean(provisionalSafe || inferred.provisionalSafe)
   if (historical) params.push('historical=1')
   else {
@@ -173,7 +173,7 @@ function openResultSchool({ name, region, year, code, campus, scenario, boundary
   }
   if (resolvedScoreRange) params.push('score_range=' + resolvedScoreRange.join(','))
   if (resolvedFullMark) params.push('full_mark=' + resolvedFullMark)
-  if (resolvedTier) params.push('tier=' + encodeURIComponent(resolvedTier))
+  if (resolvedFitTier) params.push('fit_tier=' + encodeURIComponent(resolvedFitTier))
   if (resolvedProvisionalSafe) params.push('provisional_safe=1')
   wx.navigateTo({url: '/pages/school-detail/index?' + params.join('&')})
 }

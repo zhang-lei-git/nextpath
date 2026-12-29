@@ -3,6 +3,7 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const vm = require('node:vm')
 
 const {
   buildSchoolDetail,
@@ -175,16 +176,44 @@ test('学校详情极简 2 层视图：统一 2026(640) + 2025(820) 两行、方
   assert.equal(safeDetail.admissionRows[0].scoreText, '529 分')
   assert.equal(safeDetail.admissionRows[0].rankText, '约 44,800 名')
 
-  // 4. 仅在 0 正式保底校触发备选兜底时展示可执行动作建议
+  // 4. 仅在 0 正式保底校触发 C 级备选兜底时：徽标标「备选保底」（非「偏保底」）并展示可执行动作建议
   const provisionalDetail = buildSchoolDetail(safePayload, {
     year: 2027,
     savedResult: true,
-    tier: 'safe',
+    fitTier: 'safe',
     scoreRange: [538.25, 538.25],
     fullMark: 640,
     provisionalSafe: true
   })
+  assert.deepEqual(provisionalDetail.matchBar, {
+    badge: '备选保底',
+    tone: 'provisional',
+    text: '高于 2026 参考分约 9 分'
+  })
   assert.equal(provisionalDetail.fallbackActionTip, FALLBACK_SAFE_ACTION_TIP)
+  assert.ok(provisionalDetail.fallbackActionTip.includes('建议多备一所分数更低的学校'))
+
+  // 也兼容载荷直接携带 is_provisional_safety: true
+  const provisionalByPayload = buildSchoolDetail({
+    ...safePayload,
+    calibrated_fact: {
+      ...safePayload.calibrated_fact,
+      confidence_grade: 'C_medium',
+      display_value_mode: 'interval_only',
+      display_interval: [528, 533],
+      safety_anchor_eligible: false,
+      is_provisional_safety: true
+    }
+  }, {
+    year: 2027,
+    savedResult: true,
+    fitTier: 'safe',
+    scoreRange: [538.25, 538.25],
+    fullMark: 640
+  })
+  assert.equal(provisionalByPayload.matchBar.badge, '备选保底')
+  assert.equal(provisionalByPayload.matchBar.tone, 'provisional')
+  assert.equal(provisionalByPayload.fallbackActionTip, FALLBACK_SAFE_ACTION_TIP)
 
   // 5. 未录入成绩直接查校时不显示第一层匹配条，仅展示第二层对照表
   const browseDetail = buildSchoolDetail(payload, { year: 2027 })
@@ -265,4 +294,177 @@ test('学校详情页面 WXML 与 JS 零禁用词、零卡片内免责框、集�
   assert.deepEqual(findParentJargonTerms(wxml), [])
   assert.deepEqual(findProhibitedPromiseTerms(wxml), [])
   assert.deepEqual(findProhibitedPromiseTerms(js), [])
+})
+
+test('回归 B1 & N1：从推荐列表打开单校详情标题始终为真实校名、不显示列表 intro，并兼容列表模式与备选保底徽标', async () => {
+  const root = path.resolve(__dirname, '../miniprogram')
+  const navigation = require(path.join(root, 'utils/navigation'))
+  const wxml = fs.readFileSync(path.join(root, 'pages/school-detail/index.wxml'), 'utf8')
+  assert.ok(wxml.includes('{{name ? name : (tier ?'))
+  assert.ok(wxml.includes('wx:if="{{!name && (tier || scope)}}"'))
+
+  let navigatedUrl = ''
+  let emittedPayload = null
+  const pageWx = {
+    navigateTo({ url, success }) {
+      navigatedUrl = url
+      success?.({
+        eventChannel: {
+          emit(event, payload) {
+            if (event === 'recommendations') emittedPayload = payload
+          }
+        }
+      })
+    },
+    redirectTo({ url }) { navigatedUrl = url },
+    showToast() {},
+    showShareMenu() {},
+    hideShareMenu() {}
+  }
+
+  const recommendationsMod = { exports: {} }
+  vm.runInNewContext(fs.readFileSync(path.join(root, 'utils/recommendations.js'), 'utf8'), {
+    module: recommendationsMod,
+    require: req => req.endsWith('/confidence-guardrails')
+      ? require(path.join(root, 'utils/confidence-guardrails.js'))
+      : require(path.join(root, 'utils/navigation.js')),
+    wx: pageWx
+  })
+
+  function loadPage(pageName, requestFn) {
+    let def
+    vm.runInNewContext(fs.readFileSync(path.join(root, `pages/${pageName}/index.js`), 'utf8'), {
+      Page: value => { def = value },
+      getApp: () => ({ isSignedIn: () => true }),
+      require: req => {
+        if (String(req).endsWith('/share')) return require(path.join(root, 'utils/share.js'))
+        if (req.endsWith('/recommendations')) return recommendationsMod.exports
+        if (req.endsWith('/navigation')) return navigation
+        if (/\/(report-view|school-detail-view|confidence-guardrails)$/.test(req)) {
+          return require(path.join(root, 'utils', path.basename(req)))
+        }
+        return { request: requestFn }
+      },
+      wx: pageWx,
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      console
+    })
+    def.data = JSON.parse(JSON.stringify(def.data))
+    def.setData = function (values, cb) {
+      for (const [k, v] of Object.entries(values)) {
+        const [field, nested] = k.split('.')
+        if (nested) this.data[field][nested] = v
+        else this.data[field] = v
+      }
+      cb?.()
+    }
+    return def
+  }
+
+  function evalPageHeader(data) {
+    const title = data.name
+      ? data.name
+      : (data.tier ? (data.tier === 'reach' ? '冲刺范围' : data.tier === 'match' ? '匹配范围' : '保底范围')
+        : (data.scope ? '中考预估范围' : ''))
+    const showListIntro = Boolean(!data.name && (data.tier || data.scope))
+    return { title, showListIntro }
+  }
+
+  // 1. 从推荐列表打开稳档单校（带 name 与 fit_tier=match）
+  const scenario = {
+    total_range: [538.2, 538.2],
+    total_full_mark: 640,
+    position_available: true,
+    estimated_rank_range: [38300, 43318],
+    school_candidates: { reach: ['冲刺校'], match: ['西安市第八十六中学'], safe: [] },
+    school_fit: {
+      西安市第八十六中学: { rank_range: [37000, 41000] },
+      兜底C校: { rank_range: [43000, 46000] }
+    },
+    fallback_safe_schools: [
+      { school: '兜底C校', confidence_grade: 'C_medium', is_provisional_safety: true, safety_anchor_eligible: false }
+    ]
+  }
+  recommendationsMod.exports.openRecommendations(scenario, {
+    region: '西安城六区', year: 2027, title: '按现在的成绩看', label: '本次成绩', score: 538.25
+  })
+  const schoolsPage = loadPage('schools', async () => ({ schools: [] }))
+  schoolsPage.getOpenerEventChannel = () => ({ once: (_, cb) => cb(emittedPayload) })
+  schoolsPage.onLoad(Object.fromEntries(new URL('https://local' + navigatedUrl).searchParams))
+
+  schoolsPage.open({ currentTarget: { dataset: { name: '西安市第八十六中学', tier: 'match' } } })
+  const matchParams = Object.fromEntries(new URL('https://local' + navigatedUrl).searchParams)
+  assert.equal(matchParams.fit_tier, 'match')
+  assert.equal(matchParams.tier, undefined)
+
+  const detailPage = loadPage('school-detail', async () => ({
+    school_profile: { name: '西安市第八十六中学', ownership: '公办', batch: '第二批次', district: '碑林区' },
+    admission_references: [
+      { year: 2026, admission_type: '统招', full_mark: 640, score: 538, score_range: [537, 539], display_mode: 'narrow_interval', rank: 40880, confidence_grade: 'B_high' }
+    ],
+    facts: [{ field: '学校基本信息', value: { ownership: '公办', batch: '第二批次', district: '碑林区' } }]
+  }))
+  await detailPage.onLoad(matchParams)
+  const matchHeader = evalPageHeader(detailPage.data)
+  assert.equal(matchHeader.title, '西安市第八十六中学')
+  assert.equal(matchHeader.showListIntro, false)
+  assert.equal(detailPage.data.tier, '')
+  assert.equal(detailPage.data.fitTier, 'match')
+  assert.deepEqual(detailPage.data.detail.matchBar, {
+    badge: '偏稳妥',
+    tone: 'match',
+    text: '与 2026 参考分接近'
+  })
+
+  // 2. 防御性兼容：即使直接传入 name + 旧 tier=reach 参数，单校模式下标题仍为真实校名、不显示列表 intro
+  await detailPage.onLoad({
+    name: encodeURIComponent('西安市第八十六中学'),
+    tier: 'reach',
+    score_range: '530,530',
+    full_mark: '640',
+    year: '2027',
+    region: encodeURIComponent('西安')
+  })
+  const legacyHeader = evalPageHeader(detailPage.data)
+  assert.equal(legacyHeader.title, '西安市第八十六中学')
+  assert.equal(legacyHeader.showListIntro, false)
+  assert.equal(detailPage.data.tier, '')
+  assert.equal(detailPage.data.fitTier, 'reach')
+  assert.equal(detailPage.data.detail.matchBar.badge, '偏冲刺')
+
+  // 3. 从推荐列表打开 0 正式保底触发的 C 级备选保底校 -> 标题为真实校名 + 徽标为「备选保底」+ 保留动作提示
+  schoolsPage.open({ currentTarget: { dataset: { name: '兜底C校', tier: 'safe' } } })
+  const provParams = Object.fromEntries(new URL('https://local' + navigatedUrl).searchParams)
+  assert.equal(provParams.fit_tier, 'safe')
+  assert.equal(provParams.provisional_safe, '1')
+  assert.equal(provParams.tier, undefined)
+
+  const provDetailPage = loadPage('school-detail', async () => ({
+    school_profile: { name: '兜底C校', ownership: '公办', batch: '第二批次', district: '莲湖区' },
+    admission_references: [
+      { year: 2026, admission_type: '统招', full_mark: 640, score: null, score_range: [528, 533], display_mode: 'interval_only', rank: 44100, confidence_grade: 'C_medium' }
+    ],
+    facts: [{ field: '学校基本信息', value: { ownership: '公办', batch: '第二批次', district: '莲湖区' } }]
+  }))
+  await provDetailPage.onLoad(provParams)
+  const provHeader = evalPageHeader(provDetailPage.data)
+  assert.equal(provHeader.title, '兜底C校')
+  assert.equal(provHeader.showListIntro, false)
+  assert.equal(provDetailPage.data.detail.matchBar.badge, '备选保底')
+  assert.equal(provDetailPage.data.detail.matchBar.tone, 'provisional')
+  assert.ok(provDetailPage.data.detail.fallbackActionTip.includes('建议多备一所分数更低的学校'))
+
+  // 4. 列表模式兼容：无 name 且带 names + tier=match 时，保留「匹配范围」标题与列表 intro
+  const listPage = loadPage('school-detail', async () => ({ facts: [] }))
+  await listPage.onLoad({
+    names: encodeURIComponent('校A|校B'),
+    tier: 'match',
+    year: '2027',
+    region: encodeURIComponent('西安')
+  })
+  const listHeader = evalPageHeader(listPage.data)
+  assert.equal(listHeader.title, '匹配范围')
+  assert.equal(listHeader.showListIntro, true)
+  assert.equal(listPage.data.schools.length, 2)
 })

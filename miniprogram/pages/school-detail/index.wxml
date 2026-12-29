@@ -2,8 +2,8 @@
 <block wx:else>
 <view class="page">
   <view class="eyebrow">高中信息</view>
-  <view class="page-title">{{tier ? (tier === 'reach' ? '冲刺范围' : tier === 'match' ? '匹配范围' : '保底范围') : (scope ? '中考预估范围' : name)}}</view>
-  <view class="intro" wx:if="{{tier || scope}}">这里列出当前判断对应的代表学校。点击学校可查看已收录的录取、层次和基础信息。</view>
+  <view class="page-title">{{name ? name : (tier ? (tier === 'reach' ? '冲刺范围' : tier === 'match' ? '匹配范围' : '保底范围') : (scope ? '中考预估范围' : ''))}}</view>
+  <view class="intro" wx:if="{{!name && (tier || scope)}}">这里列出当前判断对应的代表学校。点击学校可查看已收录的录取、层次和基础信息。</view>
   <view wx:if="{{schools.length}}">
     <view class="school-item card action-row" wx:for="{{schools}}" wx:key="name">
       <view class="action-content">

@@ -227,7 +227,7 @@ Page(withShare({
         && Array.isArray(targetGroup?.provisionalSchools)
         && targetGroup.provisionalSchools.includes(name)
       )
-      return openResultSchool({name, year, region, code, campus, boundary, tier,
+      return openResultSchool({name, year, region, code, campus, boundary, fitTier: tier,
         scoreRange: recommendationScoreRange, fullMark: recommendationFullMark, provisionalSafe,
         historical:this.data.example, scenario:{position_available:Boolean(rankLow && rankHigh),estimated_rank_range:[rankLow,rankHigh]}})
     }
