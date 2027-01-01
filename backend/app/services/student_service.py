@@ -192,6 +192,8 @@ class StudentService:
             profile_complete=profile_complete,
             junior_school=profile.junior_school,
             grade=profile.grade,
+            class_type_standard=profile.class_type_standard,
+            class_type_raw=profile.class_type_raw,
             target_school=profile.target_school,
             latest_exam=ExamRead.model_validate(latest) if latest else None,
             forecast=forecast,
@@ -216,8 +218,18 @@ class StudentService:
         previous_rate = self._inclusive_total(previous) / previous.total_full_mark if previous.total_full_mark else None
         # Compare both examinations under one evidence set; preserve each saved report.
         previous_forecast, _ = await self._analyze_exam(profile, previous, exams, publish_report=False, record_result=False)
-        prior_run = await self.session.scalar(select(AnalysisRun).where(AnalysisRun.exam_id == previous.id).order_by(AnalysisRun.created_at.asc()).limit(1))
-        latest_run = await self.session.scalar(select(AnalysisRun).where(AnalysisRun.exam_id == latest.id).order_by(AnalysisRun.created_at.desc()).limit(1))
+        prior_run = await self.session.scalar(
+            select(AnalysisRun)
+            .where(AnalysisRun.exam_id == previous.id)
+            .order_by(AnalysisRun.created_at.desc(), AnalysisRun.id.desc())
+            .limit(1)
+        )
+        latest_run = await self.session.scalar(
+            select(AnalysisRun)
+            .where(AnalysisRun.exam_id == latest.id)
+            .order_by(AnalysisRun.created_at.desc(), AnalysisRun.id.desc())
+            .limit(1)
+        )
         reference_change = None
         if prior_run and latest_run and (prior_run.model_versions != latest_run.model_versions
             or prior_run.input_snapshot.get('reference_release_ids') != latest_run.input_snapshot.get('reference_release_ids')
@@ -236,7 +248,7 @@ class StudentService:
             elif projected.estimated_rank_range[0] > prior_projected.estimated_rank_range[1]:decision='建议下调中考预期，重新安排学校选择'
         same_schools=bool(projected and prior_projected and projected.school_tiers==prior_projected.school_tiers)
         school_note='学校范围差不多' if same_schools else '学校建议已更新，可按本次冲、稳、保重新了解'
-        delta=round(self._inclusive_total(latest)-self._inclusive_total(previous),1)
+        delta=round(self._inclusive_total(latest)-self._inclusive_total(previous),2)
         summary=f'较{previous.name}{"多" if delta>=0 else "少"}了{abs(delta):g}分。{decision}，{school_note}。' if comparable else '本次考试口径不同，不直接比较总分；中考准备请参考常规模考。'
         rank_history = self._comparable_rank_history(latest, exams)
         same_population = len(rank_history) > 1 and rank_history[-2].id == previous.id
@@ -245,7 +257,7 @@ class StudentService:
         return ScoreChangeSummary(
             previous_exam_name=previous.name, previous_exam_date=previous.exam_date, summary=summary, reference_change=reference_change,
             comparable=comparable,
-            total_delta=round(self._inclusive_total(latest) - self._inclusive_total(previous), 1) if comparable else None,
+            total_delta=round(self._inclusive_total(latest) - self._inclusive_total(previous), 2) if comparable else None,
             score_rate_delta=round((latest_rate - previous_rate) * 100, 1) if latest_rate is not None and previous_rate is not None else None,
             grade_rank_delta=(previous.grade_rank - latest.grade_rank) if same_population else None,
             grade_percentile_delta=round((previous.grade_rank / previous.grade_size - latest.grade_rank / latest.grade_size) * 100, 1) if same_population else None,
@@ -419,6 +431,32 @@ class StudentService:
                     region=guardrail_region,
                     max_reference_year=profile.cohort_year,
                 )
+                school_meta_map: dict[str, dict[str, object]] = {}
+                try:
+                    from app.services.school_library_service import SchoolLibraryService
+                    dir_rows = await SchoolLibraryService(self.session).schools(profile.city, profile.cohort_year)
+                    for row in dir_rows:
+                        name = row.get('name')
+                        if name and name not in school_meta_map:
+                            school_meta_map[name] = {
+                                'district': row.get('district'),
+                                'school_nature': row.get('ownership'),
+                            }
+                except Exception:
+                    pass
+                if reference_data and reference_data.school_references:
+                    latest_ref_by_school: dict[str, tuple[int, int]] = {}
+                    for ref_item in reference_data.school_references:
+                        if not ref_item.rank or ref_item.rank <= 0:
+                            continue
+                        if ref_item.admission_type and ref_item.admission_type != '统招':
+                            continue
+                        prev = latest_ref_by_school.get(ref_item.name)
+                        if prev is None or ref_item.reference_year >= prev[0]:
+                            latest_ref_by_school[ref_item.name] = (ref_item.reference_year, int(ref_item.rank))
+                    for name, (_, ref_rank) in latest_ref_by_school.items():
+                        entry = school_meta_map.setdefault(name, {})
+                        entry['reference_rank'] = ref_rank
                 display_limit = max(1, int(combined_parameters.get('school_tier_display_limit', 5)))
                 fallback_year = forecast.reference_year or (profile.cohort_year - 1)
                 apply_forecast_guardrails(
@@ -435,6 +473,7 @@ class StudentService:
                         ),
                     ),
                     display_limit=display_limit,
+                    school_meta_map=school_meta_map,
                 )
                 if forecast.target_comparison:
                     target_comp = forecast.target_comparison

@@ -171,6 +171,9 @@ class SchoolGuardrailView(BaseModel):
     school_name: str
     school_code: str | None = None
     campus: str | None = None
+    district: str | None = None
+    school_nature: str | None = None
+    reference_rank: int | None = None
     calibrated: bool = False
     fact_id: str | None = None
     calibrated_at: str | None = None
@@ -333,6 +336,39 @@ def build_safety_warning(
     )
 
 
+def _resolve_school_metadata(
+    school_name: str,
+    *,
+    fact: CalibratedAdmissionFact | None = None,
+    region: str | None = None,
+    school_meta: Mapping[str, Any] | None = None,
+) -> tuple[str | None, str | None, int | None]:
+    meta = school_meta or {}
+    district = meta.get("district") or (fact.district if fact is not None else None)
+    school_nature = meta.get("school_nature") or meta.get("ownership")
+    if not school_nature and fact is not None:
+        conds = fact.applicability_conditions_json or {}
+        school_nature = conds.get("ownership") or conds.get("school_nature")
+    if (not district or not school_nature) and region in (None, "", "西安", "西安城六区"):
+        try:
+            from app.services.school_reference import legacy_school
+            legacy = legacy_school(school_name)
+            if legacy:
+                if not district:
+                    district = legacy.get("district")
+                if not school_nature:
+                    school_nature = (legacy.get("plan") or {}).get("source")
+        except Exception:
+            pass
+    raw_rank = meta.get("reference_rank")
+    reference_rank: int | None = int(raw_rank) if isinstance(raw_rank, (int, float)) and not isinstance(raw_rank, bool) and raw_rank > 0 else None
+    return (
+        str(district).strip() or None if district else None,
+        str(school_nature).strip() or None if school_nature else None,
+        reference_rank,
+    )
+
+
 def build_school_guardrail(
     fact: CalibratedAdmissionFact | None,
     *,
@@ -343,6 +379,7 @@ def build_school_guardrail(
     fallback_year: int | None = None,
     fallback_admission_type: str | None = None,
     fallback_full_mark: float | None = None,
+    school_meta: Mapping[str, Any] | None = None,
     context: Literal["safe_tier", "target", "school_detail"] = "school_detail",
     audience: GuardrailAudience = "ops",
 ) -> SchoolGuardrailView:
@@ -350,6 +387,12 @@ def build_school_guardrail(
     is_parent = audience == "parent"
     labels_map = PARENT_CONFIDENCE_GRADE_LABELS if is_parent else CONFIDENCE_GRADE_LABELS
     uncalibrated_label = PARENT_UNCALIBRATED_LABEL if is_parent else UNCALIBRATED_CONFIDENCE_LABEL
+    meta_district, meta_nature, meta_ref_rank = _resolve_school_metadata(
+        school_name,
+        fact=fact,
+        region=region,
+        school_meta=school_meta,
+    )
 
     if fact is None:
         resolved_full_mark = resolve_full_mark_for_year(
@@ -390,6 +433,9 @@ def build_school_guardrail(
             school_name=school_name,
             school_code=school_code,
             campus=campus,
+            district=meta_district,
+            school_nature=meta_nature,
+            reference_rank=meta_ref_rank,
             calibrated=False,
             reference_year=fallback_year,
             admission_type=caliber.admission_type,
@@ -495,7 +541,8 @@ def build_school_guardrail(
             display_score_text = f"{_format_number(display_point)} 分"
         elif display_interval is not None:
             lo, hi = display_interval
-            display_score_text = f"{_format_number(lo)} 分" if lo == hi else f"{_format_number(lo)}–{_format_number(hi)} 分"
+            lo_str, hi_str = _format_number(lo), _format_number(hi)
+            display_score_text = f"{lo_str} 分" if (lo == hi or lo_str == hi_str) else f"{lo_str}–{hi_str} 分"
         display_rank_range = rank_pair
         display_rank_text = _format_rank_range_text(rank_pair[0], rank_pair[1]) if rank_pair else None
         if is_parent:
@@ -513,14 +560,15 @@ def build_school_guardrail(
         display_interval = interval_pair
         if display_interval is not None:
             lo, hi = display_interval
-            if lo == hi:
+            lo_str, hi_str = _format_number(lo), _format_number(hi)
+            if lo == hi or lo_str == hi_str:
                 display_score_text = (
-                    f"{_format_number(lo)}–{_format_number(hi)} 分"
+                    f"{lo_str} 分"
                     if is_parent
-                    else f"{_format_number(lo)}–{_format_number(hi)} 分（多源收敛区间）"
+                    else f"{lo_str} 分（多源收敛区间）"
                 )
             else:
-                display_score_text = f"{_format_number(lo)}–{_format_number(hi)} 分"
+                display_score_text = f"{lo_str}–{hi_str} 分"
         display_rank_range = rank_pair
         display_rank_text = _format_rank_range_text(rank_pair[0], rank_pair[1]) if rank_pair else None
         if is_parent:
@@ -541,7 +589,8 @@ def build_school_guardrail(
         display_interval = interval_pair
         if display_interval is not None:
             lo, hi = display_interval
-            if lo == hi:
+            lo_str, hi_str = _format_number(lo), _format_number(hi)
+            if lo == hi or lo_str == hi_str:
                 # Avoid presenting a single-point cutoff line for C_medium.
                 lo_adj, hi_adj = round(max(0.0, lo - 1.0), 1), round(hi + 1.0, 1)
                 display_interval = (lo_adj, hi_adj)
@@ -552,9 +601,9 @@ def build_school_guardrail(
                 )
             else:
                 display_score_text = (
-                    f"{_format_number(lo)}–{_format_number(hi)} 分"
+                    f"{lo_str}–{hi_str} 分"
                     if is_parent
-                    else f"{_format_number(lo)}–{_format_number(hi)} 分（区间参考）"
+                    else f"{lo_str}–{hi_str} 分（区间参考）"
                 )
         # Strict C-grade rule: interval ONLY for both score and rank (never expose single-point exact rank).
         if rank_pair is not None and rank_pair[0] < rank_pair[1]:
@@ -608,10 +657,22 @@ def build_school_guardrail(
         conflict_status=fact.conflict_status,
         summary=disclosure_summary,
     )
+    resolved_ref_rank: int | None = None
+    if not ranking_excluded:
+        if meta_ref_rank is not None:
+            resolved_ref_rank = meta_ref_rank
+        elif display_rank_range is not None:
+            resolved_ref_rank = round((display_rank_range[0] + display_rank_range[1]) / 2)
+        elif rank_pair is not None and grade != ConfidenceGrade.C_MEDIUM.value:
+            resolved_ref_rank = round((rank_pair[0] + rank_pair[1]) / 2)
+
     return SchoolGuardrailView(
         school_name=school_name,
         school_code=fact.school_code or school_code,
         campus=fact.campus or campus,
+        district=meta_district,
+        school_nature=meta_nature,
+        reference_rank=resolved_ref_rank,
         calibrated=True,
         fact_id=fact.id,
         calibrated_at=fact.calibrated_at.isoformat() if fact.calibrated_at else None,
@@ -768,6 +829,7 @@ def _apply_scenario_guardrails(
     fallback_full_mark: float | None,
     display_limit: int = 5,
     is_outcome: bool = False,
+    school_meta_map: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Apply D-grade ranking exclusion and safe-tier anchor interception to a ForecastScenario."""
     raw_candidates = scenario.school_candidates or scenario.school_tiers or {"reach": [], "match": [], "safe": []}
@@ -800,6 +862,11 @@ def _apply_scenario_guardrails(
 
     def _guardrail_for(name: str, context: Literal["safe_tier", "target", "school_detail"]) -> SchoolGuardrailView:
         fact = _lookup_fact(calibrated_by_school, name)
+        meta = dict((school_meta_map or {}).get(name) or {})
+        if not meta.get("reference_rank"):
+            fit_range = (scenario.school_fit.get(name) or {}).get("rank_range")
+            if isinstance(fit_range, (list, tuple)) and len(fit_range) == 2 and fit_range[0] > 0:
+                meta["reference_rank"] = round((fit_range[0] + fit_range[1]) / 2)
         return build_school_guardrail(
             fact,
             school_name=name,
@@ -807,6 +874,7 @@ def _apply_scenario_guardrails(
             fallback_year=fallback_year,
             fallback_admission_type=AdmissionType.GENERAL.value,
             fallback_full_mark=fallback_full_mark,
+            school_meta=meta,
             context=context,
             audience="parent",
         )
@@ -1036,6 +1104,7 @@ def apply_forecast_guardrails(
     fallback_year: int | None = None,
     fallback_full_mark: float | None = None,
     display_limit: int = 5,
+    school_meta_map: Mapping[str, Mapping[str, Any]] | None = None,
 ):
     """Apply P1-3 confidence grading, D-grade exclusion, and safety guardrails onto a Forecast."""
     year = fallback_year or (forecast.reference_year if getattr(forecast, "reference_year", 0) else None)
@@ -1068,6 +1137,7 @@ def apply_forecast_guardrails(
             fallback_full_mark=full_mark,
             display_limit=display_limit,
             is_outcome=False,
+            school_meta_map=school_meta_map,
         )
         if scenario is forecast.reasonable_projection:
             reasonable_safe_anchor_count = stats["safety_anchor_count"]
@@ -1088,6 +1158,7 @@ def apply_forecast_guardrails(
             fallback_full_mark=full_mark,
             display_limit=display_limit,
             is_outcome=True,
+            school_meta_map=school_meta_map,
         )
 
     if forecast.reasonable_projection is not None:
@@ -1097,6 +1168,9 @@ def apply_forecast_guardrails(
     target_warning: str | None = None
     if target is not None and target.school:
         target_fact = _lookup_fact(calibrated_by_school, target.school)
+        target_meta = dict((school_meta_map or {}).get(target.school) or {})
+        if not target_meta.get("reference_rank") and target.reference_rank is not None:
+            target_meta["reference_rank"] = target.reference_rank
         target_view = build_school_guardrail(
             target_fact,
             school_name=target.school,
@@ -1104,6 +1178,7 @@ def apply_forecast_guardrails(
             fallback_year=year,
             fallback_admission_type=AdmissionType.GENERAL.value,
             fallback_full_mark=full_mark,
+            school_meta=target_meta,
             context="target",
             audience="parent",
         )
@@ -1115,18 +1190,76 @@ def apply_forecast_guardrails(
         target.safety_anchor_eligible = target_view.safety_anchor_eligible
         target.safety_guardrail_warning = target_view.safety_guardrail_warning
         target.evidence_disclosure = dumped_target["evidence_disclosure"]
+        target.school_district = target.school_district or target_view.district
+        target.school_nature = target.school_nature or target_view.school_nature
 
         if target_view.ranking_excluded:
             # Strict D-grade guardrail on target school: do not show definite line or claim safe/match.
             target.school_rank_range = None
             target.current_gap_rank_range = None
             target.projected_gap_rank_range = None
+            target.display_score_text = None
+            target.display_interval = None
+            target.display_point_estimate = None
+            target.reference_year = None
+            target.reference_score = None
+            target.reference_rank = None
+            target.current_score_gap = None
+            target.current_rank_gap = None
+            target.projected_score_gap = None
+            target.projected_rank_gap = None
             target.risk = "数据不足"
             target.current_relation = f"{PARENT_D_GRADE_NOTICE}，暂无法直接对比差距。"
             target.projected_relation = f"{PARENT_D_GRADE_NOTICE}，建议以学校招办公布为准。"
-        elif not target_view.safety_anchor_eligible and target.risk == "稳妥":
-            # Never package C_medium or uncalibrated school as "稳妥" safe anchor.
-            target.risk = "匹配"
+        else:
+            target.display_score_text = target_view.display_score_text
+            target.display_interval = (
+                [float(target_view.display_interval[0]), float(target_view.display_interval[1])]
+                if target_view.display_interval is not None
+                else None
+            )
+            target.display_point_estimate = target_view.display_point_estimate
+            if target.reference_year is None and target_view.reference_year is not None:
+                target.reference_year = target_view.reference_year
+            if target.reference_score is None:
+                if target_view.display_point_estimate is not None:
+                    target.reference_score = round(float(target_view.display_point_estimate), 1)
+                elif target_view.display_interval is not None:
+                    target.reference_score = round(
+                        (float(target_view.display_interval[0]) + float(target_view.display_interval[1])) / 2.0,
+                        1,
+                    )
+            if target.reference_rank is None:
+                if target_view.reference_rank is not None:
+                    target.reference_rank = target_view.reference_rank
+                elif target.school_rank_range is not None:
+                    target.reference_rank = round((target.school_rank_range[0] + target.school_rank_range[1]) / 2)
+            # Backfill score gaps when calibrated fact supplied reference_score on a matching full-mark scale.
+            target_fm = target_view.score_full_mark or resolve_full_mark_for_year(target.reference_year, region)
+            if target.reference_score is not None and target_fm is not None:
+                cur_snap = forecast.current_snapshot
+                proj_snap = forecast.reasonable_projection
+                if (
+                    target.current_score_gap is None
+                    and cur_snap
+                    and cur_snap.total_range
+                    and cur_snap.total_full_mark
+                    and abs(float(target_fm) - float(cur_snap.total_full_mark)) <= 1.0
+                ):
+                    cur_mid = (float(cur_snap.total_range[0]) + float(cur_snap.total_range[1])) / 2.0
+                    target.current_score_gap = round(float(target.reference_score) - cur_mid, 1)
+                if (
+                    target.projected_score_gap is None
+                    and proj_snap
+                    and proj_snap.total_range
+                    and proj_snap.total_full_mark
+                    and abs(float(target_fm) - float(proj_snap.total_full_mark)) <= 1.0
+                ):
+                    proj_mid = (float(proj_snap.total_range[0]) + float(proj_snap.total_range[1])) / 2.0
+                    target.projected_score_gap = round(float(target.reference_score) - proj_mid, 1)
+            if not target_view.safety_anchor_eligible and target.risk == "稳妥":
+                # Never package C_medium or uncalibrated school as "稳妥" safe anchor.
+                target.risk = "匹配"
 
         if target_view.safety_guardrail_warning:
             target_warning = target_view.safety_guardrail_warning

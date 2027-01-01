@@ -31,8 +31,8 @@ assert.equal(entry.validateAnomalies().length,0); checks++;
 entry.data.form.grade_rank='0'; assert.ok(entry.validateAnomalies().length); checks++;
 let navigated='';
 const home = page('pages/home/index.js',{wx:{navigateTo:({url})=>navigated=url}});
-const conditionalHome = home.buildHomeView({forecast:{candidate_count_confidence:'rank_coordinate_only',reasonable_projection:{estimated_rank_range:[30000,38000]}}});
-assert.ok(conditionalHome.projectionRank.startsWith('预估全区排名')); checks++;
+const conditionalHome = home.buildHomeView({forecast:{candidate_count_confidence:'rank_coordinate_only',reasonable_projection:{position_available:true,estimated_rank_range:[30000,38000]}}});
+assert.equal(conditionalHome.hero.rankDisplay,'约 30,000–38,000 名'); checks++;
 home.data.dashboard={cohort_year:2027}; home.openSchool({currentTarget:{dataset:{name:'学校A'}}});
 assert.ok(navigated.includes('/school-detail/') && navigated.includes('2027')); checks++;
 home.data.home={current:{estimated_rank_range:[33000,42000]}};
@@ -49,14 +49,14 @@ const tiers = home.buildHomeView({
   latest_exam:{name:'三模',total_score:529.5},target_school:'目标高中',
   forecast:{current_snapshot:{position_available:true,estimated_rank_range:[28700,36800],
     school_candidates:{reach:['A','B','C'],match:['D','E','F','G','H'],safe:['I','J']}},
-    target_comparison:{school:'目标高中',current_gap_rank_range:[2700,9900]}},
+    target_comparison:{school:'目标高中',current_gap_rank_range:[2700,9900],current_rank_gap:6300}},
   change_summary:{comparable:true,total_delta:14.5,previous_exam_name:'二模'}
 });
 assert.equal(tiers.cards[0].count,10);
-assert.equal(tiers.cards[0].groups.map(item=>item.schools.length).join(','),'2,3,2');
+assert.equal(tiers.cards[0].groups.map(item=>item.schools.length).join(','),'3,5,2');
 assert.equal(tiers.cards[0].groups.map(item=>item.label).join(','),'冲,稳,保');
-assert.equal(tiers.targetCurrent,'至少还差 2,700 名');
-assert.equal(tiers.changeText,'比二模高 14.5 分'); checks++;
+assert.equal(tiers.target.gapMain,'差约 6,300 名');
+assert.equal(tiers.hero.deltaText,'较上次 +14.5'); checks++;
 home.data.home=compactHome;
 home.goSchools({currentTarget:{dataset:{scenario:'projection'}}});
 assert.ok(navigated.includes('rank_low=25000') && navigated.includes('rank_high=32000')); checks++;
@@ -109,7 +109,7 @@ async function verifyHomeRetries() {
   responses.push(requestFailure, ({success})=>success({statusCode:200,data:dashboard}));
   await liveHome.loadDashboard();
   assert.equal(requested,2); assert.equal(liveHome.data.home.cards.length,2);
-  assert.equal(liveHome.data.home.referenceChange,'招生资料有更新'); assert.equal(liveHome.data.loadError,false); checks++;
+  assert.equal(Object.hasOwn(liveHome.data.home,'referenceChange'),false); assert.equal(liveHome.data.loadError,false); checks++;
   responses.push(({success})=>success({statusCode:502,data:null}),requestFailure);
   await liveHome.loadDashboard();
   assert.equal(requested,4); assert.equal(liveHome.data.home.cards.length,2);

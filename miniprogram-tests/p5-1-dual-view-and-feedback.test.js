@@ -87,10 +87,10 @@ function validateWxmlConditionalChains(wxml, fileLabel) {
   }
 }
 
-test('首页单卡双视角切换（强校触发默认「结合本校层次」，点击就地切换「仅按卷面分」）与无差异隐藏切换', () => {
+test('首页全局双视角切换（强校触发默认「综合预估」，点击就地切换「仅看卷面分」）与无差异隐藏切换', () => {
   const home = loadPage('pages/home/index.js')
 
-  // 1. 强校先验触发：has_distinct_views = true -> 默认结合本校层次，可就地切换仅按卷面分
+  // 1. 强校先验触发：has_distinct_views = true -> 默认综合预估，可就地切换仅看卷面分
   const dualDashboard = {
     profile_complete: true,
     cohort_year: 2027,
@@ -120,6 +120,13 @@ test('首页单卡双视角切换（强校触发默认「结合本校层次」�
         school_rank_range: [22800, 24500],
         current_gap_rank_range: [13800, 20500],
         projected_gap_rank_range: [-5652, 9499],
+        reference_year: 2026,
+        reference_score: 574.6,
+        reference_rank: 23668,
+        current_score_gap: 36.4,
+        current_rank_gap: 17132,
+        projected_score_gap: 4.0,
+        projected_rank_gap: 1906,
         current_relation: '距目标仍有较大差距',
         projected_relation: '较好发挥可以争取'
       }
@@ -127,25 +134,26 @@ test('首页单卡双视角切换（强校触发默认「结合本校层次」�
   }
 
   const dualView = home.buildHomeView(dualDashboard)
-  home.setData({ dashboard: dualDashboard, home: dualView, viewMode: dualView.defaultViewMode })
+  home.setData({ dashboard: dualDashboard, home: dualView, viewMode: dualView.defaultViewMode, activeTier: dualView.defaultTier })
   assert.equal(dualView.hasDistinctViews, true)
   assert.equal(dualView.defaultViewMode, 'projection')
   assert.equal(home.data.home.activeCard.key, 'projection')
   assert.equal(home.data.home.activeCard.rank, '18,848–32,299')
   assert.deepEqual(Array.from(home.data.home.activeCard.groups, g => g.label), ['冲', '稳', '保'])
   assert.deepEqual(Array.from(home.data.home.activeCard.groups[0].schools), ['层次冲校'])
-  assert.equal(dualView.targetCurrentLabel, '仅按卷面分')
-  assert.equal(dualView.targetProjectionLabel, '结合本校层次')
-  assert.equal(dualView.targetRelation, '较好发挥可以争取')
+  assert.equal(dualView.target.gapLabel, '当前综合差距')
+  assert.equal(dualView.target.gapMain, '差约 4 分')
 
-  // 点击切换到「仅按卷面分」
+  // 点击切换到「仅看卷面分」
   home.switchView({ currentTarget: { dataset: { mode: 'current' } } })
   assert.equal(home.data.viewMode, 'current')
   assert.equal(home.data.home.activeCard.key, 'current')
   assert.equal(home.data.home.activeCard.rank, '38,300–43,300')
   assert.deepEqual(Array.from(home.data.home.activeCard.groups[0].schools), ['卷面冲校'])
+  assert.equal(home.data.home.target.gapLabel, '当前卷面差距')
+  assert.equal(home.data.home.target.gapMain, '差约 36 分')
 
-  // 2. 无实质差异（普通校或已填全区名次）：has_distinct_views = false -> 彻底隐藏切换胶囊
+  // 2. 无实质差异（普通校或已填全区名次）：has_distinct_views = false -> 彻底隐藏切换条
   const singleDashboard = {
     ...dualDashboard,
     forecast: {
@@ -158,9 +166,8 @@ test('首页单卡双视角切换（强校触发默认「结合本校层次」�
   const singleView = home.buildHomeView(singleDashboard)
   assert.equal(singleView.hasDistinctViews, false)
   assert.equal(singleView.defaultViewMode, 'current')
-  assert.equal(singleView.targetCurrentLabel, '按现在的成绩')
-  assert.equal(singleView.targetProjectionLabel, '按中考预估')
-  assert.ok(singleView.footerDisclosures.some(line => line.includes('结合本校层次')))
+  assert.ok(singleView.footerDisclosures.some(line => line.includes('综合预估')))
+  assert.ok(singleView.footerDisclosures.some(line => line.includes('仅看卷面分')))
 
   // 3. N4: paired_calibration 且 has_distinct_views = true 时，标签与 openTarget 视角完全一致
   let openedUrl = ''
@@ -176,12 +183,11 @@ test('首页单卡双视角切换（强校触发默认「结合本校层次」�
     }
   }
   const pairedView = pairedHome.buildHomeView(pairedDashboard)
-  pairedHome.setData({ dashboard: pairedDashboard, home: pairedView, viewMode: pairedView.defaultViewMode })
+  pairedHome.setData({ dashboard: pairedDashboard, home: pairedView, viewMode: pairedView.defaultViewMode, activeTier: pairedView.defaultTier })
   assert.equal(pairedView.hasDistinctViews, true)
   assert.equal(pairedView.defaultViewMode, 'projection')
-  assert.equal(pairedView.targetCurrentLabel, '仅按卷面分')
-  assert.equal(pairedView.targetProjectionLabel, '结合本校层次')
-  assert.equal(pairedView.activeCard.label, '结合本校层次')
+  assert.equal(pairedView.activeCard.label, '综合预估')
+  assert.equal(pairedView.target.gapLabel, '当前综合差距')
   pairedHome.openTarget()
   assert.ok(openedUrl.includes('position=18848,32299'), `Expected projection position in openTarget, got ${openedUrl}`)
   pairedHome.switchView({ currentTarget: { dataset: { mode: 'current' } } })
@@ -189,35 +195,35 @@ test('首页单卡双视角切换（强校触发默认「结合本校层次」�
   assert.ok(openedUrl.includes('position=38300,43300'), `Expected current position after view switch, got ${openedUrl}`)
 })
 
-test('首页 WXML 合并单卡、保留目标高中原样无问卷、严禁啰嗦与禁词文案', () => {
+test('首页 WXML v4 三卡结构、目标高中卡无问卷、严禁啰嗦与禁词文案', () => {
   const homeWxml = fs.readFileSync(path.join(root, 'pages/home/index.wxml'), 'utf8')
   const homeJs = fs.readFileSync(path.join(root, 'pages/home/index.js'), 'utf8')
   validateWxmlConditionalChains(homeWxml, 'pages/home/index.wxml')
 
-  // 只有 1 套 .result-card（不再循环两张卡）
-  assert.equal((homeWxml.match(/class="result-card"/g) || []).length, 1)
   assert.ok(!homeWxml.includes('wx:for="{{home.cards}}"'))
   assert.ok(homeWxml.includes('选校参考'))
-  assert.ok(homeWxml.includes('结合本校层次'))
-  assert.ok(homeWxml.includes('仅按卷面分'))
+  assert.ok(homeWxml.includes('综合预估'))
+  assert.ok(homeWxml.includes('仅看卷面分'))
   assert.ok(homeWxml.includes('wx:if="{{home.hasDistinctViews}}"'))
-  assert.ok(homeWxml.includes('所有分数与位次仅供参考，查看数据来源与说明 ›'))
+  assert.ok(homeWxml.includes('数据来源与说明 ›'))
 
-  // 目标高中卡保持原结构，绝不放任何问卷/反馈
-  const targetCardMatch = homeWxml.match(/<view class="target-card"[\s\S]*?<\/view>\s*<button class="analysis-action"/)
-  assert.ok(targetCardMatch, 'target-card should remain immediately before analysis-action')
+  // 目标高中卡绝不放任何问卷/反馈
+  const targetCardMatch = homeWxml.match(/<view class="v4-card target-card"[\s\S]*?<view class="v4-card school-card"/)
+  assert.ok(targetCardMatch, 'target-card should precede school-card')
   const targetCardBlock = targetCardMatch[0]
-  assert.ok(targetCardBlock.includes('target-head'))
-  assert.ok(targetCardBlock.includes('target-grid'))
-  assert.ok(targetCardBlock.includes('target-range'))
+  assert.ok(targetCardBlock.includes('target-title-row'))
+  assert.ok(targetCardBlock.includes('target-metrics'))
+  assert.ok(targetCardBlock.includes('target-foot'))
   assert.ok(!targetCardBlock.includes('反馈'))
   assert.ok(!targetCardBlock.includes('问卷'))
   assert.ok(!targetCardBlock.includes('偏保守'))
   assert.ok(!targetCardBlock.includes('偏乐观'))
 
-  // 严禁禁用文案
+  // 严禁禁用与旧术语文案
   const combinedHome = homeWxml + '\n' + homeJs
   for (const banned of [
+    '结合本校层次',
+    '仅按卷面分',
     '冲一冲',
     '稳一稳',
     '保一保',
