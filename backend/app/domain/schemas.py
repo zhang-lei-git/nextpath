@@ -15,6 +15,7 @@ class ExamCreate(BaseModel):
     class_rank: int | None = Field(default=None, ge=1)
     grade_rank: int | None = Field(default=None, ge=1)
     grade_size: int | None = Field(default=None, ge=1)
+    district_rank: int | None = Field(default=None, ge=1)
     exam_scope: str | None = Field(default=None, max_length=120)
     participant_scope: str | None = Field(default=None, max_length=32)
     participant_count: int | None = Field(default=None, ge=1)
@@ -140,6 +141,14 @@ class Forecast(BaseModel):
     candidate_count_confidence: str | None = None
     safety_guardrail_warning: str | None = None
     confidence_guardrail_summary: dict | None = None
+    projection_basis: Literal[
+        "junior_school_tier_prior",
+        "district_rank",
+        "paired_calibration",
+        "score_baseline",
+    ] | None = None
+    junior_tier_code: Literal["T1", "T2", "T3"] | None = None
+    has_distinct_views: bool = False
 
 
 class ForecastScenario(BaseModel):

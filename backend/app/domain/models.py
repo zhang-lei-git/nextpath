@@ -38,6 +38,7 @@ class Exam(Base):
     class_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
     grade_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
     grade_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    district_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
     exam_scope: Mapped[str | None] = mapped_column(String(120), nullable=True)
     participant_scope: Mapped[str | None] = mapped_column(String(32), nullable=True)
     participant_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -448,6 +449,38 @@ class CalibrationDataset(Base):
     created_by: Mapped[str] = mapped_column(String(64))
     note: Mapped[str] = mapped_column(String(2000))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class JuniorCalibrationFeedback(Base):
+    """Anonymous parent calibration verdict on junior-school reference accuracy (P5-1)."""
+
+    __tablename__ = "junior_calibration_feedback"
+    __table_args__ = (
+        UniqueConstraint(
+            "author_hash",
+            "exam_id",
+            name="uq_junior_calibration_feedback_author_exam",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    author_hash: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
+    exam_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    junior_school: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    school_tier: Mapped[str | None] = mapped_column(String(16), nullable=True, index=True)
+    class_type: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    class_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    grade_rank: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    grade_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    verdict: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    note_redacted: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    submission_timestamps_json: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
 
 
 # Re-export P1-1 two-layer admission evidence models so Base.metadata always registers them.

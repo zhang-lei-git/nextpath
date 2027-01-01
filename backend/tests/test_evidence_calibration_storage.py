@@ -76,8 +76,8 @@ def test_alembic_upgrade_downgrade_upgrade_roundtrip_isolated_sqlite(tmp_path: P
     monkeypatch.setattr(settings, "database_url", async_url)
     cfg = _alembic_config(async_url)
 
-    # 1. upgrade head
-    command.upgrade(cfg, "head")
+    # 1. upgrade to P1-1 revision (20261227_16)
+    command.upgrade(cfg, "20261227_16")
     rev1, tables1, indexes1 = _get_db_state(db_file)
     assert rev1 == "20261227_16"
     assert "raw_admission_evidence" in tables1
@@ -96,8 +96,8 @@ def test_alembic_upgrade_downgrade_upgrade_roundtrip_isolated_sqlite(tmp_path: P
     assert "exams" in tables2
     assert "data_facts" in tables2
 
-    # 3. upgrade head again -> clean recreation
-    command.upgrade(cfg, "head")
+    # 3. upgrade back to 20261227_16 -> clean recreation
+    command.upgrade(cfg, "20261227_16")
     rev3, tables3, indexes3 = _get_db_state(db_file)
     assert rev3 == "20261227_16"
     assert "raw_admission_evidence" in tables3

@@ -10,16 +10,17 @@ sources = json.loads(Path(sys.argv[1]).read_text())
 context = json.load(sys.stdin)
 package = '_nextpath_replay'
 sys.modules[package] = types.ModuleType(package)
-order = ('schemas','position_engine','published_reference_data','annual_distribution','position_fusion','school_boundary','scoring_scheme','prediction')
-for name in order:
+order = ('schemas','position_engine','published_reference_data','annual_distribution','position_fusion','school_boundary','scoring_scheme','junior_school_tier_prior','prediction')
+active_order = tuple(name for name in order if name + '.py' in sources)
+for name in active_order:
     module = types.ModuleType(f'{package}.{name}')
     module.__file__ = name + '.py'
     sys.modules[module.__name__] = module
     source = sources[name+'.py'].replace('from app.domain.schemas import',f'from {package}.schemas import')
-    for dependency in order:
+    for dependency in active_order:
         source = source.replace(f'from app.services.{dependency} import', f'from {package}.{dependency} import')
     exec(compile(source,module.__file__,'exec'),module.__dict__)
-modules = {name:sys.modules[f'{package}.{name}'] for name in order}
+modules = {name:sys.modules[f'{package}.{name}'] for name in active_order}
 scoring = modules['scoring_scheme']
 schemes = {}
 for item in context['schemes']:
@@ -34,6 +35,9 @@ if reference:
     reference=modules['published_reference_data'].PublishedReferenceData(**reference)
 inputs=dict(context['inputs'])
 if inputs.get('analysis_date'): inputs['analysis_date']=date.fromisoformat(inputs['analysis_date'])
+allowed_input_fields = getattr(modules['prediction'].PredictionInput, '__dataclass_fields__', None)
+if allowed_input_fields is not None:
+    inputs = {k: v for k, v in inputs.items() if k in allowed_input_fields}
 inputs=modules['prediction'].PredictionInput(**inputs)
 engine=modules['prediction'].BaselinePredictionEngine(reference,
     model_version=context.get('model_version'),annual_distribution_version=context.get('annual_version'),school_boundary_version=context.get('boundary_version'),

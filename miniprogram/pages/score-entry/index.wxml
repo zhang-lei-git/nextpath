@@ -43,7 +43,12 @@
     </view>
     <view class="field"><view class="label">班级名次 <text>选填</text></view><input type="number" placeholder="例如：28" value="{{form.class_rank}}" data-key="class_rank" bindinput="updateField" /></view>
     <view class="field"><view class="label">年级名次 <text>选填</text></view><input type="number" placeholder="例如：260" value="{{form.grade_rank}}" data-key="grade_rank" bindinput="updateField" /></view>
-    <view class="field last"><view class="label">年级人数 <text>选填</text></view><input type="number" placeholder="例如：680" value="{{form.grade_size}}" data-key="grade_size" bindinput="updateField" /></view>
+    <view class="field"><view class="label">年级人数 <text>选填</text></view><input type="number" placeholder="例如：680" value="{{form.grade_size}}" data-key="grade_size" bindinput="updateField" /></view>
+    <view class="field last">
+      <view class="label">全区名次 <text>选填</text></view>
+      <input type="number" placeholder="例如：25600（区统考有则填）" value="{{form.district_rank}}" data-key="district_rank" bindinput="updateField" />
+      <view class="total-note">填写后将直接按全区统考定位，不填默认按校内模考分析</view>
+    </view>
   </view>
   <view class="warning-list" wx:if="{{warnings.length}}">
     <view class="action-row action-row-wrap"><view class="warning-title action-content">发现异常，请核对后重新保存</view><button class="action-link" bindtap="dismissWarning">返回修改</button></view>

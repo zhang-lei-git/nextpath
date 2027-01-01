@@ -7,7 +7,11 @@
 .home-state-title { font-size: 34rpx; color: var(--brand-strong); font-weight: 600; }
 .result-card, .target-card { margin: 0 0 24rpx; overflow: hidden; border: 1rpx solid #D8E1DE; border-radius: 16rpx; background: #fff; }
 .result-head { padding: 26rpx 28rpx; color: var(--brand-strong); background: var(--summary-bg); }
-.result-title { margin-bottom: 14rpx; font-size: max(17px, 34rpx); line-height: 1.35; font-weight: 600; }
+.result-head-top { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin-bottom: 16rpx; flex-wrap: wrap; }
+.result-title { margin-bottom: 0; font-size: max(17px, 34rpx); line-height: 1.35; font-weight: 600; }
+.view-toggle { display: inline-flex; align-items: center; padding: 4rpx; border: 1rpx solid #C8DDD2; border-radius: 999rpx; background: #FFFFFF; gap: 4rpx; }
+button.view-pill { width: auto; max-width: none; min-height: 52rpx; padding: 0 18rpx; border-radius: 999rpx; color: var(--text-secondary); font-size: max(12px, 24rpx); font-weight: 500; line-height: 52rpx; text-align: center; white-space: nowrap; }
+button.view-pill.active { background: var(--brand-action); color: #FFFFFF; font-weight: 600; }
 .result-metrics { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 16rpx; }
 .metric-label { color: var(--text-secondary); font-size: max(13px, 26rpx); }
 .metric-score { font-size: clamp(17px, 5.2vw, 22px); line-height: 1.35; font-weight: 600; white-space: nowrap; }
@@ -43,6 +47,13 @@
 button.analysis-action { border-radius:16rpx; }
 
 .analysis-action .home-chevron { color: inherit; }
+
+.footer-note-wrap { margin-top: 8rpx; padding: 8rpx 0 24rpx; text-align: center; }
+button.footer-note-trigger { display: inline-flex; align-items: center; justify-content: center; width: auto; max-width: none; min-height: 44px; padding: 0 16rpx; color: var(--text-secondary); font-size: max(13px, 26rpx); font-weight: 400; text-align: center; }
+.footer-note-panel { margin-top: 10rpx; padding: 22rpx 24rpx; text-align: left; background: var(--surface); }
+.footer-note-title { color: var(--brand-strong); font-size: max(13px, 26rpx); font-weight: 600; margin-bottom: 10rpx; }
+.footer-note-item { color: var(--text-secondary); font-size: max(13px, 26rpx); line-height: 1.6; }
+.footer-note-item + .footer-note-item { margin-top: 8rpx; }
 
 /* ── 未登录首页：动画示例（DES-HOME-018 v1.3.0）。示例卡刻意与真实结果卡不同（样式例外，见该文档 3A 节）；只用 UI-001 令牌与字级 ── */
 .sample-card { margin: 0 0 32rpx; overflow: hidden; border: 2rpx dashed var(--info); border-radius: 16rpx; background: #fff; }
