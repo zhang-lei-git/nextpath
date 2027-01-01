@@ -4,7 +4,23 @@ const { request } = require('../../utils/request')
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
 const { buildReportView, resolveInclusiveTotalScore, schoolLevel } = require('../../utils/report-view')
 Page(withShare({
-  data: { example:false, forecast: null, latest: null, targetSchool: null, schoolDetails:{}, year:2027, region:'西安', loading: true, loadError:false, showTargetDataNote:false },
+  data: {
+    example: false,
+    forecast: null,
+    latest: null,
+    targetSchool: null,
+    schoolDetails: {},
+    year: 2027,
+    region: '西安',
+    loading: true,
+    loadError: false,
+    showTargetDataNote: false,
+    feedbackExpanded: false,
+    feedbackSubmitting: false,
+    feedbackVerdict: '',
+    feedbackSubmittedMessage: '',
+    feedbackError: ''
+  },
   async onLoad(options = {}) {
     this.setData({example:options.example === '1', first:options.first === '1' && options.example !== '1'})
     // 分享菜单由 utils/share.js 的 withShare 在普通模式统一打开，朋友圈单页模式跳过。
@@ -56,6 +72,30 @@ Page(withShare({
   recordNext() { return startEntry() },
   toggleRates() { this.setData({showRates:!this.data.showRates}) },
   toggleTargetDataNote() { this.setData({showTargetDataNote:!this.data.showTargetDataNote}) },
+  toggleJuniorFeedback() { this.setData({ feedbackExpanded: !this.data.feedbackExpanded }) },
+  async submitJuniorFeedback(event) {
+    const verdict = event.currentTarget.dataset.verdict
+    const examId = this.data.latest?.id
+    if (this.data.example || !examId || this.data.feedbackSubmitting) return
+    if (!['aligned', 'too_conservative', 'too_optimistic'].includes(verdict)) return
+    this.setData({ feedbackSubmitting: true, feedbackError: '' })
+    try {
+      const resp = await request({
+        path: '/evidence/junior-calibration-feedback',
+        method: 'POST',
+        data: { exam_id: examId, verdict }
+      })
+      this.setData({
+        feedbackVerdict: verdict,
+        feedbackSubmittedMessage: resp?.message || '已记录反馈，将汇总用于持续改进本校参考（不影响本次报告结果）',
+        feedbackError: ''
+      })
+    } catch (error) {
+      this.setData({ feedbackError: error?.message || '暂时无法提交反馈，请稍后再试' })
+    } finally {
+      this.setData({ feedbackSubmitting: false })
+    }
+  },
   selectPoint(event) { this.setData({ selectedPoint:event.detail.point }) },
   onUnload() { this.closed = true; clearTimeout(this.pollTimer) },
   async retryAnalysis() {

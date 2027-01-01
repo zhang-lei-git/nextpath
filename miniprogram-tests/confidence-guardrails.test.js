@@ -420,13 +420,15 @@ test('WXML 条件链合法性与家长端界面精简结构检查', () => {
     assert.ok(!content.includes('confidence-badge'), `${rel} should not render confidence-badge`)
   }
 
-  // B1: home/index.wxml 的 home-tiers 与 result-unavailable 必须直接紧邻，柔和提示位于其后
+  // P5-1: home/index.wxml 合并为单张主选校卡（选校参考 + 动态双视角切换 + 集中式页脚），移除卡片内噪点提示
   const homeWxml = fs.readFileSync(path.join(root, 'pages/home/index.wxml'), 'utf8')
   assert.match(
     homeWxml,
-    /<view class="home-tiers" wx:if="\{\{result\.groups\.length\}\}">[\s\S]*?<\/view>\s*<view class="result-unavailable" wx:else>[\s\S]*?<\/view>\s*<view class="soft-tip"[^>]*wx:if="\{\{result\.softSafetyTip\}\}"/
+    /<view class="home-tiers" wx:if="\{\{home\.activeCard\.groups\.length\}\}">[\s\S]*?<\/view>\s*<view class="result-unavailable" wx:else>/
   )
   assert.ok(homeWxml.includes('tier.schoolRefs[school]'))
+  assert.ok(homeWxml.includes('所有分数与位次仅供参考，查看数据来源与说明 ›'))
+  assert.ok(!homeWxml.includes('soft-tip'))
 
   // 学校详情页采用极简 2 层录取参考卡片 + 集中式页脚说明入口
   const detailWxml = fs.readFileSync(path.join(root, 'pages/school-detail/index.wxml'), 'utf8')

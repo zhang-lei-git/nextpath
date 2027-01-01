@@ -27,7 +27,7 @@ function asCultureForm(record) {
 
 Page(withShare({
   data: {
-    form: { name: '', exam_date: '', culture_total: '', class_rank: '', grade_rank: '', grade_size: '', comparison_mode: 'standard', scores: { pe: String(DEFAULT_PE) } },
+    form: { name: '', exam_date: '', culture_total: '', class_rank: '', grade_rank: '', grade_size: '', district_rank: '', comparison_mode: 'standard', scores: { pe: String(DEFAULT_PE) } },
     subjects: [],
     examFullMark: null,
     totalFromSubjects: false, cultureReview: '',
@@ -57,7 +57,7 @@ Page(withShare({
         const sum = this.calculatedCulture(form.scores)
         this.setData({
           examId: exam.id,
-          form: { ...form, class_rank: exam.class_rank || '', grade_rank: exam.grade_rank || '', grade_size: exam.grade_size || '' },
+          form: { ...form, class_rank: exam.class_rank || '', grade_rank: exam.grade_rank || '', grade_size: exam.grade_size || '', district_rank: exam.district_rank || '' },
           examFullMark: exam.total_full_mark || this.data.examFullMark,
           showSubjects:false,
           cultureReview: this.cultureReview(form.culture_total, sum, exam.total_score, '原记录')
@@ -162,6 +162,7 @@ Page(withShare({
           class_rank: form.class_rank ? Number(form.class_rank) : null,
           grade_rank: form.grade_rank ? Number(form.grade_rank) : null,
           grade_size: form.grade_size ? Number(form.grade_size) : null,
+          district_rank: form.district_rank ? Number(form.district_rank) : null,
           scores: hasSubjectScores
             ? Object.fromEntries(Object.entries(form.scores).filter(([, value]) => value !== '').map(([key, value]) => [key, Number(value)]))
             : {}
@@ -225,7 +226,7 @@ Page(withShare({
     const gradeRank = Number(form.grade_rank)
     const gradeSize = Number(form.grade_size)
     if (gradeRank && gradeSize && gradeRank > gradeSize) warnings.push(`年级排名 ${gradeRank} 超过年级人数 ${gradeSize}`)
-    for (const key of ['class_rank', 'grade_rank', 'grade_size']) {
+    for (const key of ['class_rank', 'grade_rank', 'grade_size', 'district_rank']) {
       if (form[key] !== '' && form[key] !== null && form[key] !== undefined && (!Number.isInteger(Number(form[key])) || Number(form[key]) < 1)) warnings.push('排名和人数请填写正整数')
     }
     return warnings
@@ -324,7 +325,8 @@ Page(withShare({
         scores,
         class_rank: extraction.class_rank ?? '',
         grade_rank: extraction.grade_rank ?? '',
-        grade_size: extraction.grade_size ?? this.data.profileGradeSize
+        grade_size: extraction.grade_size ?? this.data.profileGradeSize,
+        district_rank: extraction.district_rank ?? ''
       },
       cultureReview, totalFromSubjects: false, showSubjects:true, warnings: [],
       specialPrompt: special && current.comparison_mode !== 'special',

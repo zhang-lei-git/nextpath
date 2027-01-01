@@ -76,32 +76,35 @@ def test_alembic_upgrade_downgrade_upgrade_roundtrip_isolated_sqlite(tmp_path: P
     monkeypatch.setattr(settings, "database_url", async_url)
     cfg = _alembic_config(async_url)
 
-    # 1. upgrade head
+    # 1. upgrade head (20270101_17 includes P1-1 tables and P5-1 additions)
     command.upgrade(cfg, "head")
     rev1, tables1, indexes1 = _get_db_state(db_file)
-    assert rev1 == "20261227_16"
+    assert rev1 == "20270101_17"
     assert "raw_admission_evidence" in tables1
     assert "calibrated_admission_fact" in tables1
+    assert "junior_calibration_feedback" in tables1
     assert "ix_raw_admission_evidence_scope" in indexes1["raw_admission_evidence"]
     assert "ix_calibrated_fact_scope" in indexes1["calibrated_admission_fact"]
     assert "ix_calibrated_fact_status_grade" in indexes1["calibrated_admission_fact"]
 
-    # 2. downgrade -1 -> back to 20261226_15 and both P1-1 tables cleanly dropped
-    command.downgrade(cfg, "-1")
+    # 2. downgrade back to 20261226_15 -> both P1-1 tables and P5-1 table cleanly dropped
+    command.downgrade(cfg, "20261226_15")
     rev2, tables2, _ = _get_db_state(db_file)
     assert rev2 == "20261226_15"
     assert "raw_admission_evidence" not in tables2
     assert "calibrated_admission_fact" not in tables2
+    assert "junior_calibration_feedback" not in tables2
     # Existing tables remain intact
     assert "exams" in tables2
     assert "data_facts" in tables2
 
-    # 3. upgrade head again -> clean recreation
+    # 3. upgrade head again -> lossless recreation
     command.upgrade(cfg, "head")
     rev3, tables3, indexes3 = _get_db_state(db_file)
-    assert rev3 == "20261227_16"
+    assert rev3 == "20270101_17"
     assert "raw_admission_evidence" in tables3
     assert "calibrated_admission_fact" in tables3
+    assert "junior_calibration_feedback" in tables3
     assert indexes3 == indexes1
 
 

@@ -145,7 +145,7 @@ class StudentService:
             elif latest.analysis_status == 'completed':
                 forecast, report = await self._analyze_exam(profile, latest, exams, publish_report=False)
                 change_summary = await self._change_summary(profile, latest, exams, forecast)
-            if not latest.grade_rank or not latest.grade_size:
+            if not latest.district_rank and (not latest.grade_rank or not latest.grade_size):
                 actions.append(ActionItem(
                     title="补齐排名信息",
                     detail="补录年级排名和年级人数后，孩子在全区的大致位置会更清楚。",
@@ -356,6 +356,7 @@ class StudentService:
                 admission_region=profile.admission_region,
                 junior_rank_range=tuple(junior_position['rank_range']) if junior_position else None,
                 junior_rank_size=junior_position['grade_size'] if junior_position else None,
+                district_rank=exam.district_rank,
             )
             forecast = predictor.predict(prediction_input)
             if paired_profile:forecast.basis.append("已结合所在初中、班型和考试阶段的已核验模考—中考配对资料。")
@@ -502,7 +503,7 @@ class StudentService:
                         target_range=reference_data.candidate_count_range,
                         evidence_ids=list(reference_data.population_evidence_ids)) if reference_data else None,
                     "algorithm_artifacts": {name: hashlib.sha256((Path(__file__).parent / name).read_bytes()).hexdigest()
-                        for name in ('prediction.py','forecast_calibration.py','position_fusion.py','annual_distribution.py','school_boundary.py','scoring_scheme.py')},
+                        for name in ('prediction.py','forecast_calibration.py','position_fusion.py','annual_distribution.py','school_boundary.py','scoring_scheme.py','junior_school_tier_prior.py')},
                     "scoring_scheme": self._scheme_snapshot(profile),
                     "cohort_year": profile.cohort_year,
                     "reference_release_ids": list(reference_data.release_ids) if reference_data else [],
@@ -522,6 +523,7 @@ class StudentService:
                     "score_includes_pe": exam.score_includes_pe,
                     "grade_rank": exam.grade_rank,
                     "grade_size": exam.grade_size,
+                    "district_rank": exam.district_rank,
                     "assessment_stage": assessment_stage,
                     "exam_scope": exam.exam_scope,
                     "participant_scope": exam.participant_scope,

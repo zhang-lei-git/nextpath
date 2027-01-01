@@ -295,6 +295,9 @@ class StudentReportService:
             "safety_guardrail_warning": guardrail_warnings[0] if guardrail_warnings else None,
             "revisions": report_json.get("revisions") or [],
             "change_summary": report_json.get('change_summary'),
+            "projection_basis": (report_json.get("structured_result") or {}).get("projection_basis"),
+            "junior_tier_code": (report_json.get("structured_result") or {}).get("junior_tier_code"),
+            "has_distinct_views": bool((report_json.get("structured_result") or {}).get("has_distinct_views", False)),
             "description": meta.get("description") or "围绕目标，持续记录成绩变化。",
             "target": meta.get("targetLabel") or "尚未设置目标高中",
             "target_location": report_json.get("target_location"),
@@ -716,6 +719,9 @@ class StudentReportService:
             'position_note': context.forecast.position_note,
             'target': target.model_dump(mode='json') if target else None,
             'safety_guardrail_warning': context.forecast.safety_guardrail_warning,
+            'projection_basis': context.forecast.projection_basis,
+            'junior_tier_code': context.forecast.junior_tier_code,
+            'has_distinct_views': context.forecast.has_distinct_views,
         }
 
     @classmethod

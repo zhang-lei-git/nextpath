@@ -5,9 +5,13 @@ from typing import Protocol
 
 from app.domain.schemas import AdmissionReport, ExamOutcomeScenario, Forecast, ForecastScenario, TargetComparison
 from app.services.annual_distribution import AnnualDistributionModel, AnnualDistributionProjection
+from app.services.junior_school_tier_prior import (
+    estimate_junior_tier_prior,
+    match_junior_school_tier,
+)
 from app.services.published_reference_data import PublishedReferenceData
 from app.services.position_engine import CalibrationPoint, PositionEngine
-from app.services.position_fusion import PositionFusionEngine
+from app.services.position_fusion import FusedPosition, PositionFusionEngine
 from app.services.scoring_scheme import ScoreBridgeModel, ScoreBridgeResult, scoring_scheme_for_region
 from app.services.school_boundary import SchoolAdmissionObservation, SchoolBoundary, SchoolBoundaryModel
 
@@ -50,6 +54,7 @@ class PredictionInput:
     admission_region: str = "西安城六区"
     junior_rank_range: tuple[int, int] | None = None
     junior_rank_size: int | None = None
+    district_rank: int | None = None
 
 
 class PredictionEngine(Protocol):
@@ -123,6 +128,14 @@ class BaselinePredictionEngine:
         current_position = self.position_fusion.fuse(level_score, level_rank)
         # Current total is the observed score; its rank interval is estimated separately.
 
+        matched_junior = match_junior_school_tier(input_data.junior_school)
+        junior_tier_code = matched_junior.tier if matched_junior else None
+        has_valid_district_rank = bool(
+            input_data.district_rank is not None
+            and target_base
+            and 0 < input_data.district_rank <= target_base
+        )
+
         projected_total, projection_extra_reasons = self._reasonable_total_range_details(input_data, current_total)
         raw_projected_total = projected_total
         bridge = self._score_bridge(input_data, projected_total)
@@ -149,31 +162,84 @@ class BaselinePredictionEngine:
             rank_channel = None
         if getattr(self.reference_data, 'candidate_count_confidence', '') == 'rank_coordinate_only':
             rank_channel = None
-        # Rank evidence may move the reasonable projection only through the
-        # target-year curve, so the displayed score and rank always move together.
-        fused_position = self.position_fusion.fuse(score_channel, None)
-        if fused_position.percentile_range:
-            joint_total = annual_curve.score_range_for_percentiles(fused_position.percentile_range) if annual_curve else None
-            if joint_total:
-                projected_total = joint_total
-        if rank_channel:
-            fused_position = self.position_fusion.fuse(score_channel, rank_channel)
-            joint_total = annual_curve.score_range_for_percentiles(fused_position.percentile_range) \
-                if annual_curve and fused_position.percentile_range else None
+
+        tier_prior = None
+        safe_center_override: int | None = None
+        if has_valid_district_rank:
+            # Valid district_rank bypasses junior school tier prior and anchors directly as district exam.
+            assert input_data.district_rank is not None and target_base is not None
+            district_center_pct = round(min(99.9, max(0.1, input_data.district_rank / target_base * 100.0)), 2)
+            district_band_pp = float(self.position_parameters.get("district_rank_tolerance_pp", 2.0))
+            district_pct_low = round(max(0.1, district_center_pct - district_band_pp), 2)
+            district_pct_high = round(min(99.9, district_center_pct + district_band_pp), 2)
+            district_position = FusedPosition(
+                percentile_range=(district_pct_low, district_pct_high),
+                center=district_center_pct,
+                method="district_rank",
+                confidence="high",
+            )
+            current_position = district_position
+            fused_position = district_position
+            projection_basis = "district_rank"
+            joint_total = annual_curve.score_range_for_percentiles(district_position.percentile_range) if annual_curve else None
             if joint_total:
                 projected_total = joint_total
                 bridge = self._score_bridge(input_data, projected_total)
-        if rank_channel and len(input_data.rank_history) >= 2:
-            # A stable school percentile anchors regional position even if everyone's scores rise.
-            fused_position = self.position_fusion.fuse(None, rank_channel)
-            joint_total = annual_curve.score_range_for_percentiles(fused_position.percentile_range) if annual_curve else None
-            if joint_total: projected_total = joint_total
-        if self.position_parameters.get('paired_score_profile') and not annual_curve:
-            projected_total = raw_projected_total
+        else:
+            # Rank evidence may move the reasonable projection only through the
+            # target-year curve, so the displayed score and rank always move together.
+            fused_position = self.position_fusion.fuse(score_channel, None)
+            if fused_position.percentile_range:
+                joint_total = annual_curve.score_range_for_percentiles(fused_position.percentile_range) if annual_curve else None
+                if joint_total:
+                    projected_total = joint_total
+            if rank_channel:
+                fused_position = self.position_fusion.fuse(score_channel, rank_channel)
+                joint_total = annual_curve.score_range_for_percentiles(fused_position.percentile_range) \
+                    if annual_curve and fused_position.percentile_range else None
+                if joint_total:
+                    projected_total = joint_total
+                    bridge = self._score_bridge(input_data, projected_total)
+            if rank_channel and len(input_data.rank_history) >= 2:
+                # A stable school percentile anchors regional position even if everyone's scores rise.
+                fused_position = self.position_fusion.fuse(None, rank_channel)
+                joint_total = annual_curve.score_range_for_percentiles(fused_position.percentile_range) if annual_curve else None
+                if joint_total: projected_total = joint_total
+            if self.position_parameters.get('paired_score_profile') and not annual_curve:
+                projected_total = raw_projected_total
+
+            has_mature_calibration = bool(rank_channel is not None or self.position_parameters.get('paired_score_profile'))
+            if has_mature_calibration:
+                projection_basis = "paired_calibration"
+            else:
+                if target_base and getattr(self.reference_data, 'candidate_count_confidence', '') != 'rank_coordinate_only':
+                    tier_prior = estimate_junior_tier_prior(
+                        junior_school=input_data.junior_school,
+                        class_type_standard=input_data.class_type_standard,
+                        grade_rank=input_data.grade_rank,
+                        grade_size=input_data.grade_size,
+                        class_rank=input_data.class_rank,
+                    )
+                if tier_prior is not None and target_base:
+                    projection_basis = "junior_school_tier_prior"
+                    fused_position = FusedPosition(
+                        percentile_range=(tier_prior.pct_low, tier_prior.pct_high),
+                        center=tier_prior.pct_center,
+                        method="junior_school_tier_prior",
+                        confidence="medium",
+                    )
+                    safe_center_override = round(tier_prior.pct_safe_conservative / 100.0 * target_base)
+                    joint_total = annual_curve.score_range_for_percentiles(fused_position.percentile_range) if annual_curve else None
+                    if joint_total:
+                        projected_total = joint_total
+                        bridge = self._score_bridge(input_data, projected_total)
+                else:
+                    projection_basis = "score_baseline"
+
         percentile_range, method = fused_position.percentile_range, fused_position.method
         rank_range = self._project_rank_range(percentile_range, target_base)
         current_percentile = fused_position.center
-        if self._is_score_space_v2 and current_percentile is not None and target_base:
+        if (self._is_score_space_v2 or projection_basis in ("junior_school_tier_prior", "district_rank")) and current_percentile is not None and target_base:
             current_rank = round(current_percentile / 100 * target_base)
         else:
             current_rank = round(sum(rank_range) / 2) if rank_range != (0, 0) else None
@@ -206,7 +272,11 @@ class BaselinePredictionEngine:
             candidate_count=target_base,
             target_percentile=target_percentile,
             target_rank=target_rank,
-            summary="按本次成绩与可用校内位置形成当前择校参考。",
+            summary=(
+                "按本次全区统考名次定位择校参考。"
+                if projection_basis == "district_rank"
+                else "按本次成绩与可用校内位置形成当前择校参考。"
+            ),
         )
         reasonable_projection = self._scenario(
             title="合理预测",
@@ -216,7 +286,13 @@ class BaselinePredictionEngine:
             candidate_count=target_base,
             target_percentile=target_percentile,
             target_rank=target_rank,
-            summary=self._projection_summary(input_data),
+            summary=(
+                "按本次全区统考名次定位择校参考。"
+                if projection_basis == "district_rank"
+                else "结合所在初中层次与校内位置估算城六区参考范围。"
+                if projection_basis == "junior_school_tier_prior"
+                else self._projection_summary(input_data)
+            ),
         )
         if input_data.stable_rank_score_anchor is not None:
             reasonable_projection.parent_reasons.append('近期可比考试的年级排名接近，预估参考这段时间的表现，减少单场卷面分波动的影响。')
@@ -258,15 +334,26 @@ class BaselinePredictionEngine:
         control_line_buffer = float(self.position_parameters.get("public_control_line_buffer_points", 3.0))
         for scenario in (current_snapshot, reasonable_projection):
             if scenario.position_available:
+                use_true_center = (
+                    self._is_score_space_v2
+                    or self._is_center_gap_v2
+                    or projection_basis in ("junior_school_tier_prior", "district_rank")
+                )
                 true_center_rank = (
                     round(scenario.current_percentile / 100 * target_base)
-                    if (self._is_score_space_v2 or self._is_center_gap_v2) and scenario.current_percentile is not None and target_base
+                    if use_true_center and scenario.current_percentile is not None and target_base
+                    else None
+                )
+                scenario_safe_center = (
+                    safe_center_override
+                    if scenario is reasonable_projection and safe_center_override is not None
                     else None
                 )
                 scenario.school_candidates, scenario.school_fit = self._school_recommendations(
                     scenario.estimated_rank_range,
                     target_base,
                     student_center=true_center_rank,
+                    safe_center=scenario_safe_center,
                     target_year=input_data.analysis_year,
                 )
                 if self._is_near_or_below_control_line(
@@ -297,14 +384,32 @@ class BaselinePredictionEngine:
         comparison_projected_range = reasonable_projection.estimated_rank_range if reasonable_projection.position_available else (0, 0)
         current_center_rank = (
             round(current_snapshot.current_percentile / 100 * target_base)
-            if (self._is_score_space_v2 or self._is_center_gap_v2) and current_snapshot.current_percentile is not None and target_base
+            if (self._is_score_space_v2 or self._is_center_gap_v2 or projection_basis == "district_rank")
+            and current_snapshot.current_percentile is not None
+            and target_base
             else None
         )
         projected_center_rank = (
             round(reasonable_projection.current_percentile / 100 * target_base)
-            if (self._is_score_space_v2 or self._is_center_gap_v2) and reasonable_projection.current_percentile is not None and target_base
+            if (self._is_score_space_v2 or self._is_center_gap_v2 or projection_basis in ("junior_school_tier_prior", "district_rank"))
+            and reasonable_projection.current_percentile is not None
+            and target_base
             else None
         )
+        has_distinct_views = False
+        if (
+            projection_basis != "district_rank"
+            and current_snapshot.position_available
+            and reasonable_projection.position_available
+        ):
+            cur_pct = current_snapshot.current_percentile
+            proj_pct = reasonable_projection.current_percentile
+            pct_diff = abs(cur_pct - proj_pct) if (cur_pct is not None and proj_pct is not None) else 0.0
+            tiers_diff = current_snapshot.school_tiers != reasonable_projection.school_tiers
+            if projection_basis in ("junior_school_tier_prior", "paired_calibration"):
+                has_distinct_views = bool(pct_diff >= 1.5 or tiers_diff)
+            else:
+                has_distinct_views = bool(pct_diff >= 3.0 and tiers_diff)
         target_comparison = self._target_comparison(
             target[0] if target else input_data.target_school,
             target_boundary.rank_range if target_boundary else (target_rank, target_rank) if target_rank else None,
@@ -351,6 +456,27 @@ class BaselinePredictionEngine:
                 "score_forecast": {"raw_total_range":raw_projected_total,"calibration":self.position_parameters.get("paired_score_profile"),"joint_total_range":projected_total},
                 **({"score": score_channel.as_dict()} if score_channel else {}),
                 **({"rank": rank_channel.as_dict()} if rank_channel else {}),
+                **(
+                    {
+                        "junior_tier_prior": {
+                            "canonical_school": tier_prior.canonical_school,
+                            "tier_code": tier_prior.tier_code,
+                            "school_percentile": tier_prior.school_percentile,
+                            "pct_range": [tier_prior.pct_low, tier_prior.pct_high],
+                            "pct_center": tier_prior.pct_center,
+                            "pct_safe_conservative": tier_prior.pct_safe_conservative,
+                            "basis_kind": tier_prior.basis_kind,
+                            "class_type_applied": tier_prior.class_type_applied,
+                        }
+                    }
+                    if tier_prior is not None
+                    else {}
+                ),
+                **(
+                    {"district_rank": {"rank": input_data.district_rank, "candidate_count": target_base}}
+                    if projection_basis == "district_rank"
+                    else {}
+                ),
             },
             position_conflict_pp=fused_position.conflict_pp,
             current_snapshot=current_snapshot,
@@ -363,6 +489,9 @@ class BaselinePredictionEngine:
             candidate_count_range=annual_curve.candidate_count_range if annual_curve else None,
             candidate_count_confidence=getattr(self.reference_data, 'candidate_count_confidence', None) if self.reference_data else None,
             safety_guardrail_warning=forecast_control_warning,
+            projection_basis=projection_basis,
+            junior_tier_code=junior_tier_code,
+            has_distinct_views=has_distinct_views,
         )
 
     def build_report(self, input_data: PredictionInput) -> AdmissionReport:
@@ -1093,6 +1222,7 @@ class BaselinePredictionEngine:
         target_candidate_count,
         *,
         student_center: float | None = None,
+        safe_center: float | None = None,
         target_year: int | None = None,
     ):
         candidates: dict[str, list[tuple[float, str]]] = {"reach": [], "match": [], "safe": []}
@@ -1109,6 +1239,22 @@ class BaselinePredictionEngine:
                 target_candidate_count,
                 student_center=student_center,
             )
+            if safe_center is not None:
+                if fit and fit[0] == "safe":
+                    fit = None
+                if fit is None:
+                    safe_range = (
+                        round(safe_center),
+                        max(round(safe_center), student_rank_range[1]),
+                    )
+                    safe_fit = self._school_fit(
+                        safe_range,
+                        boundary.rank_range,
+                        target_candidate_count,
+                        student_center=safe_center,
+                    )
+                    if safe_fit and safe_fit[0] == "safe":
+                        fit = safe_fit
             if fit:
                 tier, order, label = fit
                 candidates[tier].append((order, name))
@@ -1341,6 +1487,10 @@ class BaselinePredictionEngine:
 
     @staticmethod
     def _position_basis(method: str) -> str:
+        if method == "district_rank":
+            return "本次已录入全区统考名次，直接以全区名次定位参考范围。"
+        if method == "junior_school_tier_prior":
+            return "结合所在初中层次与校内位置估算城六区参考范围，并与卷面分视角分别展示。"
         if method == "dual_channel_fusion":
             return "本次同时参考了计分方案换算后的成绩位置和所在初中年级位置；两条信息相互校验后再给出范围。"
         if method == "dual_channel_conflict_review":
@@ -1354,6 +1504,10 @@ class BaselinePredictionEngine:
     def _position_note(self, percentile_range: tuple[float, float] | None, method: str, input_data: PredictionInput) -> str:
         if not percentile_range:
             return "当前缺少年级位置和可用历史参考曲线，暂不换算全区位置。"
+        if method == "district_rank" and input_data.district_rank:
+            return f"按本次全区第 {input_data.district_rank:,} 名定位，预估全区前 {percentile_range[0]:.1f}%–{percentile_range[1]:.1f}%。"
+        if method == "junior_school_tier_prior":
+            return f"结合所在初中层次与校内位置，估算全区前 {percentile_range[0]:.1f}%–{percentile_range[1]:.1f}%。"
         if method in {"dual_channel_fusion", "dual_channel_conflict_review"}:
             return f"综合本次成绩和年级第 {input_data.grade_rank}/{input_data.grade_size} 名，预估全区前 {percentile_range[0]:.1f}%–{percentile_range[1]:.1f}%。"
         if method == "rank_only":
