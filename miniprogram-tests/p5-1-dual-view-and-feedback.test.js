@@ -161,6 +161,32 @@ test('首页单卡双视角切换（强校触发默认「结合本校层次」�
   assert.equal(singleView.targetCurrentLabel, '按现在的成绩')
   assert.equal(singleView.targetProjectionLabel, '按中考预估')
   assert.ok(singleView.footerDisclosures.some(line => line.includes('结合本校层次')))
+
+  // 3. N4: paired_calibration 且 has_distinct_views = true 时，标签与 openTarget 视角完全一致
+  let openedUrl = ''
+  const pairedHome = loadPage('pages/home/index.js', {
+    wxOverrides: { navigateTo: ({ url }) => { openedUrl = url } }
+  })
+  const pairedDashboard = {
+    ...dualDashboard,
+    forecast: {
+      ...dualDashboard.forecast,
+      projection_basis: 'paired_calibration',
+      has_distinct_views: true
+    }
+  }
+  const pairedView = pairedHome.buildHomeView(pairedDashboard)
+  pairedHome.setData({ dashboard: pairedDashboard, home: pairedView, viewMode: pairedView.defaultViewMode })
+  assert.equal(pairedView.hasDistinctViews, true)
+  assert.equal(pairedView.defaultViewMode, 'projection')
+  assert.equal(pairedView.targetCurrentLabel, '仅按卷面分')
+  assert.equal(pairedView.targetProjectionLabel, '结合本校层次')
+  assert.equal(pairedView.activeCard.label, '结合本校层次')
+  pairedHome.openTarget()
+  assert.ok(openedUrl.includes('position=18848,32299'), `Expected projection position in openTarget, got ${openedUrl}`)
+  pairedHome.switchView({ currentTarget: { dataset: { mode: 'current' } } })
+  pairedHome.openTarget()
+  assert.ok(openedUrl.includes('position=38300,43300'), `Expected current position after view switch, got ${openedUrl}`)
 })
 
 test('首页 WXML 合并单卡、保留目标高中原样无问卷、严禁啰嗦与禁词文案', () => {
@@ -262,7 +288,7 @@ test('录分页保持原结构、无开关不重问班型、仅在底部新增�
 test('升学报告页底部折叠弱反馈入口提交后仅原地确认，绝不刷新或改写报告结果', async () => {
   const analysisWxml = fs.readFileSync(path.join(root, 'pages/analysis/index.wxml'), 'utf8')
   validateWxmlConditionalChains(analysisWxml, 'pages/analysis/index.wxml')
-  assert.ok(analysisWxml.includes('反馈本校参考偏差，帮助持续优化本校模型 ›'))
+  assert.ok(analysisWxml.includes('反馈本校参考是否贴合实际，帮助持续改进 ›'))
   assert.ok(analysisWxml.includes('基本吻合'))
   assert.ok(analysisWxml.includes('偏保守'))
   assert.ok(analysisWxml.includes('偏乐观'))
@@ -287,7 +313,7 @@ test('升学报告页底部折叠弱反馈入口提交后仅原地确认，绝�
         return {
           recorded: true,
           updated: false,
-          message: '已记录反馈，将汇总用于持续优化本校模型（不影响本次报告结果）'
+          message: '已记录反馈，将汇总用于持续改进本校参考（不影响本次报告结果）'
         }
       }
       return { schools: [] }
@@ -311,7 +337,7 @@ test('升学报告页底部折叠弱反馈入口提交后仅原地确认，绝�
   assert.equal(analysis.data.feedbackVerdict, 'too_conservative')
   assert.equal(
     analysis.data.feedbackSubmittedMessage,
-    '已记录反馈，将汇总用于持续优化本校模型（不影响本次报告结果）'
+    '已记录反馈，将汇总用于持续改进本校参考（不影响本次报告结果）'
   )
   // 确认未重新拉取 /dashboard，也未改写任何本次报告结果
   assert.equal(calls.filter(c => c.path.startsWith('/dashboard')).length, dashboardCallsBefore)

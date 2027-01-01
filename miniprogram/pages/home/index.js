@@ -100,10 +100,12 @@ Page(withShare({
     const observed = dashboard.first_screen?.score ?? (latest?.total_score != null
       ? Number(latest.total_score) + (latest.score_includes_pe === false ? latest.physical_score ?? 60 : 0)
       : '')
-    const isTierPrior = forecast?.projection_basis === 'junior_school_tier_prior'
+    const isSchoolCalibrated = forecast?.projection_basis === 'junior_school_tier_prior'
+      || forecast?.projection_basis === 'paired_calibration'
     const hasDistinctViews = typeof forecast?.has_distinct_views === 'boolean'
       ? forecast.has_distinct_views
-      : Boolean(isTierPrior && current?.position_available && projection?.position_available)
+      : Boolean(isSchoolCalibrated && current?.position_available && projection?.position_available)
+    const useDualPerspectiveLabels = Boolean(isSchoolCalibrated || hasDistinctViews)
 
     const cards = [
       {
@@ -115,8 +117,8 @@ Page(withShare({
       },
       {
         key: 'projection',
-        title: isTierPrior ? '结合本校层次' : '按中考预估看',
-        label: isTierPrior ? '结合本校层次' : '预计中考',
+        title: useDualPerspectiveLabels ? '结合本校层次' : '按中考预估看',
+        label: useDualPerspectiveLabels ? '结合本校层次' : '预计中考',
         score: formatRange(projection?.total_range) || observed,
         scenario: projection
       }
@@ -148,7 +150,8 @@ Page(withShare({
       activeCard,
       defaultViewMode,
       hasDistinctViews: Boolean(hasDistinctViews && hasProjectionCard && hasCurrentCard),
-      isTierPrior,
+      isTierPrior: forecast?.projection_basis === 'junior_school_tier_prior',
+      isSchoolCalibrated,
       current,
       projection,
       projectionRank: estimateRank(projection) ? `预估全区排名：约第 ${estimateRank(projection)} 名` : '暂无估算排名',
@@ -158,8 +161,8 @@ Page(withShare({
       schoolChange: change?.school_scope_changed ? '学校建议范围和上次不同' : '',
       referenceChange: change?.reference_change || dashboard.report_update || '',
       hasTarget: Boolean(dashboard.target_school),
-      targetCurrentLabel: isTierPrior ? '仅按卷面分' : '按现在的成绩',
-      targetProjectionLabel: isTierPrior ? '结合本校层次' : '按中考预估',
+      targetCurrentLabel: useDualPerspectiveLabels ? '仅按卷面分' : '按现在的成绩',
+      targetProjectionLabel: useDualPerspectiveLabels ? '结合本校层次' : '按中考预估',
       targetCurrent: targetReadout(activeTarget?.current_gap_rank_range, activeTarget?.current_relation),
       targetRelation: targetReadout(activeTarget?.projected_gap_rank_range, activeTarget?.projected_relation),
       targetRank: activeTarget?.confidence_grade === 'D_low_lead' ? '' : formatRange(activeTarget?.school_rank_range),
@@ -207,7 +210,10 @@ Page(withShare({
     const { target_school, cohort_year, admission_region, forecast } = this.data.dashboard
     const target = forecast?.target_comparison
     const boundary = target && target.school === target_school ? target.school_rank_range : null
-    const scenario = this.data.home?.isTierPrior
+    const useProjectionScenario = this.data.home?.hasDistinctViews
+      ? this.data.viewMode !== 'current'
+      : Boolean(this.data.home?.isSchoolCalibrated)
+    const scenario = useProjectionScenario
       ? (forecast?.reasonable_projection || forecast?.current_snapshot)
       : forecast?.current_snapshot
     openResultSchool({

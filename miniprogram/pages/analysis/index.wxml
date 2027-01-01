@@ -130,7 +130,7 @@
     <button class="secondary-button" open-type="share">转发给好友</button>
     <view class="junior-feedback-wrap" wx:if="{{!example && forecast && latest && result && result.junior_school}}">
       <button class="junior-feedback-trigger" bindtap="toggleJuniorFeedback">
-        <text>反馈本校参考偏差，帮助持续优化本校模型 ›</text>
+        <text>反馈本校参考是否贴合实际，帮助持续改进 ›</text>
       </button>
       <view class="junior-feedback-panel card" wx:if="{{feedbackExpanded}}">
         <view class="junior-feedback-title">本次参考位置与孩子本校实际情况相比</view>

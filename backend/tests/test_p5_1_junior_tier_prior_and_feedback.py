@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import date, datetime, timezone
+import json
 from pathlib import Path
 import sqlite3
 import sys
@@ -34,6 +35,7 @@ from app.core.config import settings  # noqa: E402
 from app.core.database import get_session  # noqa: E402
 from app.core.tokens import issue_token  # noqa: E402
 from app.domain.base import Base  # noqa: E402
+from app.domain.evidence_models import CalibratedAdmissionFact  # noqa: E402
 from app.domain.models import (  # noqa: E402
     AnalysisRun,
     Exam,
@@ -42,6 +44,7 @@ from app.domain.models import (  # noqa: E402
     StudentReport,
 )
 from app.main import app  # noqa: E402
+from app.services.evidence_calibration.guardrails import apply_forecast_guardrails  # noqa: E402
 from app.services.evidence_calibration.junior_calibration_feedback_service import (  # noqa: E402
     JUNIOR_FEEDBACK_SUCCESS_MESSAGE,
 )
@@ -93,7 +96,9 @@ def test_31_school_registry_counts_aliases_and_t0_default() -> None:
     assert resolve_junior_school_tier("铁一滨河") == "T2"
     assert resolve_junior_school_tier("高新十一初") == "T2"
     assert resolve_junior_school_tier("行知中学") == "T3"
-    assert resolve_junior_school_tier("经开一校") == "T3"
+    assert resolve_junior_school_tier("经开一中") == "T3"
+    assert resolve_junior_school_tier("西安市经开第一中学") == "T3"
+    assert resolve_junior_school_tier("西安经开第一学校") == "T0"
     assert resolve_junior_school_tier("89中初中") == "T3"
 
     # Unlisted ordinary school -> T0 and never triggers prior
@@ -112,6 +117,204 @@ def test_31_school_registry_counts_aliases_and_t0_default() -> None:
     # Module must never reference directional_quota_total
     prior_src = (BACKEND_DIR / "app/services/junior_school_tier_prior.py").read_text(encoding="utf-8")
     assert "directional_quota_total" not in prior_src.replace("Never uses `directional_quota_total`", "")
+
+
+def test_real_207_junior_school_directory_100_percent_hit_and_zero_false_positives() -> None:
+    """B1 regression: every real entity_name of the 31 strong schools in the 207-school directory hits 100%, with 0 false positives."""
+    details_path = BACKEND_DIR / "app/services/reference/legacy-school-details.json"
+    details = json.loads(details_path.read_text(encoding="utf-8"))
+    directory_names = sorted(
+        {
+            q[0]
+            for school in details
+            for q in (school.get("feederQuotas") or [])
+            if isinstance(q, list) and q and isinstance(q[0], str)
+        }
+    )
+    assert len(directory_names) == 207
+
+    expected_directory_tiers: dict[str, str] = {
+        # T1 (9/9 present in directory)
+        "西安翱翔中学": "T1",
+        "西北工业大学附属中学": "T1",
+        "西安市高新一中初级中学": "T1",
+        "西安辅轮中学": "T1",
+        "西安市铁一中学": "T1",
+        "西安交通大学附属中学": "T1",
+        "西安交通大学附属中学雁塔校区": "T1",
+        "西安崇是中学": "T1",
+        "陕西师范大学附属中学": "T1",
+        # T2 (10/12 present in directory; 铁一湖滨 & 高新一初 are not in the 207 directional quota list)
+        "陕西省西安爱知中学": "T2",
+        "西安高新唐南中学": "T2",
+        "西安市高新逸翠园初级中学": "T2",
+        "中西学安滨河学校(原铁一滨河)": "T2",
+        "西安益新中学": "T2",
+        "西安市曲江第一中学": "T2",
+        "西安市第三中学": "T2",
+        "西安高新区第三初级中学": "T2",
+        "西安高新区第十一初级中学": "T2",
+        "西安锦园中学": "T2",
+        # T3 (10/10 present in directory)
+        "西安市汇知中学": "T3",
+        "西安市第八十三中学": "T3",
+        "西安市含光中学": "T3",
+        "西安市第二十六中学": "T3",
+        "西安市第七十中学": "T3",
+        "西安市第八十五中学": "T3",
+        "西安电子科技大学附属中学": "T3",
+        "西北大学附属中学": "T3",
+        "西安市经开第一中学": "T3",
+        "西安市第八十九中学": "T3",
+    }
+    assert set(expected_directory_tiers).issubset(set(directory_names))
+
+    # Every one of the 29 real entity_names in the 207-school directory hits its exact tier (100%).
+    for school_name, expected_tier in expected_directory_tiers.items():
+        assert resolve_junior_school_tier(school_name) == expected_tier, (
+            f"Expected {school_name} -> {expected_tier}, got {resolve_junior_school_tier(school_name)}"
+        )
+
+    # Every one of the remaining 178 ordinary / branch / distinct schools MUST be T0 (0 false positives).
+    false_positives = [
+        name
+        for name in directory_names
+        if name not in expected_directory_tiers and resolve_junior_school_tier(name) != "T0"
+    ]
+    assert false_positives == [], f"Unexpected false positives in 207-school directory: {false_positives}"
+
+    # Explicit disambiguation guards against cross-school confusion
+    for must_be_t0 in (
+        "西安经开第一学校",
+        "西安市高新第一学校",
+        "西安市第三中学分校",
+        "西安市第二十六中学分校",
+        "西安市曲江第一学校",
+        "西安市第八十九中学教育集团尚德中学",
+        "西安市第八十九中学教育集团弘德中学",
+        "西安高新一中实验中学",
+        "西安高新一中沣东中学",
+        "西安电子科技中学",
+        "西安市西电中学",
+        "西安市西大附中浐灞中学",
+        "西安市交大附中浐灞右岸学",
+        "西咸新区铁一中金湾中学",
+    ):
+        assert resolve_junior_school_tier(must_be_t0) == "T0"
+
+
+def test_apply_forecast_guardrails_on_junior_tier_prior_safe_tier() -> None:
+    """N5: A/B safety guardrails apply strictly onto junior-tier-prior conservative safe schools."""
+    ref, _ = _build_2026_public_reference(REPO_ROOT)
+    engine = BaselinePredictionEngine(
+        ref,
+        position_parameters=V2_POSITION_PARAMS,
+        annual_distribution_parameters=V2_ANNUAL_PARAMS,
+        school_boundary_parameters=V2_BOUNDARY_PARAMS,
+    )
+    inp = PredictionInput(
+        total_score=538.25,
+        total_full_mark=640.0,
+        physical_score=60.0,
+        score_includes_pe=True,
+        class_rank=29,
+        junior_school="西安市高新一中初级中学",
+        class_type_standard="平行",
+        target_school=None,
+        analysis_year=2027,
+        analysis_date=date(2026, 12, 28),
+        admission_region="西安城六区",
+    )
+
+    def _make_fact(
+        school_name: str,
+        *,
+        grade: str,
+        can_enter: bool,
+        can_safe: bool,
+        point_estimate: float = 550.0,
+    ) -> CalibratedAdmissionFact:
+        return CalibratedAdmissionFact(
+            id=str(uuid4()),
+            city="西安",
+            admission_unit="西安城六区",
+            school_name=school_name,
+            school_code="010999",
+            campus="本部",
+            reference_year=2026,
+            batch="第二批次",
+            admission_type="统招",
+            metric_type="cutoff_score",
+            point_estimate=point_estimate,
+            interval_low=point_estimate - 2.0,
+            interval_high=point_estimate + 2.0,
+            rank_interval_low=31000,
+            rank_interval_high=33500,
+            score_full_mark=640.0,
+            effective_status="active",
+            confidence_grade=grade,
+            confidence_score=0.9 if grade in ("A_official", "B_high") else 0.5,
+            can_enter_prediction_model=can_enter,
+            can_serve_as_safety_anchor=can_safe,
+            conflict_status="consistent",
+            applicability_conditions_json={},
+            cross_validation_checks_json={},
+            supporting_evidence_ids_json=[],
+            outlier_evidence_ids_json=[],
+            step_audit_log_json=[],
+        )
+
+    # Case 1: Mixed A/B/C/D calibrated facts on tier-prior safe candidates
+    forecast = engine.predict(inp)
+    proj = forecast.reasonable_projection
+    assert proj is not None
+    raw_safe = list((proj.school_candidates or proj.school_tiers)["safe"])
+    assert len(raw_safe) >= 4
+    s_a, s_b, s_c, s_d = raw_safe[0], raw_safe[1], raw_safe[2], raw_safe[3]
+    calibrated_mixed = {
+        s_a: _make_fact(s_a, grade="A_official", can_enter=True, can_safe=True, point_estimate=555.0),
+        s_b: _make_fact(s_b, grade="B_high", can_enter=True, can_safe=True, point_estimate=553.0),
+        s_c: _make_fact(s_c, grade="C_medium", can_enter=True, can_safe=False, point_estimate=551.0),
+        s_d: _make_fact(s_d, grade="D_low_lead", can_enter=False, can_safe=False, point_estimate=549.0),
+    }
+    apply_forecast_guardrails(
+        forecast,
+        calibrated_mixed,
+        region="西安城六区",
+        fallback_year=2026,
+        fallback_full_mark=640.0,
+        display_limit=5,
+    )
+    assert forecast.projection_basis == "junior_school_tier_prior"
+    assert forecast.junior_tier_code == "T1"
+    assert forecast.has_distinct_views is True
+    assert proj.school_tiers["safe"] == [s_a, s_b]
+    assert s_c in [item["school"] for item in proj.safety_intercepted_schools]
+    assert s_d in [item["school"] for item in proj.excluded_unverified_schools]
+    assert proj.safety_anchor_eligible is True
+    assert proj.fallback_safe_schools == []
+
+    # Case 2: Zero A/B safe anchors -> formal safe strictly empty, active C_medium isolated in fallback_safe_schools
+    forecast_all_c = engine.predict(inp)
+    proj_c = forecast_all_c.reasonable_projection
+    assert proj_c is not None
+    raw_safe_c = list((proj_c.school_candidates or proj_c.school_tiers)["safe"])
+    calibrated_all_c = {
+        name: _make_fact(name, grade="C_medium", can_enter=True, can_safe=False, point_estimate=550.0)
+        for name in raw_safe_c
+    }
+    apply_forecast_guardrails(
+        forecast_all_c,
+        calibrated_all_c,
+        region="西安城六区",
+        fallback_year=2026,
+        fallback_full_mark=640.0,
+        display_limit=5,
+    )
+    assert proj_c.school_tiers["safe"] == []
+    assert proj_c.safety_anchor_eligible is False
+    assert len(proj_c.fallback_safe_schools) >= 1
+    assert all(item["safety_anchor_eligible"] is False for item in proj_c.fallback_safe_schools)
 
 
 def test_gaoxin_junior_parallel_class_rank_29_exact_prior_and_prediction() -> None:
@@ -616,8 +819,9 @@ def test_junior_feedback_auth_validation_upsert_pii_and_zero_recomputation(isola
     assert body1 == {
         "recorded": True,
         "updated": False,
-        "message": JUNIOR_FEEDBACK_SUCCESS_MESSAGE,
+        "message": "已记录反馈，将汇总用于持续改进本校参考（不影响本次报告结果）",
     }
+    assert body1["message"] == JUNIOR_FEEDBACK_SUCCESS_MESSAGE
 
     # Idempotent upsert on same (author_hash, exam_id)
     resp2 = client.post(

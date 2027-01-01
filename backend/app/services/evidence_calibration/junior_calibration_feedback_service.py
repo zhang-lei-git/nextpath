@@ -42,7 +42,7 @@ from app.services.evidence_calibration.parent_feedback_service import (
 from app.services.junior_school_tier_prior import resolve_junior_school_tier
 
 JUNIOR_FEEDBACK_SUCCESS_MESSAGE = (
-    "已记录反馈，将汇总用于持续优化本校模型（不影响本次报告结果）"
+    "已记录反馈，将汇总用于持续改进本校参考（不影响本次报告结果）"
 )
 
 ALLOWED_JUNIOR_VERDICTS = ("aligned", "too_conservative", "too_optimistic")

@@ -56,17 +56,19 @@ class JuniorTierPriorEstimate:
 
 
 # Curated 31 strong junior high schools in Xi'an six districts (T1: 9, T2: 12, T3: 10).
+# Every real entity_name present in the product's 207-school directory is explicitly included,
+# while keeping branch/campus/distinct school qualifiers (分校/校区/滨河/湖滨/学校/教育集团) strict.
 JUNIOR_SCHOOL_TIER_SPECS: tuple[JuniorSchoolTierSpec, ...] = (
     # T1 (9 schools)
     JuniorSchoolTierSpec(
         "西安市翱翔中学",
         "T1",
-        ("翱翔中学", "西工大附中分校", "西北工业大学附属中学分校"),
+        ("西安翱翔中学", "翱翔中学", "西工大附中分校", "西北工业大学附属中学分校"),
     ),
     JuniorSchoolTierSpec(
         "西北工业大学附属中学（初中部）",
         "T1",
-        ("西工大附中初中", "西北工业大学附属中学初中部"),
+        ("西北工业大学附属中学", "西工大附中初中", "西北工业大学附属中学初中部"),
     ),
     JuniorSchoolTierSpec(
         "西安高新一中初级中学",
@@ -76,144 +78,172 @@ JUNIOR_SCHOOL_TIER_SPECS: tuple[JuniorSchoolTierSpec, ...] = (
     JuniorSchoolTierSpec(
         "西安市辅轮中学",
         "T1",
-        ("辅轮中学", "铁一中分校", "西安市铁一中学分校"),
+        ("西安辅轮中学", "辅轮中学", "铁一中分校", "西安市铁一中学分校"),
     ),
     JuniorSchoolTierSpec(
         "西安市铁一中学（初中部）",
         "T1",
-        ("铁一中初中", "西安铁一中初中部"),
+        ("西安市铁一中学", "西安铁一中学", "铁一中初中", "西安铁一中初中部"),
     ),
     JuniorSchoolTierSpec(
         "西安交通大学附属中学（初中部）",
         "T1",
-        ("交大附中初中", "西安交大附中初中部"),
+        ("西安交通大学附属中学", "交大附中初中", "西安交大附中初中部"),
     ),
     JuniorSchoolTierSpec(
         "西安交通大学附属中学分校（雁塔校区）",
         "T1",
-        ("交大附中分校", "西安交大附中分校"),
+        (
+            "西安交通大学附属中学雁塔校区",
+            "西安交通大学附属中学（雁塔校区）",
+            "交大附中分校",
+            "西安交大附中分校",
+            "交大附中雁塔校区",
+        ),
     ),
     JuniorSchoolTierSpec(
         "西安市崇是中学",
         "T1",
-        ("崇是中学", "陕师大附中分校", "陕西师范大学附属中学分校"),
+        ("西安崇是中学", "崇是中学", "陕师大附中分校", "陕西师范大学附属中学分校"),
     ),
     JuniorSchoolTierSpec(
         "陕西师范大学附属中学（初中部）",
         "T1",
-        ("陕师大附中初中", "师大附中初中部"),
+        ("陕西师范大学附属中学", "陕师大附中初中", "师大附中初中部"),
     ),
     # T2 (12 schools)
     JuniorSchoolTierSpec(
         "西安爱知初级中学",
         "T2",
-        ("爱知中学", "西安爱知中学"),
+        (
+            "陕西省西安爱知中学",
+            "西安市爱知初级中学",
+            "西安市爱知中学",
+            "西安爱知中学",
+            "爱知中学",
+        ),
     ),
     JuniorSchoolTierSpec(
         "西安高新唐南中学",
         "T2",
-        ("唐南中学", "高新唐南"),
+        ("西安市高新唐南中学", "唐南中学", "高新唐南"),
     ),
     JuniorSchoolTierSpec(
         "西安高新逸翠园初级中学",
         "T2",
-        ("逸翠园初中", "高新逸翠园", "西安高新逸翠园中学"),
+        (
+            "西安市高新逸翠园初级中学",
+            "逸翠园初中",
+            "高新逸翠园",
+            "西安高新逸翠园中学",
+            "西安市高新逸翠园中学",
+        ),
     ),
     JuniorSchoolTierSpec(
         "西安铁一中滨河学校（初中部）",
         "T2",
-        ("铁一滨河", "铁一中滨河", "西安铁一中滨河高级中学初中部"),
+        (
+            "西安铁一中滨河学校",
+            "西安市铁一中滨河学校",
+            "西安滨河学校",
+            "西安滨河学校(原铁一滨河)",
+            "中西学安滨河学校(原铁一滨河)",
+            "铁一滨河",
+            "铁一中滨河",
+            "西安铁一中滨河高级中学初中部",
+            "西安铁一中滨河高级中学",
+        ),
     ),
     JuniorSchoolTierSpec(
         "西安铁一中湖滨中学",
         "T2",
-        ("铁一湖滨", "铁一中湖滨"),
+        ("西安市铁一中湖滨中学", "铁一湖滨", "铁一中湖滨"),
     ),
     JuniorSchoolTierSpec(
         "西安益新中学",
         "T2",
-        ("益新中学",),
+        ("西安市益新中学", "益新中学"),
     ),
     JuniorSchoolTierSpec(
         "西安市曲江第一中学（初中部）",
         "T2",
-        ("曲江一中初中", "曲江一中初中部"),
+        ("西安市曲江第一中学", "西安曲江第一中学", "曲江一中初中", "曲江一中初中部"),
     ),
     JuniorSchoolTierSpec(
         "西安市第三中学（初中部）",
         "T2",
-        ("市三中初中", "西安三中初中部", "尊德中学"),
+        ("西安市第三中学", "西安第三中学", "市三中初中", "西安三中初中部", "尊德中学", "西安尊德中学"),
     ),
     JuniorSchoolTierSpec(
         "西安高新第一初级中学",
         "T2",
-        ("高新一初",),
+        ("西安市高新第一初级中学", "西安高新区第一初级中学", "西安市高新区第一初级中学", "高新一初"),
     ),
     JuniorSchoolTierSpec(
         "西安高新第三初级中学",
         "T2",
-        ("高新三初",),
+        ("西安高新区第三初级中学", "西安市高新第三初级中学", "西安市高新区第三初级中学", "高新三初"),
     ),
     JuniorSchoolTierSpec(
         "西安高新第十一初级中学",
         "T2",
-        ("高新十一初",),
+        ("西安高新区第十一初级中学", "西安市高新第十一初级中学", "西安市高新区第十一初级中学", "高新十一初"),
     ),
     JuniorSchoolTierSpec(
         "陕西师范大学锦园中学",
         "T2",
-        ("师大锦园", "陕师大锦园中学"),
+        ("西安锦园中学", "西安市锦园中学", "师大锦园", "陕师大锦园中学", "锦园中学"),
     ),
     # T3 (10 schools)
     JuniorSchoolTierSpec(
         "西安汇知中学",
         "T3",
-        ("汇知中学",),
+        ("西安市汇知中学", "汇知中学"),
     ),
     JuniorSchoolTierSpec(
         "西安市第八十三中学（初中部）",
         "T3",
-        ("83中初中", "八十三中初中部", "行知中学"),
+        ("西安市第八十三中学", "西安第八十三中学", "83中初中", "八十三中初中部", "行知中学", "西安行知中学"),
     ),
     JuniorSchoolTierSpec(
         "西安市含光中学",
         "T3",
-        ("含光中学", "西工大含光"),
+        ("西安含光中学", "含光中学", "西工大含光"),
     ),
     JuniorSchoolTierSpec(
         "西安市第二十六中学",
         "T3",
-        ("26中", "西安26中"),
+        ("西安第二十六中学", "26中", "西安26中"),
     ),
     JuniorSchoolTierSpec(
         "西安市第七十中学",
         "T3",
-        ("70中", "西安70中"),
+        ("西安第七十中学", "70中", "西安70中"),
     ),
     JuniorSchoolTierSpec(
         "西安市第八十五中学",
         "T3",
-        ("85中", "西安85中"),
+        ("西安第八十五中学", "85中", "西安85中"),
     ),
     JuniorSchoolTierSpec(
         "西安电子科技大学附属中学（初中部）",
         "T3",
-        ("西电附中初中", "西电附中初中部"),
+        ("西安电子科技大学附属中学", "西电附中初中", "西电附中初中部"),
     ),
     JuniorSchoolTierSpec(
         "西北大学附属中学（初中部）",
         "T3",
-        ("西大附中初中", "西大附中初中部"),
+        ("西北大学附属中学", "西大附中初中", "西大附中初中部"),
     ),
     JuniorSchoolTierSpec(
         "西安经开第一中学",
         "T3",
-        ("经开一中", "经开第一学校", "经开一校"),
+        ("西安市经开第一中学", "西安市经开第一中学初中部", "经开一中"),
     ),
     JuniorSchoolTierSpec(
         "西安市第八十九中学（初中部）",
         "T3",
-        ("89中初中", "八十九中初中部"),
+        ("西安市第八十九中学", "西安第八十九中学", "89中初中", "八十九中初中部"),
     ),
 )
 
@@ -246,6 +276,8 @@ TIER_INTERPOLATION_TABLES: dict[JuniorTierCode, tuple[tuple[float, float, float]
 }
 
 _STRIP_CHARS_RE = re.compile(r"[\s()（）\[\]【】]+")
+_SAFE_REGION_PREFIX_RE = re.compile(r"^(?:陕西省)?(?:西安市|西安)?")
+_SAFE_JUNIOR_SUFFIX_RE = re.compile(r"初中部$")
 
 
 def normalize_junior_school_name(name: str | None) -> str:
@@ -255,17 +287,54 @@ def normalize_junior_school_name(name: str | None) -> str:
     return _STRIP_CHARS_RE.sub("", name.strip()).lower()
 
 
-def _build_lookup() -> dict[str, JuniorSchoolTierSpec]:
-    lookup: dict[str, JuniorSchoolTierSpec] = {}
+def _strip_safe_affixes(normalized: str) -> str:
+    """Safely strip province/city prefix (陕西省/西安市/西安) and 初中部 suffix only.
+
+    Strictly preserves school differentiators such as 分校, 校区, 滨河, 湖滨, 实验, 学校, 教育集团.
+    """
+    if not normalized:
+        return ""
+    stripped = _SAFE_REGION_PREFIX_RE.sub("", normalized)
+    if len(stripped) < 2:
+        stripped = normalized
+    without_suffix = _SAFE_JUNIOR_SUFFIX_RE.sub("", stripped)
+    if len(without_suffix) >= 2:
+        stripped = without_suffix
+    return stripped
+
+
+def _build_lookups() -> tuple[dict[str, JuniorSchoolTierSpec], dict[str, JuniorSchoolTierSpec]]:
+    exact_lookup: dict[str, JuniorSchoolTierSpec] = {}
+    affix_lookup: dict[str, JuniorSchoolTierSpec] = {}
+    ambiguous_affix_keys: set[str] = set()
+
     for spec in JUNIOR_SCHOOL_TIER_SPECS:
         for candidate in (spec.canonical_name, *spec.aliases):
             key = normalize_junior_school_name(candidate)
-            if key:
-                lookup[key] = spec
-    return lookup
+            if not key:
+                continue
+            existing_exact = exact_lookup.get(key)
+            if existing_exact is not None and existing_exact.canonical_name != spec.canonical_name:
+                raise ValueError(
+                    f"Exact junior school alias collision on {key!r}: "
+                    f"{existing_exact.canonical_name} vs {spec.canonical_name}"
+                )
+            exact_lookup[key] = spec
+
+            affix_key = _strip_safe_affixes(key)
+            if not affix_key or affix_key in ambiguous_affix_keys:
+                continue
+            existing_affix = affix_lookup.get(affix_key)
+            if existing_affix is not None and existing_affix.canonical_name != spec.canonical_name:
+                affix_lookup.pop(affix_key, None)
+                ambiguous_affix_keys.add(affix_key)
+            else:
+                affix_lookup[affix_key] = spec
+
+    return exact_lookup, affix_lookup
 
 
-_SCHOOL_LOOKUP: dict[str, JuniorSchoolTierSpec] = _build_lookup()
+_EXACT_LOOKUP, _AFFIX_LOOKUP = _build_lookups()
 
 
 def match_junior_school_tier(junior_school: str | None) -> JuniorSchoolTierSpec | None:
@@ -273,7 +342,10 @@ def match_junior_school_tier(junior_school: str | None) -> JuniorSchoolTierSpec 
     key = normalize_junior_school_name(junior_school)
     if not key:
         return None
-    return _SCHOOL_LOOKUP.get(key)
+    direct = _EXACT_LOOKUP.get(key)
+    if direct is not None:
+        return direct
+    return _AFFIX_LOOKUP.get(_strip_safe_affixes(key))
 
 
 def resolve_junior_school_tier(junior_school: str | None) -> JuniorTierOrDefault:

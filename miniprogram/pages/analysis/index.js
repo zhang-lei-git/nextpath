@@ -87,7 +87,7 @@ Page(withShare({
       })
       this.setData({
         feedbackVerdict: verdict,
-        feedbackSubmittedMessage: resp?.message || '已记录反馈，将汇总用于持续优化本校模型（不影响本次报告结果）',
+        feedbackSubmittedMessage: resp?.message || '已记录反馈，将汇总用于持续改进本校参考（不影响本次报告结果）',
         feedbackError: ''
       })
     } catch (error) {
