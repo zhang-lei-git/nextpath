@@ -441,3 +441,159 @@ test('铁律红线扫描：P5-4 全部面向家长文件零禁用词', () => {
     }
   }
 })
+
+function assertCssRuleContains(wxss, selector, expectedProps, label) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(`${escaped}\\s*\\{([^}]*)\\}`)
+  const match = wxss.match(re)
+  assert.ok(match, `${label}: missing CSS rule for "${selector}"`)
+  const body = match[1]
+  for (const prop of expectedProps) {
+    assert.ok(body.includes(prop), `${label}: "${selector}" missing "${prop}"`)
+  }
+}
+
+test('P5-4 UI 微调回归：完整报告分享文案 + 微信 button 与双切换/双卡片严格居中（analysis/report-web/home）', () => {
+  const analysisWxml = fs.readFileSync(path.join(root, 'pages/analysis/index.wxml'), 'utf8')
+  const analysisWxss = fs.readFileSync(path.join(root, 'pages/analysis/index.wxss'), 'utf8')
+  const reportWebWxss = fs.readFileSync(path.join(root, 'pages/report-web/index.wxss'), 'utf8')
+  const homeWxss = fs.readFileSync(path.join(root, 'pages/home/index.wxss'), 'utf8')
+
+  // 1. 完整报告页底部主分享按钮文案更新为「生成长图，分享给家人」
+  assert.ok(analysisWxml.includes('>生成长图，分享给家人</button>'))
+  assert.ok(!analysisWxml.includes('生成分享长图 · 发给家人'))
+
+  // 2. analysis/index.wxss 所有居中 button 必须具备 (0,2,1) 选择器、flex 水平垂直居中、微信默认边距/宽度重置及 ::after 清除
+  const flexCenterProps = ['align-items: center', 'justify-content: center', 'text-align: center', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box']
+  const afterResetProps = ['border: none', 'content: none', 'display: none']
+
+  for (const sel of [
+    '.global-switch button.g-tab',
+    '.mini-seg button.mini-seg-btn',
+    '.tier-tabs button.tier-tab',
+    '.zone-pills button.z-pill',
+    '.fb-opts button.fb-opt',
+    '.p54-canvas button.share-cta',
+    '.p54-canvas button.secondary-cta',
+    '.footer-wrap button.footer-link'
+  ]) {
+    assertCssRuleContains(analysisWxss, sel, flexCenterProps, 'analysis/index.wxss')
+    assertCssRuleContains(analysisWxss, `${sel}::after`, afterResetProps, 'analysis/index.wxss')
+  }
+  assertCssRuleContains(analysisWxss, '.target-metrics', ['minmax(0, 1fr) minmax(0, 1fr)', 'gap: 0'], 'analysis/index.wxss')
+  assertCssRuleContains(analysisWxss, '.tm-col', ['align-items: center', 'justify-content: center', 'text-align: center'], 'analysis/index.wxss')
+
+  // 3. report-web/index.wxss 分享按钮严格居中
+  assertCssRuleContains(reportWebWxss, '.rw-page button.share-btn', [...flexCenterProps, 'display: flex', 'width: 100%'], 'report-web/index.wxss')
+  assertCssRuleContains(reportWebWxss, '.rw-page button.share-btn::after', afterResetProps, 'report-web/index.wxss')
+
+  // 4. home/index.wxss 同款双切换/目标双栏/冲稳保/记成绩/溢出与遗留链接/行按钮保持 (0,2,1) + ::after 清除
+  for (const sel of [
+    '.mp-header button.btn-record',
+    '.global-switch button.g-tab',
+    '.tier-tabs button.tier-tab',
+    '.school-card button.overflow-row'
+  ]) {
+    assertCssRuleContains(homeWxss, sel, flexCenterProps, 'home/index.wxss')
+    assertCssRuleContains(homeWxss, `${sel}::after`, afterResetProps, 'home/index.wxss')
+  }
+  assertCssRuleContains(homeWxss, '.v4-card button.hero-link,\n.v4-card button.card-action', ['width: auto', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box'], 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.v4-card button.hero-link::after,\n.v4-card button.card-action::after', afterResetProps, 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.school-card button.school-row', ['width: 100%', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box'], 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.school-card button.school-row::after', afterResetProps, 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.home-page button.home-primary, .home-page button.find-row', ['width: 100%', 'max-width: none', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box'], 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.home-page button.home-primary::after, .home-page button.find-row::after', afterResetProps, 'home/index.wxss')
+  assert.ok(!/(?:^|\n)button\.(?:home-primary|find-row)\b/.test(homeWxss), 'home/index.wxss must not retain legacy (0,1,1) home-primary/find-row rules')
+  assertCssRuleContains(homeWxss, '.target-metrics', ['minmax(0, 1fr) minmax(0, 1fr)', 'gap: 0'], 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.tm-col', ['align-items: center', 'justify-content: center', 'text-align: center'], 'home/index.wxss')
+
+  // 5. app.wxss 中 action-link 全部并入 (0,2,1) 选择器 + ::after 清除，无遗留 (0,1,1) 规则
+  const appWxss = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8')
+  assertCssRuleContains(appWxss, '.action-row button.action-link,\nbutton.action-link.action-link', ['width:auto', 'margin:0 !important', 'color:var(--brand-action)', 'text-align:right', 'box-sizing:border-box'], 'app.wxss')
+  assertCssRuleContains(appWxss, '.action-row button.action-link::after,\nbutton.action-link.action-link::after', ['border:none', 'content:none', 'display:none'], 'app.wxss')
+  assert.ok(!/(?:^|\n)button\.action-link\s*\{/.test(appWxss), 'app.wxss must not retain (0,1,1) button.action-link rule')
+
+  // 6. score-entry/index.wxss 中 upload-card 与 delete-score 全部升级为 >= (0,2,1) + ::after 清除，无遗留 (0,1,1) 规则
+  const scoreEntryWxss = fs.readFileSync(path.join(root, 'pages/score-entry/index.wxss'), 'utf8')
+  assertCssRuleContains(scoreEntryWxss, '.page button.upload-card', ['width: 100%', 'max-width: none', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box'], 'score-entry/index.wxss')
+  assertCssRuleContains(scoreEntryWxss, '.page button.upload-card::after', afterResetProps, 'score-entry/index.wxss')
+  assert.ok(!/(?:^|\n)button\.[a-zA-Z0-9_-]+(?:\s*\{|\s*\+)/.test(scoreEntryWxss), 'score-entry/index.wxss must not retain bare (0,1,1) button.cls rules')
+})
+
+test('P5-4 未登录示例数据校准：566 → 574 → 581 分科严格自洽、2026 约 2 万名位次与仓库 31 校真实发布包 100% 对齐', () => {
+  const guestExample = require('../miniprogram/utils/guest-example')
+  const rawGuestText = fs.readFileSync(path.join(root, 'utils/guest-example.js'), 'utf8')
+  const history = guestExample.parent_analysis.history
+  assert.equal(history.length, 3)
+  assert.deepEqual(history.map(h => h.total_score), [566, 574, 581])
+  assert.equal(guestExample.latest_exam.total_score, 581)
+  assert.equal(guestExample.first_screen.score, '581')
+  assert.equal(guestExample.change_summary.total_delta, 7)
+
+  // 严禁出现已剔除的离群值（高新区第四完全中学 583 分）或冲突/单源校
+  assert.ok(!rawGuestText.includes('高新区第四完全中学'), 'guest-example must not contain outlier 高新区第四完全中学 583')
+  assert.ok(!rawGuestText.includes('西安市含光中学'), 'guest-example must not contain source-conflict 西安市含光中学')
+  assert.ok(!rawGuestText.includes('西安市第六中学分校'), 'guest-example must not contain source-conflict 西安市第六中学分校')
+
+  // 西安市第六中学 2025 历史位次严格对齐仓库 2025 曲线（728.4 -> 18,045 -> 约 18,000 名）
+  const hist2025 = guestExample.parent_analysis.target_benchmark.plan_history.find(row => row.year === 2025)
+  assert.equal(hist2025.score_text, '728 分')
+  assert.equal(hist2025.rank_text, '约 18,000 名')
+
+  // 每场考试分科相加严格等于总分（文化 6 科 + 体育 60）
+  for (const exam of history) {
+    const sum = Object.values(exam.scores).reduce((acc, v) => acc + Number(v), 0)
+    assert.equal(sum, exam.total_score, `${exam.label} subject sum ${sum} !== total_score ${exam.total_score}`)
+    assert.equal(exam.full_mark, 640)
+  }
+  const latestSum = Object.values(guestExample.latest_exam.scores).reduce((acc, v) => acc + Number(v), 0)
+  assert.equal(latestSum, guestExample.latest_exam.total_score)
+
+  // 2026 城六区 640 分制位次与学校护栏完整（整数参考分 + 百位取整位次 + 板块与公/民办标签 + 跨档严格单调无重叠）
+  assert.deepEqual(guestExample.forecast.current_snapshot.estimated_rank_range, [18100, 22300])
+  assert.deepEqual(guestExample.forecast.reasonable_projection.estimated_rank_range, [13800, 21200])
+  for (const [scenName, scenario] of [
+    ['current_snapshot', guestExample.forecast.current_snapshot],
+    ['reasonable_projection', guestExample.forecast.reasonable_projection]
+  ]) {
+    const reachRanks = scenario.school_candidates.reach.map(n => scenario.school_guardrails[n].reference_rank)
+    const matchRanks = scenario.school_candidates.match.map(n => scenario.school_guardrails[n].reference_rank)
+    const safeRanks = scenario.school_candidates.safe.map(n => scenario.school_guardrails[n].reference_rank)
+    assert.ok(Math.max(...reachRanks) < Math.min(...matchRanks), `${scenName}: max(reach) ${Math.max(...reachRanks)} must be strictly < min(match) ${Math.min(...matchRanks)}`)
+    assert.ok(Math.max(...matchRanks) < Math.min(...safeRanks), `${scenName}: max(match) ${Math.max(...matchRanks)} must be strictly < min(safe) ${Math.min(...safeRanks)}`)
+
+    const allSchools = [
+      ...scenario.school_candidates.reach,
+      ...scenario.school_candidates.match,
+      ...scenario.school_candidates.safe
+    ]
+    assert.ok(allSchools.length >= 9)
+    let prevRank = 0
+    for (const name of allSchools) {
+      const g = scenario.school_guardrails[name]
+      assert.ok(g, `missing guardrail for ${name}`)
+      assert.ok(g.commuter_zone, `missing commuter_zone for ${name}`)
+      assert.ok(['公办', '民办'].includes(g.school_nature), `invalid school_nature for ${name}`)
+      assert.equal(g.reference_rank % 100, 0, `reference_rank for ${name} should be hundred-rounded`)
+      if (scenName === 'current_snapshot') {
+        assert.ok(g.reference_rank > prevRank, `current_snapshot ranks must be strictly increasing (${name}: ${g.reference_rank} <= ${prevRank})`)
+      } else {
+        assert.ok(g.reference_rank >= prevRank, `ranks should be monotonic across reach -> match -> safe (${name}: ${g.reference_rank} < ${prevRank})`)
+      }
+      prevRank = g.reference_rank
+      assert.ok(Array.isArray(g.display_interval) && g.display_interval.every(Number.isInteger), `integer display_interval required for ${name}`)
+    }
+  }
+
+  // buildReportView 完整示例报告渲染自洽
+  const view = buildReportView(guestExample)
+  assert.equal(view.hasDistinctViews, true)
+  assert.equal(view.defaultViewMode, 'projected')
+  assert.equal(view.views.projected.trendCharts.scorePoints.length, 3)
+  assert.equal(view.views.projected.trendCharts.rankPoints.length, 3)
+  assert.equal(view.subjectsSection.rows.length, 6)
+  assert.equal(view.views.current.cover.rankValue, '约 18,100–22,300 名')
+  assert.equal(view.views.projected.cover.rankValue, '约 13,800–21,200 名')
+  assert.equal(view.views.projected.target.name, '西安市第六中学')
+  assert.ok(view.views.projected.tiers.groups.every(g => g.count >= 3))
+})

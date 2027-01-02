@@ -82,6 +82,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 .sec-title { font-size: 28rpx; font-weight: 700; color: #143F43; }
 .sec-badge { font-size: 22rpx; color: #5C6F6D; }
@@ -101,7 +102,7 @@
   padding: 18rpx 20rpx;
 }
 .outcome.primary { background: #EAF5EF; border-color: #A7D4C5; }
-.outcome-head { display: flex; justify-content: space-between; align-items: center; }
+.outcome-head { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; }
 .outcome-title { font-size: 25rpx; font-weight: 700; color: #143F43; }
 .outcome-score { font-size: 24rpx; font-weight: 700; color: #16766D; }
 .outcome-rank { font-size: 24rpx; color: #364B49; margin-top: 6rpx; }
@@ -164,10 +165,17 @@
 .ed-brand-title { font-size: 25rpx; font-weight: 700; color: #143F43; }
 .ed-brand-sub { font-size: 21rpx; color: #5C6F6D; margin-top: 4rpx; }
 
-button.share-btn {
+.rw-page button.share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   width: 100%;
+  min-width: 0;
   max-width: none;
-  margin-top: 24rpx;
+  margin: 24rpx 0 0;
+  margin-left: 0;
+  margin-right: 0;
   padding: 24rpx 28rpx;
   border: none;
   border-radius: 24rpx;
@@ -176,6 +184,12 @@ button.share-btn {
   font-size: 28rpx;
   font-weight: 600;
   line-height: 1.3;
+  box-sizing: border-box;
+}
+.rw-page button.share-btn::after {
+  border: none;
+  content: none;
+  display: none;
 }
 .loading, .error-title { margin-top: 180rpx; color: #143F43; font-size: 36rpx; font-weight: 700; text-align: center; }
 .error-copy { margin: 18rpx 0 40rpx; color: #566766; font-size: 26rpx; text-align: center; }

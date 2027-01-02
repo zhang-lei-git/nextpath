@@ -31,12 +31,14 @@ button { box-sizing: border-box; }
 .action-row-wrap { flex-wrap:wrap; }
 .action-row-end { justify-content:flex-end; }
 .action-row .action-content { flex:1 1 190rpx; min-width:0; overflow-wrap:anywhere; }
-button.action-link {
+.action-row button.action-link,
+button.action-link.action-link {
   display:inline-flex;
   align-items:center;
   justify-content:flex-end;
   flex:none;
   width:auto;
+  min-width:0;
   min-height:44px;
   max-width:100%;
   padding:0;
@@ -46,6 +48,13 @@ button.action-link {
   font-weight:600;
   line-height:1.4;
   text-align:right;
+  box-sizing:border-box;
+}
+.action-row button.action-link::after,
+button.action-link.action-link::after {
+  border:none;
+  content:none;
+  display:none;
 }
 .action-row:not(.action-row-end) > button.action-link:last-child { margin-left:auto !important; }
 
