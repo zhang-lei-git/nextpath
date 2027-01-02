@@ -347,6 +347,59 @@ test('模块 4.3 & P0-5：report-web 分享态不重定向、高亮综合预估�
   assert.deepEqual(inst.getCityRange(pt), [38276, 43294])
 })
 
+test('B2 回归：未收录自由文本目标校（reference_score_mid=null）不画 0 分伪参考线，hasTargetLine=false 且 scoreTargetLine=null', () => {
+  assert.equal(formatUtils.roundToHundred(null), null)
+  assert.equal(formatUtils.roundToHundred(''), null)
+  assert.equal(formatUtils.roundToHundred(undefined), null)
+
+  const unknownDash = buildCloudSixExamDashboard()
+  unknownDash.target_school = '不存在的目标中学'
+  unknownDash.forecast.target_comparison = {
+    school: '不存在的目标中学',
+    school_rank_range: null,
+    reference_year: 2026,
+    reference_score: null,
+    reference_rank: null,
+    risk: '数据不足'
+  }
+  unknownDash.parent_analysis.target_benchmark = {
+    school: '不存在的目标中学',
+    commuter_zone: '',
+    school_nature: '',
+    reference_year: 2026,
+    has_reference: false,
+    hide_score: true,
+    reference_score_text: '',
+    reference_score_mid: null,
+    reference_rank_approx: null,
+    reference_rank_text: '',
+    scale: {
+      projected_low: 557,
+      projected_mid: 571,
+      projected_high: 584,
+      target_mid: null
+    }
+  }
+
+  const view = buildReportView(unknownDash)
+  for (const mode of ['projected', 'current']) {
+    const v = view.views[mode]
+    assert.equal(v.trendCharts.scoreTargetLine, null)
+    assert.equal(v.trendCharts.rankTargetLine, null)
+    assert.equal(v.target.hideScoreLine, true)
+    assert.equal(v.target.scale.hasTargetLine, false)
+    assert.equal(v.target.scale.targetLabel, '')
+    assert.ok(!v.target.bridgeNote.includes('0 分'))
+    assert.ok(v.target.bridgeNote.includes('暂缺该校近年公开参考分'))
+  }
+
+  // Even when hide_score is accidentally omitted/false with reference_score_mid: null, strict positive parser still blocks 0-score line
+  unknownDash.parent_analysis.target_benchmark.hide_score = false
+  const defensiveView = buildReportView(unknownDash)
+  assert.equal(defensiveView.views.projected.trendCharts.scoreTargetLine, null)
+  assert.equal(defensiveView.views.projected.target.scale.hasTargetLine, false)
+})
+
 test('铁律红线扫描：P5-4 全部面向家长文件零禁用词', () => {
   const banned = [
     '脱敏',

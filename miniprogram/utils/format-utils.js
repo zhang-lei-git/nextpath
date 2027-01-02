@@ -20,6 +20,7 @@ function toFiniteNumber(value) {
 }
 
 function roundToHundred(value) {
+  if (value === null || value === undefined || value === '') return null
   const num = Number(value)
   if (!Number.isFinite(num)) return null
   return Math.round(num / 100) * 100

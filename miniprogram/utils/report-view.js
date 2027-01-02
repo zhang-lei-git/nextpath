@@ -27,6 +27,12 @@ const CULTURAL_SUBJECTS = [
 ]
 const LEVELS = { '省示范': '省级示范高中', '省标准': '省级标准化高中', '普通': '其他普通高中' }
 
+function parsePositiveNumber(value) {
+  if (value === null || value === undefined || value === '') return null
+  const num = Number(value)
+  return Number.isFinite(num) && num > 0 ? num : null
+}
+
 function schoolLevel(level) {
   return LEVELS[level] || level || ''
 }
@@ -93,12 +99,12 @@ function buildRangeStrip(viewKey, scenario, forecast, observedNum) {
 }
 
 function buildTrendCharts(historyRows, viewKey, targetBenchmark) {
-  const validScoreRows = historyRows.filter(item => Number.isFinite(Number(item.total_score)))
-  const targetMid = targetBenchmark && !targetBenchmark.hide_score && Number.isFinite(Number(targetBenchmark.reference_score_mid))
-    ? Number(targetBenchmark.reference_score_mid)
+  const validScoreRows = historyRows.filter(item => item.total_score !== null && item.total_score !== undefined && item.total_score !== '' && Number.isFinite(Number(item.total_score)))
+  const targetMid = targetBenchmark && !targetBenchmark.hide_score
+    ? parsePositiveNumber(targetBenchmark.reference_score_mid)
     : null
-  const targetRankApprox = targetBenchmark && !targetBenchmark.hide_score && Number.isFinite(Number(targetBenchmark.reference_rank_approx))
-    ? Number(targetBenchmark.reference_rank_approx)
+  const targetRankApprox = targetBenchmark && !targetBenchmark.hide_score
+    ? parsePositiveNumber(targetBenchmark.reference_rank_approx)
     : null
   const targetShort = targetBenchmark?.school ? String(targetBenchmark.school).slice(0, 6) : '目标校'
 
@@ -137,14 +143,16 @@ function buildTrendCharts(historyRows, viewKey, targetBenchmark) {
   const rankFieldRange = viewKey === 'projected' ? 'projected_rank_range' : 'current_rank_range'
   const rankFieldCenter = viewKey === 'projected' ? 'projected_rank_center' : 'current_rank_center'
   const rankCandidates = historyRows.map((item, idx) => {
-    let center = Number(item[rankFieldCenter])
-    if (!Number.isFinite(center) || center <= 0) {
+    let center = parsePositiveNumber(item[rankFieldCenter])
+    if (center === null) {
       const rng = item[rankFieldRange] || item.estimated_rank_range
-      if (Array.isArray(rng) && rng.length === 2 && Number(rng[0]) > 0 && Number(rng[1]) > 0) {
-        center = Math.round((Number(rng[0]) + Number(rng[1])) / 2)
+      const lo = Array.isArray(rng) && rng.length === 2 ? parsePositiveNumber(rng[0]) : null
+      const hi = Array.isArray(rng) && rng.length === 2 ? parsePositiveNumber(rng[1]) : null
+      if (lo !== null && hi !== null) {
+        center = Math.round((lo + hi) / 2)
       }
     }
-    const rounded = roundToHundred(center)
+    const rounded = center !== null ? roundToHundred(center) : null
     return {
       label: item.label || `考试${idx + 1}`,
       shortLabel: shortExamLabel(item.label),
@@ -331,11 +339,10 @@ function buildTargetChapter(result, viewKey, hasDistinctViews) {
     low = Math.max(0, mid - 9)
     high = mid + 10
   }
-  const refScoreMid = !baseTarget.hideScoreLine
-    ? (Number.isFinite(Number(backendBench?.reference_score_mid))
-      ? Number(backendBench.reference_score_mid)
-      : (Number.isFinite(Number(targetComp.reference_score)) ? Number(targetComp.reference_score) : null))
+  const refScoreMid = !baseTarget.hideScoreLine && !backendBench?.hide_score
+    ? (parsePositiveNumber(backendBench?.reference_score_mid) ?? parsePositiveNumber(targetComp.reference_score))
     : null
+  const missingTargetRef = Boolean(baseTarget.hideScoreLine || backendBench?.hide_score || (refScoreMid === null && !baseTarget.refRankText?.startsWith('约')))
 
   let scale = null
   if (mid !== null) {
@@ -368,16 +375,17 @@ function buildTargetChapter(result, viewKey, hasDistinctViews) {
     : []
 
   const cohort = result.cohort_year || 2027
-  const bridgeNote = side?.bridge_note || (
-    baseTarget.hideScoreLine
-      ? '暂缺近年公开分数参考，正式填报建议以学校招办当年公布为准。'
-      : viewKey === 'projected'
-        ? `距 ${baseTarget.refYear || 2026} 参考线中心${baseTarget.gapMain}，${baseTarget.footText}；${cohort} 届具体录取走势待当年招生计划公布后复核。`
-        : `按卷面分直接对照，距 ${baseTarget.refYear || 2026} 参考线中心${baseTarget.gapMain}；${cohort} 届具体录取走势待当年招生计划公布后复核。`
-  )
+  const bridgeNote = missingTargetRef
+    ? '暂缺该校近年公开参考分，正式填报建议以学校招办当年公布为准。'
+    : (side?.bridge_note || (
+        viewKey === 'projected'
+          ? `距 ${baseTarget.refYear || 2026} 参考线中心${baseTarget.gapMain}，${baseTarget.footText}；${cohort} 届具体录取走势待当年招生计划公布后复核。`
+          : `按卷面分直接对照，距 ${baseTarget.refYear || 2026} 参考线中心${baseTarget.gapMain}；${cohort} 届具体录取走势待当年招生计划公布后复核。`
+      ))
 
   return {
     ...baseTarget,
+    hideScoreLine: missingTargetRef,
     gapLabel: viewKey === 'projected' ? '综合预估差距' : '仅看卷面差距',
     metaLine: metaParts.join(' · '),
     scale,

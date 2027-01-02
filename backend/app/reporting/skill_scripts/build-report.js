@@ -98,22 +98,37 @@ function formatRoundedScore(guardrail) {
   return raw;
 }
 
+function parsePositiveNumber(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const num = Number(value);
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+
+function serializeInlineJson(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 function roundToHundred(val) {
-  const n = Number(val);
-  if (!Number.isFinite(n) || n <= 0) return null;
+  const n = parsePositiveNumber(val);
+  if (n === null) return null;
   return Math.max(100, Math.round(n / 100) * 100);
 }
 
 /* ==================== Static SVG Chart #1: Exam Score Trend ==================== */
 function renderTrendSvg(report) {
   const allExams = Array.isArray(report.data?.exams) ? report.data.exams : [];
-  const exams = allExams.filter(item => Number.isFinite(Number(item.total_score)));
+  const exams = allExams.filter(item => item.total_score !== null && item.total_score !== undefined && item.total_score !== '' && Number.isFinite(Number(item.total_score)));
   const targetBench = report.target_benchmark || report.parent_analysis?.target_benchmark || null;
-  const targetScore = targetBench && !targetBench.hide_score && Number.isFinite(Number(targetBench.reference_score_mid))
-    ? Number(targetBench.reference_score_mid)
+  const targetScore = targetBench && !targetBench.hide_score
+    ? parsePositiveNumber(targetBench.reference_score_mid)
     : null;
   const targetShort = targetBench?.school ? String(targetBench.school).slice(0, 8) : '目标校';
-  const fullMark = Number(report.meta?.fullMark) || 640;
+  const fullMark = parsePositiveNumber(report.meta?.fullMark) || 640;
 
   const w = 320;
   const h = 152;
@@ -233,11 +248,11 @@ function renderSubjectBarsSvg(report) {
 function renderTargetScaleSvg(report) {
   const bench = report.target_benchmark || report.parent_analysis?.target_benchmark || null;
   const scale = bench?.scale || {};
-  const reported = Number(report.meta?.reportedTotal) || 540;
-  const low = Number.isFinite(Number(scale.projected_low)) ? Number(scale.projected_low) : Math.max(0, Math.round(reported - 10));
-  const mid = Number.isFinite(Number(scale.projected_mid)) ? Number(scale.projected_mid) : Math.round(reported);
-  const high = Number.isFinite(Number(scale.projected_high)) ? Number(scale.projected_high) : Math.round(reported + 10);
-  const targetMid = bench && !bench.hide_score && Number.isFinite(Number(scale.target_mid)) ? Number(scale.target_mid) : null;
+  const reported = parsePositiveNumber(report.meta?.reportedTotal) ?? 540;
+  const low = parsePositiveNumber(scale.projected_low) ?? Math.max(0, Math.round(reported - 10));
+  const mid = parsePositiveNumber(scale.projected_mid) ?? Math.round(reported);
+  const high = parsePositiveNumber(scale.projected_high) ?? Math.round(reported + 10);
+  const targetMid = bench && !bench.hide_score ? parsePositiveNumber(scale.target_mid) : null;
 
   const vals = [low, mid, high];
   if (targetMid !== null) vals.push(targetMid);
@@ -358,11 +373,12 @@ function renderTargetSection(report) {
   const chipFull = scoreGap && scoreGap !== '暂缺对比' && !chipText.includes(scoreGap) ? `${chipText} · ${scoreGap}` : chipText;
 
   let summaryLine = '';
-  if (bench && !bench.hide_score) {
+  const hasTargetRef = Boolean(bench && !bench.hide_score && (parsePositiveNumber(bench.reference_score_mid) !== null || parsePositiveNumber(bench.reference_rank_approx) !== null));
+  if (hasTargetRef) {
     const planPart = bench.plan_2026 ? `，2026 招生计划 ${bench.plan_2026} 人` : '';
     summaryLine = `${bench.reference_year || 2026} 统招参考 <strong>${escapeHtml(bench.reference_score_text)}（${escapeHtml(bench.reference_rank_text)}）</strong>${escapeHtml(planPart)}。${escapeHtml(sanitizeText(proj.bridge_note || ''))}`;
-  } else if (bench?.hide_score) {
-    summaryLine = '暂缺近年公开分数参考，正式填报建议以学校招办当年公布为准。';
+  } else if (bench) {
+    summaryLine = '暂缺该校近年公开参考分，正式填报建议以学校招办当年公布为准。';
   } else {
     summaryLine = escapeHtml(sanitizeText(report.school?.interpretationHtml?.replace(/<[^>]+>/g, '') || '尚未设置目标高中。'));
   }
@@ -464,10 +480,16 @@ function renderTiersSection(report) {
     </div>`;
   }).join('');
 
-  // Show at most ONE isolated safety tip for this primary scenario (never 3x duplicated!)
+  // Show at most ONE isolated safety tip across the entire HTML report body (N3 deduplication)
   const primaryTip = cleanParentTip(primary.safety_guardrail_warning);
   const targetTip = cleanParentTip(report.confidence_guardrails?.target_guardrail?.safety_guardrail_warning);
-  const tipHtml = primaryTip && primaryTip !== targetTip
+  const duplicatedSafetyNotice = Boolean(
+    targetTip && primaryTip && (
+      primaryTip === targetTip ||
+      (primaryTip.includes('多备一所') && targetTip.includes('多备一所'))
+    )
+  );
+  const tipHtml = primaryTip && !duplicatedSafetyNotice
     ? `<div class="data-note">${escapeHtml(primaryTip)}</div>`
     : '';
 
@@ -538,7 +560,7 @@ function buildReport(report) {
     .replace('{{DOCUMENT_TITLE}}', escapeHtml(sanitizeText(report.meta?.title || '升学分析报告')))
     .replace('{{REPORT_CSS}}', css)
     .replace('{{REPORT_BODY}}', renderBody(report))
-    .replace('{{REPORT_DATA_JSON}}', JSON.stringify(report).replaceAll('</script>', '<\\/script>'))
+    .replace('{{REPORT_DATA_JSON}}', serializeInlineJson(report))
     .replace('{{CHART_RUNTIME}}', chartRuntime);
   return { html, validation };
 }
@@ -561,4 +583,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildReport, renderBody };
+module.exports = { buildReport, renderBody, serializeInlineJson };

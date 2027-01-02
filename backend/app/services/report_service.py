@@ -437,24 +437,55 @@ class StudentReportService:
         data = report_json.get("data") or {}
         action = report_json.get("action") or {}
         parent_analysis = report_json.get("parent_analysis") or {}
+        raw_subjects = report_json.get("subjects") or []
+        extracted_pe_status = report_json.get("pe_status") or parent_analysis.get("pe_status")
+        if extracted_pe_status is None:
+            pe_entry = next(
+                (
+                    src for src in raw_subjects
+                    if (src.get("key") == "pe" or src.get("name") == "体育")
+                    and isinstance(src.get("finalScore"), (int, float))
+                ),
+                None,
+            )
+            if pe_entry is not None:
+                pe_val = round(float(pe_entry["finalScore"]), 2)
+                pe_max = int(round(float(pe_entry.get("max") or 60)))
+                extracted_pe_status = {
+                    "score": pe_val,
+                    "full_mark": pe_max,
+                    "is_full": pe_val >= pe_max,
+                    "label": "满分基线，日常保持" if pe_val >= pe_max else "关注体测提分空间",
+                }
         subjects_src = [
-            src for src in report_json.get("subjects", [])
-            if src.get("table", True) and src.get("profile", True) and isinstance(src.get("finalScore"), (int, float))
+            src for src in raw_subjects
+            if src.get("table", True)
+            and src.get("profile", True)
+            and src.get("key") != "pe"
+            and src.get("name") != "体育"
+            and isinstance(src.get("finalScore"), (int, float))
         ]
-        subjects = [
-            {
+        subjects = []
+        for src in subjects_src:
+            rate = round(float(src["finalScore"]) / float(src["max"]) * 100) if src.get("max") else 0
+            raw_role = src.get("role") or ""
+            role = ("优势稳分" if rate >= 82 else "重点提分") if (not raw_role or raw_role == "持续观察") else raw_role
+            raw_action = src.get("action") or ""
+            if not raw_action or "连续记录后再" in raw_action:
+                action_txt = f"得分率 {rate}%，结合薄弱题型持续巩固。"
+            else:
+                action_txt = _sanitize_copy(raw_action)
+            subjects.append({
                 "key": src.get("key", ""),
                 "name": src.get("name", "科目"),
                 "score": cls._display_number(src.get("finalScore")),
                 "full_mark": cls._display_number(src.get("max")),
-                "rate": round(float(src["finalScore"]) / float(src["max"]) * 100) if src.get("max") else 0,
-                "role": src.get("role") or "重点提分",
-                "action": src.get("action") or "",
-                "tone": src.get("tone", "mid"),
+                "rate": rate,
+                "role": role,
+                "action": action_txt,
+                "tone": src.get("tone", "high" if rate >= 82 else "mid"),
                 "delta_text": src.get("deltaText") or "",
-            }
-            for src in subjects_src
-        ]
+            })
         history = []
         for item in data.get("exams", []):
             scores = item.get("scores") or {}
@@ -479,11 +510,24 @@ class StudentReportService:
         school = report_json.get("school") or {}
         path = report_json.get("path") or {}
         decisions = report_json.get("decisions") or {}
-        outcomes = [
-            {
-                "key": item.get("key", ""),
-                "title": _sanitize_copy(item.get("title", "")),
-                "is_primary": bool(item.get("is_primary", False)),
+        raw_outcomes = report_json.get("outcomes") or []
+        outcomes = []
+        for item in raw_outcomes:
+            clean_title = _sanitize_copy(item.get("title", ""))
+            if clean_title == "合理预测":
+                clean_title = "综合预估"
+            elif clean_title == "当前现状":
+                clean_title = "仅看卷面分"
+            key = item.get("key") or (
+                "reasonable_projection" if clean_title == "综合预估"
+                else "current_snapshot" if clean_title == "仅看卷面分"
+                else ""
+            )
+            is_primary = bool(item.get("is_primary") or key == "reasonable_projection" or clean_title == "综合预估")
+            outcomes.append({
+                "key": key,
+                "title": clean_title,
+                "is_primary": is_primary,
                 "score": item.get("score") or "待计算",
                 "rank": item.get("rank") or "位置仍需观察",
                 "pct_label": item.get("pct_label") or "",
@@ -498,9 +542,17 @@ class StudentReportService:
                 "safety_intercepted_schools": item.get("safety_intercepted_schools") or [],
                 "fallback_safe_schools": item.get("fallback_safe_schools") or [],
                 "excluded_unverified_schools": item.get("excluded_unverified_schools") or [],
-            }
-            for item in (report_json.get("outcomes") or [])
-        ]
+            })
+        # Ensure 综合预估 always precedes 仅看卷面分 even for legacy stored reports (N1)
+        if len(outcomes) >= 2:
+            outcomes.sort(key=lambda o: 0 if (o.get("key") == "reasonable_projection" or o.get("title") == "综合预估") else 1)
+            if any(o.get("is_primary") for o in outcomes):
+                primary_seen = False
+                for o in outcomes:
+                    if o.get("is_primary") and not primary_seen:
+                        primary_seen = True
+                    else:
+                        o["is_primary"] = False
         confidence_guardrails = report_json.get("confidence_guardrails")
         target_guardrail = (confidence_guardrails or {}).get("target_guardrail")
         guardrail_warnings: list[str] = []
@@ -519,7 +571,7 @@ class StudentReportService:
             "cohort_year": meta.get("cohortYear"),
             "student_summary": meta.get("studentSummary") or "",
             "parent_analysis": report_json.get("parent_analysis"),
-            "pe_status": report_json.get("pe_status") or parent_analysis.get("pe_status"),
+            "pe_status": extracted_pe_status,
             "target_benchmark": report_json.get("target_benchmark") or parent_analysis.get("target_benchmark"),
             "lever_points": parent_analysis.get("lever_points") or [],
             "confidence_guardrails": confidence_guardrails,
@@ -536,14 +588,16 @@ class StudentReportService:
             "target_location": report_json.get("target_location"),
             "junior_school": meta.get("admissionLabel") or "初中信息待补充",
             "reported_total": cls._display_number(meta.get("reportedTotal")),
-            "verdict": cls._plain_text(conclusion.get("verdictHtml") or glance.get("verdictHtml")),
-            "takeaway": cls._plain_text(conclusion.get("takeawayHtml") or glance.get("verdictHtml")),
+            "verdict": _sanitize_copy(cls._plain_text(conclusion.get("verdictHtml") or glance.get("verdictHtml"))),
+            "takeaway": _sanitize_copy(cls._plain_text(conclusion.get("takeawayHtml") or glance.get("verdictHtml"))),
             "preview": cls._list_preview(report_json),
             "kpis": [
                 {
-                    "label": item.get("label", ""),
-                    "value": str(item.get("value", "待计算")),
-                    "note": item.get("note", ""),
+                    "label": {"当前水平": "实考卷面分", "合理预测": "综合预估分值", "预测位置": "综合预估全区位次"}.get(
+                        item.get("label", ""), _sanitize_copy(item.get("label", ""))
+                    ),
+                    "value": _sanitize_copy(str(item.get("value", "待计算"))),
+                    "note": _sanitize_copy(item.get("note", "")),
                     "tone": item.get("tone", "teal"),
                 }
                 for item in glance.get("kpis", [])
@@ -671,8 +725,14 @@ class StudentReportService:
                 ref_rank = int(target_comp.reference_rank)
             elif target_comp.school_rank_range and target_comp.school_rank_range[0] > 0:
                 ref_rank = int(round((target_comp.school_rank_range[0] + target_comp.school_rank_range[1]) / 2.0))
+        has_reference = bool(not hide_score and (ref_score_mid is not None or ref_rank is not None))
+        if not has_reference:
+            hide_score = True
+            ref_score_text = ""
+            ref_score_mid = None
+            ref_rank = None
         ref_rank_approx = _round_to_hundred(ref_rank) if ref_rank else None
-        ref_rank_text = _format_approx_rank(ref_rank) if ref_rank else "暂缺参考位次"
+        ref_rank_text = _format_approx_rank(ref_rank) if ref_rank else ("暂缺参考位次" if has_reference else "")
 
         # Resolve zone & nature from guardrails or commuter_zone helper
         guardrail_entry: dict = {}
@@ -837,6 +897,7 @@ class StudentReportService:
             "commuter_zone": commuter_zone,
             "school_nature": school_nature,
             "reference_year": ref_year,
+            "has_reference": has_reference,
             "hide_score": hide_score,
             "reference_score_text": ref_score_text,
             "reference_score_mid": ref_score_mid,
@@ -853,7 +914,7 @@ class StudentReportService:
                 "current_low": max(0, cur_mid - 10) if cur_mid else None,
                 "current_mid": cur_mid,
                 "current_high": cur_mid + 10 if cur_mid else None,
-                "target_mid": int(round(ref_score_mid)) if ref_score_mid else None,
+                "target_mid": int(round(ref_score_mid)) if (has_reference and ref_score_mid is not None and ref_score_mid > 0) else None,
             },
         }
 
