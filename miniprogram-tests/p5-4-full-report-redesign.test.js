@@ -441,3 +441,113 @@ test('铁律红线扫描：P5-4 全部面向家长文件零禁用词', () => {
     }
   }
 })
+
+function assertCssRuleContains(wxss, selector, expectedProps, label) {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(`${escaped}\\s*\\{([^}]*)\\}`)
+  const match = wxss.match(re)
+  assert.ok(match, `${label}: missing CSS rule for "${selector}"`)
+  const body = match[1]
+  for (const prop of expectedProps) {
+    assert.ok(body.includes(prop), `${label}: "${selector}" missing "${prop}"`)
+  }
+}
+
+test('P5-4 UI 微调回归：完整报告分享文案 + 微信 button 与双切换/双卡片严格居中（analysis/report-web/home）', () => {
+  const analysisWxml = fs.readFileSync(path.join(root, 'pages/analysis/index.wxml'), 'utf8')
+  const analysisWxss = fs.readFileSync(path.join(root, 'pages/analysis/index.wxss'), 'utf8')
+  const reportWebWxss = fs.readFileSync(path.join(root, 'pages/report-web/index.wxss'), 'utf8')
+  const homeWxss = fs.readFileSync(path.join(root, 'pages/home/index.wxss'), 'utf8')
+
+  // 1. 完整报告页底部主分享按钮文案更新为「生成长图，分享给家人」
+  assert.ok(analysisWxml.includes('>生成长图，分享给家人</button>'))
+  assert.ok(!analysisWxml.includes('生成分享长图 · 发给家人'))
+
+  // 2. analysis/index.wxss 所有居中 button 必须具备 (0,2,1) 选择器、flex 水平垂直居中、微信默认边距/宽度重置及 ::after 清除
+  const flexCenterProps = ['align-items: center', 'justify-content: center', 'text-align: center', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box']
+  const afterResetProps = ['border: none', 'content: none', 'display: none']
+
+  for (const sel of [
+    '.global-switch button.g-tab',
+    '.mini-seg button.mini-seg-btn',
+    '.tier-tabs button.tier-tab',
+    '.zone-pills button.z-pill',
+    '.fb-opts button.fb-opt',
+    '.p54-canvas button.share-cta',
+    '.p54-canvas button.secondary-cta',
+    '.footer-wrap button.footer-link'
+  ]) {
+    assertCssRuleContains(analysisWxss, sel, flexCenterProps, 'analysis/index.wxss')
+    assertCssRuleContains(analysisWxss, `${sel}::after`, afterResetProps, 'analysis/index.wxss')
+  }
+  assertCssRuleContains(analysisWxss, '.target-metrics', ['minmax(0, 1fr) minmax(0, 1fr)', 'gap: 0'], 'analysis/index.wxss')
+  assertCssRuleContains(analysisWxss, '.tm-col', ['align-items: center', 'justify-content: center', 'text-align: center'], 'analysis/index.wxss')
+
+  // 3. report-web/index.wxss 分享按钮严格居中
+  assertCssRuleContains(reportWebWxss, '.rw-page button.share-btn', [...flexCenterProps, 'display: flex', 'width: 100%'], 'report-web/index.wxss')
+  assertCssRuleContains(reportWebWxss, '.rw-page button.share-btn::after', afterResetProps, 'report-web/index.wxss')
+
+  // 4. home/index.wxss 同款双切换/目标双栏/冲稳保/记成绩/溢出按钮保持一致严格居中
+  for (const sel of [
+    '.mp-header button.btn-record',
+    '.global-switch button.g-tab',
+    '.tier-tabs button.tier-tab',
+    '.school-card button.overflow-row'
+  ]) {
+    assertCssRuleContains(homeWxss, sel, flexCenterProps, 'home/index.wxss')
+    assertCssRuleContains(homeWxss, `${sel}::after`, afterResetProps, 'home/index.wxss')
+  }
+  assertCssRuleContains(homeWxss, '.target-metrics', ['minmax(0, 1fr) minmax(0, 1fr)', 'gap: 0'], 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.tm-col', ['align-items: center', 'justify-content: center', 'text-align: center'], 'home/index.wxss')
+})
+
+test('P5-4 未登录示例数据校准：566 → 574 → 581 分科严格自洽、2026 约 2 万名位次与真实高新/雁塔/碑林冲稳保校对齐', () => {
+  const guestExample = require('../miniprogram/utils/guest-example')
+  const history = guestExample.parent_analysis.history
+  assert.equal(history.length, 3)
+  assert.deepEqual(history.map(h => h.total_score), [566, 574, 581])
+  assert.equal(guestExample.latest_exam.total_score, 581)
+  assert.equal(guestExample.first_screen.score, '581')
+  assert.equal(guestExample.change_summary.total_delta, 7)
+
+  // 每场考试分科相加严格等于总分（文化 6 科 + 体育 60）
+  for (const exam of history) {
+    const sum = Object.values(exam.scores).reduce((acc, v) => acc + Number(v), 0)
+    assert.equal(sum, exam.total_score, `${exam.label} subject sum ${sum} !== total_score ${exam.total_score}`)
+    assert.equal(exam.full_mark, 640)
+  }
+  const latestSum = Object.values(guestExample.latest_exam.scores).reduce((acc, v) => acc + Number(v), 0)
+  assert.equal(latestSum, guestExample.latest_exam.total_score)
+
+  // 2026 城六区 640 分制位次与学校护栏完整（整数参考分 + 百位取整位次 + 板块与公/民办标签）
+  assert.deepEqual(guestExample.forecast.current_snapshot.estimated_rank_range, [18100, 22300])
+  assert.deepEqual(guestExample.forecast.reasonable_projection.estimated_rank_range, [13800, 21200])
+  for (const scenario of [guestExample.forecast.current_snapshot, guestExample.forecast.reasonable_projection]) {
+    const allSchools = [
+      ...scenario.school_candidates.reach,
+      ...scenario.school_candidates.match,
+      ...scenario.school_candidates.safe
+    ]
+    assert.ok(allSchools.length >= 9)
+    for (const name of allSchools) {
+      const g = scenario.school_guardrails[name]
+      assert.ok(g, `missing guardrail for ${name}`)
+      assert.ok(g.commuter_zone, `missing commuter_zone for ${name}`)
+      assert.ok(['公办', '民办'].includes(g.school_nature), `invalid school_nature for ${name}`)
+      assert.equal(g.reference_rank % 100, 0, `reference_rank for ${name} should be hundred-rounded`)
+      assert.ok(Array.isArray(g.display_interval) && g.display_interval.every(Number.isInteger), `integer display_interval required for ${name}`)
+    }
+  }
+
+  // buildReportView 完整示例报告渲染自洽
+  const view = buildReportView(guestExample)
+  assert.equal(view.hasDistinctViews, true)
+  assert.equal(view.defaultViewMode, 'projected')
+  assert.equal(view.views.projected.trendCharts.scorePoints.length, 3)
+  assert.equal(view.views.projected.trendCharts.rankPoints.length, 3)
+  assert.equal(view.subjectsSection.rows.length, 6)
+  assert.equal(view.views.current.cover.rankValue, '约 18,100–22,300 名')
+  assert.equal(view.views.projected.cover.rankValue, '约 13,800–21,200 名')
+  assert.equal(view.views.projected.target.name, '西安市第六中学')
+  assert.ok(view.views.projected.tiers.groups.every(g => g.count >= 3))
+})

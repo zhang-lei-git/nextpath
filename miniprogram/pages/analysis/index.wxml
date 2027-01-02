@@ -353,7 +353,7 @@
       </view>
     </view>
 
-    <button class="share-cta" wx:if="{{!example && forecast}}" bindtap="openShareReport">生成分享长图 · 发给家人</button>
+    <button class="share-cta" wx:if="{{!example && forecast}}" bindtap="openShareReport">生成长图，分享给家人</button>
     <button class="share-cta" wx:elif="{{example}}" bindtap="recordNext">录入我家孩子的成绩</button>
     <button class="secondary-cta" wx:if="{{example}}" bindtap="startUsing">开始使用</button>
     <button class="secondary-cta" wx:if="{{example}}" open-type="share">转发给好友</button>

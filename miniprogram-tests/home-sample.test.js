@@ -10,12 +10,13 @@ const example = require('../miniprogram/utils/guest-example')
 
 test('示例卡数据取自示例数据文件且不含“（示例）”', () => {
   const sample = buildHomeSample(example, recommendationGroups)
-  assert.strictEqual(sample.examName, '二模')
+  assert.strictEqual(sample.examName, '三模')
   assert.strictEqual(sample.score, example.latest_exam.total_score)
+  assert.strictEqual(sample.score, 581)
   assert.strictEqual(sample.fullMark, example.latest_exam.total_full_mark)
   assert.deepStrictEqual(sample.tiers.map(item => item.label), ['冲', '稳', '保'])
   assert.ok(sample.tiers.every(item => item.text.length > 0))
-  assert.ok(sample.changeText.startsWith('比一模高 12 分'))
+  assert.ok(sample.changeText.startsWith('比二模高 7 分'))
 })
 
 test('排名范围是模型原始范围，格式与首页真实结果卡一致，不用百分比替代（H08）', () => {
@@ -36,7 +37,7 @@ test('排名口径跟随数据：有年级排名用年级，否则用班级', ()
   const clone = JSON.parse(JSON.stringify(example))
   assert.ok(buildHomeSample(clone, recommendationGroups).rankText.startsWith('班级第'))
   const history = clone.parent_analysis.history
-  history[0].rank = 189; history[1].rank = 156
+  history[history.length - 2].rank = 189; history[history.length - 1].rank = 156
   const sample = buildHomeSample(clone, recommendationGroups)
   assert.strictEqual(sample.rankText, '年级第 156 名')
   assert.ok(sample.changeText.includes('年级 189 → 156 名'))

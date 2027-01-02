@@ -7,7 +7,7 @@
 .tp-tag { font-size: 13px; color: #16766D; border: 1rpx solid #16766D; border-radius: 8rpx; padding: 2rpx 10rpx; }
 .tp-exam { margin: 20rpx 0; font-size: max(15px, 30rpx); }
 .tp-results { display: flex; gap: 20rpx; margin-bottom: 24rpx; }
-.tp-result { flex: 1; background: #F5F7F5; border-radius: 16rpx; padding: 20rpx; }
+.tp-result { flex: 1; background: #F5F7F5; border-radius: 16rpx; padding: 20rpx; text-align: center; }
 .tp-result-title { font-size: max(13px, 26rpx); color: #566766; }
 .tp-score { font-size: clamp(17px, 5.2vw, 22px); font-weight: 600; margin: 8rpx 0; color: #143F43; }
 .tp-unit { font-size: max(13px, 26rpx); font-weight: 400; }

@@ -82,7 +82,7 @@ async function enter(instance, options) {
   assert.ok(!/bindtap|catchtap|open-type|<navigator|<button/.test(previewMarkup), '预览不放按钮和跳转')
   load('components/timeline-preview/index.js')
   const preview = component.data.preview
-  assert.equal(preview.sample.score, 572)
+  assert.equal(preview.sample.score, 581)
   assert.ok(preview.sample.tiers.length >= 2 && preview.banner.includes('虚构成绩'))
   assert.ok(preview.hint.includes('前往小程序'))
   assert.ok(!/%|exam_id|secret/.test(JSON.stringify(preview)))
@@ -113,7 +113,7 @@ async function enter(instance, options) {
     await enter(landed, parse(query))
     if (route === 'pages/analysis/index') {
       assert.equal(landed.data.example, true)
-      assert.equal(landed.data.latest.total_score, 572)
+      assert.equal(landed.data.latest.total_score, 581)
       assert.ok(landed.data.view.points.length > 0 && landed.data.groups.length === 2)
       assert.deepEqual(calls.routes, [], '报告页直接打开完整示例')
       assert.equal(calls.menus.length, 1)
