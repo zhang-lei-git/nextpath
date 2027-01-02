@@ -512,6 +512,12 @@ test('P5-4 UI 微调回归：完整报告分享文案 + 微信 button 与双切�
   assertCssRuleContains(appWxss, '.action-row button.action-link,\nbutton.action-link.action-link', ['width:auto', 'margin:0 !important', 'color:var(--brand-action)', 'text-align:right', 'box-sizing:border-box'], 'app.wxss')
   assertCssRuleContains(appWxss, '.action-row button.action-link::after,\nbutton.action-link.action-link::after', ['border:none', 'content:none', 'display:none'], 'app.wxss')
   assert.ok(!/(?:^|\n)button\.action-link\s*\{/.test(appWxss), 'app.wxss must not retain (0,1,1) button.action-link rule')
+
+  // 6. score-entry/index.wxss 中 upload-card 与 delete-score 全部升级为 >= (0,2,1) + ::after 清除，无遗留 (0,1,1) 规则
+  const scoreEntryWxss = fs.readFileSync(path.join(root, 'pages/score-entry/index.wxss'), 'utf8')
+  assertCssRuleContains(scoreEntryWxss, '.page button.upload-card', ['width: 100%', 'max-width: none', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box'], 'score-entry/index.wxss')
+  assertCssRuleContains(scoreEntryWxss, '.page button.upload-card::after', afterResetProps, 'score-entry/index.wxss')
+  assert.ok(!/(?:^|\n)button\.[a-zA-Z0-9_-]+(?:\s*\{|\s*\+)/.test(scoreEntryWxss), 'score-entry/index.wxss must not retain bare (0,1,1) button.cls rules')
 })
 
 test('P5-4 未登录示例数据校准：566 → 574 → 581 分科严格自洽、2026 约 2 万名位次与仓库 31 校真实发布包 100% 对齐', () => {

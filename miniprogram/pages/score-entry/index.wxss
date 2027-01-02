@@ -1,15 +1,25 @@
-button.upload-card {
+.page button.upload-card {
   display: flex;
   width: 100%;
+  min-width: 0;
   max-width: none;
   min-height: 72px;
   align-items: center;
   gap: 12px;
+  margin: 0;
+  margin-left: 0;
+  margin-right: 0;
   background: var(--summary-bg);
   color: var(--brand-action);
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
+  box-sizing: border-box;
+}
+.page button.upload-card::after {
+  border: none;
+  content: none;
+  display: none;
 }
 .upload-icon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 10px; color: white; background: var(--brand-action); font-size: 22px; }
 .upload-copy { flex: 1; min-width: 0; text-align: left; }
@@ -35,8 +45,8 @@ input::placeholder { color: #687574; }
 .warning-title { color:#92400E; font-size:28rpx; font-weight:650; margin-bottom:12rpx; }
 .warning-item { color:#D97706; font-size:26rpx; line-height:1.7; padding:4rpx 0; }
 
-button.upload-card { margin-bottom:22px; }
-button.upload-card + .form, .ocr-feedback + .form { margin-top:0; }
+.page button.upload-card { margin-bottom:22px; }
+.page button.upload-card + .form, .ocr-feedback + .form { margin-top:0; }
 .ocr-feedback { margin-bottom:12px; padding-top:0; }
 .delete-entry { display:flex; justify-content:center; margin-top:20rpx; }
 .delete-entry button.action-link.delete-score { color:var(--text-secondary); font-size:13px; font-weight:400; }
