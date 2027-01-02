@@ -487,7 +487,7 @@ test('P5-4 UI 微调回归：完整报告分享文案 + 微信 button 与双切�
   assertCssRuleContains(reportWebWxss, '.rw-page button.share-btn', [...flexCenterProps, 'display: flex', 'width: 100%'], 'report-web/index.wxss')
   assertCssRuleContains(reportWebWxss, '.rw-page button.share-btn::after', afterResetProps, 'report-web/index.wxss')
 
-  // 4. home/index.wxss 同款双切换/目标双栏/冲稳保/记成绩/溢出按钮保持一致严格居中
+  // 4. home/index.wxss 同款双切换/目标双栏/冲稳保/记成绩/溢出与遗留链接/行按钮保持 (0,2,1) + ::after 清除
   for (const sel of [
     '.mp-header button.btn-record',
     '.global-switch button.g-tab',
@@ -497,18 +497,39 @@ test('P5-4 UI 微调回归：完整报告分享文案 + 微信 button 与双切�
     assertCssRuleContains(homeWxss, sel, flexCenterProps, 'home/index.wxss')
     assertCssRuleContains(homeWxss, `${sel}::after`, afterResetProps, 'home/index.wxss')
   }
+  assertCssRuleContains(homeWxss, '.v4-card button.hero-link,\n.v4-card button.card-action', ['width: auto', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box'], 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.v4-card button.hero-link::after,\n.v4-card button.card-action::after', afterResetProps, 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.school-card button.school-row', ['width: 100%', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box'], 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.school-card button.school-row::after', afterResetProps, 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.home-page button.home-primary::after, .home-page button.find-row::after', afterResetProps, 'home/index.wxss')
   assertCssRuleContains(homeWxss, '.target-metrics', ['minmax(0, 1fr) minmax(0, 1fr)', 'gap: 0'], 'home/index.wxss')
   assertCssRuleContains(homeWxss, '.tm-col', ['align-items: center', 'justify-content: center', 'text-align: center'], 'home/index.wxss')
+
+  // 5. app.wxss 中 action-link 升级为 (0,2,1) 布局重置 + ::after 清除
+  const appWxss = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8')
+  assertCssRuleContains(appWxss, '.action-row button.action-link,\nbutton.action-link.action-link', ['width:auto', 'margin:0 !important', 'box-sizing:border-box'], 'app.wxss')
+  assertCssRuleContains(appWxss, '.action-row button.action-link::after,\nbutton.action-link.action-link::after', ['border:none', 'content:none', 'display:none'], 'app.wxss')
 })
 
-test('P5-4 未登录示例数据校准：566 → 574 → 581 分科严格自洽、2026 约 2 万名位次与真实高新/雁塔/碑林冲稳保校对齐', () => {
+test('P5-4 未登录示例数据校准：566 → 574 → 581 分科严格自洽、2026 约 2 万名位次与仓库 31 校真实发布包 100% 对齐', () => {
   const guestExample = require('../miniprogram/utils/guest-example')
+  const rawGuestText = fs.readFileSync(path.join(root, 'utils/guest-example.js'), 'utf8')
   const history = guestExample.parent_analysis.history
   assert.equal(history.length, 3)
   assert.deepEqual(history.map(h => h.total_score), [566, 574, 581])
   assert.equal(guestExample.latest_exam.total_score, 581)
   assert.equal(guestExample.first_screen.score, '581')
   assert.equal(guestExample.change_summary.total_delta, 7)
+
+  // 严禁出现已剔除的离群值（高新区第四完全中学 583 分）或冲突/单源校
+  assert.ok(!rawGuestText.includes('高新区第四完全中学'), 'guest-example must not contain outlier 高新区第四完全中学 583')
+  assert.ok(!rawGuestText.includes('西安市含光中学'), 'guest-example must not contain source-conflict 西安市含光中学')
+  assert.ok(!rawGuestText.includes('西安市第六中学分校'), 'guest-example must not contain source-conflict 西安市第六中学分校')
+
+  // 西安市第六中学 2025 历史位次严格对齐仓库 2025 曲线（728.4 -> 18,045 -> 约 18,000 名）
+  const hist2025 = guestExample.parent_analysis.target_benchmark.plan_history.find(row => row.year === 2025)
+  assert.equal(hist2025.score_text, '728 分')
+  assert.equal(hist2025.rank_text, '约 18,000 名')
 
   // 每场考试分科相加严格等于总分（文化 6 科 + 体育 60）
   for (const exam of history) {
@@ -519,7 +540,7 @@ test('P5-4 未登录示例数据校准：566 → 574 → 581 分科严格自洽�
   const latestSum = Object.values(guestExample.latest_exam.scores).reduce((acc, v) => acc + Number(v), 0)
   assert.equal(latestSum, guestExample.latest_exam.total_score)
 
-  // 2026 城六区 640 分制位次与学校护栏完整（整数参考分 + 百位取整位次 + 板块与公/民办标签）
+  // 2026 城六区 640 分制位次与学校护栏完整（整数参考分 + 百位取整位次 + 板块与公/民办标签 + 冲稳保单调有序）
   assert.deepEqual(guestExample.forecast.current_snapshot.estimated_rank_range, [18100, 22300])
   assert.deepEqual(guestExample.forecast.reasonable_projection.estimated_rank_range, [13800, 21200])
   for (const scenario of [guestExample.forecast.current_snapshot, guestExample.forecast.reasonable_projection]) {
@@ -529,12 +550,15 @@ test('P5-4 未登录示例数据校准：566 → 574 → 581 分科严格自洽�
       ...scenario.school_candidates.safe
     ]
     assert.ok(allSchools.length >= 9)
+    let prevRank = 0
     for (const name of allSchools) {
       const g = scenario.school_guardrails[name]
       assert.ok(g, `missing guardrail for ${name}`)
       assert.ok(g.commuter_zone, `missing commuter_zone for ${name}`)
       assert.ok(['公办', '民办'].includes(g.school_nature), `invalid school_nature for ${name}`)
       assert.equal(g.reference_rank % 100, 0, `reference_rank for ${name} should be hundred-rounded`)
+      assert.ok(g.reference_rank >= prevRank, `ranks should be monotonic across reach -> match -> safe (${name}: ${g.reference_rank} < ${prevRank})`)
+      prevRank = g.reference_rank
       assert.ok(Array.isArray(g.display_interval) && g.display_interval.every(Number.isInteger), `integer display_interval required for ${name}`)
     }
   }

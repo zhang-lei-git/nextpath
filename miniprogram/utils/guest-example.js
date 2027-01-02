@@ -3,9 +3,9 @@ module.exports = {
   "admission_region": "西安城六区",
   "target_school": "西安市第六中学",
   "preferred_zones": [
-    "高新区",
+    "碑林区",
     "雁塔区",
-    "碑林区"
+    "曲江新区"
   ],
   "latest_exam": {
     "id": "example-exam-3",
@@ -35,14 +35,14 @@ module.exports = {
     "tier": "优质高中竞争范围",
     "has_distinct_views": true,
     "preferred_commuter_zones": [
-      "高新区",
+      "碑林区",
       "雁塔区",
-      "碑林区"
+      "曲江新区"
     ],
     "inferred_commuter_zones": [
-      "高新区",
+      "碑林区",
       "雁塔区",
-      "碑林区"
+      "曲江新区"
     ],
     "estimated_rank_range": [
       13800,
@@ -133,34 +133,34 @@ module.exports = {
       "school_tiers": {
         "reach": [
           "西安市第六中学",
-          "西安电子科技大学附属中学",
-          "高新区第四完全中学"
+          "西安市西光中学",
+          "西安市第七十五中学"
         ],
         "match": [
-          "西安高新唐南中学",
+          "西安电子科技大学附属中学",
           "西安市曲江第二中学",
           "西安市西航一中"
         ],
         "safe": [
-          "西安市含光中学",
           "西安市第八十二中学",
+          "西安市经开第三中学",
           "西安雁南中学"
         ]
       },
       "school_candidates": {
         "reach": [
           "西安市第六中学",
-          "西安电子科技大学附属中学",
-          "高新区第四完全中学"
+          "西安市西光中学",
+          "西安市第七十五中学"
         ],
         "match": [
-          "西安高新唐南中学",
+          "西安电子科技大学附属中学",
           "西安市曲江第二中学",
           "西安市西航一中"
         ],
         "safe": [
-          "西安市含光中学",
           "西安市第八十二中学",
+          "西安市经开第三中学",
           "西安雁南中学"
         ]
       },
@@ -175,6 +175,26 @@ module.exports = {
           "school_nature": "公办",
           "reference_rank": 16700
         },
+        "西安市西光中学": {
+          "confidence_grade": "B_high",
+          "display_interval": [
+            584,
+            584
+          ],
+          "commuter_zone": "新城区",
+          "school_nature": "公办",
+          "reference_rank": 18600
+        },
+        "西安市第七十五中学": {
+          "confidence_grade": "B_high",
+          "display_interval": [
+            583,
+            583
+          ],
+          "commuter_zone": "未央区",
+          "school_nature": "公办",
+          "reference_rank": 19000
+        },
         "西安电子科技大学附属中学": {
           "confidence_grade": "B_high",
           "display_interval": [
@@ -184,26 +204,6 @@ module.exports = {
           "commuter_zone": "雁塔区",
           "school_nature": "公办",
           "reference_rank": 19000
-        },
-        "高新区第四完全中学": {
-          "confidence_grade": "B_high",
-          "display_interval": [
-            583,
-            583
-          ],
-          "commuter_zone": "高新区",
-          "school_nature": "公办",
-          "reference_rank": 19100
-        },
-        "西安高新唐南中学": {
-          "confidence_grade": "B_high",
-          "display_interval": [
-            580,
-            580
-          ],
-          "commuter_zone": "高新区",
-          "school_nature": "民办",
-          "reference_rank": 20600
         },
         "西安市曲江第二中学": {
           "confidence_grade": "B_high",
@@ -225,16 +225,6 @@ module.exports = {
           "school_nature": "公办",
           "reference_rank": 21200
         },
-        "西安市含光中学": {
-          "confidence_grade": "B_high",
-          "display_interval": [
-            572,
-            572
-          ],
-          "commuter_zone": "碑林区",
-          "school_nature": "公办",
-          "reference_rank": 24800
-        },
         "西安市第八十二中学": {
           "confidence_grade": "B_high",
           "display_interval": [
@@ -244,6 +234,16 @@ module.exports = {
           "commuter_zone": "碑林区",
           "school_nature": "公办",
           "reference_rank": 25600
+        },
+        "西安市经开第三中学": {
+          "confidence_grade": "B_high",
+          "display_interval": [
+            569,
+            569
+          ],
+          "commuter_zone": "经开区",
+          "school_nature": "公办",
+          "reference_rank": 26800
         },
         "西安雁南中学": {
           "confidence_grade": "B_high",
@@ -264,25 +264,25 @@ module.exports = {
             18200
           ]
         },
-        "西安电子科技大学附属中学": {
+        "西安市西光中学": {
+          "label": "偏冲 · 接近参考线",
+          "rank_range": [
+            17100,
+            20100
+          ]
+        },
+        "西安市第七十五中学": {
           "label": "偏冲 · 接近参考线",
           "rank_range": [
             17500,
             20500
           ]
         },
-        "高新区第四完全中学": {
-          "label": "偏冲 · 接近参考线",
-          "rank_range": [
-            17600,
-            20600
-          ]
-        },
-        "西安高新唐南中学": {
+        "西安电子科技大学附属中学": {
           "label": "近期水平基本匹配",
           "rank_range": [
-            19100,
-            22100
+            17500,
+            20500
           ]
         },
         "西安市曲江第二中学": {
@@ -299,18 +299,18 @@ module.exports = {
             22700
           ]
         },
-        "西安市含光中学": {
-          "label": "有一定备选余量",
-          "rank_range": [
-            23300,
-            26300
-          ]
-        },
         "西安市第八十二中学": {
           "label": "有一定备选余量",
           "rank_range": [
             24100,
             27100
+          ]
+        },
+        "西安市经开第三中学": {
+          "label": "有一定备选余量",
+          "rank_range": [
+            25300,
+            28300
           ]
         },
         "西安雁南中学": {
@@ -323,12 +323,12 @@ module.exports = {
       },
       "parent_reasons": [
         "按本次 581 卷面分直算 2026 年分段参考位置，约全区 18,100–22,300 名。",
-        "可优先关注高新区、雁塔区、碑林区对应分段学校，后续随模考更新。"
+        "可优先关注碑林区、雁塔区、曲江新区对应分段学校，后续随模考更新。"
       ],
       "representative_schools": [
         "西安市第六中学",
-        "西安高新唐南中学",
-        "西安市含光中学"
+        "西安电子科技大学附属中学",
+        "西安市第八十二中学"
       ],
       "school_discovery_message": "可以先了解这些学校，后续随模考成绩和招生信息更新关注范围。"
     },
@@ -359,53 +359,43 @@ module.exports = {
       "clarity": "初步估算",
       "school_tiers": {
         "reach": [
-          "西北大学附属中学",
           "西安市第二十六中学",
+          "西北大学附属中学",
           "西安高级中学",
           "西安市第六中学"
         ],
         "match": [
-          "西安市第六中学分校",
-          "西安电子科技大学附属中学",
-          "高新区第四完全中学"
+          "西安市西光中学",
+          "西安市第七十五中学",
+          "西安电子科技大学附属中学"
         ],
         "safe": [
-          "西安高新唐南中学",
           "西安市曲江第二中学",
-          "西安市含光中学",
-          "西安市第八十二中学"
+          "西安市西航一中",
+          "西安市第八十二中学",
+          "西安市经开第三中学"
         ]
       },
       "school_candidates": {
         "reach": [
-          "西北大学附属中学",
           "西安市第二十六中学",
+          "西北大学附属中学",
           "西安高级中学",
           "西安市第六中学"
         ],
         "match": [
-          "西安市第六中学分校",
-          "西安电子科技大学附属中学",
-          "高新区第四完全中学"
+          "西安市西光中学",
+          "西安市第七十五中学",
+          "西安电子科技大学附属中学"
         ],
         "safe": [
-          "西安高新唐南中学",
           "西安市曲江第二中学",
-          "西安市含光中学",
-          "西安市第八十二中学"
+          "西安市西航一中",
+          "西安市第八十二中学",
+          "西安市经开第三中学"
         ]
       },
       "school_guardrails": {
-        "西北大学附属中学": {
-          "confidence_grade": "B_high",
-          "display_interval": [
-            595,
-            597
-          ],
-          "commuter_zone": "碑林区",
-          "school_nature": "公办",
-          "reference_rank": 12600
-        },
         "西安市第二十六中学": {
           "confidence_grade": "B_high",
           "display_interval": [
@@ -415,6 +405,16 @@ module.exports = {
           "commuter_zone": "碑林区",
           "school_nature": "公办",
           "reference_rank": 12300
+        },
+        "西北大学附属中学": {
+          "confidence_grade": "B_high",
+          "display_interval": [
+            595,
+            597
+          ],
+          "commuter_zone": "碑林区",
+          "school_nature": "公办",
+          "reference_rank": 12600
         },
         "西安高级中学": {
           "confidence_grade": "B_high",
@@ -436,15 +436,25 @@ module.exports = {
           "school_nature": "公办",
           "reference_rank": 16700
         },
-        "西安市第六中学分校": {
+        "西安市西光中学": {
           "confidence_grade": "B_high",
           "display_interval": [
-            586,
-            586
+            584,
+            584
           ],
-          "commuter_zone": "碑林区",
+          "commuter_zone": "新城区",
           "school_nature": "公办",
-          "reference_rank": 17600
+          "reference_rank": 18600
+        },
+        "西安市第七十五中学": {
+          "confidence_grade": "B_high",
+          "display_interval": [
+            583,
+            583
+          ],
+          "commuter_zone": "未央区",
+          "school_nature": "公办",
+          "reference_rank": 19000
         },
         "西安电子科技大学附属中学": {
           "confidence_grade": "B_high",
@@ -456,26 +466,6 @@ module.exports = {
           "school_nature": "公办",
           "reference_rank": 19000
         },
-        "高新区第四完全中学": {
-          "confidence_grade": "B_high",
-          "display_interval": [
-            583,
-            583
-          ],
-          "commuter_zone": "高新区",
-          "school_nature": "公办",
-          "reference_rank": 19100
-        },
-        "西安高新唐南中学": {
-          "confidence_grade": "B_high",
-          "display_interval": [
-            580,
-            580
-          ],
-          "commuter_zone": "高新区",
-          "school_nature": "民办",
-          "reference_rank": 20600
-        },
         "西安市曲江第二中学": {
           "confidence_grade": "B_high",
           "display_interval": [
@@ -486,15 +476,15 @@ module.exports = {
           "school_nature": "公办",
           "reference_rank": 20600
         },
-        "西安市含光中学": {
+        "西安市西航一中": {
           "confidence_grade": "B_high",
           "display_interval": [
-            572,
-            572
+            579,
+            579
           ],
-          "commuter_zone": "碑林区",
+          "commuter_zone": "未央区",
           "school_nature": "公办",
-          "reference_rank": 24800
+          "reference_rank": 21200
         },
         "西安市第八十二中学": {
           "confidence_grade": "B_high",
@@ -505,21 +495,31 @@ module.exports = {
           "commuter_zone": "碑林区",
           "school_nature": "公办",
           "reference_rank": 25600
+        },
+        "西安市经开第三中学": {
+          "confidence_grade": "B_high",
+          "display_interval": [
+            569,
+            569
+          ],
+          "commuter_zone": "经开区",
+          "school_nature": "公办",
+          "reference_rank": 26800
         }
       },
       "school_fit": {
-        "西北大学附属中学": {
-          "label": "需要更好的发挥",
-          "rank_range": [
-            11200,
-            14100
-          ]
-        },
         "西安市第二十六中学": {
           "label": "需要更好的发挥",
           "rank_range": [
             10900,
             13800
+          ]
+        },
+        "西北大学附属中学": {
+          "label": "需要更好的发挥",
+          "rank_range": [
+            11200,
+            14100
           ]
         },
         "西安高级中学": {
@@ -536,11 +536,18 @@ module.exports = {
             18200
           ]
         },
-        "西安市第六中学分校": {
+        "西安市西光中学": {
           "label": "近期水平基本匹配",
           "rank_range": [
-            16100,
-            19100
+            17100,
+            20100
+          ]
+        },
+        "西安市第七十五中学": {
+          "label": "近期水平基本匹配",
+          "rank_range": [
+            17500,
+            20500
           ]
         },
         "西安电子科技大学附属中学": {
@@ -550,20 +557,6 @@ module.exports = {
             20500
           ]
         },
-        "高新区第四完全中学": {
-          "label": "近期水平基本匹配",
-          "rank_range": [
-            17600,
-            20600
-          ]
-        },
-        "西安高新唐南中学": {
-          "label": "有一定备选余量",
-          "rank_range": [
-            19100,
-            22100
-          ]
-        },
         "西安市曲江第二中学": {
           "label": "有一定备选余量",
           "rank_range": [
@@ -571,11 +564,11 @@ module.exports = {
             22100
           ]
         },
-        "西安市含光中学": {
-          "label": "备选余量较大",
+        "西安市西航一中": {
+          "label": "有一定备选余量",
           "rank_range": [
-            23300,
-            26300
+            19700,
+            22700
           ]
         },
         "西安市第八十二中学": {
@@ -584,16 +577,23 @@ module.exports = {
             24100,
             27100
           ]
+        },
+        "西安市经开第三中学": {
+          "label": "备选余量较大",
+          "rank_range": [
+            25300,
+            28300
+          ]
         }
       },
       "parent_reasons": [
         "结合近三次模考连续提分趋势，综合预估约 579–593 分（全区约 13,800–21,200 名）。",
-        "可结合高新区、雁塔区、碑林区冲稳保梯度持续跟踪后续模考。"
+        "可结合碑林区、雁塔区、曲江新区冲稳保梯度持续跟踪后续模考。"
       ],
       "representative_schools": [
         "西安市第六中学",
         "西安电子科技大学附属中学",
-        "西安高新唐南中学"
+        "西安市曲江第二中学"
       ],
       "school_discovery_message": "可以先了解这些学校，后续随模考成绩和招生信息更新关注范围。"
     },
@@ -630,8 +630,8 @@ module.exports = {
         "parent_reasons": [],
         "representative_schools": [
           "西安市第六中学",
-          "西安电子科技大学附属中学",
-          "高新区第四完全中学"
+          "西安市西光中学",
+          "西安电子科技大学附属中学"
         ],
         "school_discovery_message": "可以先了解这些学校，后续随模考成绩和招生信息更新关注范围。",
         "key": "steady",
@@ -668,8 +668,8 @@ module.exports = {
         "school_fit": {},
         "parent_reasons": [],
         "representative_schools": [
-          "西北大学附属中学",
           "西安市第二十六中学",
+          "西北大学附属中学",
           "西安高级中学"
         ],
         "school_discovery_message": "可以先了解这些学校，后续随模考成绩和招生信息更新关注范围。",
@@ -707,9 +707,9 @@ module.exports = {
         "school_fit": {},
         "parent_reasons": [],
         "representative_schools": [
-          "西安高新唐南中学",
           "西安市曲江第二中学",
-          "西安市含光中学"
+          "西安市西航一中",
+          "西安市第八十二中学"
         ],
         "school_discovery_message": "可以先了解这些学校，后续随模考成绩和招生信息更新关注范围。",
         "key": "variable",
@@ -751,21 +751,21 @@ module.exports = {
     },
     "school_tiers": {
       "reach": [
-        "西北大学附属中学",
         "西安市第二十六中学",
+        "西北大学附属中学",
         "西安高级中学",
         "西安市第六中学"
       ],
       "match": [
-        "西安市第六中学分校",
-        "西安电子科技大学附属中学",
-        "高新区第四完全中学"
+        "西安市西光中学",
+        "西安市第七十五中学",
+        "西安电子科技大学附属中学"
       ],
       "safe": [
-        "西安高新唐南中学",
         "西安市曲江第二中学",
-        "西安市含光中学",
-        "西安市第八十二中学"
+        "西安市西航一中",
+        "西安市第八十二中学",
+        "西安市经开第三中学"
       ]
     },
     "missing_inputs": [
@@ -871,7 +871,7 @@ module.exports = {
           "full_mark": 820,
           "plan": 320,
           "score_text": "728 分",
-          "rank_text": "约 17,000 名"
+          "rank_text": "约 18,000 名"
         }
       ],
       "projected": {
