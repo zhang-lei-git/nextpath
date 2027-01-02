@@ -86,7 +86,17 @@ function recommendationGroups(scenario, preview = false) {
 }
 
 function openRecommendations(scenario, context) {
-  const { title = '', label = '', score = '', region, year, example = false, initialTier = '' } = context
+  const {
+    title = '',
+    label = '',
+    score = '',
+    region,
+    year,
+    example = false,
+    initialTier = '',
+    preferredZones = [],
+    inferredZones = []
+  } = context
   const range = scenario?.estimated_rank_range
   const interval = range?.[0] > 0 && range[1] >= range[0]
     ? `&rank_low=${range[0]}&rank_high=${range[1]}&rank=${Math.round((range[0] + range[1]) / 2)}` : ''
@@ -100,6 +110,8 @@ function openRecommendations(scenario, context) {
     label,
     score,
     initialTier,
+    preferredZones: Array.isArray(preferredZones) ? preferredZones : [],
+    inferredZones: Array.isArray(inferredZones) ? inferredZones : [],
     totalRange: Array.isArray(scenario?.total_range) && scenario.total_range.length === 2 ? scenario.total_range : null,
     fullMark: Number.isFinite(Number(scenario?.total_full_mark)) && Number(scenario.total_full_mark) > 0 ? Number(scenario.total_full_mark) : null,
     example,

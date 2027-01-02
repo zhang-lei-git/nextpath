@@ -151,7 +151,7 @@ function buildSchoolRow(name, group, fallbackYear) {
   const view = buildConfidenceView(guardrail, { reference_year: fallbackYear || null, admission_type: '统招' })
   const hideScore = Boolean(view?.hideScoreLine || guardrail.confidence_grade === 'D_low_lead' || guardrail.ranking_excluded)
   const isCGrade = view?.grade === 'C_medium' || view?.mode === 'interval_only'
-  const district = guardrail.district || ''
+  const district = guardrail.commuter_zone || guardrail.district || ''
   const nature = guardrail.school_nature || guardrail.ownership || ''
   const areaText = [district, nature].filter(Boolean).join(' · ')
 
@@ -678,8 +678,16 @@ Page(withShare({
     const home = this.data.home
     const card = home.cards?.find(item => item.key === key)
     const scenario = card?.scenario || home[key]
-    const { cohort_year: year, admission_region: region } = this.data.dashboard
-    openRecommendations(scenario, { region, year, title: card?.title, label: card?.label, score: card?.score })
+    const { cohort_year: year, admission_region: region, forecast, preferred_zones: profileZones } = this.data.dashboard
+    openRecommendations(scenario, {
+      region,
+      year,
+      title: card?.title,
+      label: card?.label,
+      score: card?.score,
+      preferredZones: forecast?.preferred_commuter_zones || profileZones || [],
+      inferredZones: forecast?.inferred_commuter_zones || []
+    })
   },
   goTierSchools(event) {
     const key = event.currentTarget.dataset.scenario || this.data.viewMode
@@ -687,14 +695,16 @@ Page(withShare({
     const home = this.data.home
     const card = home.cards?.find(item => item.key === key)
     const scenario = card?.scenario || home[key]
-    const { cohort_year: year, admission_region: region } = this.data.dashboard
+    const { cohort_year: year, admission_region: region, forecast, preferred_zones: profileZones } = this.data.dashboard
     openRecommendations(scenario, {
       region,
       year,
       title: card?.title,
       label: card?.label,
       score: card?.score,
-      initialTier: tier
+      initialTier: tier,
+      preferredZones: forecast?.preferred_commuter_zones || profileZones || [],
+      inferredZones: forecast?.inferred_commuter_zones || []
     })
   },
   findSchools() {

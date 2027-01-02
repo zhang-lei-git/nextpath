@@ -195,6 +195,7 @@ class StudentService:
             class_type_standard=profile.class_type_standard,
             class_type_raw=profile.class_type_raw,
             target_school=profile.target_school,
+            preferred_zones=profile.preferred_zones,
             latest_exam=ExamRead.model_validate(latest) if latest else None,
             forecast=forecast,
             action_items=actions,
@@ -369,6 +370,7 @@ class StudentService:
                 junior_rank_range=tuple(junior_position['rank_range']) if junior_position else None,
                 junior_rank_size=junior_position['grade_size'] if junior_position else None,
                 district_rank=exam.district_rank,
+                preferred_zones=tuple(profile.preferred_zones),
             )
             forecast = predictor.predict(prediction_input)
             if paired_profile:forecast.basis.append("已结合所在初中、班型和考试阶段的已核验模考—中考配对资料。")
@@ -542,7 +544,7 @@ class StudentService:
                         target_range=reference_data.candidate_count_range,
                         evidence_ids=list(reference_data.population_evidence_ids)) if reference_data else None,
                     "algorithm_artifacts": {name: hashlib.sha256((Path(__file__).parent / name).read_bytes()).hexdigest()
-                        for name in ('prediction.py','forecast_calibration.py','position_fusion.py','annual_distribution.py','school_boundary.py','scoring_scheme.py','junior_school_tier_prior.py')},
+                        for name in ('prediction.py','forecast_calibration.py','position_fusion.py','annual_distribution.py','school_boundary.py','scoring_scheme.py','junior_school_tier_prior.py','commuter_zone.py')},
                     "scoring_scheme": self._scheme_snapshot(profile),
                     "cohort_year": profile.cohort_year,
                     "reference_release_ids": list(reference_data.release_ids) if reference_data else [],
@@ -573,6 +575,7 @@ class StudentService:
                     "class_type_raw": profile.class_type_raw,
                     "class_type_standard": profile.class_type_standard,
                     "target_school": profile.target_school,
+                    "preferred_zones": profile.preferred_zones,
                     "model_version": position_model.version,
                     "model_parameters": combined_parameters,
                     "component_parameters": {m.analysis_type: m.parameters for m in (current_model, mapping_model, scenario_model)},

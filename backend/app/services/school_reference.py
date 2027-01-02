@@ -18,6 +18,7 @@ def legacy_school(name, code=None, campus=None):
 
 
 def school_districts(values):
-    priority = ['高新区', '雁塔区', '曲江新区', '莲湖区', '航天基地']
+    from app.services.commuter_zone import XIAN_COMMUTER_ZONES
+    priority = list(XIAN_COMMUTER_ZONES)
     return sorted(set(filter(None, values)),
                   key=lambda name: (priority.index(name) if name in priority else len(priority), name))

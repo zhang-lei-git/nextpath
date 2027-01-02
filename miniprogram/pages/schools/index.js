@@ -1,6 +1,12 @@
 const { withShare } = require('../../utils/share')
 const { request } = require('../../utils/request')
-const { admissionRegion, decodeOption } = require('../../utils/navigation')
+const {
+  admissionRegion,
+  decodeOption,
+  buildOrderedZones,
+  sanitizeCommuterZones,
+  resolveSchoolCommuterZone
+} = require('../../utils/navigation')
 const { recommendationGroups, openResultSchool, takeRecommendations } = require('../../utils/recommendations')
 const { formatCompactReference, sanitizeSafetyTip } = require('../../utils/confidence-guardrails')
 
@@ -11,6 +17,7 @@ Page(withShare({
     softSafetyTip: '',
     recommendation: false, loading: false, failed: false, filtersOpen: false, message: '',
     filters: { district:'', ownership:'', tier:'' }, filterOptions: [], shownGroups: [], shownTotal:0,
+    preferredZones: [], inferredZones: [], selectedZones: [], zonePills: [], zoneFilterEmpty: false,
     district:'', ownership:'', browseFilters:[
       { key:'district', label:'所在区', values:['不限'], index:0 },
       { key:'ownership', label:'办学性质', values:['不限'], index:0 }
@@ -66,8 +73,19 @@ Page(withShare({
     return this.search()
   },
 
-  showRecommendations({ groups, title = '', label = '', score = '', initialTier = '', totalRange = null, fullMark = null, example = false,
-    safetyGuardrailWarning = '' }) {
+  showRecommendations({
+    groups,
+    title = '',
+    label = '',
+    score = '',
+    initialTier = '',
+    preferredZones = [],
+    inferredZones = [],
+    totalRange = null,
+    fullMark = null,
+    example = false,
+    safetyGuardrailWarning = ''
+  }) {
     clearTimeout(this.groupTimer)
     const total = groups.reduce((sum, group) => sum + group.schools.length, 0)
     const softSafetyTip = sanitizeSafetyTip(safetyGuardrailWarning, { grade: null, safetyAnchorEligible: false })
@@ -80,9 +98,14 @@ Page(withShare({
     const matchedTier = initialTier
       ? (groups.find(group => group.key === initialTier || group.label === initialTier)?.label || '')
       : ''
+    const cleanPreferred = sanitizeCommuterZones(preferredZones)
+    const cleanInferred = sanitizeCommuterZones(inferredZones)
     this.setData({
       example, groups, groupTitle: title, scoreLabel: label, score,
       filters: { ...this.data.filters, tier: matchedTier },
+      preferredZones: cleanPreferred,
+      inferredZones: cleanInferred,
+      selectedZones: [],
       recommendationScoreRange: parsedRange,
       recommendationFullMark: Number.isFinite(Number(fullMark)) && Number(fullMark) > 0 ? Number(fullMark) : (parsedRange ? 640 : 0),
       total,
@@ -111,7 +134,7 @@ Page(withShare({
   },
 
   applyGroupFilters() {
-    const { groups, filters } = this.data
+    const { groups, filters, selectedZones = [], preferredZones = [], inferredZones = [] } = this.data
     const directory = this.directory || Object.create(null)
     const metadata = Object.values(directory).flat()
     const options = field => ['不限', ...(this.directoryFilters?.[field] || [...new Set(metadata.map(row => row[field]).filter(Boolean))])]
@@ -120,18 +143,55 @@ Page(withShare({
       { key:'ownership', label:'办学性质', values:options('ownership') },
       { key:'tier', label:'推荐档位', values:['不限', ...groups.map(group => group.label)] }
     ].map(option => ({ ...option, index:Math.max(0, option.values.indexOf(filters[option.key])) }))
+
+    const orderedZones = buildOrderedZones(preferredZones, inferredZones)
+    const pinnedSet = new Set([...preferredZones, ...inferredZones])
+    const selectedSet = new Set(selectedZones)
+    const zonePills = orderedZones.map(zone => ({
+      zone,
+      active: selectedSet.has(zone),
+      pinned: pinnedSet.has(zone)
+    }))
+
     const shownGroups = groups.filter(group => !filters.tier || group.label === filters.tier).map(group => {
       const toRows = list => (list || []).flatMap(school => {
         const records = directory[school] || []
-        const matches = records.filter(row =>
-          (!filters.district || row.district === filters.district) && (!filters.ownership || row.ownership === filters.ownership))
-        if (!matches.length && (filters.district || filters.ownership)) return []
-        const metadata = [...new Set(matches.map(row => [row.campus === '本部' ? '' : row.campus, row.district, row.ownership].filter(Boolean).join(' · ')).filter(Boolean))].join(' / ')
+        const baseGuardrail = group.guardrails?.[school] || group.fit?.[school] || null
+        const resolvedZone = resolveSchoolCommuterZone(school, baseGuardrail, records)
+        const matches = records.filter(row => {
+          const rowZone = resolveSchoolCommuterZone(school, baseGuardrail, [row])
+          const zoneOk = selectedSet.size
+            ? selectedSet.has(rowZone)
+            : (!filters.district || row.district === filters.district || rowZone === filters.district)
+          const ownershipOk = !filters.ownership || row.ownership === filters.ownership
+          return zoneOk && ownershipOk
+        })
+        if (selectedSet.size) {
+          const fallbackZoneOk = selectedSet.has(resolvedZone)
+          if (!matches.length && !fallbackZoneOk) return []
+          if (filters.ownership && !matches.length) {
+            const gOwner = baseGuardrail?.school_nature || baseGuardrail?.ownership || ''
+            if (gOwner !== filters.ownership) return []
+          }
+        } else if (!matches.length && (filters.district || filters.ownership)) {
+          const gOwner = baseGuardrail?.school_nature || baseGuardrail?.ownership || ''
+          const districtOk = !filters.district || resolvedZone === filters.district || baseGuardrail?.district === filters.district
+          const ownershipOk = !filters.ownership || gOwner === filters.ownership
+          if (!(districtOk && ownershipOk && (resolvedZone || gOwner))) return []
+        }
         const matched = matches.length === 1 ? matches[0] : null
-        const guardrail = group.guardrails?.[school] || group.fit?.[school] || matched || null
+        const guardrail = baseGuardrail || matched || null
+        const dirSummaries = [...new Set(matches.map(row => [
+          row.campus === '本部' ? '' : row.campus,
+          row.commuter_zone || row.district || resolvedZone,
+          row.ownership
+        ].filter(Boolean).join(' · ')).filter(Boolean))]
+        const fallbackSummary = [resolvedZone, baseGuardrail?.school_nature || baseGuardrail?.ownership || ''].filter(Boolean).join(' · ')
+        const summary = dirSummaries.length ? dirSummaries.join(' / ') : fallbackSummary
         return [{
           name: school,
-          summary: metadata,
+          zone: resolvedZone,
+          summary,
           code: matched?.school_code,
           campus: matched?.campus,
           compactRef: formatCompactReference(guardrail)
@@ -141,17 +201,45 @@ Page(withShare({
       const provisionalRows = rows.length === 0 ? toRows(group.provisionalSchools) : []
       return { ...group, rows, count: rows.length, provisionalRows, provisionalCount: provisionalRows.length }
     })
-    this.setData({ shownGroups, filterOptions, shownTotal:shownGroups.reduce((sum, group) => sum + group.count, 0) })
+    const shownTotal = shownGroups.reduce((sum, group) => sum + group.count, 0)
+    const shownProvisionalTotal = shownGroups.reduce((sum, group) => sum + group.provisionalCount, 0)
+    const zoneFilterEmpty = selectedSet.size > 0 && shownTotal === 0 && shownProvisionalTotal === 0
+    this.setData({ shownGroups, filterOptions, zonePills, shownTotal, zoneFilterEmpty })
+  },
+
+  toggleZoneFilter(event) {
+    const zone = event.currentTarget.dataset.zone
+    if (!zone) return
+    const current = Array.isArray(this.data.selectedZones) ? [...this.data.selectedZones] : []
+    const idx = current.indexOf(zone)
+    if (idx >= 0) current.splice(idx, 1)
+    else current.push(zone)
+    this.setData({
+      selectedZones: current,
+      filters: { ...this.data.filters, district: '' }
+    }, () => this.applyGroupFilters())
+  },
+
+  clearZoneFilters() {
+    this.setData({
+      selectedZones: [],
+      filters: { ...this.data.filters, district: '' }
+    }, () => this.applyGroupFilters())
   },
 
   pickGroupFilter(event) {
     const key = event.currentTarget.dataset.key
     const option = this.data.filterOptions.find(item => item.key === key)
-    this.setData({ filters:{ ...this.data.filters, [key]:Number(event.detail.value) ? option.values[event.detail.value] : '' } },
-      () => this.applyGroupFilters())
+    const nextVal = Number(event.detail.value) ? option.values[event.detail.value] : ''
+    const nextState = { filters: { ...this.data.filters, [key]: nextVal } }
+    if (key === 'district') nextState.selectedZones = []
+    this.setData(nextState, () => this.applyGroupFilters())
   },
   resetGroupFilters() {
-    this.setData({ filters:{ district:'', ownership:'', tier:'' } }, () => this.applyGroupFilters())
+    this.setData({
+      selectedZones: [],
+      filters: { district:'', ownership:'', tier:'' }
+    }, () => this.applyGroupFilters())
   },
 
   onUnload() { this.closed = true; clearTimeout(this.groupTimer) },

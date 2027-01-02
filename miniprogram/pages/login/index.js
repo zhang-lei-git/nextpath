@@ -23,7 +23,8 @@ Page(withShare({
     try {
       await getApp().login()
       if (this.cancelled) { getApp().clearIdentity(); return }
-      let url = this.intent === 'profile' ? '/pages/profile/index' : '/pages/home/index'
+      // 登录成功后默认直达首页，不留在“我的”页面；仅当明确点击“录入成绩”进入时按建档状态跳转。
+      let url = '/pages/home/index'
       if (this.data.entry) {
         const profile = await request({path:'/profile',retryRead:true})
         if (this.cancelled) return

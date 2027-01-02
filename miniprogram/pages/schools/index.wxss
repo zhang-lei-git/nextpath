@@ -26,3 +26,42 @@
 .filter-tools { flex:none; display:flex; align-items:center; gap:24rpx; }
 
 .group-school > view { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* P5-3: 平级多选通勤板块胶囊 */
+.zone-pills-scroll { width: 100%; white-space: nowrap; margin-bottom: 18rpx; }
+.zone-pills-row { display: inline-flex; align-items: center; gap: 12rpx; padding: 2rpx 4rpx 6rpx 0; }
+button.zone-pill {
+  flex: none;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 12rpx 24rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid #D5E0DC;
+  background: #F5F8F7;
+  color: #3B5250;
+  font-size: 25rpx;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+button.zone-pill.active {
+  background: #16766D;
+  border-color: #16766D;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+.zone-empty-card {
+  background: #FFFFFF;
+  border: 1rpx solid #D8E1DE;
+  border-radius: 16rpx;
+  padding: 32rpx 28rpx;
+  margin-bottom: 24rpx;
+  text-align: center;
+}
+.zone-empty-text {
+  font-size: 27rpx;
+  color: #546866;
+  line-height: 1.6;
+  margin-bottom: 14rpx;
+}

@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class ExamCreate(BaseModel):
@@ -149,6 +149,8 @@ class Forecast(BaseModel):
     ] | None = None
     junior_tier_code: Literal["T1", "T2", "T3"] | None = None
     has_distinct_views: bool = False
+    preferred_commuter_zones: list[str] = Field(default_factory=list)
+    inferred_commuter_zones: list[str] = Field(default_factory=list)
 
 
 class ForecastScenario(BaseModel):
@@ -228,6 +230,7 @@ class DashboardResponse(BaseModel):
     class_type_standard: str | None = None
     class_type_raw: str | None = None
     target_school: str | None
+    preferred_zones: list[str] = Field(default_factory=list)
     latest_exam: ExamRead | None
     forecast: Forecast | None
     action_items: list[ActionItem]
@@ -285,6 +288,19 @@ class StudentProfileUpdate(BaseModel):
     class_type_raw: str | None = Field(default=None, max_length=80)
     class_type_standard: Literal["创新", "重点", "平行", "未知"] = "未知"
     target_school: str | None = Field(default=None, max_length=128)
+    preferred_zones: list[str] = Field(default_factory=list)
+
+    @field_validator("preferred_zones", mode="before")
+    @classmethod
+    def sanitize_preferred_zones_field(cls, value):
+        from app.services.commuter_zone import sanitize_commuter_zones
+        if value is None:
+            return []
+        if isinstance(value, str):
+            return sanitize_commuter_zones([value])
+        if isinstance(value, (list, tuple, set)):
+            return sanitize_commuter_zones(value)
+        return []
 
 
 class StudentProfileRead(BaseModel):
@@ -297,6 +313,7 @@ class StudentProfileRead(BaseModel):
     class_type_raw: str | None
     class_type_standard: str
     target_school: str | None
+    preferred_zones: list[str] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 

@@ -79,7 +79,7 @@ def test_alembic_upgrade_downgrade_upgrade_roundtrip_isolated_sqlite(tmp_path: P
     # 1. upgrade head (20270101_17 includes P1-1 tables and P5-1 additions)
     command.upgrade(cfg, "head")
     rev1, tables1, indexes1 = _get_db_state(db_file)
-    assert rev1 == "20270101_17"
+    assert rev1 == "20270102_18"
     assert "raw_admission_evidence" in tables1
     assert "calibrated_admission_fact" in tables1
     assert "junior_calibration_feedback" in tables1
@@ -101,7 +101,7 @@ def test_alembic_upgrade_downgrade_upgrade_roundtrip_isolated_sqlite(tmp_path: P
     # 3. upgrade head again -> lossless recreation
     command.upgrade(cfg, "head")
     rev3, tables3, indexes3 = _get_db_state(db_file)
-    assert rev3 == "20270101_17"
+    assert rev3 == "20270102_18"
     assert "raw_admission_evidence" in tables3
     assert "calibrated_admission_fact" in tables3
     assert "junior_calibration_feedback" in tables3

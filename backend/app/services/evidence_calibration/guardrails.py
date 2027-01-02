@@ -23,6 +23,7 @@ from app.services.evidence_calibration.schemas import (
     EffectiveStatus,
     MetricType,
 )
+from app.services.commuter_zone import align_display_district, resolve_commuter_zone
 from app.services.scoring_scheme import scoring_scheme_for_region
 
 DisplayValueMode = Literal[
@@ -172,6 +173,7 @@ class SchoolGuardrailView(BaseModel):
     school_code: str | None = None
     campus: str | None = None
     district: str | None = None
+    commuter_zone: str | None = None
     school_nature: str | None = None
     reference_rank: int | None = None
     calibrated: bool = False
@@ -342,14 +344,15 @@ def _resolve_school_metadata(
     fact: CalibratedAdmissionFact | None = None,
     region: str | None = None,
     school_meta: Mapping[str, Any] | None = None,
-) -> tuple[str | None, str | None, int | None]:
+) -> tuple[str | None, str | None, str | None, int | None]:
     meta = school_meta or {}
     district = meta.get("district") or (fact.district if fact is not None else None)
     school_nature = meta.get("school_nature") or meta.get("ownership")
     if not school_nature and fact is not None:
         conds = fact.applicability_conditions_json or {}
         school_nature = conds.get("ownership") or conds.get("school_nature")
-    if (not district or not school_nature) and region in (None, "", "西安", "西安城六区"):
+    is_xian = region in (None, "", "西安", "西安城六区")
+    if (not district or not school_nature) and is_xian:
         try:
             from app.services.school_reference import legacy_school
             legacy = legacy_school(school_name)
@@ -360,10 +363,17 @@ def _resolve_school_metadata(
                     school_nature = (legacy.get("plan") or {}).get("source")
         except Exception:
             pass
+    commuter_zone: str | None = None
+    if is_xian:
+        commuter_zone = meta.get("commuter_zone") or resolve_commuter_zone(school_name, district=district)
+        aligned_district = align_display_district(school_name, district=district)
+        if aligned_district:
+            district = aligned_district
     raw_rank = meta.get("reference_rank")
     reference_rank: int | None = int(raw_rank) if isinstance(raw_rank, (int, float)) and not isinstance(raw_rank, bool) and raw_rank > 0 else None
     return (
         str(district).strip() or None if district else None,
+        str(commuter_zone).strip() or None if commuter_zone else None,
         str(school_nature).strip() or None if school_nature else None,
         reference_rank,
     )
@@ -387,7 +397,7 @@ def build_school_guardrail(
     is_parent = audience == "parent"
     labels_map = PARENT_CONFIDENCE_GRADE_LABELS if is_parent else CONFIDENCE_GRADE_LABELS
     uncalibrated_label = PARENT_UNCALIBRATED_LABEL if is_parent else UNCALIBRATED_CONFIDENCE_LABEL
-    meta_district, meta_nature, meta_ref_rank = _resolve_school_metadata(
+    meta_district, meta_commuter_zone, meta_nature, meta_ref_rank = _resolve_school_metadata(
         school_name,
         fact=fact,
         region=region,
@@ -434,6 +444,7 @@ def build_school_guardrail(
             school_code=school_code,
             campus=campus,
             district=meta_district,
+            commuter_zone=meta_commuter_zone,
             school_nature=meta_nature,
             reference_rank=meta_ref_rank,
             calibrated=False,
@@ -671,6 +682,7 @@ def build_school_guardrail(
         school_code=fact.school_code or school_code,
         campus=fact.campus or campus,
         district=meta_district,
+        commuter_zone=meta_commuter_zone,
         school_nature=meta_nature,
         reference_rank=resolved_ref_rank,
         calibrated=True,
@@ -1190,7 +1202,7 @@ def apply_forecast_guardrails(
         target.safety_anchor_eligible = target_view.safety_anchor_eligible
         target.safety_guardrail_warning = target_view.safety_guardrail_warning
         target.evidence_disclosure = dumped_target["evidence_disclosure"]
-        target.school_district = target.school_district or target_view.district
+        target.school_district = target_view.commuter_zone or target.school_district or target_view.district
         target.school_nature = target.school_nature or target_view.school_nature
 
         if target_view.ranking_excluded:

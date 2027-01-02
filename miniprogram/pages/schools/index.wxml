@@ -4,8 +4,20 @@
   <block wx:if="{{recommendation}}">
     <view class="heading">{{groupTitle || '本次推荐学校'}}</view>
     <view class="filters card" wx:if="{{!loading && !message}}">
+      <scroll-view class="zone-pills-scroll" scroll-x="true" enable-flex="true" wx:if="{{zonePills.length}}">
+        <view class="zone-pills-row">
+          <button class="zone-pill {{selectedZones.length === 0 ? 'active' : ''}}" bindtap="clearZoneFilters">全部区域</button>
+          <button
+            wx:for="{{zonePills}}"
+            wx:key="zone"
+            class="zone-pill {{item.active ? 'active' : ''}}"
+            data-zone="{{item.zone}}"
+            bindtap="toggleZoneFilter"
+          >{{item.zone}}</button>
+        </view>
+      </scroll-view>
       <view class="group-filters">
-        <picker wx:for="{{filterOptions}}" wx:key="key" mode="selector" range="{{item.values}}" value="{{item.index}}" data-key="{{item.key}}" bindchange="pickGroupFilter">
+        <picker wx:for="{{filterOptions}}" wx:key="key" wx:if="{{item.key !== 'district'}}" mode="selector" range="{{item.values}}" value="{{item.index}}" data-key="{{item.key}}" bindchange="pickGroupFilter">
           <view class="filter-select">{{item.index ? item.values[item.index] : item.label}} ▾</view>
         </picker>
       </view>
@@ -14,17 +26,23 @@
     </view>
     <view class="note" wx:if="{{loading}}">正在打开学校名单…</view>
     <view class="note" wx:if="{{message}}">{{message}}</view>
-    <view wx:for="{{shownGroups}}" wx:for-item="tier" wx:key="key" class="group-tier">
-      <view class="group-index {{tier.key}}"><text>{{tier.label}}</text><text class="group-count">{{tier.count}} 所</text></view>
-      <view class="group-names">
-        <button wx:for="{{tier.rows}}" wx:for-item="school" wx:key="name" class="group-school" data-name="{{school.name}}" data-code="{{school.code}}" data-campus="{{school.campus}}" data-tier="{{tier.key}}" bindtap="open"><view><view>{{school.name}}</view><view class="muted" wx:if="{{school.summary}}">{{school.summary}}</view><view class="school-ref-line" wx:if="{{school.compactRef}}">{{school.compactRef}}</view></view><text>›</text></button>
-        <block wx:if="{{!tier.count && tier.provisionalCount}}">
-          <view class="note">正式保底 0 所 · 参考备选（{{tier.provisionalCount}} 所 · 建议核实当年招生要求）</view>
-          <button wx:for="{{tier.provisionalRows}}" wx:for-item="school" wx:key="name" class="group-school" data-name="{{school.name}}" data-code="{{school.code}}" data-campus="{{school.campus}}" data-tier="{{tier.key}}" bindtap="open"><view><view>{{school.name}}</view><view class="muted" wx:if="{{school.summary}}">{{school.summary}}</view><view class="school-ref-line" wx:if="{{school.compactRef}}">{{school.compactRef}}</view></view><text>›</text></button>
-        </block>
-        <view wx:elif="{{!tier.count}}" class="note">{{tier.key === 'safe' && !filters.district && !filters.ownership ? '暂缺合适参考，建议多了解几所保底校' : '这一档暂无符合筛选条件的学校'}}</view>
-      </view>
+    <view class="zone-empty-card card" wx:if="{{!loading && !message && zoneFilterEmpty}}">
+      <view class="zone-empty-text">所选区域暂无匹配学校，可多选邻近区域或切换「全部区域」</view>
+      <button class="action-link" bindtap="clearZoneFilters">切换「全部区域」</button>
     </view>
+    <block wx:elif="{{!loading && !message}}">
+      <view wx:for="{{shownGroups}}" wx:for-item="tier" wx:key="key" class="group-tier">
+        <view class="group-index {{tier.key}}"><text>{{tier.label}}</text><text class="group-count">{{tier.count}} 所</text></view>
+        <view class="group-names">
+          <button wx:for="{{tier.rows}}" wx:for-item="school" wx:key="name" class="group-school" data-name="{{school.name}}" data-code="{{school.code}}" data-campus="{{school.campus}}" data-tier="{{tier.key}}" bindtap="open"><view><view>{{school.name}}</view><view class="muted" wx:if="{{school.summary}}">{{school.summary}}</view><view class="school-ref-line" wx:if="{{school.compactRef}}">{{school.compactRef}}</view></view><text>›</text></button>
+          <block wx:if="{{!tier.count && tier.provisionalCount}}">
+            <view class="note">正式保底 0 所 · 参考备选（{{tier.provisionalCount}} 所 · 建议核实当年招生要求）</view>
+            <button wx:for="{{tier.provisionalRows}}" wx:for-item="school" wx:key="name" class="group-school" data-name="{{school.name}}" data-code="{{school.code}}" data-campus="{{school.campus}}" data-tier="{{tier.key}}" bindtap="open"><view><view>{{school.name}}</view><view class="muted" wx:if="{{school.summary}}">{{school.summary}}</view><view class="school-ref-line" wx:if="{{school.compactRef}}">{{school.compactRef}}</view></view><text>›</text></button>
+          </block>
+          <view wx:elif="{{!tier.count}}" class="note">{{tier.key === 'safe' && !filters.district && !filters.ownership && !selectedZones.length ? '暂缺合适参考，建议多了解几所保底校' : '这一档暂无符合筛选条件的学校'}}</view>
+        </view>
+      </view>
+    </block>
     <view class="soft-tip" wx:if="{{softSafetyTip}}">{{softSafetyTip}}</view>
     <button class="secondary-button" bindtap="browseSchools">查找其他学校</button>
   </block>

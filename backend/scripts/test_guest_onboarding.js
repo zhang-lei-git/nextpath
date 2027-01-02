@@ -97,7 +97,7 @@ function open(name) {
   assert.equal(routes.at(-1),'/pages/profile/index?intent=entry')
   app.globalData.accessToken='';app.globalData.privacyAccepted=false
   const login3=open('login');login3.onLoad({intent:'profile'});login3.data.agreed=true;await login3.login()
-  assert.equal(routes.at(-1),'/pages/profile/index')
+  assert.equal(routes.at(-1),'/pages/home/index')
   pending=null;reply={statusCode:200,data:{schools:[]}};shareMenu.length=0
   const personal=open('analysis');await personal.onLoad({exam_id:'secret-exam'})
   assert.equal(shareMenu.at(-1)[0],'show')
@@ -114,5 +114,5 @@ function open(name) {
   reply={statusCode:401,data:{}}
   await assert.rejects(request({path:'/dashboard'}),{status:401})
   assert.equal(routes.at(-1),'/pages/home/index');assert.equal(app.isSignedIn(),false)
-  console.log('Guest onboarding: public pages, private API, example, cancel, login-to-entry, login-to-profile, sharing on every page, logout and stale response passed')
+  console.log('Guest onboarding: public pages, private API, example, cancel, login-to-entry, login-to-home, sharing on every page, logout and stale response passed')
 })().catch(e=>{console.error(e);process.exitCode=1})

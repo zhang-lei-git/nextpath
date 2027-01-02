@@ -19,13 +19,26 @@
     <view class="field"><view class="label">中考届别</view><picker range="{{cohorts}}" value="{{cohortIndex}}" bindchange="cohortChange"><view class="picker-value">{{form.cohort_year}} 届</view></picker></view>
     <view class="field"><view class="label">招生区域</view><picker range="{{regions}}" value="{{regionIndex}}" bindchange="regionChange"><view class="picker-value">{{form.admission_region}}</view></picker></view>
     <view class="field"><view class="label">所在班型 <text>选填</text></view><picker range="{{classTypes}}" value="{{classTypeIndex}}" bindchange="classTypeChange"><view class="picker-value">{{form.class_type_standard === '未知' ? '暂不填写' : form.class_type_standard}}</view></picker></view>
-    <view class="field last">
+    <view class="field">
       <view class="label">目标高中 <text>选填</text></view>
       <input placeholder="输入学校名称后选择" value="{{form.target_school}}" data-key="target_school" bindinput="input" />
       <view class="school-matches" wx:if="{{targetMatches.length}}">
         <view class="school-match" wx:for="{{targetMatches}}" wx:key="id" data-name="{{item.entity_name}}" data-key="target_school" bindtap="selectSchool">
           <view>{{item.entity_name}}</view><text>{{item.value.level || item.value.district || '西安'}}</text>
         </view>
+      </view>
+    </view>
+    <view class="field last">
+      <view class="label">意向区域 <text>选填</text></view>
+      <view class="field-hint">不选则默认按就读初中与目标高中优先推荐附近学校</view>
+      <view class="zone-grid">
+        <button
+          wx:for="{{zoneOptions}}"
+          wx:key="zone"
+          class="zone-chip {{item.selected ? 'selected' : ''}}"
+          data-zone="{{item.zone}}"
+          bindtap="togglePreferredZone"
+        >{{item.zone}}</button>
       </view>
     </view>
   </view>
