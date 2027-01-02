@@ -561,7 +561,7 @@ async def consumer_school_directory(
         region=region,
         max_reference_year=reference_year,
     )
-    fields = ('name', 'campus', 'school_code', 'district', 'ownership', 'aliases', 'level')
+    fields = ('name', 'campus', 'school_code', 'district', 'commuter_zone', 'ownership', 'aliases', 'level')
     enriched = []
     for school in schools:
         fact = (

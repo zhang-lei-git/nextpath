@@ -1,15 +1,22 @@
 const { withShare } = require('../../utils/share')
 const { signedIn } = require('../../utils/onboarding')
 const { request } = require('../../utils/request')
+const { XIAN_COMMUTER_ZONES, sanitizeCommuterZones } = require('../../utils/navigation')
+
+function buildZoneOptions(selected = []) {
+  const active = new Set(sanitizeCommuterZones(selected))
+  return XIAN_COMMUTER_ZONES.map(zone => ({ zone, selected: active.has(zone) }))
+}
 
 Page(withShare({
   data: {
     guest:false, profileReady:false,
-    form: { student_name: '', junior_school: '', grade: '初三', cohort_year: 2027, class_type_raw: '', class_type_standard: '未知', target_school: '' },
+    form: { student_name: '', junior_school: '', grade: '初三', cohort_year: 2027, class_type_raw: '', class_type_standard: '未知', target_school: '', preferred_zones: [] },
     grades: ['初一', '初二', '初三'], gradeIndex: 2, saving: false,
     regions: ['西安城六区', '西咸新区', '周边县区'], regionIndex: 0,
     cohorts: [2025, 2026, 2027, 2028, 2029], cohortIndex: 2,
     classTypes: ['未知', '创新', '重点', '平行'], classTypeIndex: 0,
+    zoneOptions: buildZoneOptions([]),
     juniorMatches: [], targetMatches: []
   },
   async onShow() {
@@ -29,16 +36,19 @@ Page(withShare({
     if (!signedIn()) { this.setData({guest:true}); return }
     try {
       const profile = await request({ path: '/profile' })
+      const preferredZones = sanitizeCommuterZones(profile.preferred_zones || [])
       const form = {
         student_name: profile.student_name || '',
         junior_school: profile.junior_school || '',
         grade: profile.grade || '初三', cohort_year: profile.cohort_year || 2027, admission_region: profile.admission_region || '西安城六区',
         class_type_raw: profile.class_type_raw || '',
         class_type_standard: profile.class_type_standard || '未知',
-        target_school: profile.target_school || ''
+        target_school: profile.target_school || '',
+        preferred_zones: preferredZones
       }
       this.setData({
         form, guest:false, profileReady:true,
+        zoneOptions: buildZoneOptions(preferredZones),
         gradeIndex: this.data.grades.indexOf(form.grade),
         classTypeIndex: Math.max(0, this.data.classTypes.indexOf(form.class_type_standard)),
         cohortIndex: Math.max(0, this.data.cohorts.indexOf(form.cohort_year)),
@@ -46,7 +56,7 @@ Page(withShare({
       })
     } catch (_) { wx.showToast({ title: '暂时无法读取档案', icon: 'none' }) }
   },
-  // 未登录不显示中间页，直接换成登录页；登录后回到“我的”。
+  // 未登录不显示中间页，直接换成登录页；登录后直达首页。
   toLogin() {
     if (this.leaving) return
     this.leaving = true
@@ -97,6 +107,18 @@ Page(withShare({
   classTypeChange(event) {
     const classTypeIndex = Number(event.detail.value)
     this.setData({ 'form.class_type_standard': this.data.classTypes[classTypeIndex], classTypeIndex })
+  },
+  togglePreferredZone(event) {
+    const zone = event.currentTarget.dataset.zone
+    if (!zone) return
+    const current = sanitizeCommuterZones(this.data.form.preferred_zones || [])
+    const idx = current.indexOf(zone)
+    if (idx >= 0) current.splice(idx, 1)
+    else current.push(zone)
+    this.setData({
+      'form.preferred_zones': current,
+      zoneOptions: buildZoneOptions(current)
+    })
   },
   async save() {
     if (!signedIn() || !this.data.profileReady) return

@@ -5,6 +5,10 @@ from typing import Protocol
 
 from app.domain.schemas import AdmissionReport, ExamOutcomeScenario, Forecast, ForecastScenario, TargetComparison
 from app.services.annual_distribution import AnnualDistributionModel, AnnualDistributionProjection
+from app.services.commuter_zone import (
+    commuter_rank_penalty,
+    resolve_preferred_zones,
+)
 from app.services.junior_school_tier_prior import (
     estimate_junior_tier_prior,
     match_junior_school_tier,
@@ -55,6 +59,7 @@ class PredictionInput:
     junior_rank_range: tuple[int, int] | None = None
     junior_rank_size: int | None = None
     district_rank: int | None = None
+    preferred_zones: tuple[str, ...] = ()
 
 
 class PredictionEngine(Protocol):
@@ -332,6 +337,15 @@ class BaselinePredictionEngine:
                 scenario.parent_reasons.append("可以先了解这些学校，后续模考成绩和招生信息更新后，再细化匹配关系。")
         control_line_score = self._resolve_public_control_line_score(self._total_full_mark(input_data))
         control_line_buffer = float(self.position_parameters.get("public_control_line_buffer_points", 3.0))
+        effective_preferred_zones, inferred_commuter_zones = (
+            resolve_preferred_zones(
+                input_data.preferred_zones,
+                target_school=input_data.target_school,
+                junior_school=input_data.junior_school,
+            )
+            if input_data.admission_region in ("西安", "西安城六区")
+            else ([], [])
+        )
         for scenario in (current_snapshot, reasonable_projection):
             if scenario.position_available:
                 use_true_center = (
@@ -349,12 +363,20 @@ class BaselinePredictionEngine:
                     if scenario is reasonable_projection and safe_center_override is not None
                     else None
                 )
+                scenario_center_score = (
+                    (float(scenario.total_range[0]) + float(scenario.total_range[1])) / 2.0
+                    if scenario.total_range
+                    else None
+                )
                 scenario.school_candidates, scenario.school_fit = self._school_recommendations(
                     scenario.estimated_rank_range,
                     target_base,
                     student_center=true_center_rank,
                     safe_center=scenario_safe_center,
                     target_year=input_data.analysis_year,
+                    preferred_zones=effective_preferred_zones,
+                    center_score=scenario_center_score,
+                    total_full_mark=scenario.total_full_mark or self._total_full_mark(input_data),
                 )
                 if self._is_near_or_below_control_line(
                     scenario.total_range,
@@ -458,6 +480,7 @@ class BaselinePredictionEngine:
             annual_curve,
             control_line_score=control_line_score,
             control_line_buffer=control_line_buffer,
+            preferred_zones=effective_preferred_zones,
         )
         school_tiers = reasonable_projection.school_tiers
         forecast_control_warning = (
@@ -525,6 +548,8 @@ class BaselinePredictionEngine:
             projection_basis=projection_basis,
             junior_tier_code=junior_tier_code,
             has_distinct_views=has_distinct_views,
+            preferred_commuter_zones=effective_preferred_zones,
+            inferred_commuter_zones=inferred_commuter_zones,
         )
 
     def build_report(self, input_data: PredictionInput) -> AdmissionReport:
@@ -1302,6 +1327,9 @@ class BaselinePredictionEngine:
         *,
         student_center: float | None = None,
         target_year: int | None = None,
+        preferred_zones: list[str] | tuple[str, ...] = (),
+        center_score: float | None = None,
+        total_full_mark: float | None = 640.0,
     ) -> dict[str, list[str]]:
         return self._limit_school_tiers(
             self._ranked_school_tiers(
@@ -1309,6 +1337,9 @@ class BaselinePredictionEngine:
                 target_candidate_count,
                 student_center=student_center,
                 target_year=target_year,
+                preferred_zones=preferred_zones,
+                center_score=center_score,
+                total_full_mark=total_full_mark,
             )
         )
 
@@ -1323,12 +1354,18 @@ class BaselinePredictionEngine:
         *,
         student_center: float | None = None,
         target_year: int | None = None,
+        preferred_zones: list[str] | tuple[str, ...] = (),
+        center_score: float | None = None,
+        total_full_mark: float | None = 640.0,
     ) -> dict[str, list[str]]:
         return self._school_recommendations(
             student_rank_range,
             target_candidate_count,
             student_center=student_center,
             target_year=target_year,
+            preferred_zones=preferred_zones,
+            center_score=center_score,
+            total_full_mark=total_full_mark,
         )[0]
 
     def _school_recommendations(
@@ -1339,8 +1376,11 @@ class BaselinePredictionEngine:
         student_center: float | None = None,
         safe_center: float | None = None,
         target_year: int | None = None,
+        preferred_zones: list[str] | tuple[str, ...] = (),
+        center_score: float | None = None,
+        total_full_mark: float | None = 640.0,
     ):
-        candidates: dict[str, list[tuple[float, str]]] = {"reach": [], "match": [], "safe": []}
+        candidates: dict[str, list[tuple[float, float, str]]] = {"reach": [], "match": [], "safe": []}
         details = {}
         if not self.reference_data or not target_candidate_count or student_rank_range == (0, 0):
             return {tier: [] for tier in candidates}, details
@@ -1372,14 +1412,20 @@ class BaselinePredictionEngine:
                         fit = safe_fit
             if fit:
                 tier, order, label = fit
-                candidates[tier].append((order, name))
+                penalty = commuter_rank_penalty(
+                    name,
+                    preferred_zones,
+                    center_score=center_score,
+                    total_full_mark=total_full_mark,
+                )
+                candidates[tier].append((order + penalty, order, name))
                 details[name] = dict(label=label, rank_range=boundary.rank_range)
                 if self._requires_compatible_curve:
                     details[name]['reference_fact_ids'] = [
                         reference.fact_id for reference in self._matching_school_references(name)
                         if reference.rank and reference.fact_id
                     ]
-        return {bucket: [name for _, name in sorted(items)] for bucket, items in candidates.items()}, details
+        return {bucket: [name for _, _, name in sorted(items)] for bucket, items in candidates.items()}, details
 
     def _school_fit(self, student, school, rank_axis, *, student_center=None):
         if self._is_center_gap_v2:
@@ -1518,6 +1564,7 @@ class BaselinePredictionEngine:
         *,
         control_line_score: float | None = None,
         control_line_buffer: float = 3.0,
+        preferred_zones: list[str] | tuple[str, ...] = (),
     ):
         if not projection.total_range or not projection.position_available:
             return []
@@ -1539,7 +1586,18 @@ class BaselinePredictionEngine:
                 continue
             rank_range = (min(mapped), max(mapped))
             center_percentile = sum(rank_range) / 2 / candidate_count * 100 if candidate_count else None
-            tiers = self._school_tiers(rank_range, candidate_count) if prediction_level == "complete" and projection.range_usable else {"reach": [], "match": [], "safe": []}
+            outcome_center_score = (score_range[0] + score_range[1]) / 2.0
+            tiers = (
+                self._school_tiers(
+                    rank_range,
+                    candidate_count,
+                    preferred_zones=preferred_zones,
+                    center_score=outcome_center_score,
+                    total_full_mark=projection.total_full_mark,
+                )
+                if prediction_level == "complete" and projection.range_usable
+                else {"reach": [], "match": [], "safe": []}
+            )
             if self._is_near_or_below_control_line(
                 score_range,
                 control_line_score=control_line_score,

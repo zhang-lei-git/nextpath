@@ -35,6 +35,7 @@ class ProfileRepository:
         profile.class_type_raw = payload.class_type_raw
         profile.class_type_standard = payload.class_type_standard
         profile.target_school = payload.target_school
+        profile.preferred_zones = payload.preferred_zones
         await self.session.flush()
         await self.session.refresh(profile)
         return profile

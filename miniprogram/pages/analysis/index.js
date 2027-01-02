@@ -139,7 +139,9 @@ Page(withShare({
     openRecommendations(group.scenario, {
       region: this.data.region, year: this.data.year, title: group.title,
       label: group.key === 'current_snapshot' ? '本次成绩' : '预计中考',
-      score: group.observed ?? group.scenario?.total_range?.join('–')
+      score: group.observed ?? group.scenario?.total_range?.join('–'),
+      preferredZones: this.data.forecast?.preferred_commuter_zones || [],
+      inferredZones: this.data.forecast?.inferred_commuter_zones || []
     })
   },
   findHistoricalSchools(event) {

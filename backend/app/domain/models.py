@@ -21,7 +21,18 @@ class StudentProfile(Base):
     class_type_raw: Mapped[str | None] = mapped_column(String(80), nullable=True)
     class_type_standard: Mapped[str] = mapped_column(String(24), default="未知")
     target_school: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    preferred_zones_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    @property
+    def preferred_zones(self) -> list[str]:
+        from app.services.commuter_zone import parse_preferred_zones_json
+        return parse_preferred_zones_json(self.preferred_zones_json)
+
+    @preferred_zones.setter
+    def preferred_zones(self, value: list[str] | None) -> None:
+        from app.services.commuter_zone import serialize_preferred_zones_json
+        self.preferred_zones_json = serialize_preferred_zones_json(value)
 
 
 class Exam(Base):

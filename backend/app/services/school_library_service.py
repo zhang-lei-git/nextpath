@@ -46,9 +46,14 @@ class SchoolLibraryService:
             district = basic.get('district')
             if reference and (not district or (district == '雁塔区' and reference['district'] == '高新区')):
                 district = reference['district']
+            commuter_zone = None
+            if region == '西安':
+                from app.services.commuter_zone import align_display_district, resolve_commuter_zone
+                commuter_zone = resolve_commuter_zone(name, district=district)
+                district = align_display_district(name, district=district) or district
             rows.append(dict(id=school_identity(region,name,code,campus),name=name,school_code=code,campus=campus,
                 aliases=[basic.get('short_name') or '',*basic.get('aliases',[])],
-                district=district,ownership=basic.get('ownership'),level=basic.get('level'),sections=sorted(fields),
+                district=district,commuter_zone=commuter_zone,ownership=basic.get('ownership'),level=basic.get('level'),sections=sorted(fields),
                 missing_sections=[label for _,(label,_) in SECTIONS.items() if label not in fields],
                 reference_year=max(f.reference_year for f in items)))
         return sorted(rows,key=lambda r:r['name'])
