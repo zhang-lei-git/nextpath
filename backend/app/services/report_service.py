@@ -460,6 +460,9 @@ class StudentReportService:
                 "confidence_grade": target_comp.confidence_grade,
                 "confidence_label": target_comp.confidence_label,
                 "display_value_mode": target_comp.display_value_mode,
+                "display_score_text": target_comp.display_score_text,
+                "display_interval": target_comp.display_interval,
+                "display_point_estimate": target_comp.display_point_estimate,
                 "caliber_tags": target_comp.caliber_tags,
                 "safety_anchor_eligible": target_comp.safety_anchor_eligible,
                 "safety_guardrail_warning": target_comp.safety_guardrail_warning,
@@ -773,8 +776,8 @@ class StudentReportService:
     @staticmethod
     def _inclusive_total(exam: Exam) -> float:
         if exam.score_includes_pe:
-            return exam.total_score
-        return exam.total_score + (exam.physical_score if exam.physical_score is not None else 60)
+            return round(exam.total_score, 2)
+        return round(exam.total_score + (exam.physical_score if exam.physical_score is not None else 60), 2)
 
     @staticmethod
     def _exam_row(exam: Exam, final_id: str) -> dict:

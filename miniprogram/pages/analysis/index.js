@@ -32,10 +32,14 @@ Page(withShare({
     clearTimeout(this.pollTimer)
     try {
       const result = this.data.example ? require('../../utils/guest-example') : await request({ path: '/dashboard'+(this.examId ? '?exam_id='+encodeURIComponent(this.examId) : ''), retryRead:true })
+      const useDualLabels = Boolean(
+        result.forecast?.has_distinct_views
+        || ['junior_school_tier_prior', 'paired_calibration'].includes(result.forecast?.projection_basis)
+      )
       const groups = ['current_snapshot', 'reasonable_projection'].map((key, index) => {
         const scenario = result.forecast?.[key]
         const tiers = recommendationGroups(scenario)
-        return { key, title:index ? '按中考预估看' : '按现在的成绩看', scenario,
+        return { key, title: index ? (useDualLabels ? '综合预估' : '按中考预估看') : (useDualLabels ? '仅看卷面分' : '按现在的成绩看'), scenario,
           observed:index ? null : result.first_screen?.score ?? resolveInclusiveTotalScore(result.latest_exam),
           groups:tiers.map(tier => ({
             ...tier,

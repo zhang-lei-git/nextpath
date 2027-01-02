@@ -138,14 +138,32 @@ function normalizeCaliberTags(source, fallback = {}) {
   }
 }
 
-function formatIntervalScore(interval) {
+function formatIntervalScore(interval, { intervalOnly = false } = {}) {
   if (!Array.isArray(interval) || interval.length !== 2) return ''
   const low = Number(interval[0])
   const high = Number(interval[1])
   if (!Number.isFinite(low) || !Number.isFinite(high)) return ''
   const lo = Math.min(low, high)
   const hi = Math.max(low, high)
-  return `${formatNum(lo)}–${formatNum(hi)} 分`
+  const loStr = formatNum(lo)
+  const hiStr = formatNum(hi)
+  if (!intervalOnly && (lo === hi || loStr === hiStr)) {
+    return `${loStr} 分`
+  }
+  return `${loStr}–${hiStr} 分`
+}
+
+function normalizeScoreRangeText(scoreText, { intervalOnly = false } = {}) {
+  const clean = stripScoreSuffix(scoreText)
+  if (!clean || intervalOnly) return clean
+  const match = clean.match(/^(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*分$/)
+  if (!match) return clean
+  const loStr = formatNum(Number(match[1]))
+  const hiStr = formatNum(Number(match[2]))
+  if (loStr && hiStr && loStr === hiStr) {
+    return `${loStr} 分`
+  }
+  return clean
 }
 
 function formatRankRange(range, { intervalOnly = false } = {}) {
@@ -224,13 +242,13 @@ function buildConfidenceView(source, fallback = {}) {
     if (grade === 'C_medium' || mode === 'interval_only') {
       // C-grade MUST show interval only, never a single-point exact cutoff.
       const cleanRaw = stripScoreSuffix(calibratedFact.display_score_text)
-      displayScoreText = formatIntervalScore(calibratedFact.display_interval)
+      displayScoreText = formatIntervalScore(calibratedFact.display_interval, { intervalOnly: true })
         || (cleanRaw.includes('–') ? cleanRaw : '')
     } else if (grade === 'B_high' || mode === 'narrow_interval') {
-      displayScoreText = stripScoreSuffix(calibratedFact.display_score_text)
+      displayScoreText = normalizeScoreRangeText(calibratedFact.display_score_text)
         || formatIntervalScore(calibratedFact.display_interval)
     } else if (grade === 'A_official' || mode === 'exact') {
-      displayScoreText = stripScoreSuffix(calibratedFact.display_score_text)
+      displayScoreText = normalizeScoreRangeText(calibratedFact.display_score_text)
         || (Number.isFinite(Number(calibratedFact.display_point_estimate))
           ? `${formatNum(calibratedFact.display_point_estimate)} 分`
           : formatIntervalScore(calibratedFact.display_interval))

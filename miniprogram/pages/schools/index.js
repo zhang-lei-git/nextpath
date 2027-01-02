@@ -66,7 +66,7 @@ Page(withShare({
     return this.search()
   },
 
-  showRecommendations({ groups, title = '', label = '', score = '', totalRange = null, fullMark = null, example = false,
+  showRecommendations({ groups, title = '', label = '', score = '', initialTier = '', totalRange = null, fullMark = null, example = false,
     safetyGuardrailWarning = '' }) {
     clearTimeout(this.groupTimer)
     const total = groups.reduce((sum, group) => sum + group.schools.length, 0)
@@ -77,8 +77,12 @@ Page(withShare({
       if (parts.length === 1) parsedRange = [parts[0], parts[0]]
       else if (parts.length === 2) parsedRange = parts
     }
+    const matchedTier = initialTier
+      ? (groups.find(group => group.key === initialTier || group.label === initialTier)?.label || '')
+      : ''
     this.setData({
       example, groups, groupTitle: title, scoreLabel: label, score,
+      filters: { ...this.data.filters, tier: matchedTier },
       recommendationScoreRange: parsedRange,
       recommendationFullMark: Number.isFinite(Number(fullMark)) && Number(fullMark) > 0 ? Number(fullMark) : (parsedRange ? 640 : 0),
       total,

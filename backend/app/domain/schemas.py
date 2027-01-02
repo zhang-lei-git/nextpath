@@ -197,6 +197,18 @@ class TargetComparison(BaseModel):
     confidence_grade: str | None = None
     confidence_label: str | None = None
     display_value_mode: str | None = None
+    display_score_text: str | None = None
+    display_interval: list[float] | None = None
+    display_point_estimate: float | None = None
+    reference_year: int | None = None
+    reference_score: float | None = None
+    reference_rank: int | None = None
+    current_score_gap: float | None = None
+    current_rank_gap: int | None = None
+    projected_score_gap: float | None = None
+    projected_rank_gap: int | None = None
+    school_district: str | None = None
+    school_nature: str | None = None
     caliber_tags: dict | None = None
     safety_anchor_eligible: bool | None = None
     safety_guardrail_warning: str | None = None
@@ -213,6 +225,8 @@ class DashboardResponse(BaseModel):
     profile_complete: bool
     junior_school: str | None
     grade: str | None
+    class_type_standard: str | None = None
+    class_type_raw: str | None = None
     target_school: str | None
     latest_exam: ExamRead | None
     forecast: Forecast | None

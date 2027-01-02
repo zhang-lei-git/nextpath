@@ -6,21 +6,429 @@ const { buildHomeSample, formatRange, estimateRank, examLabel } = require('../..
 const { recommendationGroups, openRecommendations, openHistoricalSchools, openResultSchool } = require('../../utils/recommendations')
 const { buildConfidenceView } = require('../../utils/confidence-guardrails')
 
+const MAX_HOME_TIER_SCHOOLS = 5
+
 const HOME_FOOTER_DISCLOSURES = [
-  '全区位次与高中参考线依据往年公开录取资料与分数分段信息整理，仅供志愿准备参考，最终以当年教育考试院及学校公布为准。',
-  '「结合本校层次」视角基于公开校际升学去向与孩子校内相对位置估算，用于修正校内模考难度差异；如已填写区统考全区名次，将直接按全区名次定位。'
+  '1. 「综合预估」结合公开校际升学水平与校内位置综合估算，「仅看卷面分」直接按本次卷面分对照 2026 年城六区一分一段表。',
+  '2. 西安城六区不公布单校官方统招线，分数整理自多渠道公开录取信息；2025（820 制）与 2026（640 制）跨年对比以全区位次为准。'
 ]
 
-function targetReadout(gap, relation) {
-  if (gap?.[0] > 0) return `至少还差 ${gap[0].toLocaleString()} 名`
-  if (gap?.[1] <= 0) return '已达到参考范围'
-  if (gap?.[0] <= 0 && gap[1] > 0) return relation || '接近录取参考'
-  return relation || '暂无对比数据'
+function roundToHundred(value) {
+  const num = Number(value)
+  if (!Number.isFinite(num)) return null
+  return Math.round(num / 100) * 100
+}
+
+function formatCleanNumber(value) {
+  const num = Number(value)
+  if (!Number.isFinite(num)) return ''
+  return String(Math.round(num * 100) / 100)
+}
+
+function formatApproxRank(rank) {
+  const rounded = roundToHundred(rank)
+  if (rounded === null || rounded <= 0) return ''
+  return `约 ${Math.max(100, rounded).toLocaleString()} 名`
+}
+
+function formatApproxRankRange(range) {
+  if (!Array.isArray(range) || range.length !== 2) return ''
+  const rawLo = Number(range[0])
+  const rawHi = Number(range[1])
+  if (!Number.isFinite(rawLo) || !Number.isFinite(rawHi) || rawLo <= 0 || rawHi <= 0) return ''
+  const lo = Math.max(100, roundToHundred(Math.min(rawLo, rawHi)))
+  const hi = Math.max(lo, roundToHundred(Math.max(rawLo, rawHi)))
+  return lo === hi ? `约 ${lo.toLocaleString()} 名` : `约 ${lo.toLocaleString()}–${hi.toLocaleString()} 名`
+}
+
+function formatPctPill(range) {
+  if (!Array.isArray(range) || range.length !== 2) return ''
+  const rawLo = Number(range[0])
+  const rawHi = Number(range[1])
+  if (!Number.isFinite(rawLo) || !Number.isFinite(rawHi)) return ''
+  const lo = Math.max(1, Math.round(Math.min(rawLo, rawHi)))
+  const hi = Math.max(lo, Math.round(Math.max(rawLo, rawHi)))
+  return lo === hi ? `全区前 ${lo}%` : `全区前 ${lo}%–${hi}%`
+}
+
+function resolveObservedScore(dashboard) {
+  const latest = dashboard?.latest_exam
+  if (latest?.inclusive_total_score != null && Number.isFinite(Number(latest.inclusive_total_score))) {
+    return formatCleanNumber(latest.inclusive_total_score)
+  }
+  if (dashboard?.first_screen?.score != null && dashboard.first_screen.score !== '') {
+    const parsed = Number(dashboard.first_screen.score)
+    return Number.isFinite(parsed) ? formatCleanNumber(parsed) : String(dashboard.first_screen.score)
+  }
+  if (latest?.total_score != null && Number.isFinite(Number(latest.total_score))) {
+    const total = Number(latest.total_score) + (latest.score_includes_pe === false ? Number(latest.physical_score ?? 60) : 0)
+    return formatCleanNumber(total)
+  }
+  return ''
+}
+
+function resolveClassLabel(dashboard, forecast) {
+  const std = dashboard?.class_type_standard
+    || forecast?.position_channels?.junior_tier_prior?.class_type_applied
+    || ''
+  if (['创新', '重点', '平行'].includes(std)) return `${std}班`
+  return ''
+}
+
+function formatHeaderSchool(dashboard, forecast) {
+  if (!dashboard?.profile_complete) return '完善孩子档案'
+  const school = forecast?.position_channels?.junior_tier_prior?.canonical_school
+    || dashboard.junior_school
+    || ''
+  const cls = resolveClassLabel(dashboard, forecast)
+  if (school && cls) return `${school} · ${cls}`
+  return school || '完善孩子档案'
+}
+
+function formatDeltaBadge(change) {
+  if (!change?.comparable || change.total_delta == null || !Number.isFinite(Number(change.total_delta))) {
+    return { text: '', cls: '' }
+  }
+  const delta = Math.round(Number(change.total_delta) * 100) / 100
+  if (delta > 0) return { text: `较上次 +${delta}`, cls: 'delta-up' }
+  if (delta < 0) return { text: `较上次 -${Math.abs(delta)}`, cls: 'delta-down' }
+  return { text: '较上次持平', cls: 'delta-flat' }
+}
+
+function formatRoundedScoreValue(source, { isCGrade = false } = {}) {
+  if (!source) return ''
+  const interval = source.display_interval
+  if (Array.isArray(interval) && interval.length === 2) {
+    const a = Number(interval[0])
+    const b = Number(interval[1])
+    if (Number.isFinite(a) && Number.isFinite(b)) {
+      const lo = Math.min(a, b)
+      const hi = Math.max(a, b)
+      const loR = Math.round(lo)
+      const hiR = Math.round(hi)
+      if (isCGrade) {
+        if (loR === hiR) {
+          const lo1 = Math.round(lo * 10) / 10
+          const hi1 = Math.round(hi * 10) / 10
+          return lo1 === hi1 ? `${Math.max(0, loR - 1)}–${hiR + 1} 分` : `${lo1}–${hi1} 分`
+        }
+        return `${loR}–${hiR} 分`
+      }
+      return loR === hiR ? `${loR} 分` : `${loR}–${hiR} 分`
+    }
+  }
+  if (!isCGrade && source.display_point_estimate != null && Number.isFinite(Number(source.display_point_estimate))) {
+    return `${Math.round(Number(source.display_point_estimate))} 分`
+  }
+  if (typeof source.display_score_text === 'string' && source.display_score_text.trim()) {
+    const clean = source.display_score_text.replace(/（[^）]*）/g, '').trim()
+    const rangeMatch = clean.match(/^(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*分$/)
+    if (rangeMatch) {
+      const lo = Math.min(Number(rangeMatch[1]), Number(rangeMatch[2]))
+      const hi = Math.max(Number(rangeMatch[1]), Number(rangeMatch[2]))
+      const loR = Math.round(lo)
+      const hiR = Math.round(hi)
+      if (isCGrade) {
+        if (loR === hiR) return `${Math.round(lo * 10) / 10}–${Math.round(hi * 10) / 10} 分`
+        return `${loR}–${hiR} 分`
+      }
+      return loR === hiR ? `${loR} 分` : `${loR}–${hiR} 分`
+    }
+    const singleMatch = clean.match(/^(\d+(?:\.\d+)?)\s*分$/)
+    if (singleMatch && !isCGrade) {
+      return `${Math.round(Number(singleMatch[1]))} 分`
+    }
+    return clean
+  }
+  if (!isCGrade && source.reference_score != null && Number.isFinite(Number(source.reference_score))) {
+    return `${Math.round(Number(source.reference_score))} 分`
+  }
+  return ''
+}
+
+function buildSchoolRow(name, group, fallbackYear) {
+  const guardrail = group.guardrails?.[name] || group.fit?.[name] || {}
+  const view = buildConfidenceView(guardrail, { reference_year: fallbackYear || null, admission_type: '统招' })
+  const hideScore = Boolean(view?.hideScoreLine || guardrail.confidence_grade === 'D_low_lead' || guardrail.ranking_excluded)
+  const isCGrade = view?.grade === 'C_medium' || view?.mode === 'interval_only'
+  const district = guardrail.district || ''
+  const nature = guardrail.school_nature || guardrail.ownership || ''
+  const areaText = [district, nature].filter(Boolean).join(' · ')
+
+  let scoreText = ''
+  if (!hideScore) {
+    const scoreVal = formatRoundedScoreValue(guardrail, { isCGrade })
+    if (scoreVal) {
+      const refYear = view?.caliberTags?.reference_year || guardrail.reference_year || fallbackYear
+      const typeLabel = view?.caliberTags?.admission_type && view.caliberTags.admission_type !== '录取参考'
+        ? view.caliberTags.admission_type
+        : '统招'
+      scoreText = `${refYear ? `${refYear} ` : ''}${typeLabel} ${scoreVal}`
+    }
+  }
+
+  let rankText = ''
+  if (!hideScore) {
+    let refRank = Number(guardrail.reference_rank)
+    if (!Number.isFinite(refRank) || refRank <= 0) {
+      const fitRange = group.fit?.[name]?.rank_range
+      if (Array.isArray(fitRange) && fitRange.length === 2 && fitRange[0] > 0) {
+        refRank = Math.round((Number(fitRange[0]) + Number(fitRange[1])) / 2)
+      }
+    }
+    if (Number.isFinite(refRank) && refRank > 0) {
+      rankText = formatApproxRank(refRank)
+    }
+  }
+
+  return { name, areaText, scoreText, rankText }
+}
+
+function buildHeroView(dashboard, activeCard, hasDistinctViews) {
+  const forecast = dashboard?.forecast
+  const latest = dashboard?.latest_exam
+  const scenario = activeCard?.scenario || null
+  const activeKey = activeCard?.key || 'current'
+  const refYear = forecast?.reference_year || 2026
+  const observedScore = resolveObservedScore(dashboard)
+  const delta = formatDeltaBadge(dashboard?.change_summary)
+
+  let eyebrow = '全区参考位置'
+  if (activeKey === 'projection') {
+    if (forecast?.projection_basis === 'district_rank') eyebrow = '全区统考定位位置'
+    else eyebrow = '全区综合预估位置'
+  } else if (hasDistinctViews) {
+    eyebrow = '全区卷面参考位置'
+  } else {
+    eyebrow = '全区卷面参考位置'
+  }
+
+  const rankDisplay = scenario?.position_available
+    ? (formatApproxRankRange(scenario.estimated_rank_range) || '暂缺全区位次估算')
+    : '暂缺全区位次估算'
+  const pctPill = scenario?.position_available ? formatPctPill(scenario.estimated_percentile_range) : ''
+
+  let equivText = ''
+  if (activeKey === 'current') {
+    const fm = Number(scenario?.total_full_mark || latest?.total_full_mark) || 640
+    equivText = `按 ${refYear} 年 ${Math.round(fm)} 分制直算`
+  } else if (scenario?.total_range?.length === 2) {
+    const lo = Math.round(Number(scenario.total_range[0]))
+    const hi = Math.round(Number(scenario.total_range[1]))
+    if (Number.isFinite(lo) && Number.isFinite(hi)) {
+      equivText = lo === hi ? `对应 ${refYear} 约 ${lo} 分` : `对应 ${refYear} 约 ${lo}–${hi} 分`
+    }
+  }
+
+  const examName = latest?.name || '本次考试'
+  let localRankPart = ''
+  if (latest?.grade_rank) localRankPart = ` · 年排第 ${latest.grade_rank} 名`
+  else if (latest?.class_rank) localRankPart = ` · 班排第 ${latest.class_rank} 名`
+  else if (latest?.district_rank) localRankPart = ` · 全区第 ${Number(latest.district_rank).toLocaleString()} 名`
+  const basisLine1Left = `${examName} 实考 ${observedScore} 分${localRankPart}`
+
+  let basisLine2 = ''
+  if (activeKey === 'current') {
+    basisLine2 = observedScore ? `依据：仅按本次 ${observedScore} 卷面分直算` : '依据：按本次卷面成绩直算'
+  } else if (forecast?.projection_basis === 'junior_school_tier_prior') {
+    const schoolShort = forecast?.position_channels?.junior_tier_prior?.canonical_school || dashboard?.junior_school || '本校'
+    const cls = resolveClassLabel(dashboard, forecast)
+    const rankDetail = latest?.grade_rank
+      ? `年级第 ${latest.grade_rank} 名`
+      : latest?.class_rank
+        ? `${cls || '班级'}第 ${latest.class_rank} 名`
+        : '校内位置'
+    basisLine2 = `依据：${schoolShort}升学水平与${rankDetail}`
+  } else if (forecast?.projection_basis === 'district_rank' && latest?.district_rank) {
+    basisLine2 = `依据：本次全区统考第 ${Number(latest.district_rank).toLocaleString()} 名直算`
+  } else if (forecast?.projection_basis === 'paired_calibration') {
+    basisLine2 = '依据：同校同阶段历史配对与校内位置'
+  } else {
+    basisLine2 = '依据：结合近期模考成绩综合估算'
+  }
+
+  return {
+    eyebrow,
+    rankDisplay,
+    pctPill,
+    equivText,
+    basisLine1Left,
+    deltaText: delta.text,
+    deltaClass: delta.cls,
+    basisLine2
+  }
+}
+
+function buildTargetView(dashboard, activeKey, hasDistinctViews) {
+  const targetSchool = dashboard?.target_school
+  const forecast = dashboard?.forecast
+  if (!targetSchool || !forecast) return null
+  const rawTarget = forecast.target_comparison
+  const activeTarget = rawTarget && rawTarget.school === targetSchool ? rawTarget : null
+  const refYear = activeTarget?.reference_year || forecast.reference_year || 2026
+  const latest = dashboard?.latest_exam
+
+  const confView = activeTarget
+    ? buildConfidenceView(activeTarget, { reference_year: refYear, admission_type: '统招' })
+    : null
+  const hideScoreLine = Boolean(
+    confView?.hideScoreLine
+    || activeTarget?.confidence_grade === 'D_low_lead'
+    || activeTarget?.display_value_mode === 'hidden_unverified'
+  )
+
+  if (hideScoreLine) {
+    return {
+      name: targetSchool,
+      hideScoreLine: true,
+      chipText: '暂缺公开参考',
+      chipClass: 'st-gap',
+      refLabel: `${refYear} 统招参考`,
+      refScoreText: '',
+      refRankText: '',
+      gapLabel: activeKey === 'projection' ? '当前综合差距' : '当前卷面差距',
+      gapMain: '',
+      gapMainClass: 'tm-val',
+      gapSub: '',
+      footText: '暂缺近年公开参考，建议核实当年招生要求'
+    }
+  }
+
+  const isCGrade = confView?.grade === 'C_medium' || confView?.mode === 'interval_only'
+  const refScoreText = formatRoundedScoreValue(activeTarget, { isCGrade }) || '暂缺分数参考'
+
+  let refRank = Number(activeTarget?.reference_rank)
+  if (!Number.isFinite(refRank) || refRank <= 0) {
+    const schoolRange = activeTarget?.school_rank_range
+    if (Array.isArray(schoolRange) && schoolRange.length === 2 && schoolRange[0] > 0) {
+      refRank = Math.round((Number(schoolRange[0]) + Number(schoolRange[1])) / 2)
+    }
+  }
+  const refRankText = Number.isFinite(refRank) && refRank > 0 ? formatApproxRank(refRank) : '暂缺参考位次'
+
+  const isProjection = activeKey === 'projection'
+  const scoreGapRaw = isProjection ? activeTarget?.projected_score_gap : activeTarget?.current_score_gap
+  const rankGapRaw = isProjection ? activeTarget?.projected_rank_gap : activeTarget?.current_rank_gap
+  const scoreGap = scoreGapRaw != null && Number.isFinite(Number(scoreGapRaw)) ? Number(scoreGapRaw) : null
+  let rankGap = rankGapRaw != null && Number.isFinite(Number(rankGapRaw)) ? Number(rankGapRaw) : null
+  if (rankGap === null) {
+    const legacyGap = isProjection ? activeTarget?.projected_gap_rank_range : activeTarget?.current_gap_rank_range
+    if (Array.isArray(legacyGap) && legacyGap.length === 2 && legacyGap.every(Number.isFinite)) {
+      rankGap = Math.round((legacyGap[0] + legacyGap[1]) / 2)
+    }
+  }
+
+  let chipText = '参考对比中'
+  let chipClass = 'st-gap'
+  let gapMainClass = 'tm-val'
+  if (scoreGap === null && rankGap === null) {
+    chipText = '暂缺对比数据'
+    chipClass = 'st-gap'
+  } else if (!isProjection && ((rankGap !== null && rankGap > 6000) || (scoreGap !== null && scoreGap >= 15))) {
+    chipText = '卷面差距较大'
+    chipClass = 'st-gap'
+  } else if ((scoreGap !== null && scoreGap <= -3) || (scoreGap === null && rankGap !== null && rankGap <= -1500)) {
+    chipText = '高于参考线'
+    chipClass = 'st-safe'
+    gapMainClass = 'tm-val safe'
+  } else if ((scoreGap !== null && scoreGap <= 1) || (scoreGap === null && rankGap !== null && rankGap <= 500)) {
+    chipText = '已达参考区间'
+    chipClass = 'st-match'
+    gapMainClass = 'tm-val safe'
+  } else if ((scoreGap !== null && scoreGap <= 10) || (rankGap !== null && rankGap <= 5000)) {
+    chipText = '偏冲 · 接近参考线'
+    chipClass = 'st-reach'
+    gapMainClass = 'tm-val accent'
+  } else {
+    chipText = isProjection ? '仍有一定差距' : '卷面差距较大'
+    chipClass = 'st-gap'
+  }
+
+  let gapMain = '暂缺对比'
+  let gapSub = ''
+  if (scoreGap !== null) {
+    const roundedScoreGap = Math.round(scoreGap)
+    if (roundedScoreGap > 0) gapMain = `差约 ${roundedScoreGap} 分`
+    else if (roundedScoreGap < 0) gapMain = `高约 ${Math.abs(roundedScoreGap)} 分`
+    else gapMain = '基本持平'
+
+    if (rankGap !== null) {
+      const r100 = roundToHundred(rankGap)
+      if (r100 > 0) gapSub = `中心位次差约 ${r100.toLocaleString()} 名`
+      else if (r100 < 0) gapSub = `中心位次领先约 ${Math.abs(r100).toLocaleString()} 名`
+      else gapSub = '中心位次基本持平'
+    }
+  } else if (rankGap !== null) {
+    const r100 = roundToHundred(rankGap)
+    if (r100 > 0) gapMain = `差约 ${r100.toLocaleString()} 名`
+    else if (r100 < 0) gapMain = `领先约 ${Math.abs(r100).toLocaleString()} 名`
+    else gapMain = '基本持平'
+    gapSub = '按中心位次估算'
+  } else {
+    gapSub = '补全成绩后可测算'
+  }
+
+  let footText = ''
+  if (!isProjection && hasDistinctViews && chipClass === 'st-gap') {
+    footText = '纯按卷面差距较大，可切回综合预估'
+  } else if (chipClass === 'st-reach') {
+    if (isProjection && latest?.class_rank && Number(latest.class_rank) > 5) {
+      const aimRank = Math.max(1, Math.floor((Number(latest.class_rank) - 1) / 5) * 5)
+      footText = `已进入参考区间，班排进前 ${aimRank} 名更稳`
+    } else if (isProjection && latest?.grade_rank) {
+      footText = '已进入参考区间，稳住年排可重点冲刺'
+    } else {
+      footText = '接近参考线，稳步提升更有把握'
+    }
+  } else if (chipClass === 'st-safe') {
+    footText = '当前高于参考线，保持节奏即可稳妥应对'
+  } else if (chipClass === 'st-match') {
+    footText = '已达参考区间，持续关注后续模考稳定度'
+  } else if (scoreGap === null && rankGap === null) {
+    footText = '查看该校往年录取资料与招生要求'
+  } else {
+    footText = '距目标尚有空间，建议同步备选稳保学校'
+  }
+
+  return {
+    name: targetSchool,
+    hideScoreLine: false,
+    chipText,
+    chipClass,
+    refLabel: `${refYear} 统招参考`,
+    refScoreText,
+    refRankText,
+    gapLabel: isProjection ? '当前综合差距' : '当前卷面差距',
+    gapMain,
+    gapMainClass,
+    gapSub,
+    footText
+  }
+}
+
+function resolveDefaultTier(groups, preferredTier = '') {
+  if (!Array.isArray(groups) || !groups.length) return 'match'
+  if (preferredTier) {
+    const kept = groups.find(item => item.key === preferredTier)
+    if (kept && (kept.count > 0 || kept.provisionalCount > 0)) return kept.key
+  }
+  const matchGroup = groups.find(item => item.key === 'match')
+  if (matchGroup && matchGroup.count > 0) return 'match'
+  const firstNonEmpty = groups.find(item => item.count > 0)
+  if (firstNonEmpty) return firstNonEmpty.key
+  const firstProvisional = groups.find(item => item.provisionalCount > 0)
+  if (firstProvisional) return firstProvisional.key
+  return 'match'
 }
 
 function resolveActiveCard(cards, viewMode) {
   if (!Array.isArray(cards) || !cards.length) return null
   return cards.find(item => item.key === viewMode) || cards[0]
+}
+
+function resolveActiveTierGroup(card, tierKey) {
+  if (!card || !Array.isArray(card.groups) || !card.groups.length) return null
+  return card.groups.find(item => item.key === tierKey) || card.groups[0]
 }
 
 Page(withShare({
@@ -31,6 +439,7 @@ Page(withShare({
     dashboard: null,
     home: null,
     viewMode: 'current',
+    activeTier: 'match',
     showDataNote: false,
     loading: true,
     loadError: false
@@ -66,6 +475,7 @@ Page(withShare({
         dashboard,
         home,
         viewMode: home.defaultViewMode,
+        activeTier: home.defaultTier,
         loadError: false,
         loadErrorText: ''
       })
@@ -94,12 +504,8 @@ Page(withShare({
     const available = forecast?.prediction_level !== 'unavailable'
     const current = available ? forecast?.current_snapshot || null : null
     const projection = available ? forecast?.reasonable_projection || null : null
-    const change = dashboard.change_summary
-    const target = forecast?.target_comparison
-    const activeTarget = target?.school === dashboard.target_school ? target : null
-    const observed = dashboard.first_screen?.score ?? (latest?.total_score != null
-      ? Number(latest.total_score) + (latest.score_includes_pe === false ? latest.physical_score ?? 60 : 0)
-      : '')
+    const refYear = forecast?.reference_year || 2026
+    const observed = resolveObservedScore(dashboard)
     const isSchoolCalibrated = forecast?.projection_basis === 'junior_school_tier_prior'
       || forecast?.projection_basis === 'paired_calibration'
     const hasDistinctViews = typeof forecast?.has_distinct_views === 'boolean'
@@ -110,21 +516,34 @@ Page(withShare({
     const cards = [
       {
         key: 'current',
-        title: '按现在的成绩看',
+        title: useDualPerspectiveLabels ? '仅看卷面分' : '按现在的成绩看',
         label: examLabel(latest?.name),
         score: observed,
         scenario: current
       },
       {
         key: 'projection',
-        title: useDualPerspectiveLabels ? '结合本校层次' : '按中考预估看',
-        label: useDualPerspectiveLabels ? '结合本校层次' : '预计中考',
+        title: useDualPerspectiveLabels ? '综合预估' : '按中考预估看',
+        label: useDualPerspectiveLabels ? '综合预估' : '预计中考',
         score: formatRange(projection?.total_range) || observed,
         scenario: projection
       }
     ].filter(card => card.key === 'current' ? latest : card.scenario?.position_available || card.score !== '')
       .map(card => {
-        const groups = card.scenario?.position_available ? recommendationGroups(card.scenario, true) : []
+        const fullGroups = card.scenario?.position_available ? recommendationGroups(card.scenario, false) : []
+        const groups = fullGroups.map(group => {
+          const shownSchools = group.schools.slice(0, MAX_HOME_TIER_SCHOOLS)
+          const shownProvisional = group.provisionalSchools.slice(0, MAX_HOME_TIER_SCHOOLS)
+          const remainingCount = Math.max(0, group.count - shownSchools.length)
+          return {
+            ...group,
+            schools: shownSchools,
+            provisionalSchools: shownProvisional,
+            rows: shownSchools.map(name => buildSchoolRow(name, group, refYear)),
+            provisionalRows: shownProvisional.map(name => buildSchoolRow(name, group, refYear)),
+            remainingCount
+          }
+        })
         return {
           ...card,
           groups,
@@ -136,37 +555,32 @@ Page(withShare({
 
     const hasProjectionCard = cards.some(card => card.key === 'projection')
     const hasCurrentCard = cards.some(card => card.key === 'current')
-    const defaultViewMode = hasDistinctViews && hasProjectionCard
+    const distinctReady = Boolean(hasDistinctViews && hasProjectionCard && hasCurrentCard)
+    const defaultViewMode = distinctReady && hasProjectionCard
       ? 'projection'
       : (hasCurrentCard ? 'current' : 'projection')
     const activeCard = resolveActiveCard(cards, defaultViewMode)
+    const defaultTier = resolveDefaultTier(activeCard?.groups || [])
+    const activeTierGroup = resolveActiveTierGroup(activeCard, defaultTier)
 
-    const targetView = activeTarget
-      ? buildConfidenceView(activeTarget, { reference_year: forecast?.reference_year || null, admission_type: '统招' })
-      : null
+    const hero = activeCard ? buildHeroView(dashboard, activeCard, distinctReady) : null
+    const target = buildTargetView(dashboard, activeCard?.key || defaultViewMode, distinctReady)
 
     return {
+      headerSchool: formatHeaderSchool(dashboard, forecast),
+      headerSub: `${dashboard.cohort_year || 2027} 届 · ${dashboard.admission_region || '西安城六区'}`,
       cards,
       activeCard,
+      activeTierGroup,
       defaultViewMode,
-      hasDistinctViews: Boolean(hasDistinctViews && hasProjectionCard && hasCurrentCard),
-      isTierPrior: forecast?.projection_basis === 'junior_school_tier_prior',
+      defaultTier,
+      hasDistinctViews: distinctReady,
       isSchoolCalibrated,
       current,
       projection,
-      projectionRank: estimateRank(projection) ? `预估全区排名：约第 ${estimateRank(projection)} 名` : '暂无估算排名',
-      changeText: change?.comparable && change.previous_exam_name && change.total_delta != null
-        ? (change.total_delta === 0 ? `与${change.previous_exam_name}分数相同`
-          : `比${change.previous_exam_name}${change.total_delta > 0 ? '高' : '低'} ${Math.abs(change.total_delta)} 分`) : '',
-      schoolChange: change?.school_scope_changed ? '学校建议范围和上次不同' : '',
-      referenceChange: change?.reference_change || dashboard.report_update || '',
+      hero,
       hasTarget: Boolean(dashboard.target_school),
-      targetCurrentLabel: useDualPerspectiveLabels ? '仅按卷面分' : '按现在的成绩',
-      targetProjectionLabel: useDualPerspectiveLabels ? '结合本校层次' : '按中考预估',
-      targetCurrent: targetReadout(activeTarget?.current_gap_rank_range, activeTarget?.current_relation),
-      targetRelation: targetReadout(activeTarget?.projected_gap_rank_range, activeTarget?.projected_relation),
-      targetRank: activeTarget?.confidence_grade === 'D_low_lead' ? '' : formatRange(activeTarget?.school_rank_range),
-      targetRefText: targetView && !targetView.hideScoreLine ? targetView.compactReferenceText || '' : '',
+      target,
       footerDisclosures: HOME_FOOTER_DISCLOSURES
     }
   },
@@ -174,10 +588,34 @@ Page(withShare({
   switchView(event) {
     const mode = event.currentTarget.dataset.mode
     const home = this.data.home
+    const dashboard = this.data.dashboard
     if (!home || !home.hasDistinctViews || !['projection', 'current'].includes(mode)) return
     const activeCard = resolveActiveCard(home.cards, mode)
     if (!activeCard) return
-    this.setData({ viewMode: mode, 'home.activeCard': activeCard })
+    const nextTier = resolveDefaultTier(activeCard.groups, this.data.activeTier)
+    const activeTierGroup = resolveActiveTierGroup(activeCard, nextTier)
+    const hero = buildHeroView(dashboard, activeCard, home.hasDistinctViews)
+    const target = buildTargetView(dashboard, mode, home.hasDistinctViews)
+    this.setData({
+      viewMode: mode,
+      activeTier: nextTier,
+      'home.activeCard': activeCard,
+      'home.activeTierGroup': activeTierGroup,
+      'home.hero': hero,
+      'home.target': target
+    })
+  },
+
+  switchTier(event) {
+    const tier = event.currentTarget.dataset.tier
+    const activeCard = this.data.home?.activeCard
+    if (!activeCard || !['reach', 'match', 'safe'].includes(tier)) return
+    const activeTierGroup = resolveActiveTierGroup(activeCard, tier)
+    if (!activeTierGroup) return
+    this.setData({
+      activeTier: tier,
+      'home.activeTierGroup': activeTierGroup
+    })
   },
 
   toggleDataNote() {
@@ -206,6 +644,9 @@ Page(withShare({
     const id = this.data.dashboard?.latest_exam?.id
     wx.navigateTo({ url: '/pages/analysis/index' + (id ? '?exam_id=' + encodeURIComponent(id) : '') })
   },
+  changeTarget() {
+    wx.navigateTo({ url: '/pages/profile/index' })
+  },
   openTarget() {
     const { target_school, cohort_year, admission_region, forecast } = this.data.dashboard
     const target = forecast?.target_comparison
@@ -227,25 +668,42 @@ Page(withShare({
   },
   openSchool(event) {
     const { cohort_year: year, admission_region: region } = this.data.dashboard
-    const key = event.currentTarget.dataset.scenario
+    const key = event.currentTarget.dataset.scenario || this.data.viewMode
     const scenario = key === 'projection' ? this.data.home?.projection : this.data.home?.current
     const name = event.currentTarget.dataset.name
     openResultSchool({ name, year, region, scenario, boundary: scenario?.school_fit?.[name]?.rank_range })
   },
   goSchools(event) {
-    const key = event.currentTarget.dataset.scenario
+    const key = event.currentTarget.dataset.scenario || this.data.viewMode
     const home = this.data.home
     const card = home.cards?.find(item => item.key === key)
     const scenario = card?.scenario || home[key]
     const { cohort_year: year, admission_region: region } = this.data.dashboard
     openRecommendations(scenario, { region, year, title: card?.title, label: card?.label, score: card?.score })
   },
+  goTierSchools(event) {
+    const key = event.currentTarget.dataset.scenario || this.data.viewMode
+    const tier = event.currentTarget.dataset.tier || this.data.activeTier
+    const home = this.data.home
+    const card = home.cards?.find(item => item.key === key)
+    const scenario = card?.scenario || home[key]
+    const { cohort_year: year, admission_region: region } = this.data.dashboard
+    openRecommendations(scenario, {
+      region,
+      year,
+      title: card?.title,
+      label: card?.label,
+      score: card?.score,
+      initialTier: tier
+    })
+  },
   findSchools() {
     const { cohort_year: year, admission_region: region } = this.data.dashboard || { cohort_year: 2027, admission_region: '西安城六区' }
     wx.navigateTo({ url: `/pages/schools/index?year=${year}&region=${encodeURIComponent(admissionRegion(region))}&browse=1` })
   },
   findHistoricalSchools(event) {
-    const card = this.data.home.cards.find(item => item.key === event.currentTarget.dataset.scenario)
+    const key = event.currentTarget.dataset.scenario || this.data.viewMode
+    const card = this.data.home.cards.find(item => item.key === key) || this.data.home.activeCard
     if (!card) return
     const { cohort_year: year, admission_region: region } = this.data.dashboard
     openHistoricalSchools({ region, year, scenario: card.scenario, score: card.key === 'current' ? card.score : null })

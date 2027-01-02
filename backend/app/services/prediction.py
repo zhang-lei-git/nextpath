@@ -289,7 +289,7 @@ class BaselinePredictionEngine:
             summary=(
                 "按本次全区统考名次定位择校参考。"
                 if projection_basis == "district_rank"
-                else "结合所在初中层次与校内位置估算城六区参考范围。"
+                else "结合所在初中的升学水平与校内位置综合预估城六区参考范围。"
                 if projection_basis == "junior_school_tier_prior"
                 else self._projection_summary(input_data)
             ),
@@ -410,6 +410,34 @@ class BaselinePredictionEngine:
                 has_distinct_views = bool(pct_diff >= 1.5 or tiers_diff)
             else:
                 has_distinct_views = bool(pct_diff >= 3.0 and tiers_diff)
+        target_ref_year, target_ref_score, target_ref_rank, target_ref_full_mark = self._target_reference_metrics(
+            input_data.target_school,
+            target_base,
+            annual_curve,
+            target_rank,
+            input_data.admission_region,
+        )
+        student_full_mark = self._total_full_mark(input_data)
+        score_scale_compatible = bool(
+            target_ref_score is not None
+            and target_ref_full_mark is not None
+            and student_full_mark is not None
+            and abs(float(target_ref_full_mark) - float(student_full_mark)) <= 1.0
+        )
+        current_center_score = (
+            round((current_snapshot.total_range[0] + current_snapshot.total_range[1]) / 2.0, 2)
+            if current_snapshot.total_range
+            else None
+        )
+        projected_center_score = (
+            annual_curve.score_for_percentile(reasonable_projection.current_percentile)
+            if annual_curve and reasonable_projection.current_percentile is not None
+            else None
+        )
+        if projected_center_score is None and reasonable_projection.total_range:
+            projected_center_score = round(
+                (reasonable_projection.total_range[0] + reasonable_projection.total_range[1]) / 2.0, 2
+            )
         target_comparison = self._target_comparison(
             target[0] if target else input_data.target_school,
             target_boundary.rank_range if target_boundary else (target_rank, target_rank) if target_rank else None,
@@ -418,6 +446,11 @@ class BaselinePredictionEngine:
             target_base,
             current_center=current_center_rank,
             projected_center=projected_center_rank,
+            reference_year=target_ref_year,
+            reference_score=target_ref_score,
+            reference_rank=target_ref_rank,
+            current_center_score=current_center_score if score_scale_compatible else None,
+            projected_center_score=projected_center_score if score_scale_compatible else None,
         )
         exam_outcomes = self._exam_outcomes(
             reasonable_projection, target_base, prediction_level,
@@ -550,7 +583,7 @@ class BaselinePredictionEngine:
         academic_full_mark = self._academic_full_mark(input_data.total_full_mark, input_data.analysis_year)
         academic_score = min(self._academic_score(input_data), academic_full_mark)
         physical_score = input_data.physical_score if input_data.physical_score is not None else PHYSICAL_EDUCATION_FULL_MARK
-        total = round(academic_score + physical_score, 1)
+        total = round(academic_score + physical_score, 2)
         return (total, total)
 
     def _reasonable_total_range(
@@ -935,6 +968,45 @@ class BaselinePredictionEngine:
             return "complete"
         return "basic"
 
+    def _target_reference_metrics(
+        self,
+        school: str | None,
+        target_base: int | None,
+        annual_curve: AnnualDistributionProjection | None,
+        fallback_target_rank: int | None,
+        admission_region: str,
+    ) -> tuple[int | None, float | None, int | None, float | None]:
+        if not school or not self.reference_data:
+            return None, None, fallback_target_rank, None
+        matches = self._matching_school_references(school)
+        unified = [m for m in matches if m.admission_type == '统招' and m.score and m.score > 0]
+        candidates = unified or [m for m in matches if m.score and m.score > 0]
+        if not candidates:
+            return self._reference_year() or None, None, fallback_target_rank, self.reference_data.rank_full_mark
+        best = max(candidates, key=lambda m: (m.reference_year, 1 if m.rank else 0))
+        ref_year = best.reference_year or self._reference_year() or None
+        ref_score = round(float(best.score), 1)
+        ref_rank: int | None = None
+        if best.rank and best.rank > 0:
+            if best.candidate_count and target_base and best.candidate_count != target_base:
+                ref_rank = round(best.rank / best.candidate_count * target_base)
+            else:
+                ref_rank = int(best.rank)
+        elif annual_curve and ref_year == self._reference_year():
+            est_rank = annual_curve.estimate(ref_score, self.position_parameters).rank
+            if est_rank:
+                ref_rank = int(est_rank)
+        if ref_rank is None and fallback_target_rank is not None:
+            ref_rank = int(fallback_target_rank)
+        ref_full_mark: float | None = None
+        if ref_year == self._reference_year() and self.reference_data.rank_full_mark:
+            ref_full_mark = float(self.reference_data.rank_full_mark)
+        elif ref_year is not None:
+            scheme = scoring_scheme_for_region(admission_region, ref_year)
+            if scheme:
+                ref_full_mark = float(scheme.total_full_mark)
+        return ref_year, ref_score, ref_rank, ref_full_mark
+
     def _target_comparison(
         self,
         school: str | None,
@@ -945,6 +1017,11 @@ class BaselinePredictionEngine:
         *,
         current_center: float | None = None,
         projected_center: float | None = None,
+        reference_year: int | None = None,
+        reference_score: float | None = None,
+        reference_rank: int | None = None,
+        current_center_score: float | None = None,
+        projected_center_score: float | None = None,
     ) -> TargetComparison | None:
         if not school:
             return None
@@ -979,6 +1056,37 @@ class BaselinePredictionEngine:
             if sum(student_range) <= sum(school_range):
                 return '目前位置已达到目标参考范围'
             return '距目标仍有较大差距' if candidate_count else self._gap_relation(gap)
+        resolved_ref_rank = reference_rank if reference_rank is not None else round(sum(school_range) / 2)
+        cur_center_rank = (
+            current_center
+            if current_center is not None
+            else (sum(current_range) / 2.0 if current_range != (0, 0) else None)
+        )
+        proj_center_rank = (
+            projected_center
+            if projected_center is not None
+            else (sum(projected_range) / 2.0 if projected_range != (0, 0) else None)
+        )
+        current_score_gap = (
+            round(reference_score - current_center_score, 1)
+            if reference_score is not None and current_center_score is not None
+            else None
+        )
+        projected_score_gap = (
+            round(reference_score - projected_center_score, 1)
+            if reference_score is not None and projected_center_score is not None
+            else None
+        )
+        current_rank_gap = (
+            int(round(cur_center_rank - resolved_ref_rank))
+            if cur_center_rank is not None and resolved_ref_rank is not None
+            else None
+        )
+        projected_rank_gap = (
+            int(round(proj_center_rank - resolved_ref_rank))
+            if proj_center_rank is not None and resolved_ref_rank is not None
+            else None
+        )
         return TargetComparison(
             school=school,
             school_rank_range=school_range,
@@ -987,6 +1095,13 @@ class BaselinePredictionEngine:
             risk=risk,
             current_relation=relation(current_fit, current_gap, current_range),
             projected_relation=relation(projected_fit, projected_gap, projected_range),
+            reference_year=reference_year,
+            reference_score=reference_score,
+            reference_rank=resolved_ref_rank,
+            current_score_gap=current_score_gap,
+            current_rank_gap=current_rank_gap,
+            projected_score_gap=projected_score_gap,
+            projected_rank_gap=projected_rank_gap,
         )
 
     @staticmethod
@@ -1490,7 +1605,7 @@ class BaselinePredictionEngine:
         if method == "district_rank":
             return "本次已录入全区统考名次，直接以全区名次定位参考范围。"
         if method == "junior_school_tier_prior":
-            return "结合所在初中层次与校内位置估算城六区参考范围，并与卷面分视角分别展示。"
+            return "结合所在初中的升学水平与校内位置综合预估城六区参考范围，并与仅看卷面分视角分别展示。"
         if method == "dual_channel_fusion":
             return "本次同时参考了计分方案换算后的成绩位置和所在初中年级位置；两条信息相互校验后再给出范围。"
         if method == "dual_channel_conflict_review":
@@ -1507,7 +1622,7 @@ class BaselinePredictionEngine:
         if method == "district_rank" and input_data.district_rank:
             return f"按本次全区第 {input_data.district_rank:,} 名定位，预估全区前 {percentile_range[0]:.1f}%–{percentile_range[1]:.1f}%。"
         if method == "junior_school_tier_prior":
-            return f"结合所在初中层次与校内位置，估算全区前 {percentile_range[0]:.1f}%–{percentile_range[1]:.1f}%。"
+            return f"综合预估处于全区前 {percentile_range[0]:.1f}%–{percentile_range[1]:.1f}%。"
         if method in {"dual_channel_fusion", "dual_channel_conflict_review"}:
             return f"综合本次成绩和年级第 {input_data.grade_rank}/{input_data.grade_size} 名，预估全区前 {percentile_range[0]:.1f}%–{percentile_range[1]:.1f}%。"
         if method == "rank_only":

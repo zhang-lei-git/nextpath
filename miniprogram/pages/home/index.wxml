@@ -1,9 +1,12 @@
 <timeline-preview wx:if="{{timelinePreview}}" />
 <block wx:else>
 <view class="page home-page">
-  <view class="home-header" wx:if="{{!guest}}">
-    <view class="home-title">中考升学</view>
-    <view class="home-meta" wx:if="{{dashboard.profile_complete}}">{{dashboard.cohort_year}} 届 · {{dashboard.admission_region}}</view>
+  <view class="mp-header" wx:if="{{!guest}}">
+    <view class="profile-trigger" bindtap="showProfile">
+      <view class="profile-school">{{home ? home.headerSchool : '中考升学'}} ›</view>
+      <view class="profile-sub">{{home ? home.headerSub : '记录模考，看清升学位置'}}</view>
+    </view>
+    <button class="btn-record" bindtap="goToEntry">+ 记成绩</button>
   </view>
   <block wx:if="{{guest}}">
     <view class="home-header guest-header">
@@ -66,11 +69,7 @@
       <view class="home-meta">录入成绩后，即可查看学校建议。</view>
       <button class="primary-button" bindtap="goToEntry">录入首次成绩</button>
     </view>
-    <block wx:else>
-      <view class="home-record action-row">
-        <view class="action-content">持续录入模考成绩，让预估更准确。</view>
-        <button class="action-link" bindtap="goToEntry">录入成绩 ›</button>
-      </view>
+    <view class="mp-canvas" wx:else>
       <view class="home-state card" wx:if="{{dashboard.latest_exam.analysis_status !== 'completed'}}">
         <view class="home-state-title">{{dashboard.latest_exam.name}} · 成绩已保存</view>
         <view class="action-row action-row-wrap">
@@ -78,87 +77,175 @@
           <button class="action-link" wx:if="{{dashboard.latest_exam.analysis_status === 'failed'}}" bindtap="retryAnalysis" disabled="{{retrying}}" loading="{{retrying}}">重试本次分析</button>
         </view>
       </view>
-      <view class="home-change" wx:if="{{home.referenceChange}}">{{home.referenceChange}}</view>
-      <view class="result-card" wx:if="{{home.activeCard}}">
-        <view class="result-head">
-          <view class="result-head-top">
-            <view class="result-title">选校参考</view>
-            <view class="view-toggle" wx:if="{{home.hasDistinctViews}}">
-              <button class="view-pill {{viewMode === 'projection' ? 'active' : ''}}" data-mode="projection" bindtap="switchView">结合本校层次</button>
-              <button class="view-pill {{viewMode === 'current' ? 'active' : ''}}" data-mode="current" bindtap="switchView">仅按卷面分</button>
-            </view>
+
+      <!-- Global Single View Switcher -->
+      <view class="global-switch" wx:if="{{home.hasDistinctViews}}">
+        <button class="g-tab {{viewMode === 'projection' ? 'active' : ''}}" data-mode="projection" bindtap="switchView">综合预估</button>
+        <button class="g-tab {{viewMode === 'current' ? 'active' : ''}}" data-mode="current" bindtap="switchView">仅看卷面分</button>
+      </view>
+
+      <!-- Card 1: Hero Positioning -->
+      <view class="v4-card" wx:if="{{home.hero}}">
+        <view class="hero-top">
+          <text class="hero-eyebrow">{{home.hero.eyebrow}}</text>
+          <button class="hero-link" bindtap="goToAnalysis">完整报告 ›</button>
+        </view>
+        <view class="hero-rank">{{home.hero.rankDisplay}}</view>
+        <view class="hero-pct-row" wx:if="{{home.hero.pctPill || home.hero.equivText}}">
+          <text class="hero-pct-pill" wx:if="{{home.hero.pctPill}}">{{home.hero.pctPill}}</text>
+          <text class="hero-equiv" wx:if="{{home.hero.equivText}}">{{home.hero.equivText}}</text>
+        </view>
+        <view class="hero-basis-bar">
+          <view class="basis-line-1">
+            <text class="basis-score">{{home.hero.basisLine1Left}}</text>
+            <text class="basis-delta {{home.hero.deltaClass}}" wx:if="{{home.hero.deltaText}}">{{home.hero.deltaText}}</text>
           </view>
-          <view class="result-metrics">
-            <view><view class="metric-label">{{home.activeCard.label}}</view><view class="metric-score">{{home.activeCard.score}}<text class="metric-unit" wx:if="{{home.activeCard.score !== ''}}"> 分</text></view></view>
-            <view class="metric-rank"><view class="metric-label">估算全区排名</view><view class="metric-number">{{home.activeCard.rank || '暂无估算'}}</view></view>
+          <view class="basis-line-2">{{home.hero.basisLine2}}</view>
+        </view>
+      </view>
+
+      <!-- Card 2: Symmetric Quantified Target High School -->
+      <view class="v4-card target-card" wx:if="{{home.hasTarget && home.target}}">
+        <view class="card-head">
+          <text class="card-title">目标高中</text>
+          <button class="card-action" bindtap="changeTarget">更换目标 ›</button>
+        </view>
+        <view class="target-title-row" bindtap="openTarget">
+          <text class="target-name">{{home.target.name}}</text>
+          <text class="status-chip {{home.target.chipClass}}">{{home.target.chipText}}</text>
+        </view>
+        <view class="target-metrics" wx:if="{{!home.target.hideScoreLine}}" bindtap="openTarget">
+          <view class="tm-col">
+            <text class="tm-lbl">{{home.target.refLabel}}</text>
+            <text class="tm-val">{{home.target.refScoreText}}</text>
+            <text class="tm-sub">{{home.target.refRankText}}</text>
+          </view>
+          <view class="tm-col right">
+            <text class="tm-lbl">{{home.target.gapLabel}}</text>
+            <text class="{{home.target.gapMainClass}}">{{home.target.gapMain}}</text>
+            <text class="tm-sub" wx:if="{{home.target.gapSub}}">{{home.target.gapSub}}</text>
           </view>
         </view>
-        <view class="home-change" wx:if="{{home.changeText || home.schoolChange}}"><text>较上次变化</text> {{home.changeText}}{{home.changeText && home.schoolChange ? ' · ' : ''}}{{home.schoolChange}}</view>
-        <view class="home-tiers" wx:if="{{home.activeCard.groups.length}}">
-          <view class="home-tier" wx:for="{{home.activeCard.groups}}" wx:for-item="tier" wx:key="key">
-            <view class="tier-label {{tier.key}}">{{tier.label}}</view>
-            <view class="tier-schools">
-              <button class="school-row" wx:for="{{tier.schools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="{{home.activeCard.key}}" bindtap="openSchool">
-                <view class="action-content">
-                  <view>{{school}}</view>
-                  <view class="school-ref-line" wx:if="{{tier.schoolRefs[school]}}">{{tier.schoolRefs[school]}}</view>
+        <view class="target-d-notice" wx:else>暂缺近年公开分数参考，暂不展示确定分数线与量化差值。</view>
+        <view class="target-foot">
+          <text class="target-foot-txt">{{home.target.footText}}</text>
+          <button class="card-action" bindtap="openTarget">学校详情 ›</button>
+        </view>
+      </view>
+
+      <!-- Card 3: Sleek 36px 冲 / 稳 / 保 Tabs + Honest Overflow Row -->
+      <view class="v4-card school-card" wx:if="{{home.activeCard}}">
+        <view class="card-head">
+          <text class="card-title">选校参考</text>
+          <button class="card-action" wx:if="{{home.activeCard.count}}" bindtap="goSchools" data-scenario="{{home.activeCard.key}}">全部 {{home.activeCard.count}} 所 ›</button>
+          <button class="card-action" wx:elif="{{home.activeCard.groups.length}}" bindtap="findSchools">查找学校 ›</button>
+          <button class="card-action" wx:else bindtap="findHistoricalSchools" data-scenario="{{home.activeCard.key}}">按校名查往年统招 ›</button>
+        </view>
+
+        <block wx:if="{{home.activeCard.groups.length}}">
+          <view class="tier-tabs">
+            <button
+              wx:for="{{home.activeCard.groups}}"
+              wx:key="key"
+              class="tier-tab t-{{item.key}} {{activeTier === item.key ? 'active' : ''}}"
+              data-tier="{{item.key}}"
+              bindtap="switchTier"
+            >
+              <view class="t-dot"></view>
+              <text class="t-ch">{{item.label}}</text>
+              <text class="t-cnt">{{item.count}}</text>
+            </button>
+          </view>
+
+          <view class="school-list" wx:if="{{home.activeTierGroup}}">
+            <block wx:if="{{home.activeTierGroup.rows.length}}">
+              <button
+                class="school-row"
+                wx:for="{{home.activeTierGroup.rows}}"
+                wx:for-item="school"
+                wx:key="name"
+                data-name="{{school.name}}"
+                data-scenario="{{home.activeCard.key}}"
+                bindtap="openSchool"
+              >
+                <view class="s-left">
+                  <text class="s-name">{{school.name}}</text>
+                  <text class="s-area" wx:if="{{school.areaText}}">{{school.areaText}}</text>
                 </view>
-                <text class="home-chevron">›</text>
-              </button>
-              <block wx:if="{{!tier.count && tier.provisionalCount}}">
-                <view class="tier-empty">参考备选</view>
-                <button class="school-row" wx:for="{{tier.provisionalSchools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="{{home.activeCard.key}}" bindtap="openSchool">
-                  <view class="action-content">
-                    <view>{{school}}</view>
-                    <view class="school-ref-line" wx:if="{{tier.schoolRefs[school]}}">{{tier.schoolRefs[school]}}</view>
+                <view class="s-right">
+                  <view class="s-score" wx:if="{{school.scoreText || school.rankText}}">
+                    <view class="s-score-main" wx:if="{{school.scoreText}}">{{school.scoreText}}</view>
+                    <view class="s-score-sub" wx:if="{{school.rankText}}">{{school.rankText}}</view>
                   </view>
-                  <text class="home-chevron">›</text>
-                </button>
-              </block>
-              <view wx:elif="{{!tier.count}}" class="tier-empty">{{tier.key === 'safe' ? '暂缺合适保底参考' : '暂无符合条件的学校'}}</view>
-            </view>
+                  <text class="s-chev">›</text>
+                </view>
+              </button>
+            </block>
+            <block wx:elif="{{home.activeTierGroup.provisionalRows.length}}">
+              <view class="tier-provisional-note">参考备选（建议核实当年招生要求）</view>
+              <button
+                class="school-row"
+                wx:for="{{home.activeTierGroup.provisionalRows}}"
+                wx:for-item="school"
+                wx:key="name"
+                data-name="{{school.name}}"
+                data-scenario="{{home.activeCard.key}}"
+                bindtap="openSchool"
+              >
+                <view class="s-left">
+                  <text class="s-name">{{school.name}}</text>
+                  <text class="s-area" wx:if="{{school.areaText}}">{{school.areaText}}</text>
+                </view>
+                <view class="s-right">
+                  <view class="s-score" wx:if="{{school.scoreText || school.rankText}}">
+                    <view class="s-score-main" wx:if="{{school.scoreText}}">{{school.scoreText}}</view>
+                    <view class="s-score-sub" wx:if="{{school.rankText}}">{{school.rankText}}</view>
+                  </view>
+                  <text class="s-chev">›</text>
+                </view>
+              </button>
+            </block>
+            <view class="tier-empty" wx:else>{{home.activeTierGroup.key === 'safe' ? '暂缺合适保底参考' : '暂无符合条件的学校'}}</view>
           </view>
-        </view>
+
+          <button
+            class="overflow-row"
+            wx:if="{{home.activeTierGroup && home.activeTierGroup.remainingCount > 0}}"
+            data-scenario="{{home.activeCard.key}}"
+            data-tier="{{home.activeTierGroup.key}}"
+            bindtap="goTierSchools"
+          >还有 {{home.activeTierGroup.remainingCount}} 所 · 查看「{{home.activeTierGroup.label}}」全部 {{home.activeTierGroup.count}} 所 ›</button>
+
+          <view class="result-unavailable" wx:if="{{!home.activeCard.count && home.activeCard.scenario.representative_schools.length}}">
+            <view class="tier-provisional-note">位次区间有重叠，可先关注</view>
+            <button
+              class="school-row"
+              wx:for="{{home.activeCard.scenario.representative_schools}}"
+              wx:for-item="school"
+              wx:key="*this"
+              data-name="{{school}}"
+              data-scenario="{{home.activeCard.key}}"
+              bindtap="openSchool"
+            >
+              <view class="s-left"><text class="s-name">{{school}}</text></view>
+              <view class="s-right"><text class="s-chev">›</text></view>
+            </button>
+          </view>
+        </block>
         <view class="result-unavailable" wx:else>{{home.activeCard.scenario.school_discovery_message || '这组成绩暂缺可换算的区域位次，冲稳保暂无法判断。'}}</view>
-        <view class="result-unavailable" wx:if="{{home.activeCard.groups.length && !home.activeCard.count && home.activeCard.scenario.representative_schools.length}}">
-          <view>位次区间有重叠，可先关注</view>
-          <button class="school-row" wx:for="{{home.activeCard.scenario.representative_schools}}" wx:for-item="school" wx:key="*this" data-name="{{school}}" data-scenario="{{home.activeCard.key}}" bindtap="openSchool"><text>{{school}}</text><text class="home-chevron">›</text></button>
-        </view>
-        <view class="result-more action-row" wx:if="{{home.activeCard.count}}">
-          <view class="action-content muted">本组 {{home.activeCard.count}} 所</view>
-          <button class="action-link" bindtap="goSchools" data-scenario="{{home.activeCard.key}}">查看更多 ›</button>
-        </view>
-        <view class="result-more action-row action-row-end" wx:elif="{{home.activeCard.groups.length}}">
-          <button class="action-link" bindtap="findSchools">查找学校 ›</button>
-        </view>
-        <view class="result-more action-row action-row-end" wx:else>
-          <button class="action-link" data-scenario="{{home.activeCard.key}}" bindtap="findHistoricalSchools">按校名查往年统招 ›</button>
-        </view>
       </view>
-      <view class="target-card" wx:if="{{home.hasTarget && dashboard.forecast}}">
-        <view class="target-head">
-          <view class="target-label">目标高中</view>
-          <button class="school-row target-name" bindtap="openTarget"><text>{{dashboard.target_school}}</text><text class="home-chevron">›</text></button>
-        </view>
-        <view class="target-grid">
-          <view class="target-cell"><view class="home-meta">{{home.targetCurrentLabel}}</view><view class="target-readout">{{home.targetCurrent}}</view></view>
-          <view class="target-cell"><view class="home-meta">{{home.targetProjectionLabel}}</view><view class="target-readout target-projection">{{home.targetRelation}}</view></view>
-        </view>
-        <view class="target-range home-meta" wx:if="{{home.targetRank}}">该校录取参考排名 {{home.targetRank}} 名</view>
-        <view class="target-range home-meta" wx:if="{{home.targetRefText}}">{{home.targetRefText}}</view>
-      </view>
-      <button class="analysis-action" bindtap="goToAnalysis"><text>查看升学报告</text><text class="home-chevron">›</text></button>
-      <view class="action-row action-row-end"><button class="action-link find-school-link" data-scenario="current" bindtap="findHistoricalSchools">按校名查往年统招 ›</button></view>
+
+      <!-- Centralized Single-Line Footer -->
       <view class="footer-note-wrap">
         <button class="footer-note-trigger" bindtap="toggleDataNote">
-          <text>所有分数与位次仅供参考，查看数据来源与说明 ›</text>
+          <text class="footer-note-muted">分数与位次仅供参考，查看 </text>
+          <text class="footer-note-link">数据来源与说明 ›</text>
         </button>
-        <view class="footer-note-panel card" wx:if="{{showDataNote}}">
-          <view class="footer-note-title">数据来源与口径说明</view>
+        <view class="footer-note-panel" wx:if="{{showDataNote}}">
           <view class="footer-note-item" wx:for="{{home.footerDisclosures}}" wx:key="*this">{{item}}</view>
         </view>
       </view>
-    </block>
+    </view>
   </block>
 </view>
 <bottom-nav current="home" />

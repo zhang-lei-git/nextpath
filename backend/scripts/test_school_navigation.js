@@ -66,8 +66,8 @@ function page(name,request) {
   home.data.home=home.buildHomeView(home.data.dashboard);
   home.findHistoricalSchools({currentTarget:{dataset:{scenario:'current'}}});
   assert.ok(route.includes('score_range=490.5,490.5')); checks++;
-  const aligned=home.buildHomeView({forecast:{target_comparison:{projected_relation:'综合预测结论'},exam_outcomes:[{key:'steady',target_relation:'正常发挥结论'}]}});
-  assert.equal(aligned.targetRelation,'综合预测结论');checks++;
+  const aligned=home.buildHomeView({target_school:'目标高中',forecast:{target_comparison:{school:'目标高中',projected_score_gap:4,projected_rank_gap:1900,projected_relation:'综合预测结论'},exam_outcomes:[{key:'steady',target_relation:'正常发挥结论'}]}});
+  assert.equal(aligned.target.gapMain,'差约 4 分');checks++;
   home.data.dashboard={cohort_year:2027,admission_region:'西安城六区',latest_exam:{id:'recent',name:'三模',total_score:529.5},
     forecast:{current_snapshot:{position_available:true,estimated_rank_range:[28700,36800],
       school_candidates:{reach:['A','B','C'],match:['D','E','F','G','H'],safe:['I','J']},school_fit:{D:{rank_range:[33500,35900]}}}}};
