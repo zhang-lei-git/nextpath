@@ -42,7 +42,7 @@ function loadPage(relPath, { requestImpl, wxOverrides = {} } = {}) {
       if (String(name).endsWith('/share')) return require(path.join(root, 'utils/share.js'))
       if (String(name).endsWith('/onboarding')) return { signedIn: () => true, startEntry: () => {} }
       if (String(name).endsWith('/recommendations')) return recommendations.exports
-      if (/\/(navigation|report-view|home-sample|confidence-guardrails)$/.test(name)) {
+      if (/\/(navigation|report-view|home-sample|confidence-guardrails|format-utils)$/.test(name)) {
         return require(path.join(root, 'utils', path.basename(name)))
       }
       if (String(name).endsWith('/guest-example')) return require(path.join(root, 'utils/guest-example.js'))
@@ -279,9 +279,18 @@ test('P5-2 首页 v4：全局「综合预估｜仅看卷面分」联动三卡 + 
   assert.ok(routes.at(-1).startsWith('/pages/school-detail/index?'))
   assert.ok(routes.at(-1).includes('position=18848,32299'))
 
-  // 5. 卡片 3：默认激活「稳」Tab（9 所 -> 展示 5 所 + remainingCount = 4）
-  assert.equal(home.data.activeTier, 'match')
+  // 5. 卡片 3：P5-4 默认激活「冲」Tab（6 所 -> 展示 5 所 + remainingCount = 1）
+  assert.equal(home.data.activeTier, 'reach')
   assert.equal(home.data.home.activeCard.count, 20)
+  assert.equal(home.data.home.activeTierGroup.label, '冲')
+  assert.equal(home.data.home.activeTierGroup.count, 6)
+  assert.equal(home.data.home.activeTierGroup.rows.length, 5)
+  assert.equal(home.data.home.activeTierGroup.remainingCount, 1)
+  assert.equal(home.data.home.activeTierGroup.rows[0].scoreText, '2026 统招 575 分')
+
+  // 切到「稳」Tab（9 所 -> 展示 5 所 + remainingCount = 4）
+  home.switchTier({ currentTarget: { dataset: { tier: 'match' } } })
+  assert.equal(home.data.activeTier, 'match')
   assert.equal(home.data.home.activeTierGroup.label, '稳')
   assert.equal(home.data.home.activeTierGroup.count, 9)
   assert.equal(home.data.home.activeTierGroup.rows.length, 5)
@@ -305,7 +314,7 @@ test('P5-2 首页 v4：全局「综合预估｜仅看卷面分」联动三卡 + 
   assert.equal(home.data.home.activeTierGroup.rows.length, 5)
   assert.equal(home.data.home.activeTierGroup.remainingCount, 0)
 
-  // 切到「冲」Tab（共 6 所 -> 展 5 所，remainingCount = 1）
+  // 切回「冲」Tab（共 6 所 -> 展 5 所，remainingCount = 1）
   home.switchTier({ currentTarget: { dataset: { tier: 'reach' } } })
   assert.equal(home.data.home.activeTierGroup.count, 6)
   assert.equal(home.data.home.activeTierGroup.rows.length, 5)

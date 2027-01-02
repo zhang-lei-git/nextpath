@@ -39,8 +39,8 @@ Page(withShare({
       const current = options.group !== 'reasonable_projection'
       const scenario = result.forecast[current ? 'current_snapshot' : 'reasonable_projection']
       this.showRecommendations({groups:recommendationGroups(scenario), example:true,
-        title:current ? '示例 · 按现在的成绩看' : '示例 · 按中考预估看',
-        label:current ? '本次成绩' : '预计中考',
+        title:current ? '示例 · 仅看卷面分' : '示例 · 综合预估',
+        label:current ? '仅看卷面分' : '综合预估',
         score:current ? result.latest_exam.total_score : scenario.total_range?.join('–')})
       return
     }

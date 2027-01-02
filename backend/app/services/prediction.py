@@ -398,7 +398,7 @@ class BaselinePredictionEngine:
 
         basis = [
             self._historical_basis(),
-            self._physical_basis(input_data, projected_total),
+            self._physical_basis(input_data, current_total),
             self._position_basis(method),
         ]
         missing_inputs = self._missing_inputs(input_data, annual_curve)
@@ -558,11 +558,12 @@ class BaselinePredictionEngine:
             f"最近两次学科总分变化 {input_data.trend_delta:+.1f} 分；不同试卷先看年级位置，再看分数变化。"
         )
         target = self._find_school_reference(input_data.target_school)
+        target_source_label = self._sanitize_parent_source(target[2]) if target else ""
         if forecast.target_comparison and forecast.target_comparison.school_rank_range:
             boundary = forecast.target_comparison.school_rank_range
             target_summary = (
                 f"目标 {forecast.target_comparison.school} 的历史录取位置折算到本届约为第 {boundary[0]}–{boundary[1]} 名；"
-                f"孩子的合理预测与目标关系为“{forecast.target_comparison.risk}”。"
+                f"孩子的综合预估与目标关系为“{forecast.target_comparison.risk}”。"
             )
         elif target and forecast.current_percentile is not None and forecast.target_percentile is not None:
             gap = forecast.target_percentile_gap or 0
@@ -570,10 +571,10 @@ class BaselinePredictionEngine:
                 f"目标 {target[0]} 在 {self._reference_year()} 年的历史录取位置约为前 {forecast.target_percentile:.1f}%；"
                 f"孩子当前预估在前 {forecast.current_percentile:.1f}%，"
                 + (f"还需前移约 {gap:.1f} 个百分点。" if gap else "已进入历史参考边界。")
-                + f"{target[2]}。"
+                + f"{target_source_label}。"
             )
         elif target:
-            target_summary = f"已记录目标 {target[0]}。待补全年级位置后，才能把孩子的位置与该校历史录取位置进行比较。{target[2]}。"
+            target_summary = f"已记录目标 {target[0]}。待补全年级位置后，才能把孩子的位置与该校历史录取位置进行比较。{target_source_label}。"
         elif input_data.target_school:
             target_summary = f"已记录目标 {input_data.target_school}。这所学校暂缺可比的录取位置。"
         else:
@@ -600,7 +601,7 @@ class BaselinePredictionEngine:
             data_sources=[
                 self._rank_reference_source(),
                 forecast.score_bridge_source or "年度计分方案待补充",
-                target[2] if target else "目标校暂缺可比录取资料" if input_data.target_school else "尚未选择目标学校",
+                target_source_label if target else "目标校暂缺可比录取资料" if input_data.target_school else "尚未选择目标学校",
             ],
         )
 
@@ -1463,7 +1464,7 @@ class BaselinePredictionEngine:
                 # of match rather than dropping them into a dead zone or misclassifying them as safe.
                 return "match", below_center, "正常发挥有一定余量"
             if match_r < gap <= reach_r and student[0] <= school[1] + match_r * 0.5:
-                return "reach", gap, "较好发挥可以争取" if gap <= (match_r + reach_r) / 2.0 else "需要更好的发挥"
+                return "reach", gap, "偏冲 · 接近参考线" if gap <= (match_r + reach_r) / 2.0 else "需要更好的发挥"
             return None
         student_center = sum(student) / 2
         school_center = sum(school) / 2
@@ -1484,7 +1485,7 @@ class BaselinePredictionEngine:
         # cannot extend the reach window or qualify on a school's loose edge.
         better_rank = student_center - min((student_center - student[0]) / 2, reach)
         if match < gap <= reach and better_rank <= school_center + match / 2:
-            return 'reach', gap, '较好发挥可以争取' if gap <= (match + reach) / 2 else '需要更好的发挥'
+            return 'reach', gap, '偏冲 · 接近参考线' if gap <= (match + reach) / 2 else '需要更好的发挥'
         return None
 
     def _resolve_public_control_line_score(self, target_full_mark: float | None) -> float | None:
@@ -1653,10 +1654,22 @@ class BaselinePredictionEngine:
         return f"结合 {self._reference_year()} 年及更早的中考、学校录取资料进行预估（{self._rank_reference_source()}）；不使用本年度一分一段表或录取结果。{note}"
 
     @staticmethod
-    def _physical_basis(input_data: PredictionInput, projected_total: tuple[float, float]) -> str:
+    def _sanitize_parent_source(source: str | None) -> str:
+        if not source:
+            return ""
+        return (
+            source.replace("多源区间参考校准事实", "多源公开录取参考")
+            .replace("多源交叉验证校准事实", "多源公开录取参考")
+            .replace("官方发布校准事实", "官方公开录取参考")
+            .replace("已校准事实", "公开录取参考")
+            .replace("校准事实", "公开录取参考")
+        )
+
+    @staticmethod
+    def _physical_basis(input_data: PredictionInput, observed_total: tuple[float, float]) -> str:
         if input_data.physical_score is not None:
-            return f"体育成绩已录入 {input_data.physical_score:g}/60，本次中考计分总分按 {projected_total[0]:g} 分计算。"
-        return f"体育成绩尚未录入，本次中考计分总分暂按体育满分 60 分，按 {projected_total[0]:g} 分计算。"
+            return f"体育成绩已录入 {input_data.physical_score:g}/60，本次实考计分总分 {observed_total[0]:g} 分。"
+        return f"体育成绩尚未录入，本次实考计分总分暂按体育满分 60 分，按 {observed_total[0]:g} 分计算。"
 
     @staticmethod
     def _position_basis(method: str) -> str:

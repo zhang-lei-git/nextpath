@@ -397,7 +397,7 @@ def test_gaoxin_junior_parallel_class_rank_29_exact_prior_and_prediction() -> No
     assert tc is not None
     assert tc.risk in ("边界冲刺", "匹配")
     assert tc.current_gap_rank_range is not None and tc.current_gap_rank_range[0] > 10000
-    assert tc.projected_relation is not None and ("争取" in tc.projected_relation or "匹配" in tc.projected_relation or "边缘" in tc.projected_relation)
+    assert tc.projected_relation is not None and ("偏冲" in tc.projected_relation or "接近参考线" in tc.projected_relation or "匹配" in tc.projected_relation or "边缘" in tc.projected_relation)
 
     # Conservative 75th-percentile safe tier cutoff: every safe school is strictly below 75% rank (~28,936)
     safe_cutoff_rank = round(prior.pct_safe_conservative / 100.0 * ref.candidate_count)

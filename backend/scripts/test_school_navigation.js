@@ -20,7 +20,7 @@ function page(name,request) {
     module:recommendations,require:(name)=>name.endsWith('/confidence-guardrails') ? require(path.join(root,'utils/confidence-guardrails.js')) : require(path.join(root,'utils/navigation.js')),wx:pageWx
   });
   vm.runInNewContext(fs.readFileSync(path.join(root,`pages/${name}/index.js`),'utf8'),{
-    Page:value=>p=value,getApp:()=>({isSignedIn:()=>true}),require:name=>String(name).endsWith('/share') ? require(require('path').resolve(__dirname,'../../miniprogram/utils/share.js')) : name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? recommendations.exports : name.endsWith('/navigation') ? navigation : /\/(report-view|school-detail-view|home-sample|confidence-guardrails)$/.test(name) ? require(path.join(root,'utils',path.basename(name))) : {request},
+    Page:value=>p=value,getApp:()=>({isSignedIn:()=>true}),require:name=>String(name).endsWith('/share') ? require(require('path').resolve(__dirname,'../../miniprogram/utils/share.js')) : name.endsWith('/onboarding') ? {signedIn:()=>true,startEntry:()=>{}} : name.endsWith('/recommendations') ? recommendations.exports : name.endsWith('/navigation') ? navigation : /\/(report-view|school-detail-view|home-sample|confidence-guardrails|format-utils)$/.test(name) ? require(path.join(root,'utils',path.basename(name))) : {request},
     wx:pageWx,
     setTimeout:()=>0,clearTimeout:()=>{},console
   });
@@ -82,7 +82,7 @@ function page(name,request) {
   group.onLoad(Object.fromEntries(new URL('https://local'+route).searchParams));
   assert.equal(group.data.total,10);
   assert.equal(group.data.groups.map(tier=>tier.schools.length).join(','),'3,5,2');
-  assert.equal(group.data.groupTitle,'按现在的成绩看');
+  assert.equal(group.data.groupTitle,'仅看卷面分');
   group.open({currentTarget:{dataset:{name:'D',tier:'match'}}});
   const savedDetail=page('school-detail',async()=>({facts:[{field:'学校档案',value:{district:'碑林区'}}],school_rank_range:[1000,2000]}));
   await savedDetail.onLoad(Object.fromEntries(new URL('https://local'+route).searchParams));
@@ -149,7 +149,7 @@ function page(name,request) {
       assert.ok(route.includes('score_range=490.5,490.5'));
       const missingReport=page('analysis',async()=>dashboard);
       await missingReport.onLoad();
-      assert.equal(missingReport.data.view.forecastScore,'490.5');
+      assert.equal(missingReport.data.view.forecastScore,'491');
       assert.equal(missingReport.data.view.forecastRank,'');
       missingReport.findHistoricalSchools({currentTarget:{dataset:{key:'reasonable_projection'}}});
       assert.ok(route.includes('historical=1') && route.includes('full_mark=640'));

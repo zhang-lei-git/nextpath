@@ -1497,7 +1497,33 @@ class StudentService:
             inclusive_total = self._inclusive_total(exam)
             full_mark = self._analysis_full_mark(exam, scheme)
             run = await self.session.scalar(select(AnalysisRun).where(AnalysisRun.exam_id == exam.id).order_by(AnalysisRun.created_at.desc()).limit(1))
-            rank_range = (run.result.get('forecast',{}).get('current_snapshot') or {}).get('estimated_rank_range') if run else None
+            forecast_dict = (run.result or {}).get("forecast") or {} if run else {}
+            current_snap = forecast_dict.get("current_snapshot") or {}
+            proj_snap = forecast_dict.get("reasonable_projection") or {}
+            raw_cur = current_snap.get("estimated_rank_range")
+            raw_proj = proj_snap.get("estimated_rank_range")
+            current_range = (
+                (int(raw_cur[0]), int(raw_cur[1]))
+                if isinstance(raw_cur, (list, tuple)) and len(raw_cur) == 2 and raw_cur[0] > 0 and raw_cur[1] > 0
+                else None
+            )
+            projected_range = (
+                (int(raw_proj[0]), int(raw_proj[1]))
+                if isinstance(raw_proj, (list, tuple)) and len(raw_proj) == 2 and raw_proj[0] > 0 and raw_proj[1] > 0
+                else None
+            )
+            current_center = int(round((current_range[0] + current_range[1]) / 2)) if current_range else None
+            raw_center = forecast_dict.get("current_rank")
+            if projected_range:
+                if isinstance(raw_center, (int, float)) and projected_range[0] <= raw_center <= projected_range[1]:
+                    projected_center = int(round(raw_center))
+                else:
+                    projected_center = int(round((projected_range[0] + projected_range[1]) / 2))
+            else:
+                projected_center = None
+            has_distinct_views = bool(forecast_dict.get("has_distinct_views", False))
+            projection_basis = forecast_dict.get("projection_basis")
+            primary_range = projected_range if (has_distinct_views and projected_range) else (current_range or projected_range)
             points.append(TrendPoint(
                 exam_id=exam.id,
                 exam_name=exam.name,
@@ -1508,6 +1534,12 @@ class StudentService:
                 grade_percentile=round(exam.grade_rank / exam.grade_size * 100, 1) if exam.grade_rank and exam.grade_size else None,
                 class_rank=exam.class_rank, grade_rank=exam.grade_rank,
                 comparison_mode=exam.comparison_mode,
-                estimated_rank_range=rank_range if rank_range and rank_range[0] > 0 else None,
+                estimated_rank_range=primary_range,
+                projected_rank_range=projected_range,
+                projected_rank_center=projected_center,
+                current_rank_range=current_range,
+                current_rank_center=current_center,
+                has_distinct_views=has_distinct_views,
+                projection_basis=projection_basis,
             ))
         return TrendResponse(points=points, full_mark_label=f"{scheme.total_full_mark:g}" if scheme else "")

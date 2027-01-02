@@ -37,7 +37,7 @@
         </view>
       </view>
       <view class="sample-tiers">
-        <view class="sample-muted">适合关注的高中（按现在的成绩）</view>
+        <view class="sample-muted">适合关注的高中（仅看卷面分）</view>
         <view class="sample-tier sa sa-tier{{index}}" wx:for="{{sample.tiers}}" wx:key="key">
           <text class="sample-chip {{item.key}}">{{item.label}}</text><text class="sample-tier-text">{{item.text}}</text>
         </view>

@@ -1,150 +1,151 @@
 <timeline-preview wx:if="{{timelinePreview}}" />
 <block wx:else>
-<block wx:if="{{loading}}"><view class="page"><view class="loading">正在打开报告</view></view></block>
-<block wx:elif="{{loadError}}"><view class="page error-page"><view class="error-title">报告暂时无法打开</view><view class="action-row action-row-wrap"><view class="error-copy action-content">请稍后重试。</view><button class="action-link" bindtap="retry">重新加载</button></view></view></block>
-<view class="page" wx:elif="{{report}}">
-  <view class="eyebrow">升学报告</view>
-  <view class="report-title">{{report.content.title}}</view>
-  <view class="report-copy">{{report.content.description}}</view>
-  <view class="card" wx:if="{{report.content.change_summary}}">
-    <view>相比 {{report.content.change_summary.previous_exam_name}}</view>
-    <view>{{report.content.change_summary.summary}}</view>
-    <view>{{report.content.change_summary.reference_change}}</view>
+<block wx:if="{{loading}}"><view class="rw-page"><view class="loading">正在打开分享版报告…</view></view></block>
+<block wx:elif="{{loadError}}">
+  <view class="rw-page error-page">
+    <view class="error-title">报告暂时无法打开</view>
+    <view class="action-row action-row-wrap">
+      <view class="error-copy action-content">请稍后重试。</view>
+      <button class="action-link" bindtap="retry">重新加载</button>
+    </view>
   </view>
-  <view class="card" wx:if="{{report.content.revisions.length}}">
-    <view>历史修订</view>
-    <view class="action-row action-row-wrap" wx:for="{{report.content.revisions}}" wx:key="id"><view class="action-content">{{item.title}} · {{item.at}}</view><button class="action-link" data-id="{{item.id}}" bindtap="openRevision">查看 ›</button></view>
-  </view>
-
-  <view class="hero card">
-    <view class="hero-label">一页结论</view>
-    <view class="hero-target">{{report.content.preview.scope || report.content.target}}</view>
-    <view class="hero-school">目标：{{report.content.target}} · {{report.content.junior_school}}</view>
-    <view class="hero-verdict" wx:if="{{report.content.verdict}}">{{report.content.verdict}}</view>
-    <view class="data-note-box" wx:if="{{report.content.targetDataNote}}">
-      <view class="action-row">
-        <view class="action-content muted">数据说明</view>
-        <button class="action-link" bindtap="toggleTargetDataNote">{{showTargetDataNote ? '收起' : '展开'}} ›</button>
+</block>
+<view class="rw-page" wx:elif="{{report}}">
+  <view class="rw-shell">
+    <!-- Editorial Share Header -->
+    <view class="ed-header">
+      <view class="ed-top">
+        <text>NEXTPATH · 西安中考升学诊断简报（分享版）</text>
+        <text wx:if="{{report.content.exam_date}}">{{report.content.exam_date}}</text>
       </view>
-      <view class="data-note-body" wx:if="{{showTargetDataNote}}">{{report.content.targetDataNote}}</view>
+      <view class="ed-title">{{report.content.title}}</view>
+      <view class="ed-sub" wx:if="{{report.content.student_summary}}">{{report.content.student_summary}}</view>
+      <view class="ed-sub" wx:else>{{report.content.junior_school}} · 实考 {{report.content.reported_total}} 分</view>
+
+      <view class="ed-kpi-grid" wx:if="{{report.content.kpis.length}}">
+        <view class="ed-kpi" wx:for="{{report.content.kpis}}" wx:key="label">
+          <view class="ed-kpi-lbl">{{item.label}}</view>
+          <view class="ed-kpi-val">{{item.value}}</view>
+          <view class="ed-kpi-sub">{{item.note}}</view>
+        </view>
+      </view>
     </view>
-    <view class="soft-tip" wx:if="{{report.content.targetSafetyTip}}">{{report.content.targetSafetyTip}}</view>
-  </view>
 
-  <view class="kpi-grid" wx:if="{{report.content.kpis.length}}">
-    <view class="kpi card {{item.tone}}" wx:for="{{report.content.kpis}}" wx:key="label">
-      <view class="kpi-label">{{item.label}}</view>
-      <view class="kpi-value">{{item.value}}</view>
-      <view class="kpi-note">{{item.note}}</view>
-    </view>
-  </view>
-
-  <view class="section-title" wx:if="{{report.content.takeaway}}">核心判断</view>
-  <view class="decision-card card" wx:if="{{report.content.takeaway}}">{{report.content.takeaway}}</view>
-
-  <view class="section-title" wx:if="{{report.content.decision_cards.length}}">家长现在先看这三件事</view>
-  <view class="decision-grid" wx:if="{{report.content.decision_cards.length}}">
-    <view class="decision-item card" wx:for="{{report.content.decision_cards}}" wx:key="title">
-      <view class="decision-index">{{item.icon || index + 1}}</view>
-      <view class="decision-title">{{item.title}}</view>
-      <view class="decision-copy">{{item.text}}</view>
-    </view>
-  </view>
-
-  <view class="section-title" wx:if="{{report.content.outcomes.length}}">中考预估与学校范围</view>
-  <view class="outcome-list" wx:if="{{report.content.outcomes.length}}">
-    <view class="outcome card {{item.title === '正常发挥' ? 'steady' : ''}}" wx:for="{{report.content.outcomes}}" wx:key="title">
-      <view class="outcome-head"><text>{{item.title}}</text><view>{{item.scope}}</view></view>
-      <view class="outcome-score">{{item.score}}</view>
-      <view class="outcome-rank">{{item.rank}}</view>
-      <block wx:if="{{item.position_available !== false}}">
-        <view class="tier-row" wx:for="{{item.groups}}" wx:for-item="group" wx:key="key">
-          <text>{{group.label}}</text>
-          <view>
-            <view wx:for="{{group.schools}}" wx:for-item="school" wx:key="*this">
-              <text>{{school}}</text>
-              <view class="school-ref-line" wx:if="{{item.schoolRefs && item.schoolRefs[school]}}">{{item.schoolRefs[school]}}</view>
+    <view class="ed-body">
+      <!-- Dual-View Overview -->
+      <view class="ed-sec" wx:if="{{report.content.outcomes.length}}">
+        <view class="sec-head">
+          <view class="sec-title-wrap"><text class="sec-num">01</text><text class="sec-title">双视角定位总览</text></view>
+        </view>
+        <view class="outcome-list">
+          <view class="outcome {{item.isPrimary ? 'primary' : ''}}" wx:for="{{report.content.outcomes}}" wx:key="title">
+            <view class="outcome-head">
+              <text class="outcome-title">{{item.title}}</text>
+              <text class="outcome-score">{{item.score}}</text>
             </view>
-            <block wx:if="{{!group.schools.length && group.key === 'safe' && item.fallbackSafeSchools && item.fallbackSafeSchools.length}}">
-              <view class="report-note">正式保底 0 所 · 参考备选（{{item.fallbackSafeSchools.length}} 所 · 建议核实当年招生要求）</view>
-              <view wx:for="{{item.fallbackSafeSchools}}" wx:for-item="school" wx:key="*this">
-                <text>{{school}}</text>
-                <view class="school-ref-line" wx:if="{{item.schoolRefs && item.schoolRefs[school]}}">{{item.schoolRefs[school]}}</view>
-              </view>
-            </block>
-            <text wx:elif="{{!group.schools.length}}">{{group.key === 'safe' ? '暂缺合适参考，建议多了解几所保底校' : '暂无符合条件的学校'}}</text>
+            <view class="outcome-rank">{{item.rank}}{{item.pct_label ? ' · ' + item.pct_label : ''}}</view>
+            <view class="outcome-target" wx:if="{{item.target}}">{{item.target}}</view>
           </view>
         </view>
-      </block>
-      <view class="soft-tip" wx:if="{{item.softSafetyTip}}">{{item.softSafetyTip}}</view>
-      <view class="outcome-target" wx:if="{{item.target}}">{{item.target}}</view>
+      </view>
+
+      <!-- History -->
+      <view class="ed-sec" wx:if="{{report.content.history.length}}">
+        <view class="sec-head">
+          <view class="sec-title-wrap"><text class="sec-num">02</text><text class="sec-title">历次成绩走势（{{report.content.history.length}} 场）</text></view>
+        </view>
+        <view class="history-list">
+          <view class="history-row {{item.is_current ? 'current' : ''}}" wx:for="{{report.content.history}}" wx:key="label">
+            <view>
+              <view class="history-label">{{item.label}}</view>
+              <view class="history-rank">{{item.rank}}</view>
+            </view>
+            <view class="history-total">{{item.total}}<text> 分</text></view>
+          </view>
+        </view>
+        <view class="note-line" wx:if="{{report.content.parent_analysis && report.content.parent_analysis.trend_summary}}">{{report.content.parent_analysis.trend_summary}}</view>
+      </view>
+
+      <!-- Cultural Subjects -->
+      <view class="ed-sec" wx:if="{{report.content.subjects.length}}">
+        <view class="sec-head">
+          <view class="sec-title-wrap"><text class="sec-num">03</text><text class="sec-title">文化课 6 科诊断</text></view>
+          <text class="pe-tag" wx:if="{{report.content.pe_status}}">体育 {{report.content.pe_status.score}}/{{report.content.pe_status.full_mark || 60}}{{report.content.pe_status.is_full ? ' 满分' : ''}}</text>
+        </view>
+        <view class="subj-list">
+          <view class="subj-row" wx:for="{{report.content.subjects}}" wx:key="name">
+            <view class="subj-top">
+              <view class="subj-name-wrap">
+                <text class="subj-name">{{item.name}}</text>
+                <text class="subj-role tone-{{item.tone}}">{{item.role}}</text>
+              </view>
+              <text class="subj-score">{{item.score}}/{{item.full_mark}}{{item.rate ? '（' + item.rate + '%）' : ''}}</text>
+            </view>
+            <view class="subj-track" wx:if="{{item.rate}}">
+              <view class="subj-fill tone-{{item.tone}}" style="width: {{item.rate}}%;"></view>
+            </view>
+          </view>
+        </view>
+        <view class="note-line" wx:for="{{report.content.lever_points}}" wx:key="*this">{{item}}</view>
+      </view>
+
+      <!-- Target Benchmark -->
+      <view class="ed-sec" wx:if="{{report.content.target_benchmark || report.content.target}}">
+        <view class="sec-head">
+          <view class="sec-title-wrap"><text class="sec-num">04</text><text class="sec-title">目标高中对标 · {{report.content.target}}</text></view>
+        </view>
+        <view class="note-line" wx:if="{{report.content.target_benchmark && !report.content.target_benchmark.hide_score}}">
+          {{report.content.target_benchmark.reference_year || 2026}} 统招参考 {{report.content.target_benchmark.reference_score_text}}（{{report.content.target_benchmark.reference_rank_text}}）· {{report.content.target_benchmark.projected.bridge_note}}
+        </view>
+        <view class="note-line" wx:elif="{{report.content.school.interpretation}}">{{report.content.school.interpretation}}</view>
+        <view class="action-row action-row-end" wx:if="{{report.content.target_location}}">
+          <button class="action-link" bindtap="openTargetHistory">查看目标校往年资料 ›</button>
+        </view>
+      </view>
+
+      <!-- Complete Reach / Match / Safe -->
+      <view class="ed-sec" wx:if="{{report.content.primaryOutcome && report.content.primaryOutcome.position_available !== false}}">
+        <view class="sec-head">
+          <view class="sec-title-wrap"><text class="sec-num">05</text><text class="sec-title">完整冲稳保梯度</text></view>
+          <text class="sec-badge">{{report.content.primaryOutcome.title}}</text>
+        </view>
+        <view class="tier-block" wx:for="{{report.content.primaryOutcome.groups}}" wx:for-item="group" wx:key="key">
+          <view class="tier-head {{group.key}}">{{group.label}}（{{group.rows.length}} 所）</view>
+          <view class="tier-item" wx:for="{{group.rows}}" wx:for-item="school" wx:key="name">
+            <view class="tier-name">{{school.name}}<text class="pin-target" wx:if="{{school.isTarget}}">目标校</text><text class="pin-prov" wx:if="{{school.isProvisional}}">备选保底</text></view>
+            <view class="tier-meta" wx:if="{{school.meta}}">{{school.meta}}</view>
+          </view>
+          <block wx:if="{{!group.rows.length && group.provisionalRows.length}}">
+            <view class="tier-empty">参考备选（建议多备一所分数更稳的学校）</view>
+            <view class="tier-item" wx:for="{{group.provisionalRows}}" wx:for-item="school" wx:key="name">
+              <view class="tier-name">{{school.name}}<text class="pin-prov">备选保底</text></view>
+              <view class="tier-meta" wx:if="{{school.meta}}">{{school.meta}}</view>
+            </view>
+          </block>
+          <view class="tier-empty" wx:elif="{{!group.rows.length}}">{{group.key === 'safe' ? '暂缺合适保底参考' : '暂无符合条件的学校'}}</view>
+        </view>
+        <view class="soft-tip" wx:if="{{report.content.primaryOutcome.softSafetyTip}}">{{report.content.primaryOutcome.softSafetyTip}}</view>
+      </view>
+
+      <!-- Next-Stage Actions -->
+      <view class="ed-sec soft" wx:if="{{report.content.steps.length}}">
+        <view class="sec-head">
+          <view class="sec-title-wrap"><text class="sec-num">06</text><text class="sec-title">下阶段关键行动</text></view>
+        </view>
+        <view class="step-row" wx:for="{{report.content.steps}}" wx:key="title">
+          <text class="step-idx">{{index + 1}}</text>
+          <view class="step-body"><text class="step-title">{{item.title}}：</text><text>{{item.text}}</text></view>
+        </view>
+      </view>
     </view>
-  </view>
-  <view class="soft-tip" wx:if="{{!report.content.outcomes.length && report.content.outcomeSafetyTip}}">{{report.content.outcomeSafetyTip}}</view>
-  <view class="action-row action-row-end" wx:if="{{report.content.target_location}}">
-    <button class="action-link" bindtap="openTargetHistory">查看目标校往年资料 ›</button>
+
+    <!-- Editorial Share Footer -->
+    <view class="ed-brand-foot">
+      <view class="ed-brand-title">NextPath · 西安中考升学规划</view>
+      <view class="ed-brand-sub">分享版 · 已隐藏姓名 · 分数与位次仅供参考</view>
+    </view>
   </view>
 
-  <view class="section-title" wx:if="{{report.content.subjects.length}}">学科结构</view>
-  <view class="subject-list" wx:if="{{report.content.subjects.length}}">
-    <view class="subject card {{item.tone}}" wx:for="{{report.content.subjects}}" wx:key="name">
-      <view class="subject-head"><view class="subject-name">{{item.name}}</view><view class="subject-score">{{item.score}}<text>/{{item.full_mark}}</text></view></view>
-      <view class="subject-role">{{item.role}}</view>
-      <view class="subject-action">{{item.action}}</view>
-    </view>
-  </view>
-
-  <view class="section-title" wx:if="{{report.content.school.interpretation || report.content.school.tiers.length}}">学校层次判断</view>
-  <view class="school-card card" wx:if="{{report.content.school.interpretation || report.content.school.tiers.length}}">
-    <view class="school-title">{{report.content.school.interpretation_title}}</view>
-    <view class="school-copy" wx:if="{{report.content.school.interpretation}}">{{report.content.school.interpretation}}</view>
-    <view class="tier-card" wx:for="{{report.content.school.tiers}}" wx:key="label">
-      <view class="tier-head"><text>{{item.label}}</text><view>{{item.judgement}}</view></view>
-      <view class="tier-detail">{{item.detail}}</view>
-    </view>
-    <view class="school-takeaway" wx:if="{{report.content.school.takeaway}}">{{report.content.school.takeaway}}</view>
-  </view>
-
-  <view class="section-title" wx:if="{{report.content.path.milestones.length || report.content.path.scenarios.length}}">升学路径</view>
-  <view class="path-card card" wx:if="{{report.content.path.milestones.length || report.content.path.scenarios.length}}">
-    <view class="milestone" wx:for="{{report.content.path.milestones}}" wx:key="time">
-      <view class="milestone-time">{{item.time}}</view>
-      <view class="milestone-goal">{{item.goal}}</view>
-    </view>
-    <view class="scenario-row" wx:for="{{report.content.path.scenarios}}" wx:key="title">
-      <view class="scenario-title">{{item.title}}</view>
-      <view class="scenario-text">{{item.text}}</view>
-    </view>
-  </view>
-
-  <view class="section-title" wx:if="{{report.content.history.length}}">成绩依据</view>
-  <view class="history card" wx:if="{{report.content.history.length}}">
-    <view class="history-row {{item.is_current ? 'current' : ''}}" wx:for="{{report.content.history}}" wx:key="label">
-      <view><view class="history-label">{{item.label}}</view><view class="history-rank">{{item.rank}}</view></view>
-      <view class="history-total">{{item.total}}<text>分</text></view>
-    </view>
-  </view>
-
-  <view class="section-title" wx:if="{{report.content.steps.length || report.content.course_check_items.length}}">接下来怎么做</view>
-  <view class="steps card" wx:if="{{report.content.steps.length}}">
-    <view class="step" wx:for="{{report.content.steps}}" wx:key="title">
-      <view class="step-time">{{item.time}}</view>
-      <view><view class="step-title">{{item.title}}</view><view class="step-copy">{{item.text}}</view></view>
-    </view>
-  </view>
-  <view class="check-card card" wx:if="{{report.content.course_check_items.length}}">
-    <view class="check-title">{{report.content.course_check_title}}</view>
-    <view class="check-item" wx:for="{{report.content.course_check_items}}" wx:key="*this">{{item}}</view>
-    <view class="check-note" wx:if="{{report.content.course_check_note}}">{{report.content.course_check_note}}</view>
-  </view>
-
-  <view class="section-title" wx:if="{{report.content.school.evidence.length || report.content.data_boundary}}">数据来源与边界</view>
-  <view class="evidence card" wx:if="{{report.content.school.evidence.length}}">
-    <view class="evidence-row" wx:for="{{report.content.school.evidence}}" wx:key="title">
-      <view class="evidence-metric">{{item.metric}}</view>
-      <view><view class="evidence-title">{{item.title}}</view><view class="evidence-detail">{{item.detail}}</view></view>
-    </view>
-  </view>
-  <view class="source-note card" wx:if="{{report.content.data_boundary}}">{{report.content.data_boundary}}</view>
+  <button class="share-btn" open-type="share">转发分享给家人</button>
 </view>
 </block>

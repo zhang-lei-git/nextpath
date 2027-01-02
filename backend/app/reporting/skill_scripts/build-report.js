@@ -10,6 +10,13 @@ const TEMPLATE_PATH = path.join(SKILL_ROOT, 'skill_assets', 'report-template.htm
 const CSS_PATH = path.join(SKILL_ROOT, 'skill_assets', 'report.css');
 const CHART_PATH = path.join(SKILL_ROOT, 'skill_assets', 'chart-runtime.js');
 
+const JARGON_PATTERNS = [
+  'A_official', 'B_high', 'C_medium', 'D_low_lead',
+  '校准区间', '防呆', '保底护栏', '护栏提醒', '保底锚点',
+  '多源交叉验证', '多源收敛区间', 'N_eff', '有效独立样本', '独立平台',
+  '线索待验证', '待验证线索', '高确定性保底门槛', '严防滑档', '已拦截',
+];
+
 function escapeHtml(value) {
   return String(value ?? '')
     .replaceAll('&', '&amp;')
@@ -19,122 +26,19 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-function rich(value) {
-  return String(value ?? '');
-}
-
-function attr(value) {
-  return escapeHtml(value);
-}
-
-function sectionHead(number, label, title, lead = '') {
-  return `<div class="sec-head"><div class="sec-num"><small>PART</small>${number} · ${escapeHtml(label)}</div><div><h2>${escapeHtml(title)}</h2>${lead ? `<p class="lead">${escapeHtml(lead)}</p>` : ''}</div></div>`;
-}
-
-function renderHero(report) {
-  const meta=report.meta;
-  const totalNote=meta.totalNote ? `（${escapeHtml(meta.totalNote)}）` : '';
-  const scoreLabel=meta.scoreLabel || '中考';
-  return `<header class="hero">
-    <div class="eyebrow">${escapeHtml(meta.year)} · ${escapeHtml(meta.eyebrow)}</div>
-    <h1>${escapeHtml(meta.title)}</h1>
-    <p>${escapeHtml(meta.description)}</p>
-    <div class="hero-meta">
-      <span>学生：<b>${escapeHtml(meta.studentLabel)}</b></span>
-      <span>规划通道：<b>${escapeHtml(meta.admissionLabel)}</b></span>
-      <span>${escapeHtml(scoreLabel)}：<b>${escapeHtml(meta.reportedTotal)} 分</b>${totalNote}</span>
-      <span>目标：<b>${escapeHtml(meta.targetLabel)}</b></span>
-    </div>
-  </header>`;
-}
-
-function renderGlance(report) {
-  const toneClass={blue:'',teal:'k2',green:'k3',red:'k4'};
-  const kpis=report.glance.kpis.map((item,index)=>`<div class="kpi ${toneClass[item.tone] || `k${Math.min(index+1,4)}`}">
-    <div class="kpi-label">${escapeHtml(item.label)}</div><div class="kpi-value">${escapeHtml(item.value)}</div><div class="kpi-note">${escapeHtml(item.note)}</div></div>`).join('');
-  const conditions=report.glance.conditions.map(item=>`<div class="trio ${attr(item.tone)}"><b>${escapeHtml(item.label)}</b>${escapeHtml(item.text)}</div>`).join('');
-  return `<div class="glance" id="glance"><span class="glance-tag">一页速览 · 给家长的核心信息</span>
-    <p class="glance-verdict">${rich(report.glance.verdictHtml)}</p>
-    <div class="glance-grid">${kpis}</div><div class="glance-trio">${conditions}</div></div>`;
-}
-
-function renderNav() {
-  const report = arguments[0] || {};
-  const schoolLabel = report.school?.navLabel || '学校出口';
-  const pathLabel = report.path?.navLabel || '目标路径';
-  return `<nav class="topnav" aria-label="报告章节导航"><a href="#glance">速览</a><a href="#conclusion">01 当前判断</a><a href="#data">02 成绩变化</a><a href="#subjects">03 学科情况</a><a href="#school">04 ${escapeHtml(schoolLabel)}</a><a href="#path">05 ${escapeHtml(pathLabel)}</a><a href="#action">06 下一步</a><a href="#decisions">07 家长关注</a></nav>`;
-}
-
-function renderConclusion(report) {
-  const cards=report.conclusion.cards.map(card=>`<div class="panel ${attr(card.tone)}"><h3>${card.icon ? `<span class="ico">${escapeHtml(card.icon)}</span>` : ''}${escapeHtml(card.title)}</h3><p style="margin-bottom:0">${escapeHtml(card.text)}</p></div>`).join('');
-  return `<section id="conclusion">${sectionHead('01','结论',report.conclusion.title)}<div class="verdict">${rich(report.conclusion.verdictHtml)}</div><div class="three-col" style="margin-top:20px">${cards}</div><div class="takeaway"><span>${rich(report.conclusion.takeawayHtml)}</span></div></section>`;
-}
-
-function renderData(report) {
-  const subjects=report.subjects.filter(subject=>subject.table !== false);
-  const comparable=report.data.exams.filter(exam=>exam.comparable !== false);
-  const ranked=comparable.filter(exam=>typeof exam.rank === 'number');
-  const bestRank=ranked.length ? Math.min(...ranked.map(exam=>exam.rank)) : null;
-  const worstRank=ranked.length ? Math.max(...ranked.map(exam=>exam.rank)) : null;
-  const head=subjects.map(subject=>`<th>${escapeHtml(subject.name)}</th>`).join('');
-  const rows=report.data.exams.map(exam=>{
-    const cells=subjects.map(subject=>`<td>${exam.scores?.[subject.key] ?? '—'}</td>`).join('');
-    let rank='未提供';
-    if (typeof exam.rank === 'number') {
-      const cls=exam.rank===bestRank?'up':exam.rank===worstRank?'down':'';
-      rank=`<span class="${cls}">${exam.rank}/${report.data.classSize}</span>`;
-    }
-    return `<tr class="${exam.final ? 'highlight' : ''}"><td>${escapeHtml(exam.display)}</td>${cells}<td>${rank}</td></tr>`;
-  }).join('');
-  const sectionTitle=report.data.sectionTitle || '模考与中考成绩全景';
-  const sectionLead=report.data.sectionLead || '持续记录每次成绩和排名，观察变化。';
-  return `<section id="data">${sectionHead('02','数据',sectionTitle,sectionLead)}
-    <div class="chart-wrap"><div class="chart-title"><strong>核心学科成绩变化</strong><span>最右侧为最近一次考试</span></div><div class="legend" id="scoreLegend"></div><svg id="scoreChart" viewBox="0 0 980 400" role="img" aria-label="历次考试学科成绩变化"></svg></div>
-    <div class="two-col" style="margin-top:22px"><div class="chart-wrap"><div class="chart-title"><strong>班级名次趋势</strong><span>${report.data.classSize} 人班 · 越靠上越好</span></div><svg id="rankChart" viewBox="0 0 560 380" role="img" aria-label="历次考试班级名次趋势"></svg></div>
-    <div class="panel"><h3>年级排名</h3><p>${rich(report.data.rankNarrativeHtml)}</p><div class="panel blue" style="margin-top:14px;padding:16px 18px"><strong>成绩记录</strong><p style="margin:6px 0 0;font-size:14.5px">${rich(report.data.inferenceHtml)}</p></div></div></div>
-    <div class="table-scroll" style="margin-top:22px"><table><thead><tr><th>考试</th>${head}<th>名次</th></tr></thead><tbody>${rows}</tbody></table></div>
-    ${report.data.auxiliaryNote ? `<p class="small muted" style="margin-top:10px">${escapeHtml(report.data.auxiliaryNote)}</p>` : ''}
-    <div class="takeaway"><span>${rich(report.data.takeawayHtml)}</span></div></section>`;
-}
-
-function renderSubjects(report) {
-  const profile=report.subjects.filter(subject=>subject.profile !== false).map(subject=>({...subject,rate:subject.finalScore/subject.max*100})).sort((a,b)=>b.rate-a.rate);
-  const toneColor={high:'linear-gradient(90deg,#37a06b,#2e8b57)',mid:'linear-gradient(90deg,#d99a3f,#c9872f)',risk:'linear-gradient(90deg,#cd6350,#c0503f)'};
-  const rows=profile.map((subject,index)=>`<div class="subject-row"><span class="rank-badge r${Math.min(index+1,6)}">${index+1}</span><span class="subject-name">${escapeHtml(subject.name)}</span><div class="bar"><span style="width:${Math.min(100,subject.rate).toFixed(1)}%;background:${toneColor[subject.tone] || toneColor.mid}"></span></div><span class="subject-score">${subject.rate.toFixed(1)}%</span></div>`).join('');
-  const actions=profile.filter(subject=>subject.role && subject.action).map(subject=>`<tr><td><strong>${escapeHtml(subject.name)}</strong></td><td><span class="tag ${attr(subject.tone)}">${escapeHtml(subject.role)}</span></td><td style="white-space:normal">${escapeHtml(subject.action)}</td></tr>`).join('');
-  return `<section id="subjects">${sectionHead('03','学科',report.subjectSectionTitle || '学科结构与资源配置')}
-    <div class="two-col"><div class="panel"><h3>${escapeHtml(report.subjectPanelTitle || '最后一次模考得分率排行')}</h3><div class="subject-list">${rows}</div><p class="small muted" style="margin-top:16px;margin-bottom:0">得分率按各科已知满分折算，不能直接比较不同满分的原始分数。</p></div><div class="panel"><h3>分科行动判断</h3><table><tbody>${actions}</tbody></table></div></div>
-    <div class="takeaway"><span>${rich(report.subjectTakeawayHtml || '')}</span></div></section>`;
-}
-
-function renderEvidence(item) {
-  const label={official:'官方可核验',media:'媒体转述',third_party:'第三方整理',missing:'公开缺失'}[item.level] || item.level;
-  const tone={official:'high',media:'mid',third_party:'mid',missing:'risk'}[item.level] || 'mid';
-  const rowStyle=item.level==='missing'?' style="background:var(--soft-red);border-color:#f0d2cb"':'';
-  const metricStyle=item.level==='missing'?' style="color:var(--red)"':'';
-  const title=item.url?`<a href="${attr(item.url)}" target="_blank" rel="noreferrer"><strong>${escapeHtml(item.title)}</strong></a>`:`<strong>${escapeHtml(item.title)}</strong>`;
-  return `<div class="evidence-row"${rowStyle}><div><span class="tag ${tone}">${label}</span></div><div class="evidence-value"${metricStyle}>${escapeHtml(item.metric)}</div><div>${title}<div class="evidence-source">${escapeHtml(item.detail)}</div></div></div>`;
-}
-
-function renderPositionPanel(position) {
-  return `<h3>${escapeHtml(position.title || '目标位置')}</h3><div class="verdict" style="font-size:15px;padding:16px 18px;margin-top:12px">${rich(position.estimateHtml || '')}</div>`;
-}
-
-const JARGON_PATTERNS = [
-  'A_official', 'B_high', 'C_medium', 'D_low_lead',
-  '校准区间', '已校准事实', '防呆', '保底护栏', '护栏提醒', '保底锚点',
-  '多源交叉验证', '多源收敛区间', 'N_eff', '有效独立样本', '独立平台',
-  '线索待验证', '待验证线索', '高确定性保底门槛', '严防滑档', '已拦截',
-];
-
 function hasInternalJargon(text) {
   return typeof text === 'string' && JARGON_PATTERNS.some(term => text.includes(term));
+}
+
+function sanitizeText(text) {
+  if (typeof text !== 'string' || !text) return '';
+  return text;
 }
 
 function cleanParentNote(guardrail, fallbackSchool) {
   if (!guardrail) return '';
   const summary = guardrail.evidence_disclosure?.summary || '';
-  if (summary && !hasInternalJargon(summary)) return summary;
+  if (summary && !hasInternalJargon(summary)) return sanitizeText(summary);
   const caliber = guardrail.caliber_tags || {};
   const year = caliber.reference_year ? `${caliber.reference_year}年` : '近年';
   const type = (!caliber.admission_type || caliber.admission_type === '路径待核实') ? '录取参考' : caliber.admission_type;
@@ -157,123 +61,485 @@ function cleanParentNote(guardrail, fallbackSchool) {
 
 function cleanParentTip(text) {
   if (!text) return '';
-  if (!hasInternalJargon(text)) return text;
-  return '部分备选学校近年公开分数参考较少或有一定波动，正式填报建议再多备一所历史位次更稳的学校。';
+  if (!hasInternalJargon(text)) return sanitizeText(text);
+  return '部分备选学校近年参考存在一定波动，正式填报建议再多备一所历史位次更稳的学校。';
 }
 
-function formatSchoolBrief(school, guardrails) {
-  const g = guardrails?.[school];
-  if (!g || g.confidence_grade === 'D_low_lead' || g.display_value_mode === 'hidden_unverified') {
-    return escapeHtml(school);
+function formatRoundedScore(guardrail) {
+  if (!guardrail) return '';
+  const isC = guardrail.confidence_grade === 'C_medium' || guardrail.display_value_mode === 'interval_only';
+  const interval = guardrail.display_interval;
+  if (Array.isArray(interval) && interval.length === 2) {
+    const a = Number(interval[0]);
+    const b = Number(interval[1]);
+    if (Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0) {
+      const loR = Math.round(Math.min(a, b));
+      const hiR = Math.round(Math.max(a, b));
+      if (isC) return loR === hiR ? `${Math.max(0, loR - 1)}–${hiR + 1} 分` : `${loR}–${hiR} 分`;
+      return loR === hiR ? `${loR} 分` : `${loR}–${hiR} 分`;
+    }
   }
-  const provisionalLabel = g.is_provisional_safety
-    ? (g.provisional_safety_label && !hasInternalJargon(g.provisional_safety_label)
-      ? g.provisional_safety_label
-      : '参考备选·建议核实当年招生要求')
-    : '';
-  const rawScore = typeof g.display_score_text === 'string'
-    ? g.display_score_text.replace(/（[^）]*）/g, '').trim()
-    : '';
-  if (!rawScore || hasInternalJargon(rawScore)) {
-    return provisionalLabel
-      ? `${escapeHtml(school)}（${escapeHtml(provisionalLabel)}）`
-      : escapeHtml(school);
+  if (!isC && Number.isFinite(Number(guardrail.display_point_estimate)) && Number(guardrail.display_point_estimate) > 0) {
+    return `${Math.round(Number(guardrail.display_point_estimate))} 分`;
   }
-  const year = g.caliber_tags?.reference_year ?? g.reference_year;
-  const type = g.caliber_tags?.admission_type ?? g.admission_type;
-  const cleanType = (type && !['路径待核实', '未知', '录取参考'].includes(type)) ? type : '';
-  const prefix = year ? `${year}${cleanType || '年'}` : '近年';
-  const detail = provisionalLabel
-    ? `${prefix} 参考 ${rawScore} · ${provisionalLabel}`
-    : `${prefix} 参考 ${rawScore}`;
-  return `${escapeHtml(school)}（${escapeHtml(detail)}）`;
+  const raw = typeof guardrail.display_score_text === 'string'
+    ? guardrail.display_score_text.replace(/（[^）]*）/g, '').trim()
+    : '';
+  if (!raw || hasInternalJargon(raw)) return '';
+  const mRange = raw.match(/^(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*分$/);
+  if (mRange) {
+    const loR = Math.round(Math.min(Number(mRange[1]), Number(mRange[2])));
+    const hiR = Math.round(Math.max(Number(mRange[1]), Number(mRange[2])));
+    if (isC) return loR === hiR ? `${Math.max(0, loR - 1)}–${hiR + 1} 分` : `${loR}–${hiR} 分`;
+    return loR === hiR ? `${loR} 分` : `${loR}–${hiR} 分`;
+  }
+  const mSingle = raw.match(/^(\d+(?:\.\d+)?)\s*分$/);
+  if (mSingle && !isC) return `${Math.round(Number(mSingle[1]))} 分`;
+  return raw;
 }
 
-function renderSchool(report) {
-  const entrance=report.school.entrance;
-  const evidence=report.school.evidence.map(renderEvidence).join('');
-  const marker=(type, value, label, prefix='') => value === null || value === undefined || value === '' ? '' : `<div class="entrance-marker ${type}"><strong>${escapeHtml(prefix)}${escapeHtml(value)}</strong><small>${escapeHtml(label)}</small></div>`;
-  const gapNotes=[entrance.cityGapLabel, entrance.schoolGapLabel].filter(Boolean).map((note,index)=>`<span class="gap-note${index ? ' amber' : ''}">${escapeHtml(note)}</span>`).join('&nbsp;');
-  const scaleNote=entrance.note ? `<p class="small muted" style="margin:12px 4px 0">${escapeHtml(entrance.note)}</p>` : '';
-  const positionPanel=report.school.position ? renderPositionPanel(report.school.position) : `<h3>${escapeHtml(report.school.entranceTitle || `${report.meta.year} 入口位置`)}</h3><div class="entrance-scale" aria-label="招生政策与当前位置参照"><div class="entrance-line"></div>${marker('city', entrance.cityLine, entrance.cityLabel)}${marker('school', entrance.schoolLine, entrance.schoolLabel, '约')}${marker('student', entrance.studentScore, entrance.studentLabel || '学生')}</div>${gapNotes}${scaleNote}`;
-  const targetGuardrail = report.confidence_guardrails?.target_guardrail;
-  const targetNoteText = targetGuardrail ? cleanParentNote(targetGuardrail, targetGuardrail.school || report.meta.targetLabel) : '';
+function roundToHundred(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.max(100, Math.round(n / 100) * 100);
+}
+
+/* ==================== Static SVG Chart #1: Exam Score Trend ==================== */
+function renderTrendSvg(report) {
+  const allExams = Array.isArray(report.data?.exams) ? report.data.exams : [];
+  const exams = allExams.filter(item => Number.isFinite(Number(item.total_score)));
+  const targetBench = report.target_benchmark || report.parent_analysis?.target_benchmark || null;
+  const targetScore = targetBench && !targetBench.hide_score && Number.isFinite(Number(targetBench.reference_score_mid))
+    ? Number(targetBench.reference_score_mid)
+    : null;
+  const targetShort = targetBench?.school ? String(targetBench.school).slice(0, 8) : '目标校';
+  const fullMark = Number(report.meta?.fullMark) || 640;
+
+  const w = 320;
+  const h = 152;
+  const padL = 28;
+  const padR = 16;
+  const padT = 24;
+  const padB = 26;
+  const innerW = w - padL - padR;
+  const innerH = h - padT - padB;
+
+  if (exams.length <= 1) {
+    const score = exams.length === 1 ? Number(exams[0].total_score) : Number(report.meta?.reportedTotal) || 0;
+    const label = exams.length === 1 ? String(exams[0].label || '本次考试') : '本次考试';
+    const pct = Math.max(4, Math.min(100, (score / fullMark) * 100));
+    const barW = (innerW * pct) / 100;
+    const tX = targetScore ? padL + Math.max(0, Math.min(1, targetScore / fullMark)) * innerW : null;
+    return `<svg id="trendSvg" width="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="考试总分基准图" xmlns="http://www.w3.org/2000/svg">
+      <text x="${padL}" y="22" font-size="11" font-weight="600" fill="#143F43">${escapeHtml(label)} · 实考 ${escapeHtml(score)} / ${escapeHtml(fullMark)} 分</text>
+      <rect x="${padL}" y="58" width="${innerW}" height="16" rx="8" fill="#E6EEEC"/>
+      <rect x="${padL}" y="58" width="${barW.toFixed(1)}" height="16" rx="8" fill="#16766D"/>
+      <text x="${(padL + Math.min(innerW - 24, barW)).toFixed(1)}" y="50" text-anchor="middle" font-size="11" font-weight="700" fill="#143F43">${escapeHtml(score)} 分</text>
+      ${tX !== null ? `
+        <line x1="${tX.toFixed(1)}" y1="46" x2="${tX.toFixed(1)}" y2="86" stroke="#C2781A" stroke-width="2" stroke-dasharray="3 2"/>
+        <text x="${Math.min(w - padR, tX).toFixed(1)}" y="102" text-anchor="end" font-size="10" font-weight="600" fill="#9A5B13">${escapeHtml(targetShort)}参考 ${Math.round(targetScore)} 分</text>
+      ` : ''}
+      <text x="${padL}" y="128" font-size="10.5" fill="#5C6F6D">继续录入下一次模考后将自动绘制多场折线走势</text>
+    </svg>`;
+  }
+
+  const scores = exams.map(item => Number(item.total_score));
+  const refVals = targetScore ? [...scores, targetScore] : scores;
+  const rawMin = Math.min(...refVals);
+  const rawMax = Math.max(...refVals);
+  const span = Math.max(20, rawMax - rawMin);
+  const minY = Math.max(0, Math.floor((rawMin - span * 0.18) / 5) * 5);
+  const maxY = Math.min(fullMark, Math.ceil((rawMax + span * 0.18) / 5) * 5);
+  const yScale = v => padT + innerH - ((v - minY) / Math.max(1, maxY - minY)) * innerH;
+  const step = innerW / Math.max(1, exams.length - 1);
+  const pts = exams.map((item, idx) => [padL + idx * step, yScale(Number(item.total_score))]);
+  const poly = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const area = `${pts[0][0].toFixed(1)},${(padT + innerH).toFixed(1)} ${poly} ${pts[pts.length - 1][0].toFixed(1)},${(padT + innerH).toFixed(1)}`;
+  const targetY = targetScore !== null ? yScale(targetScore) : null;
+
+  const pointsMarkup = pts.map((p, idx) => {
+    const isLast = idx === pts.length - 1;
+    const rawLbl = String(exams[idx].label || `考试${idx + 1}`).replace(/^初三适应性/, '');
+    const shortLbl = rawLbl.length > 5 ? rawLbl.slice(-4) : rawLbl;
+    return `
+      <circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${isLast ? 4.5 : 3.2}" fill="${isLast ? '#143F43' : '#FFFFFF'}" stroke="#16766D" stroke-width="2"/>
+      <text x="${p[0].toFixed(1)}" y="${(p[1] - 8).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="${isLast ? '700' : '600'}" fill="#143F43">${Math.round(scores[idx])}</text>
+      <text x="${p[0].toFixed(1)}" y="${h - 7}" text-anchor="middle" font-size="9.5" fill="#647674">${escapeHtml(shortLbl)}</text>
+    `;
+  }).join('');
+
+  return `<svg id="trendSvg" width="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="历次考试总分走势图" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="gScoreStatic" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#16766D" stop-opacity="0.22"/>
+        <stop offset="100%" stop-color="#16766D" stop-opacity="0.01"/>
+      </linearGradient>
+    </defs>
+    ${targetY !== null ? `
+      <line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${w - padR}" y2="${targetY.toFixed(1)}" stroke="#C2781A" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="${w - padR}" y="${(targetY - 4).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="600" fill="#9A5B13">${escapeHtml(targetShort)}参考 ${Math.round(targetScore)} 分</text>
+    ` : ''}
+    <polygon points="${area}" fill="url(#gScoreStatic)"/>
+    <polyline points="${poly}" fill="none" stroke="#16766D" stroke-width="2.2" stroke-linejoin="round"/>
+    ${pointsMarkup}
+  </svg>`;
+}
+
+/* ==================== Static SVG Chart #2: Cultural 6-Subject Score Rates ==================== */
+function renderSubjectBarsSvg(report) {
+  const cultural = (report.subjects || [])
+    .filter(item => item.profile !== false && item.table !== false && item.key !== 'pe' && Number.isFinite(Number(item.finalScore)) && Number(item.max) > 0)
+    .map(item => ({
+      name: String(item.name || '').replace('道德与法治', '道法'),
+      score: Number(item.finalScore),
+      max: Number(item.max),
+      rate: Math.round((Number(item.finalScore) / Number(item.max)) * 100),
+      tone: item.tone || 'mid',
+    }))
+    .sort((a, b) => b.rate - a.rate || b.max - a.max);
+
+  const w = 320;
+  if (!cultural.length) {
+    return `<svg id="subjectBarsSvg" width="100%" viewBox="0 0 ${w} 84" role="img" aria-label="文化课得分率概览" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8" y="14" width="${w - 16}" height="56" rx="10" fill="#F2F7F5" stroke="#DDE7E3"/>
+      <text x="${w / 2}" y="46" text-anchor="middle" font-size="11.5" fill="#5C6F6D">本次仅录入总分，补录各科成绩后展示 6 科得分率图</text>
+    </svg>`;
+  }
+
+  const rowH = 24;
+  const padT = 8;
+  const h = padT * 2 + cultural.length * rowH;
+  const barX = 46;
+  const barW = 176;
+  const colorMap = { high: '#16766D', mid: '#C2781A', risk: '#C95142' };
+
+  const rowsMarkup = cultural.map((sub, idx) => {
+    const y = padT + idx * rowH;
+    const fillW = Math.max(4, Math.min(barW, (barW * sub.rate) / 100));
+    const fillColor = colorMap[sub.tone] || '#16766D';
+    const scoreTxt = `${sub.score}/${sub.max} (${sub.rate}%)`;
+    return `
+      <text x="4" y="${y + 13}" font-size="11.5" font-weight="700" fill="#162221">${escapeHtml(sub.name)}</text>
+      <rect x="${barX}" y="${y + 6}" width="${barW}" height="8" rx="4" fill="#EBF1EF"/>
+      <rect x="${barX}" y="${y + 6}" width="${fillW.toFixed(1)}" height="8" rx="4" fill="${fillColor}"/>
+      <text x="${w - 4}" y="${y + 13}" text-anchor="end" font-size="11" font-weight="600" fill="#48605D">${escapeHtml(scoreTxt)}</text>
+    `;
+  }).join('');
+
+  return `<svg id="subjectBarsSvg" width="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="文化课 6 科得分率横条图" xmlns="http://www.w3.org/2000/svg">${rowsMarkup}</svg>`;
+}
+
+/* ==================== Static SVG Chart #3: Target High School Scale ==================== */
+function renderTargetScaleSvg(report) {
+  const bench = report.target_benchmark || report.parent_analysis?.target_benchmark || null;
+  const scale = bench?.scale || {};
+  const reported = Number(report.meta?.reportedTotal) || 540;
+  const low = Number.isFinite(Number(scale.projected_low)) ? Number(scale.projected_low) : Math.max(0, Math.round(reported - 10));
+  const mid = Number.isFinite(Number(scale.projected_mid)) ? Number(scale.projected_mid) : Math.round(reported);
+  const high = Number.isFinite(Number(scale.projected_high)) ? Number(scale.projected_high) : Math.round(reported + 10);
+  const targetMid = bench && !bench.hide_score && Number.isFinite(Number(scale.target_mid)) ? Number(scale.target_mid) : null;
+
+  const vals = [low, mid, high];
+  if (targetMid !== null) vals.push(targetMid);
+  const minS = Math.max(0, Math.floor((Math.min(...vals) - 18) / 5) * 5);
+  const maxS = Math.ceil((Math.max(...vals) + 18) / 5) * 5;
+  const w = 580;
+  const h = 70;
+  const padL = 24;
+  const padR = 24;
+  const innerW = w - padL - padR;
+  const x = v => padL + ((v - minS) / Math.max(1, maxS - minS)) * innerW;
+
+  const xL = x(low);
+  const xM = x(mid);
+  const xH = x(high);
+  const xT = targetMid !== null ? x(targetMid) : null;
+  const targetLabel = bench?.school
+    ? `${bench.school} ${bench.reference_score_text || `${targetMid} 分`}`
+    : '';
+
+  return `<svg id="targetScaleSvg" width="100%" viewBox="0 0 ${w} ${h}" role="img" aria-label="目标高中位置刻度条" xmlns="http://www.w3.org/2000/svg">
+    <rect x="${padL}" y="31" width="${innerW}" height="8" rx="4" fill="#E6EEEC"/>
+    <rect x="${xL.toFixed(1)}" y="31" width="${Math.max(8, xH - xL).toFixed(1)}" height="8" rx="4" fill="#16766D" opacity="0.35"/>
+    <circle cx="${xM.toFixed(1)}" cy="35" r="5.5" fill="#143F43" stroke="#FFFFFF" stroke-width="2"/>
+    <text x="${Math.max(64, Math.min(w - 64, xM)).toFixed(1)}" y="58" text-anchor="middle" font-size="11" font-weight="700" fill="#143F43">孩子约 ${Math.round(mid)} 分</text>
+    ${xT !== null ? `
+      <line x1="${xT.toFixed(1)}" y1="21" x2="${xT.toFixed(1)}" y2="45" stroke="#C2781A" stroke-width="2.2"/>
+      <circle cx="${xT.toFixed(1)}" cy="21" r="3.5" fill="#C2781A"/>
+      <text x="${Math.max(84, Math.min(w - 84, xT)).toFixed(1)}" y="14" text-anchor="middle" font-size="11" font-weight="700" fill="#9A5B13">${escapeHtml(targetLabel)}</text>
+    ` : ''}
+  </svg>`;
+}
+
+function renderHeader(report) {
+  const meta = report.meta || {};
+  const kpis = (report.glance?.kpis || []).slice(0, 3);
+  const examMeta = [meta.examDate, meta.examName].filter(Boolean).join(' · ') || `${meta.year || 2026}`;
+  const headline = sanitizeText(report.parent_analysis?.headline || meta.title || '升学分析报告');
+  const studentSummary = sanitizeText(meta.studentSummary || meta.admissionLabel || '学生档案');
+  const reportedTotal = meta.reportedTotal ?? '';
+  const fullMark = meta.fullMark || 640;
+  const peStatus = report.pe_status || report.parent_analysis?.pe_status;
+  const cultureTotal = Number.isFinite(Number(meta.cultureTotal)) && Number(meta.cultureTotal) > 0 ? Number(meta.cultureTotal) : null;
+  const breakdown = cultureTotal && peStatus ? `（文化 ${cultureTotal} + 体育 ${peStatus.score}）` : '';
+
+  const kpiCards = kpis.map(item => `
+    <div class="ed-kpi">
+      <div class="ed-kpi-lbl">${escapeHtml(sanitizeText(item.label))}</div>
+      <div class="ed-kpi-val">${escapeHtml(sanitizeText(item.value))}</div>
+      <div class="ed-kpi-sub">${escapeHtml(sanitizeText(item.note))}</div>
+    </div>
+  `).join('');
+
+  return `<header class="ed-header">
+    <div class="ed-top">
+      <span>NEXTPATH · 西安中考升学诊断简报（分享版）</span>
+      <span>${escapeHtml(examMeta)}</span>
+    </div>
+    <h1 class="ed-title">${escapeHtml(sanitizeText(meta.title || headline))}</h1>
+    <div class="ed-sub">${escapeHtml(studentSummary)} · 实考卷面 ${escapeHtml(reportedTotal)} / ${escapeHtml(fullMark)} 分${escapeHtml(breakdown)}</div>
+    <div class="ed-kpi-grid">${kpiCards}</div>
+  </header>`;
+}
+
+function renderDualViewStrip(report) {
+  const outcomes = Array.isArray(report.outcomes) ? report.outcomes : [];
+  if (!outcomes.length) return '';
+  const cards = outcomes.slice(0, 2).map((item, idx) => `
+    <div class="dual-card ${idx === 0 ? 'primary' : ''}">
+      <div class="dual-lbl">${escapeHtml(sanitizeText(item.title || (idx === 0 ? '综合预估' : '仅看卷面分')))}</div>
+      <div class="dual-val">${escapeHtml(sanitizeText(item.rank || item.scope || '待计算'))}</div>
+      <div class="dual-sub">${escapeHtml(sanitizeText(item.score || ''))}${item.pct_label ? ` · ${escapeHtml(item.pct_label)}` : ''}</div>
+    </div>
+  `).join('');
+  return `<div class="dual-strip">${cards}</div>`;
+}
+
+function renderTrendAndSubjects(report) {
+  const exams = Array.isArray(report.data?.exams) ? report.data.exams : [];
+  const trendSummary = sanitizeText(report.parent_analysis?.trend_summary || report.data?.sectionLead || '持续记录成绩变化。');
+  const peStatus = report.pe_status || report.parent_analysis?.pe_status;
+  const peBadge = peStatus
+    ? `<span class="pe-tag">体育 ${escapeHtml(peStatus.score)}/${escapeHtml(peStatus.full_mark || 60)}${peStatus.is_full ? ' 满分' : ''}</span>`
+    : '';
+  const leverPoints = report.parent_analysis?.lever_points || [];
+  const subjNote = leverPoints.length
+    ? leverPoints.map(item => `<div>${escapeHtml(sanitizeText(item))}</div>`).join('')
+    : escapeHtml(sanitizeText(report.parent_analysis?.subject_note || '持续记录各科成绩以定位提分重点。'));
+
+  return `<div class="ed-grid-2">
+    <section class="ed-sec">
+      <div class="sec-head">
+        <div class="sec-title-wrap"><span class="sec-num">02</span><h2 class="sec-title">${exams.length > 1 ? `${exams.length} 场总分走势` : '成绩基准走势'}</h2></div>
+      </div>
+      <div class="svg-wrap">${renderTrendSvg(report)}</div>
+      <div class="note-line">${escapeHtml(trendSummary)}</div>
+    </section>
+    <section class="ed-sec">
+      <div class="sec-head">
+        <div class="sec-title-wrap"><span class="sec-num">03</span><h2 class="sec-title">文化课 6 科得分率</h2></div>
+        ${peBadge}
+      </div>
+      <div class="svg-wrap">${renderSubjectBarsSvg(report)}</div>
+      <div class="note-line">${subjNote}</div>
+    </section>
+  </div>`;
+}
+
+function renderTargetSection(report) {
+  const bench = report.target_benchmark || report.parent_analysis?.target_benchmark || null;
+  const targetGuardrail = report.confidence_guardrails?.target_guardrail || null;
+  const targetName = bench?.school || report.meta?.targetLabel || '尚未设置目标高中';
+  const metaTags = [bench?.commuter_zone, bench?.school_nature].filter(Boolean).join(' · ');
+  const proj = bench?.projected || {};
+  const chipTone = proj.chip_tone || 'gap';
+  const chipText = sanitizeText(proj.chip || '参考对比');
+  const scoreGap = sanitizeText(proj.score_gap_text || '');
+  const chipFull = scoreGap && scoreGap !== '暂缺对比' && !chipText.includes(scoreGap) ? `${chipText} · ${scoreGap}` : chipText;
+
+  let summaryLine = '';
+  if (bench && !bench.hide_score) {
+    const planPart = bench.plan_2026 ? `，2026 招生计划 ${bench.plan_2026} 人` : '';
+    summaryLine = `${bench.reference_year || 2026} 统招参考 <strong>${escapeHtml(bench.reference_score_text)}（${escapeHtml(bench.reference_rank_text)}）</strong>${escapeHtml(planPart)}。${escapeHtml(sanitizeText(proj.bridge_note || ''))}`;
+  } else if (bench?.hide_score) {
+    summaryLine = '暂缺近年公开分数参考，正式填报建议以学校招办当年公布为准。';
+  } else {
+    summaryLine = escapeHtml(sanitizeText(report.school?.interpretationHtml?.replace(/<[^>]+>/g, '') || '尚未设置目标高中。'));
+  }
+
+  const targetNoteText = targetGuardrail ? cleanParentNote(targetGuardrail, targetGuardrail.school || targetName) : '';
   const targetTipText = targetGuardrail?.safety_guardrail_warning ? cleanParentTip(targetGuardrail.safety_guardrail_warning) : '';
-  const targetNoteHtml = targetGuardrail && (targetNoteText || targetTipText)
-    ? `<div class="panel" style="margin-top:16px"><h3>数据说明</h3>${targetNoteText ? `<p class="small muted" style="margin:6px 0 0">${escapeHtml(targetGuardrail.school || report.meta.targetLabel)}：${escapeHtml(targetNoteText)}</p>` : ''}${targetTipText ? `<p class="small muted" style="margin:8px 0 0">填报提示：${escapeHtml(targetTipText)}</p>` : ''}</div>`
+  const dataNoteHtml = targetGuardrail && (targetNoteText || targetTipText)
+    ? `<div class="data-note"><strong>数据说明：</strong>${escapeHtml(targetGuardrail.school || targetName)}${targetNoteText ? `：${escapeHtml(targetNoteText)}` : ''}${targetTipText ? ` ${escapeHtml(targetTipText)}` : ''}</div>`
     : '';
-  return `<section id="school">${sectionHead('04','学校',report.school.title,report.school.lead)}<div class="two-col"><div class="panel">${positionPanel}</div>
-    <div class="panel blue"><h3>${escapeHtml(report.school.environmentTitle || '学校培养环境')}</h3>${rich(report.school.environmentHtml)}</div></div>
-    ${targetNoteHtml}
-    ${evidence ? `<div class="evidence-list" style="margin-top:22px">${evidence}</div>` : ''}<div class="panel amber" style="margin-top:18px"><h3>${escapeHtml(report.school.interpretationTitle || '当前关注')}</h3><p style="margin-bottom:0">${rich(report.school.interpretationHtml)}</p></div><div class="takeaway"><span>${rich(report.school.takeawayHtml)}</span></div></section>`;
+
+  return `<section class="ed-sec">
+    <div class="sec-head">
+      <div class="sec-title-wrap"><span class="sec-num">04</span><h2 class="sec-title">目标高中对标 · ${escapeHtml(targetName)}${metaTags ? `（${escapeHtml(metaTags)}）` : ''}</h2></div>
+      <span class="status-chip st-${escapeHtml(chipTone)}">${escapeHtml(chipFull)}</span>
+    </div>
+    <div class="svg-wrap">${renderTargetScaleSvg(report)}</div>
+    <div class="note-line">${summaryLine}</div>
+    ${dataNoteHtml}
+  </section>`;
 }
 
-function renderPath(report) {
-  const milestones=report.path.milestones.map(item=>`<div class="path-step ${attr(item.tone)}"><div class="path-time">${escapeHtml(item.time)}</div><div class="path-goal">${rich(item.goalHtml)}</div></div>`).join('');
-  const scenarios=report.path.scenarios.map(item=>`<div class="risk-cell ${attr(item.tone)}"><strong><span class="dot"></span>${escapeHtml(item.title)}</strong>${escapeHtml(item.text)}</div>`).join('');
-  return `<section id="path">${sectionHead('05','路径',report.path.title)}<div class="pathway">${milestones}</div><div class="risk-matrix" style="margin-top:24px">${scenarios}</div><div class="takeaway"><span>${rich(report.path.takeawayHtml)}</span></div></section>`;
+function renderTiersSection(report) {
+  const outcomes = Array.isArray(report.outcomes) ? report.outcomes : [];
+  const primary = outcomes.find(item => item.key === 'reasonable_projection' || item.title === '综合预估') || outcomes[0];
+  if (!primary) return '';
+
+  const counts = primary.counts || {};
+  const groups = Array.isArray(primary.groups) ? primary.groups : [];
+  const guardrails = primary.school_guardrails || {};
+  const totalCount = Number.isFinite(counts.total)
+    ? counts.total
+    : groups.reduce((acc, g) => acc + (Array.isArray(g.school_rows) ? g.school_rows.length : (g.schools || []).length), 0);
+
+  const natureSummary = (counts.public_count || counts.private_count)
+    ? `公办 ${counts.public_count || 0} · 民办 ${counts.private_count || 0}`
+    : sanitizeText(primary.title || '综合预估');
+
+  const colsHtml = groups.map(group => {
+    const key = group.key || 'match';
+    const label = group.label || '';
+    const rows = Array.isArray(group.school_rows) && group.school_rows.length
+      ? group.school_rows
+      : (group.schools || []).map(name => {
+          const g = guardrails[name] || {};
+          if (g.confidence_grade === 'D_low_lead' || g.ranking_excluded === true) return null;
+          const r100 = roundToHundred(g.reference_rank);
+          return {
+            name,
+            commuter_zone: g.commuter_zone || g.district || '',
+            school_nature: g.school_nature || g.ownership || '',
+            score_text: formatRoundedScore(g),
+            rank_text: r100 ? `约 ${r100.toLocaleString()} 名` : '',
+            is_target: name === report.meta?.targetLabel,
+            is_provisional_safety: Boolean(g.is_provisional_safety),
+          };
+        }).filter(Boolean);
+
+    const provRows = key === 'safe' && rows.length === 0
+      ? (Array.isArray(group.provisional_rows) && group.provisional_rows.length
+        ? group.provisional_rows
+        : (primary.fallback_safe_schools || []).map(entry => {
+            const name = typeof entry === 'string' ? entry : entry?.school;
+            if (!name) return null;
+            const g = guardrails[name] || (typeof entry === 'object' ? entry : {});
+            if (g.confidence_grade === 'D_low_lead' || g.ranking_excluded === true) return null;
+            const r100 = roundToHundred(g.reference_rank);
+            return {
+              name,
+              commuter_zone: g.commuter_zone || g.district || '',
+              school_nature: g.school_nature || g.ownership || '',
+              score_text: formatRoundedScore(g),
+              rank_text: r100 ? `约 ${r100.toLocaleString()} 名` : '',
+              is_target: name === report.meta?.targetLabel,
+              is_provisional_safety: true,
+            };
+          }).filter(Boolean))
+      : [];
+
+    const displayRows = rows.length ? rows : provRows;
+    const itemsHtml = displayRows.length
+      ? displayRows.map(s => {
+          const metaParts = [
+            [s.commuter_zone, s.school_nature].filter(Boolean).join('·'),
+            s.score_text,
+            s.rank_text,
+          ].filter(Boolean).join(' · ');
+          const badges = `${s.is_target ? '<span class="pin-target">目标校</span>' : ''}${s.is_provisional_safety ? '<span class="pin-prov">备选保底</span>' : ''}`;
+          return `<div class="ed-tier-item">
+            <div class="ed-tier-name">${escapeHtml(s.name)}${badges}</div>
+            ${metaParts ? `<div class="ed-tier-sub">${escapeHtml(metaParts)}</div>` : ''}
+          </div>`;
+        }).join('')
+      : `<div class="ed-tier-item"><div class="ed-tier-sub">${key === 'safe' ? '暂缺合适保底参考' : '暂无符合条件的学校'}</div></div>`;
+
+    const countLabel = rows.length ? `${rows.length} 所` : (provRows.length ? `备选 ${provRows.length} 所` : '0 所');
+    return `<div class="ed-tier-col">
+      <div class="ed-tier-head ${escapeHtml(key)}"><span>${escapeHtml(label)}（${escapeHtml(countLabel)}）</span></div>
+      ${itemsHtml}
+    </div>`;
+  }).join('');
+
+  // Show at most ONE isolated safety tip for this primary scenario (never 3x duplicated!)
+  const primaryTip = cleanParentTip(primary.safety_guardrail_warning);
+  const targetTip = cleanParentTip(report.confidence_guardrails?.target_guardrail?.safety_guardrail_warning);
+  const tipHtml = primaryTip && primaryTip !== targetTip
+    ? `<div class="data-note">${escapeHtml(primaryTip)}</div>`
+    : '';
+
+  return `<section class="ed-sec">
+    <div class="sec-head">
+      <div class="sec-title-wrap"><span class="sec-num">05</span><h2 class="sec-title">完整冲稳保梯度（共 ${totalCount} 所）</h2></div>
+      <span class="sec-badge">${escapeHtml(natureSummary)}</span>
+    </div>
+    <div class="ed-tiers-grid">${colsHtml}</div>
+    ${tipHtml}
+  </section>`;
 }
 
-function checklist(items) {
-  return `<ul class="checklist">${items.map(item=>`<li>${escapeHtml(item)}</li>`).join('')}</ul>`;
+function renderActionsSection(report) {
+  const items = Array.isArray(report.action?.timeline) && report.action.timeline.length
+    ? report.action.timeline.slice(0, 3)
+    : (report.parent_analysis?.actions || []).slice(0, 3);
+  if (!items.length) return '';
+
+  const rows = items.map((item, idx) => `
+    <div class="action-row">
+      <span class="action-idx">${idx + 1}</span>
+      <div><strong>${escapeHtml(sanitizeText(item.title || `行动 ${idx + 1}`))}：</strong>${escapeHtml(sanitizeText(item.text || ''))}</div>
+    </div>
+  `).join('');
+
+  return `<section class="ed-sec soft">
+    <div class="sec-head">
+      <div class="sec-title-wrap"><span class="sec-num">06</span><h2 class="sec-title">下阶段关键行动</h2></div>
+    </div>
+    <div class="action-list">${rows}</div>
+  </section>`;
 }
 
-function renderAction(report) {
-  const timeline=report.action.timeline.map(item=>`<div class="timeline-item"><span class="timeline-time">${escapeHtml(item.time)}</span><div><strong>${escapeHtml(item.title)}</strong></div><p>${escapeHtml(item.text)}</p></div>`).join('');
-  return `<section id="action">${sectionHead('06','行动',report.action.title)}<div class="two-col"><div class="timeline">${timeline}</div><div><div class="panel blue"><h3>${escapeHtml(report.action.observationTitle)}</h3>${checklist(report.action.observationItems)}</div><div class="panel" style="margin-top:14px"><h3>${escapeHtml(report.action.courseCheckTitle)}</h3>${checklist(report.action.courseCheckItems)}${report.action.courseCheckNote?`<p class="small muted" style="margin-top:12px;margin-bottom:0">${escapeHtml(report.action.courseCheckNote)}</p>`:''}</div></div></div><div class="takeaway"><span>${rich(report.action.takeawayHtml)}</span></div></section>`;
-}
-
-function renderDecisions(report) {
-  const cards=report.decisions.cards.map(card=>`<div class="panel"><h3>${card.icon?`<span class="ico">${escapeHtml(card.icon)}</span>`:''}${escapeHtml(card.title)}</h3><p style="margin-bottom:0">${escapeHtml(card.text)}</p></div>`).join('');
-  return `<section id="decisions">${sectionHead('07','决策',report.decisions.title)}<div class="three-col">${cards}</div><div class="verdict" style="margin-top:22px">${rich(report.decisions.finalVerdictHtml)}</div></section>`;
-}
-
-function renderSources(report) {
-  return '';
+function renderFooter() {
+  return `<footer class="ed-brand-foot">
+    <div class="ed-brand-left">
+      <strong>NextPath · 西安中考升学规划</strong><br/>
+      分享版 · 已隐藏姓名 · 分数与位次仅供参考
+    </div>
+    <div class="ed-badge">NextPath 分享版</div>
+  </footer>`;
 }
 
 function renderBody(report) {
-  const uniqueTips = [];
-  for (const raw of [
-    ...(report.confidence_guardrails?.warnings || []),
-    ...(report.confidence_guardrails?.summary?.warnings || []),
-    report.confidence_guardrails?.safety_guardrail_warning,
-    report.confidence_guardrails?.target_guardrail?.safety_guardrail_warning,
-  ]) {
-    const cleaned = cleanParentTip(raw);
-    if (cleaned && !uniqueTips.includes(cleaned)) uniqueTips.push(cleaned);
-  }
-  const gentleTipNote = uniqueTips.length
-    ? `<p class="small muted" style="margin:12px 2px 0">填报提示：${escapeHtml(uniqueTips[0])}</p>`
-    : '';
-  const groups=(report.outcomes || []).map(item=>{
-    const itemTip = cleanParentTip(item.safety_guardrail_warning);
-    const fallbackSafe = Array.isArray(item.fallback_safe_schools) ? item.fallback_safe_schools : [];
-    const tierLines = (item.groups || []).map(group => {
-      const schools = group.schools || [];
-      if (group.key === 'safe' && schools.length === 0 && fallbackSafe.length > 0) {
-        const fbNames = fallbackSafe.map(fb => formatSchoolBrief(fb.school, item.school_guardrails)).join('、');
-        return `<p><strong>${escapeHtml(group.label)}</strong> 正式保底 0 所</p><p class="small muted"><strong>参考备选（${fallbackSafe.length} 所 · 建议核实当年招生要求）</strong> ${fbNames}</p>`;
-      }
-      return `<p><strong>${escapeHtml(group.label)}</strong> ${schools.map(school => formatSchoolBrief(school, item.school_guardrails)).join('、') || (group.key === 'safe' ? '暂缺合适参考，建议多了解几所保底校' : '暂无符合条件的学校')}</p>`;
-    }).join('');
-    return `<div class="panel"><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.score)} · ${escapeHtml(item.rank)}</p>${tierLines}${itemTip ? `<p class="small muted" style="margin-top:8px">${escapeHtml(itemTip)}</p>` : ''}</div>`;
-  }).join('');
-  return `<div class="report">${renderHero(report)}${renderGlance(report)}${renderNav(report)}<main>${groups?`<section><h2>本次学校建议</h2><div class="two-col">${groups}</div>${gentleTipNote}</section>`:''}${renderConclusion(report)}${renderData(report)}${renderSubjects(report)}${renderSchool(report)}${renderPath(report)}${renderAction(report)}${renderDecisions(report)}</main><footer class="footer">${escapeHtml(report.footer)}</footer></div>`;
+  return `<div class="report">
+    ${renderHeader(report)}
+    <main class="ed-body">
+      ${renderDualViewStrip(report)}
+      ${renderTrendAndSubjects(report)}
+      ${renderTargetSection(report)}
+      ${renderTiersSection(report)}
+      ${renderActionsSection(report)}
+    </main>
+    ${renderFooter()}
+  </div>`;
 }
 
 function buildReport(report) {
-  const validation=validateInput(report);
-  if (validation.errors.length) throw new Error(`Input validation failed:\n${validation.errors.map(error=>`- ${error}`).join('\n')}`);
-  const template=fs.readFileSync(TEMPLATE_PATH,'utf8');
-  const css=fs.readFileSync(CSS_PATH,'utf8');
-  const chartRuntime=fs.readFileSync(CHART_PATH,'utf8');
-  const html=template
-    .replace('{{DOCUMENT_TITLE}}',escapeHtml(report.meta.title))
-    .replace('{{REPORT_CSS}}',css)
-    .replace('{{REPORT_BODY}}',renderBody(report))
-    .replace('{{REPORT_DATA_JSON}}',JSON.stringify(report).replaceAll('</script>','<\\/script>'))
-    .replace('{{CHART_RUNTIME}}',chartRuntime);
+  const validation = validateInput(report);
+  if (validation.errors.length) {
+    throw new Error(`Input validation failed:\n${validation.errors.map(error => `- ${error}`).join('\n')}`);
+  }
+  const template = fs.readFileSync(TEMPLATE_PATH, 'utf8');
+  const css = fs.readFileSync(CSS_PATH, 'utf8');
+  const chartRuntime = fs.readFileSync(CHART_PATH, 'utf8');
+  const html = template
+    .replace('{{DOCUMENT_TITLE}}', escapeHtml(sanitizeText(report.meta?.title || '升学分析报告')))
+    .replace('{{REPORT_CSS}}', css)
+    .replace('{{REPORT_BODY}}', renderBody(report))
+    .replace('{{REPORT_DATA_JSON}}', JSON.stringify(report).replaceAll('</script>', '<\\/script>'))
+    .replace('{{CHART_RUNTIME}}', chartRuntime);
   return { html, validation };
 }
 
@@ -284,10 +550,10 @@ if (require.main === module) {
     process.exit(2);
   }
   try {
-    const report=loadJson(inputPath);
-    const result=buildReport(report);
-    fs.writeFileSync(outputPath,result.html,'utf8');
-    for(const warning of result.validation.warnings) console.warn(`WARNING: ${warning}`);
+    const report = loadJson(inputPath);
+    const result = buildReport(report);
+    fs.writeFileSync(outputPath, result.html, 'utf8');
+    for (const warning of result.validation.warnings) console.warn(`WARNING: ${warning}`);
     console.log(`Built report: ${path.resolve(outputPath)}`);
   } catch (error) {
     console.error(error.message);

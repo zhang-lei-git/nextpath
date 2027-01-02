@@ -147,7 +147,11 @@ function formatIntervalScore(interval, { intervalOnly = false } = {}) {
   const hi = Math.max(low, high)
   const loStr = formatNum(lo)
   const hiStr = formatNum(hi)
-  if (!intervalOnly && (lo === hi || loStr === hiStr)) {
+  if (lo === hi || loStr === hiStr) {
+    if (intervalOnly) {
+      const loR = Math.round(lo)
+      return `${Math.max(0, loR - 1)}–${loR + 1} 分`
+    }
     return `${loStr} 分`
   }
   return `${loStr}–${hiStr} 分`
@@ -155,12 +159,18 @@ function formatIntervalScore(interval, { intervalOnly = false } = {}) {
 
 function normalizeScoreRangeText(scoreText, { intervalOnly = false } = {}) {
   const clean = stripScoreSuffix(scoreText)
-  if (!clean || intervalOnly) return clean
+  if (!clean) return clean
   const match = clean.match(/^(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*分$/)
   if (!match) return clean
-  const loStr = formatNum(Number(match[1]))
-  const hiStr = formatNum(Number(match[2]))
+  const lo = Math.min(Number(match[1]), Number(match[2]))
+  const hi = Math.max(Number(match[1]), Number(match[2]))
+  const loStr = formatNum(lo)
+  const hiStr = formatNum(hi)
   if (loStr && hiStr && loStr === hiStr) {
+    if (intervalOnly) {
+      const loR = Math.round(lo)
+      return `${Math.max(0, loR - 1)}–${loR + 1} 分`
+    }
     return `${loStr} 分`
   }
   return clean
