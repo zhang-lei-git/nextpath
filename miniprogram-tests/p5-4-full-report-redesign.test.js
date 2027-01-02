@@ -501,14 +501,17 @@ test('P5-4 UI 微调回归：完整报告分享文案 + 微信 button 与双切�
   assertCssRuleContains(homeWxss, '.v4-card button.hero-link::after,\n.v4-card button.card-action::after', afterResetProps, 'home/index.wxss')
   assertCssRuleContains(homeWxss, '.school-card button.school-row', ['width: 100%', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box'], 'home/index.wxss')
   assertCssRuleContains(homeWxss, '.school-card button.school-row::after', afterResetProps, 'home/index.wxss')
+  assertCssRuleContains(homeWxss, '.home-page button.home-primary, .home-page button.find-row', ['width: 100%', 'max-width: none', 'margin-left: 0', 'margin-right: 0', 'box-sizing: border-box'], 'home/index.wxss')
   assertCssRuleContains(homeWxss, '.home-page button.home-primary::after, .home-page button.find-row::after', afterResetProps, 'home/index.wxss')
+  assert.ok(!/(?:^|\n)button\.(?:home-primary|find-row)\b/.test(homeWxss), 'home/index.wxss must not retain legacy (0,1,1) home-primary/find-row rules')
   assertCssRuleContains(homeWxss, '.target-metrics', ['minmax(0, 1fr) minmax(0, 1fr)', 'gap: 0'], 'home/index.wxss')
   assertCssRuleContains(homeWxss, '.tm-col', ['align-items: center', 'justify-content: center', 'text-align: center'], 'home/index.wxss')
 
-  // 5. app.wxss 中 action-link 升级为 (0,2,1) 布局重置 + ::after 清除
+  // 5. app.wxss 中 action-link 全部并入 (0,2,1) 选择器 + ::after 清除，无遗留 (0,1,1) 规则
   const appWxss = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8')
-  assertCssRuleContains(appWxss, '.action-row button.action-link,\nbutton.action-link.action-link', ['width:auto', 'margin:0 !important', 'box-sizing:border-box'], 'app.wxss')
+  assertCssRuleContains(appWxss, '.action-row button.action-link,\nbutton.action-link.action-link', ['width:auto', 'margin:0 !important', 'color:var(--brand-action)', 'text-align:right', 'box-sizing:border-box'], 'app.wxss')
   assertCssRuleContains(appWxss, '.action-row button.action-link::after,\nbutton.action-link.action-link::after', ['border:none', 'content:none', 'display:none'], 'app.wxss')
+  assert.ok(!/(?:^|\n)button\.action-link\s*\{/.test(appWxss), 'app.wxss must not retain (0,1,1) button.action-link rule')
 })
 
 test('P5-4 未登录示例数据校准：566 → 574 → 581 分科严格自洽、2026 约 2 万名位次与仓库 31 校真实发布包 100% 对齐', () => {
@@ -540,10 +543,19 @@ test('P5-4 未登录示例数据校准：566 → 574 → 581 分科严格自洽�
   const latestSum = Object.values(guestExample.latest_exam.scores).reduce((acc, v) => acc + Number(v), 0)
   assert.equal(latestSum, guestExample.latest_exam.total_score)
 
-  // 2026 城六区 640 分制位次与学校护栏完整（整数参考分 + 百位取整位次 + 板块与公/民办标签 + 冲稳保单调有序）
+  // 2026 城六区 640 分制位次与学校护栏完整（整数参考分 + 百位取整位次 + 板块与公/民办标签 + 跨档严格单调无重叠）
   assert.deepEqual(guestExample.forecast.current_snapshot.estimated_rank_range, [18100, 22300])
   assert.deepEqual(guestExample.forecast.reasonable_projection.estimated_rank_range, [13800, 21200])
-  for (const scenario of [guestExample.forecast.current_snapshot, guestExample.forecast.reasonable_projection]) {
+  for (const [scenName, scenario] of [
+    ['current_snapshot', guestExample.forecast.current_snapshot],
+    ['reasonable_projection', guestExample.forecast.reasonable_projection]
+  ]) {
+    const reachRanks = scenario.school_candidates.reach.map(n => scenario.school_guardrails[n].reference_rank)
+    const matchRanks = scenario.school_candidates.match.map(n => scenario.school_guardrails[n].reference_rank)
+    const safeRanks = scenario.school_candidates.safe.map(n => scenario.school_guardrails[n].reference_rank)
+    assert.ok(Math.max(...reachRanks) < Math.min(...matchRanks), `${scenName}: max(reach) ${Math.max(...reachRanks)} must be strictly < min(match) ${Math.min(...matchRanks)}`)
+    assert.ok(Math.max(...matchRanks) < Math.min(...safeRanks), `${scenName}: max(match) ${Math.max(...matchRanks)} must be strictly < min(safe) ${Math.min(...safeRanks)}`)
+
     const allSchools = [
       ...scenario.school_candidates.reach,
       ...scenario.school_candidates.match,
@@ -557,7 +569,11 @@ test('P5-4 未登录示例数据校准：566 → 574 → 581 分科严格自洽�
       assert.ok(g.commuter_zone, `missing commuter_zone for ${name}`)
       assert.ok(['公办', '民办'].includes(g.school_nature), `invalid school_nature for ${name}`)
       assert.equal(g.reference_rank % 100, 0, `reference_rank for ${name} should be hundred-rounded`)
-      assert.ok(g.reference_rank >= prevRank, `ranks should be monotonic across reach -> match -> safe (${name}: ${g.reference_rank} < ${prevRank})`)
+      if (scenName === 'current_snapshot') {
+        assert.ok(g.reference_rank > prevRank, `current_snapshot ranks must be strictly increasing (${name}: ${g.reference_rank} <= ${prevRank})`)
+      } else {
+        assert.ok(g.reference_rank >= prevRank, `ranks should be monotonic across reach -> match -> safe (${name}: ${g.reference_rank} < ${prevRank})`)
+      }
       prevRank = g.reference_rank
       assert.ok(Array.isArray(g.display_interval) && g.display_interval.every(Number.isInteger), `integer display_interval required for ${name}`)
     }

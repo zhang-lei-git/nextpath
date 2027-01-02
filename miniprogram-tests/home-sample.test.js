@@ -75,7 +75,7 @@ test('朋友圈单页预览：数据同首页示例卡，样式只用令牌颜�
 // 3B：底部两个按钮必须显式通栏，否则原生 button 会缩成居中窄条
 test('底部主按钮与查高中行显式通栏（UI03）', () => {
   const wxss = fs.readFileSync(path.join(__dirname, '../miniprogram/pages/home/index.wxss'), 'utf8')
-  const rule = wxss.match(/button\.home-primary,\s*button\.find-row\s*\{[^}]*\}/)
+  const rule = wxss.match(/\.home-page\s+button\.home-primary,\s*\.home-page\s+button\.find-row\s*\{[^}]*\}/)
   assert.ok(rule, '缺少通栏规则')
   for (const part of ['width: 100%', 'max-width: none', 'margin-left: 0', 'margin-right: 0']) assert.ok(rule[0].includes(part), part)
 })

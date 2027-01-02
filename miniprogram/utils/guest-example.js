@@ -132,9 +132,9 @@ module.exports = {
       "clarity": "初步估算",
       "school_tiers": {
         "reach": [
+          "西安高级中学",
           "西安市第六中学",
-          "西安市西光中学",
-          "西安市第七十五中学"
+          "西安市西光中学"
         ],
         "match": [
           "西安电子科技大学附属中学",
@@ -149,9 +149,9 @@ module.exports = {
       },
       "school_candidates": {
         "reach": [
+          "西安高级中学",
           "西安市第六中学",
-          "西安市西光中学",
-          "西安市第七十五中学"
+          "西安市西光中学"
         ],
         "match": [
           "西安电子科技大学附属中学",
@@ -165,6 +165,16 @@ module.exports = {
         ]
       },
       "school_guardrails": {
+        "西安高级中学": {
+          "confidence_grade": "B_high",
+          "display_interval": [
+            588,
+            588
+          ],
+          "commuter_zone": "莲湖区",
+          "school_nature": "公办",
+          "reference_rank": 16300
+        },
         "西安市第六中学": {
           "confidence_grade": "B_high",
           "display_interval": [
@@ -184,16 +194,6 @@ module.exports = {
           "commuter_zone": "新城区",
           "school_nature": "公办",
           "reference_rank": 18600
-        },
-        "西安市第七十五中学": {
-          "confidence_grade": "B_high",
-          "display_interval": [
-            583,
-            583
-          ],
-          "commuter_zone": "未央区",
-          "school_nature": "公办",
-          "reference_rank": 19000
         },
         "西安电子科技大学附属中学": {
           "confidence_grade": "B_high",
@@ -257,6 +257,13 @@ module.exports = {
         }
       },
       "school_fit": {
+        "西安高级中学": {
+          "label": "偏冲 · 接近参考线",
+          "rank_range": [
+            14800,
+            17800
+          ]
+        },
         "西安市第六中学": {
           "label": "偏冲 · 接近参考线",
           "rank_range": [
@@ -269,13 +276,6 @@ module.exports = {
           "rank_range": [
             17100,
             20100
-          ]
-        },
-        "西安市第七十五中学": {
-          "label": "偏冲 · 接近参考线",
-          "rank_range": [
-            17500,
-            20500
           ]
         },
         "西安电子科技大学附属中学": {
