@@ -54,8 +54,8 @@ function buildHomeSample(example, recommendationGroups) {
     score: exam.total_score,
     fullMark: exam.total_full_mark,
     rankText: rank ? `${rank.scope}第 ${rank.value} 名` : '',
-    current: { title: '按现在的成绩看', label: examLabel(examName), score: example.first_screen && example.first_screen.score != null ? example.first_screen.score : exam.total_score, rank: estimateRank(current) },
-    projection: { title: '按中考预估看', label: '预计中考', score: formatRange(projection.total_range), rank: estimateRank(projection) },
+    current: { title: '仅看卷面分', label: examLabel(examName), score: example.first_screen && example.first_screen.score != null ? example.first_screen.score : exam.total_score, rank: estimateRank(current) },
+    projection: { title: '综合预估', label: '综合预估', score: formatRange(projection.total_range), rank: estimateRank(projection) },
     tiers: recommendationGroups(current).filter(group => group.count > 0)
       .map(group => ({ key: group.key, label: group.label, text: tierText(group) })),
     changeText: previous ? changeText(example, latest, previous) : ''

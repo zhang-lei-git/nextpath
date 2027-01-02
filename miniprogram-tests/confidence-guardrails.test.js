@@ -440,12 +440,11 @@ test('WXML 条件链合法性与家长端界面精简结构检查', () => {
   assert.ok(!detailWxml.includes('soft-tip'))
 
   const analysisWxml = fs.readFileSync(path.join(root, 'pages/analysis/index.wxml'), 'utf8')
-  assert.ok(analysisWxml.includes('数据说明'))
-  assert.ok(analysisWxml.includes('toggleTargetDataNote'))
+  assert.ok(analysisWxml.includes('数据来源与说明 ›'))
+  assert.ok(analysisWxml.includes('toggleFooterNote'))
 
   const reportWebWxml = fs.readFileSync(path.join(root, 'pages/report-web/index.wxml'), 'utf8')
-  assert.ok(reportWebWxml.includes('数据说明'))
-  assert.ok(reportWebWxml.includes('toggleTargetDataNote'))
-  assert.ok(reportWebWxml.includes('report.content.targetSafetyTip'))
-  assert.ok(reportWebWxml.includes('item.schoolRefs[school]'))
+  assert.ok(reportWebWxml.includes('完整冲稳保梯度'))
+  assert.ok(reportWebWxml.includes('分享版 · 已隐藏姓名 · 分数与位次仅供参考'))
+  assert.ok(!reportWebWxml.includes('历史修订'))
 })

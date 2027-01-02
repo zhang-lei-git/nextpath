@@ -964,11 +964,11 @@ async def publish_calibrated_release(
             )
 
             if diff_item.confidence_grade == ConfidenceGrade.A_OFFICIAL.value:
-                source_label = "官方发布校准事实"
+                source_label = "官方公开录取参考"
             elif diff_item.confidence_grade == ConfidenceGrade.B_HIGH.value:
-                source_label = "多源交叉验证校准事实"
+                source_label = "多源公开录取参考"
             else:
-                source_label = "多源区间参考校准事实"
+                source_label = "多源公开录取参考"
 
             projected_scope: dict[str, Any] = {
                 "admission_unit": diff_item.admission_unit,

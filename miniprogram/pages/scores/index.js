@@ -10,6 +10,8 @@ Page(withShare({
     loading: true, loadError:false,
     activeTab: 'score',
     rankScope: 'grade',
+    cityViewMode: 'projected',
+    hasDistinctCityViews: false,
     hasClassRanks: false,
     fullMark: 640,
     chartTitle: '总分变化',
@@ -30,6 +32,7 @@ Page(withShare({
       }
       const hasGradeRanks = points.some((point) => point.grade_rank)
       const hasClassRanks = points.some((point) => point.class_rank)
+      const hasDistinctCityViews = points.some((point) => point.has_distinct_views && point.projected_rank_range)
       this.setData({
         exams: exams.map((item) => ({
           ...item,
@@ -41,6 +44,8 @@ Page(withShare({
         fullMark: points.length ? points[0].full_mark : 640,
         hasIncomplete: points.some((p) => !p.grade_percentile),
         hasClassRanks,
+        hasDistinctCityViews,
+        cityViewMode: 'projected',
         rankScope: hasGradeRanks ? 'grade' : (hasClassRanks ? 'class' : 'grade')
       })
       this.updateChartTitle()
@@ -54,8 +59,17 @@ Page(withShare({
     this.updateChartTitle()
   },
   updateChartTitle() {
-    const titles = { score: '总分变化', rate: '得分率变化', city:'历次排名估算', rank: this.data.rankScope === 'class' ? '班级名次变化' : '年级名次变化' }
+    const cityTitle = this.data.hasDistinctCityViews
+      ? (this.data.cityViewMode === 'current' ? '全区位次估算（仅看卷面分）' : '全区位次估算（综合预估）')
+      : '历次排名估算'
+    const titles = { score: '总分变化', rate: '得分率变化', city: cityTitle, rank: this.data.rankScope === 'class' ? '班级名次变化' : '年级名次变化' }
     this.setData({ chartTitle: titles[this.data.activeTab] || '' })
+  },
+  switchCityViewMode(event) {
+    const mode = event.currentTarget.dataset.mode
+    if (!['projected', 'current'].includes(mode)) return
+    this.setData({ cityViewMode: mode, activeTab: 'city' })
+    this.updateChartTitle()
   },
   switchRankScope(event) { this.setData({ rankScope: event.currentTarget.dataset.scope, activeTab: 'rank' }); this.updateChartTitle() },
   add() { return startEntry() },

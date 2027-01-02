@@ -271,6 +271,12 @@ class TrendPoint(BaseModel):
     class_rank: int | None = None
     grade_rank: int | None = None
     estimated_rank_range: tuple[int, int] | None = None
+    projected_rank_range: tuple[int, int] | None = None
+    projected_rank_center: int | None = None
+    current_rank_range: tuple[int, int] | None = None
+    current_rank_center: int | None = None
+    has_distinct_views: bool = False
+    projection_basis: str | None = None
     comparison_mode: str = "standard"
 
 

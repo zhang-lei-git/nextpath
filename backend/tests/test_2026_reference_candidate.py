@@ -117,6 +117,6 @@ def test_parent_report_rank_note_states_estimate_and_unavailable_scope():
 
     note = StudentReportService._scenario_rank_note
     available = SimpleNamespace(position_available=True, estimated_rank_range=(42859, 55747))
-    assert note(available, 2026) == '参照 2026 年历史资料，估算全区约第 42,859–55,747 名。'
+    assert note(available, 2026) == '城六区 约 42,900–55,700 名'
     missing = SimpleNamespace(position_available=False, estimated_rank_range=(0, 0))
     assert note(missing, 2026) == '区域位次资料不足，暂无法判断冲稳保。'

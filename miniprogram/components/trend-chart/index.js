@@ -3,10 +3,11 @@ Component({
     points: { type: Array, value: [] },
     mode: { type: String, value: 'score' },
     fullMark: { type: Number, value: 0 },
-    rankScope: { type: String, value: 'grade' }
+    rankScope: { type: String, value: 'grade' },
+    cityViewMode: { type: String, value: 'projected' }
   },
   observers: {
-    'points, mode, fullMark, rankScope'() { this.drawChart() }
+    'points, mode, fullMark, rankScope, cityViewMode'() { this.drawChart() }
   },
   lifetimes: {
     attached() { setTimeout(() => this.initCanvas(), 100) }
@@ -54,7 +55,7 @@ Component({
       } else if (this.data.mode === 'rank' || this.data.mode === 'city') {
         minVal = 0
         maxVal = Math.max(...validValues) * 1.1
-        if (this.data.mode === 'city') maxVal = Math.max(...this.data.points.map(p => p.estimated_rank_range?.[1] || 0)) * 1.1
+        if (this.data.mode === 'city') maxVal = Math.max(...this.data.points.map(p => this.getCityRange(p)?.[1] || 0)) * 1.1
         if (maxVal < 10) maxVal = 10
       } else {
         minVal = Math.min(...validValues) * 0.9
@@ -119,15 +120,29 @@ Component({
         ctx.fill()
       })
       if (this.data.mode === 'city') this.data.points.forEach((point,index) => {
-        if (!point.estimated_rank_range) return
+        const rng = this.getCityRange(point)
+        if (!rng) return
         const x = values.length > 1 ? padding.left + index*xStep : padding.left+chartW/2
-        const [low,high]=point.estimated_rank_range
+        const [low,high]=rng
         ctx.strokeStyle='#38BDF8';ctx.lineWidth=8;ctx.beginPath();
         ctx.moveTo(x,padding.top+chartH*(low-minVal)/range);ctx.lineTo(x,padding.top+chartH*(high-minVal)/range);ctx.stroke()
       })
     },
+    getCityRange(point) {
+      if (!point) return null
+      if (this.data.cityViewMode === 'current') {
+        return point.current_rank_range || point.estimated_rank_range || null
+      }
+      if (point.has_distinct_views && point.projected_rank_range) {
+        return point.projected_rank_range
+      }
+      return point.projected_rank_range || point.estimated_rank_range || point.current_rank_range || null
+    },
     getValue(point) {
-      if (this.data.mode === 'city') return point.estimated_rank_range ? (point.estimated_rank_range[0]+point.estimated_rank_range[1])/2 : null
+      if (this.data.mode === 'city') {
+        const rng = this.getCityRange(point)
+        return rng ? (rng[0] + rng[1]) / 2 : null
+      }
       if (this.data.mode === 'score') return point.comparison_mode === 'special' ? null : point.total_score ?? null
       if (this.data.mode === 'rate') return point.score_rate ?? null
       if (this.data.mode === 'percentile') return point.grade_percentile ?? null

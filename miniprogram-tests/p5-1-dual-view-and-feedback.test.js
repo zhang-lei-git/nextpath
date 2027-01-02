@@ -40,7 +40,7 @@ function loadPage(relPath, { requestImpl, wxOverrides = {} } = {}) {
       if (String(name).endsWith('/share')) return require(path.join(root, 'utils/share.js'))
       if (String(name).endsWith('/onboarding')) return { signedIn: () => true, startEntry: () => {} }
       if (String(name).endsWith('/recommendations')) return recommendations.exports
-      if (/\/(navigation|report-view|home-sample|confidence-guardrails)$/.test(name)) {
+      if (/\/(navigation|report-view|home-sample|confidence-guardrails|format-utils)$/.test(name)) {
         return require(path.join(root, 'utils', path.basename(name)))
       }
       if (String(name).endsWith('/guest-example')) return require(path.join(root, 'utils/guest-example.js'))
@@ -294,10 +294,10 @@ test('录分页保持原结构、无开关不重问班型、仅在底部新增�
 test('升学报告页底部折叠弱反馈入口提交后仅原地确认，绝不刷新或改写报告结果', async () => {
   const analysisWxml = fs.readFileSync(path.join(root, 'pages/analysis/index.wxml'), 'utf8')
   validateWxmlConditionalChains(analysisWxml, 'pages/analysis/index.wxml')
-  assert.ok(analysisWxml.includes('反馈本校参考是否贴合实际，帮助持续改进 ›'))
+  assert.ok(analysisWxml.includes('结合今年校情，微调本校测算'))
   assert.ok(analysisWxml.includes('基本吻合'))
-  assert.ok(analysisWxml.includes('偏保守'))
-  assert.ok(analysisWxml.includes('偏乐观'))
+  assert.ok(analysisWxml.includes('略偏保守'))
+  assert.ok(analysisWxml.includes('略偏乐观'))
 
   const calls = []
   const dashboardPayload = {

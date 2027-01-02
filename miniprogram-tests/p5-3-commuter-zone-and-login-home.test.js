@@ -51,7 +51,7 @@ function loadPage(relPath, { requestImpl, wxOverrides = {}, appOverrides = {}, c
       if (String(name).endsWith('/onboarding')) return { signedIn: () => appInstance.isSignedIn(), startEntry: () => {} }
       if (String(name).endsWith('/recommendations')) return recommendations.exports
       if (String(name).endsWith('/navigation')) return navigation
-      if (/\/(report-view|home-sample|confidence-guardrails)$/.test(name)) {
+      if (/\/(report-view|home-sample|confidence-guardrails|format-utils)$/.test(name)) {
         return require(path.join(root, 'utils', path.basename(name)))
       }
       if (String(name).endsWith('/guest-example')) return require(path.join(root, 'utils/guest-example.js'))
@@ -262,7 +262,9 @@ test('P5-3 首页保持 v4 极简（零区域筛选栏）、优先展示 commute
   const view = home.buildHomeView(dashboard)
   home.setData({ dashboard, home: view, viewMode: view.defaultViewMode, activeTier: view.defaultTier })
 
-  // 左侧区域标签优先展示精准 commuter_zone（高新区/经开区，而非旧行政区雁塔/未央）
+  // P5-4 默认激活「冲」档，切到「稳」档校验左侧区域标签优先展示精准 commuter_zone（高新区/经开区，而非旧行政区雁塔/未央）
+  assert.equal(home.data.activeTier, 'reach')
+  home.switchTier({ currentTarget: { dataset: { tier: 'match' } } })
   assert.equal(home.data.home.activeTierGroup.rows[0].areaText, '高新区 · 公办')
   assert.equal(home.data.home.activeTierGroup.rows[1].areaText, '经开区 · 公办')
 

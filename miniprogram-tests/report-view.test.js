@@ -25,6 +25,7 @@ function loadAnalysisPage(dashboardResponse) {
         }
       }
       if (String(name).endsWith('/report-view')) return require(path.join(miniprogramRoot, 'utils/report-view.js'))
+      if (String(name).endsWith('/format-utils')) return require(path.join(miniprogramRoot, 'utils/format-utils.js'))
       throw new Error(`Unexpected require: ${name}`)
     },
     wx: {},

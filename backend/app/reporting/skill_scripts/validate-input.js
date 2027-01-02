@@ -39,7 +39,9 @@ function validateInput(data) {
 
   if (!Array.isArray(data.subjects) || data.subjects.length < 3) errors.push('subjects must contain at least three subjects');
   if (!Array.isArray(data.data.exams) || data.data.exams.length < 1) errors.push('data.exams must contain at least one exam');
-  if (!isNumber(data.data.classSize) || data.data.classSize <= 0) errors.push('data.classSize must be a positive number');
+  if (data.data.classSize !== null && data.data.classSize !== undefined) {
+    if (!isNumber(data.data.classSize) || data.data.classSize <= 0) errors.push('data.classSize must be a positive number');
+  }
 
   const subjectMap = new Map();
   for (const [index, subject] of (data.subjects || []).entries()) {
@@ -85,7 +87,7 @@ function validateInput(data) {
       else if (score > subject.max) errors.push(`${path}.scores.${key}: score ${score} exceeds full mark ${subject.max}`);
     }
     if (exam.rank !== undefined && exam.rank !== null) {
-      if (!isNumber(exam.rank) || exam.rank < 1 || exam.rank > data.data.classSize) {
+      if (!isNumber(exam.rank) || exam.rank < 1 || (isNumber(data.data.classSize) && exam.rank > data.data.classSize)) {
         errors.push(`${path}.rank must be between 1 and classSize (${data.data.classSize})`);
       }
     }

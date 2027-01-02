@@ -204,7 +204,7 @@ def test_p0_4_1_single_exam_report_generation(monkeypatch):
         assert content["is_latest_revision"] is True
         assert content["revisions"] == []
         assert len(content["outcomes"]) == 2
-        assert len(content["kpis"]) == 4
+        assert len(content["kpis"]) == 3
         assert len(content["subjects"]) >= 4
         assert len(content["history"]) == 1
         assert content["parent_analysis"] is not None
